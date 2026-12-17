@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Khỉ Đu Tay</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#0d0f14;color:#f2efe6;font-family:"Segoe UI",Tahoma,Arial,sans-serif;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.scr{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(ellipse at center,rgba(20,24,32,.55),rgba(5,6,10,.92));z-index:20}
+.scr.show{display:flex}
+h1.logo{font-size:86px;font-weight:900;letter-spacing:4px;color:#ffd23a;text-shadow:0 6px 0 #7a4a12,0 10px 30px rgba(0,0,0,.7);transform:rotate(-2deg)}
+.sub{color:#d8c9a8;margin:6px 0 26px;font-size:18px}
+.col{display:flex;flex-direction:column;gap:12px;min-width:300px}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:14px 22px;font-size:20px;font-weight:700;color:#1d1408;background:#ffd23a;box-shadow:0 5px 0 #9a6a10;transition:transform .08s}
+button:hover{transform:translateY(-2px);filter:brightness(1.08)}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #9a6a10}
+button.sec{background:#3a4150;color:#f2efe6;box-shadow:0 5px 0 #1e232c}
+button.red{background:#e5533d;color:#fff;box-shadow:0 5px 0 #8a2a1c}
+.coins{position:absolute;top:18px;right:24px;font-size:22px;font-weight:700;color:#ffd23a}
+.foot{position:absolute;bottom:14px;color:#8b8577;font-size:13px;text-align:center;padding:0 20px}
+.panel{background:rgba(22,26,34,.94);border:2px solid #3a4150;border-radius:18px;padding:26px 30px;max-width:980px;width:92%;max-height:90vh;overflow:auto}
+.panel h2{color:#ffd23a;font-size:30px;margin-bottom:14px}
+.panel h3{color:#ffd23a;font-size:18px;margin:16px 0 8px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.opt{background:#2a303c;color:#f2efe6;box-shadow:0 4px 0 #161a21;font-size:17px;padding:12px 16px;flex:1;min-width:120px}
+.opt.on{background:#ffd23a;color:#1d1408;box-shadow:0 4px 0 #9a6a10}
+.opt small{display:block;font-weight:400;font-size:13px;opacity:.85;margin-top:4px}
+.mrow{display:flex;justify-content:space-between;align-items:center;margin-top:22px;gap:12px}
+.help p,.help li{line-height:1.55;color:#ddd6c6;font-size:16px}
+.help ul{padding-left:20px}
+.help kbd{background:#3a4150;border-radius:5px;padding:1px 7px;font-family:inherit;font-weight:700;color:#ffd23a}
+.set label{display:flex;justify-content:space-between;align-items:center;gap:18px;margin:12px 0;font-size:17px}
+.set input[type=range]{width:240px}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.fur{background:#2a303c;border-radius:14px;padding:12px;text-align:center;cursor:pointer;border:3px solid transparent}
+.fur.on{border-color:#ffd23a}
+.fur i{display:block;width:64px;height:64px;border-radius:50%;margin:4px auto 8px;box-shadow:inset -8px -8px 0 rgba(0,0,0,.25)}
+.fur b{display:block}
+.fur span{font-size:14px;color:#ffd23a}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:none}
+#hud.show{display:block}
+#hTop{position:absolute;top:12px;left:50%;transform:translateX(-50%);text-align:center}
+#hTime{font-size:40px;font-weight:900;text-shadow:0 3px 8px #000}
+#hMode{font-size:15px;color:#ffd23a;font-weight:700;text-shadow:0 2px 4px #000}
+#hObj{font-size:16px;margin-top:4px;text-shadow:0 2px 5px #000;color:#f2efe6}
+#hFeed{position:absolute;top:14px;left:14px;width:360px;display:flex;flex-direction:column;gap:4px}
+#hFeed div{background:rgba(0,0,0,.55);padding:5px 10px;border-radius:8px;font-size:14px;animation:fd 7s forwards}
+#hFeed .bad{border-left:4px solid #e5533d}#hFeed .good{border-left:4px solid #5ad06e}#hFeed .sys{border-left:4px solid #ffd23a}
+@keyframes fd{0%,85%{opacity:1}100%{opacity:0}}
+#hList{position:absolute;top:14px;right:14px;background:rgba(0,0,0,.45);border-radius:10px;padding:8px 12px;font-size:14px;min-width:170px}
+#hList div{display:flex;justify-content:space-between;gap:10px}
+#hList .out{opacity:.45;text-decoration:line-through}#hList .q{color:#ff7a5a}#hList .esc{color:#5ad06e}#hList .me{font-weight:800}
+#hBot{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:18px;align-items:flex-end}
+.chip{background:rgba(0,0,0,.55);border-radius:12px;padding:8px 14px;font-size:16px;font-weight:700;text-align:center;min-width:90px}
+.chip small{display:block;font-size:11px;font-weight:400;opacity:.8}
+#hStamW{width:220px;height:12px;border-radius:6px;background:rgba(0,0,0,.6);overflow:hidden;margin-top:4px}
+#hStam{height:100%;width:100%;background:#5ad06e}
+.cd{position:relative;overflow:hidden}
+.cd i{position:absolute;left:0;bottom:0;width:100%;background:rgba(0,0,0,.6)}
+#hCross{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border:2px solid rgba(255,255,255,.8);border-radius:50%;display:none}
+#hCross:after{content:"";position:absolute;left:8px;top:8px;width:2px;height:2px;background:#fff}
+#hPrompt{position:absolute;left:50%;top:62%;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:8px 16px;border-radius:10px;font-size:18px;display:none}
+#hBanner{position:absolute;left:50%;top:26%;transform:translateX(-50%);font-size:40px;font-weight:900;color:#ffd23a;text-shadow:0 4px 0 #000,0 0 22px rgba(0,0,0,.8);white-space:nowrap;opacity:0;transition:opacity .25s}
+#hEscW{position:absolute;left:50%;top:70%;transform:translateX(-50%);width:420px;display:none;text-align:center}
+#hEscW b{font-size:22px;color:#fff;text-shadow:0 2px 5px #000}
+#hEscB{height:22px;background:rgba(0,0,0,.6);border-radius:11px;overflow:hidden;margin-top:6px;border:2px solid #fff}
+#hEsc{height:100%;width:0;background:linear-gradient(90deg,#ffd23a,#5ad06e)}
+#hHp{height:8px;background:rgba(0,0,0,.6);border-radius:4px;overflow:hidden;margin-top:6px}
+#hHpI{height:100%;background:#e5533d;width:100%}
+#hBlood{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at 12% 18%,rgba(120,0,0,.85) 0 7%,transparent 16%),radial-gradient(ellipse at 84% 12%,rgba(110,0,0,.8) 0 5%,transparent 13%),radial-gradient(ellipse at 90% 78%,rgba(130,0,0,.85) 0 8%,transparent 18%),radial-gradient(ellipse at 22% 86%,rgba(100,0,0,.8) 0 6%,transparent 15%),radial-gradient(ellipse at 55% 6%,rgba(120,0,0,.7) 0 3%,transparent 9%),radial-gradient(ellipse at 50% 50%,transparent 45%,rgba(90,0,0,.75) 100%)}
+#hVig{position:absolute;inset:0;box-shadow:inset 0 0 160px 40px rgba(200,0,0,.0);transition:box-shadow .2s}
+#hSpec{position:absolute;bottom:110px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:8px 16px;border-radius:10px;display:none;font-size:16px}
+#tags{position:fixed;inset:0;pointer-events:none;z-index:9}
+.tag{position:absolute;transform:translate(-50%,-100%);font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000;white-space:nowrap}
+.tag.q{color:#ff7a5a}.tag.ico{font-size:20px}
+#lock{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);background:rgba(0,0,0,.7);padding:14px 22px;border-radius:12px;font-size:18px;z-index:11;display:none;pointer-events:none}
+#load{position:fixed;inset:0;background:#0d0f14;z-index:50;display:flex;align-items:center;justify-content:center;font-size:22px;color:#ffd23a}
+.stats{margin:12px 0 4px;font-size:17px;line-height:1.6;color:#ddd6c6}
+#eTitle{font-size:46px}
+.scr.side{background:linear-gradient(90deg,rgba(6,7,10,.9) 0%,rgba(6,7,10,.55) 38%,rgba(6,7,10,0) 62%);align-items:flex-start;padding-left:6vw}
+.mside{display:flex;flex-direction:column;align-items:flex-start}
+.mside .col{min-width:320px}
+.mside .col button{text-align:left}
+.ver{position:absolute;bottom:14px;right:22px;color:#6f6a60;font-size:12px}
+.lob{width:min(1180px,95vw);max-height:94vh;display:flex;flex-direction:column;gap:14px}
+.lobTop{display:flex;align-items:center;justify-content:space-between}
+.lobTop h2{color:#ffd23a;font-size:34px;letter-spacing:2px}
+.timer{width:66px;height:66px;border-radius:50%;border:4px solid #ffd23a;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;background:rgba(0,0,0,.45)}
+.lobMid{display:flex;gap:16px;min-height:0}
+.plist{width:250px;flex:none;background:rgba(18,21,28,.88);border:2px solid #3a4150;border-radius:16px;padding:12px;overflow:auto}
+.plist h3{color:#ffd23a;font-size:15px;margin-bottom:8px}
+.pl{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:9px;font-size:15px}
+.pl.me{background:rgba(255,210,58,.14);font-weight:800}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:inset -3px -3px 0 rgba(0,0,0,.3)}
+.pl em{margin-left:auto;font-style:normal;font-size:12px;color:#a99f88}
+.vote{flex:1;display:flex;flex-direction:column;gap:12px;min-width:0}
+.cards{display:flex;gap:12px}
+.mcard{flex:1;background:rgba(22,26,34,.92);border:3px solid #3a4150;border-radius:18px;padding:16px;cursor:pointer;text-align:left;transition:transform .1s,border-color .1s;display:flex;flex-direction:column;gap:8px;min-height:210px}
+.mcard:hover{transform:translateY(-3px);border-color:#8a7a4a}
+.mcard.on{border-color:#ffd23a;box-shadow:0 0 0 3px rgba(255,210,58,.25)}
+.mcard.win{border-color:#5ad06e;box-shadow:0 0 0 4px rgba(90,208,110,.35)}
+.mcard .ic{font-size:38px}
+.mcard b{font-size:22px;color:#ffd23a}
+.mcard p{font-size:14px;color:#d5ccb6;line-height:1.45;flex:1}
+.votes{display:flex;gap:4px;flex-wrap:wrap;min-height:16px;align-items:center}
+.votes .dot{width:13px;height:13px}
+.votes span{margin-left:auto;font-weight:800;color:#ffd23a}
+.lopts{background:rgba(18,21,28,.88);border:2px solid #3a4150;border-radius:16px;padding:12px 14px;display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center}
+.lopts>span{color:#ffd23a;font-weight:700;font-size:14px}
+.lopts .opt{font-size:14px;padding:8px 10px;min-width:70px}
+.lopts .opt small{font-size:11px}
+#reveal{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(0,0,0,.35),rgba(0,0,0,.85));pointer-events:none}
+#reveal.show{display:flex}
+#rvMode{font-size:20px;letter-spacing:6px;color:#d8c9a8;animation:rvIn .5s both}
+#rvRole{font-size:84px;font-weight:900;margin:8px 0;animation:rvPop .6s .25s both;text-shadow:0 6px 0 rgba(0,0,0,.6)}
+#rvSub{font-size:20px;color:#f2efe6;animation:rvIn .5s .6s both;max-width:760px;text-align:center;line-height:1.5}
+@keyframes rvIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes rvPop{from{opacity:0;transform:scale(1.6)}to{opacity:1;transform:scale(1)}}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tab{background:#2a303c;color:#f2efe6;box-shadow:0 4px 0 #161a21;font-size:17px;padding:10px 18px}
+.tab.on{background:#ffd23a;color:#1d1408;box-shadow:0 4px 0 #9a6a10}
+.panel.sp{max-width:520px;width:44vw;min-width:380px}
+.tog{display:flex;align-items:center;gap:10px;margin-top:16px;font-size:16px;cursor:pointer}
+.tog input{width:20px;height:20px}
+.ecols{display:flex;gap:22px;align-items:flex-start;margin-top:10px}
+.ecols .stats{flex:1;min-width:240px}
+table.et{border-collapse:collapse;font-size:15px;flex:1.3}
+.et th{color:#ffd23a;text-align:left;font-weight:700;padding:4px 10px;border-bottom:2px solid #3a4150}
+.et td{padding:5px 10px;border-bottom:1px solid #2a303c}
+.et tr.me td{background:rgba(255,210,58,.1);font-weight:800}
+.et .g{color:#5ad06e}.et .b{color:#e5533d}.et .y{color:#ffd23a}
+#hArrow{position:absolute;top:118px;left:50%;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:2px}
+#hArrow i{width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-bottom:30px solid #5ad06e;filter:drop-shadow(0 2px 4px #000);display:block}
+#hArrowT{font-size:14px;font-weight:800;color:#5ad06e;text-shadow:0 2px 4px #000}
+#hTop{background:rgba(0,0,0,.42);border-radius:16px;padding:6px 22px 8px}
+#hList .dot{width:10px;height:10px;display:inline-block;margin-right:6px;vertical-align:-1px}
+#hKeys{position:absolute;left:14px;bottom:16px;font-size:12px;color:rgba(242,239,230,.65);line-height:1.6;text-shadow:0 1px 3px #000}
+#hKeys kbd{background:rgba(58,65,80,.8);border-radius:4px;padding:0 5px;font-family:inherit;font-weight:700;color:#ffd23a}
+
+/* nút kiểu Level 0 (ảnh trong thư mục ui/btn) */
+button,.tab,.opt{border-style:solid;border-width:10px 24px;border-image:url(ui/btn/blank_normal.webp) 20 56 fill / 10px 24px stretch;background:none;box-shadow:none;border-radius:0;color:#1d1408;text-shadow:0 1px 0 rgba(255,236,170,.45);padding:5px 4px;transition:transform .08s,filter .12s}
+button:hover,.tab:hover,.opt:hover{border-image-source:url(ui/btn/blank_hover.webp);transform:translateY(-1px);filter:brightness(1.06)}
+button:active,.tab:active,.opt:active{border-image-source:url(ui/btn/blank_pressed.webp);transform:translateY(2px);box-shadow:none}
+button.sec{filter:saturate(.6) brightness(.85)}
+button.sec:hover{filter:saturate(.75) brightness(.98)}
+button.red{filter:hue-rotate(-40deg) saturate(1.6) brightness(.95)}
+.opt,.tab{filter:grayscale(.85) brightness(.55);color:#f6efdc;text-shadow:0 1px 2px #000}
+.opt:hover,.tab:hover{filter:grayscale(.5) brightness(.8)}
+.opt.on,.tab.on{filter:drop-shadow(0 0 7px rgba(255,210,58,.75));color:#1d1408;text-shadow:0 1px 0 rgba(255,236,170,.45);box-shadow:none;background:none}
+button.img{border:0;border-image:none;padding:0;background:var(--n) center/100% 100% no-repeat;font-size:0;color:transparent;text-shadow:none;filter:none}
+button.img:hover{background-image:var(--h);filter:none}
+button.img:active{background-image:var(--p)}
+.mside .col button.img{width:384px;height:64px}
+#oBack.img,#shBack.img{width:160px;height:60px}
+#oQual .opt.img{width:144px;height:54px;min-width:0;flex:none;filter:grayscale(.7) brightness(.6)}
+#oQual .opt.img:hover{filter:grayscale(.3) brightness(.85)}
+#oQual .opt.img.on{filter:drop-shadow(0 0 7px rgba(255,210,58,.8))}
+.set input[type=checkbox],.tog input{appearance:none;-webkit-appearance:none;width:34px;height:34px;margin:0;cursor:pointer;background:url(ui/btn/check_0.webp) center/contain no-repeat}
+.set input[type=checkbox]:checked,.tog input:checked{background-image:url(ui/btn/check_1.webp)}
+.set input[type=range]{-webkit-appearance:none;appearance:none;width:260px;height:24px;background:url(ui/btn/slider_0.webp) center/100% 100% no-repeat;border-radius:12px;cursor:pointer;--p:50%}
+.set input[type=range]::-webkit-slider-runnable-track{height:24px;border-radius:12px;background:linear-gradient(90deg,#ffd84a 0,#f2c43a var(--p),transparent var(--p)) 3px 50%/calc(100% - 6px) 12px no-repeat}
+.set input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-3px;background:url(ui/btn/knob.webp) center/contain no-repeat;border:0}
+.set input[type=range]::-moz-range-thumb{width:30px;height:30px;background:url(ui/btn/knob.webp) center/contain no-repeat;border:0}
+.fur img{display:block;width:96px;height:96px;object-fit:contain;margin:0 auto 6px;border-radius:10px}
+#preload{position:absolute;width:0;height:0;overflow:hidden;z-index:-1}
+#preload i{display:block;width:1px;height:1px}
+</style>
+</head>
+<body>
+<div id="preload"><i style="background-image:url(ui/btn/Thap_hover.webp)"></i><i style="background-image:url(ui/btn/Thap_pressed.webp)"></i><i style="background-image:url(ui/btn/Choi_icon_hover.webp)"></i><i style="background-image:url(ui/btn/Choi_icon_pressed.webp)"></i><i style="background-image:url(ui/btn/Tu_do_hover.webp)"></i><i style="background-image:url(ui/btn/Tu_do_pressed.webp)"></i><i style="background-image:url(ui/btn/Xong_hover.webp)"></i><i style="background-image:url(ui/btn/Xong_pressed.webp)"></i><i style="background-image:url(ui/btn/Vua_hover.webp)"></i><i style="background-image:url(ui/btn/Vua_pressed.webp)"></i><i style="background-image:url(ui/btn/Thoat_hover.webp)"></i><i style="background-image:url(ui/btn/Thoat_pressed.webp)"></i><i style="background-image:url(ui/btn/Cao_hover.webp)"></i><i style="background-image:url(ui/btn/Cao_pressed.webp)"></i><i style="background-image:url(ui/btn/Cai_dat_hover.webp)"></i><i style="background-image:url(ui/btn/Cai_dat_pressed.webp)"></i><i style="background-image:url(ui/btn/Cach_choi_hover.webp)"></i><i style="background-image:url(ui/btn/Cach_choi_pressed.webp)"></i><i style="background-image:url(ui/btn/blank_hover.webp)"></i><i style="background-image:url(ui/btn/blank_pressed.webp)"></i><i style="background-image:url(ui/btn/check_1.webp)"></i></div>
+<canvas id="c"></canvas>
+<div id="tags"></div>
+<div id="load">Đang tải…</div>
+
+<div id="menu" class="scr side show">
+  <div class="coins">🍌 <span id="mCoins">0</span></div>
+  <div class="mside">
+    <h1 class="logo">KHỈ ĐU TAY</h1>
+    <div class="sub">Đu bằng hai tay, trốn khỏi Quái Khỉ, tìm cửa thoát.</div>
+    <div class="col">
+      <button class="img" id="mPlay" style="--n:url(ui/btn/Choi_icon_normal.webp);--h:url(ui/btn/Choi_icon_hover.webp);--p:url(ui/btn/Choi_icon_pressed.webp)" aria-label="Chơi">▶ Chơi</button>
+      <button class="img" id="mShop" style="--n:url(ui/btn/Tu_do_normal.webp);--h:url(ui/btn/Tu_do_hover.webp);--p:url(ui/btn/Tu_do_pressed.webp)" aria-label="Tủ đồ">Tủ đồ</button>
+      <button class="img" id="mHelp" style="--n:url(ui/btn/Cach_choi_normal.webp);--h:url(ui/btn/Cach_choi_hover.webp);--p:url(ui/btn/Cach_choi_pressed.webp)" aria-label="Cách chơi">Cách chơi</button>
+      <button class="img" id="mSet" style="--n:url(ui/btn/Cai_dat_normal.webp);--h:url(ui/btn/Cai_dat_hover.webp);--p:url(ui/btn/Cai_dat_pressed.webp)" aria-label="Cài đặt">Cài đặt</button>
+      <button class="img" id="mQuit" style="--n:url(ui/btn/Thoat_normal.webp);--h:url(ui/btn/Thoat_hover.webp);--p:url(ui/btn/Thoat_pressed.webp)" aria-label="Thoát">Thoát</button>
+    </div>
+  </div>
+  <div class="foot" id="mFoot" style="left:6vw;text-align:left;padding:0">Chơi một mình với máy, không cần mạng.</div>
+  <div class="ver">bản 3</div>
+</div>
+
+<div id="setup" class="scr">
+  <div class="lob">
+    <div class="lobTop"><h2>SẢNH CHỜ</h2><div class="timer" id="lTimer">12</div></div>
+    <div class="lobMid">
+      <div class="plist"><h3 id="lCount">Người chơi</h3><div id="lPlayers"></div></div>
+      <div class="vote">
+        <div class="cards" id="lCards"></div>
+        <div class="lopts">
+          <span>Vai của bạn</span>
+          <div class="row" id="sRole"><button class="opt" data-v="random">Ngẫu nhiên</button><button class="opt" data-v="monkey">Khỉ</button><button class="opt" data-v="monster">Quái Khỉ</button></div>
+          <span>Độ khó máy</span>
+          <div class="row" id="sDiff"><button class="opt" data-v="de">Dễ</button><button class="opt" data-v="vua">Vừa</button><button class="opt" data-v="kho">Khó</button></div>
+          <span>Số người</span>
+          <div class="row" id="sPl"><button class="opt" data-v="6">6</button><button class="opt" data-v="8">8</button><button class="opt" data-v="10">10</button></div>
+          <span>Map</span>
+          <div class="row" id="sMap"><button class="opt" data-v="tam">Hành lang vàng<small>Mê cung 108 m, 4 sảnh, 2 gác cao</small></button><button class="opt" data-v="glb" id="sMapGlb">Map của bạn<small id="sMapNote">Chưa thấy models/map.glb</small></button></div>
+        </div>
+      </div>
+    </div>
+    <div class="mrow"><button class="sec" id="sBack">Rời sảnh</button><button id="sGo">Vào ván ngay</button></div>
+  </div>
+</div>
+
+<div id="reveal"><div id="rvMode"></div><div id="rvRole"></div><div id="rvSub"></div></div>
+
+<div id="shop" class="scr side">
+  <div class="panel sp">
+    <h2>Tủ đồ · tất cả miễn phí <span style="float:right;font-size:22px">🍌 <span id="shCoins">0</span></span></h2>
+    <div class="tabs" id="shTabs"><button class="tab on" data-t="khi">Khỉ</button><button class="tab" data-t="quai">Quái Khỉ</button><button class="tab" data-t="vk">Vũ khí quái</button></div>
+    <div class="shop" id="shList"></div>
+    <label class="tog" id="shGearW"><input type="checkbox" id="shGear"> Đội mũ thợ mỏ và quàng khăn</label>
+    <div class="mrow"><span></span><button class="img" id="shBack" style="--n:url(ui/btn/Xong_normal.webp);--h:url(ui/btn/Xong_hover.webp);--p:url(ui/btn/Xong_pressed.webp)" aria-label="Xong">Xong</button></div>
+  </div>
+</div>
+<div id="fps" style="display:none;position:fixed;top:8px;left:8px;z-index:50;font:12px monospace;color:#fff;background:rgba(0,0,0,.5);padding:2px 6px;border-radius:4px;pointer-events:none"></div>
+<div id="help" class="scr">
+  <div class="panel help">
+    <h2>Cách chơi</h2>
+    <h3>Ba chế độ (cả sảnh bỏ phiếu trước mỗi ván)</h3>
+    <ul>
+      <li><b>Sống sót:</b> trốn Quái Khỉ. Khi còn 75 giây, một cửa thoát mở ở chỗ ngẫu nhiên. Quái Khỉ biết trước cửa ở đâu, khỉ thì thấy mũi tên xanh khi cửa đã mở. Chạy ra cửa hoặc sống tới hết giờ là thắng.</li>
+      <li><b>Lây nhiễm:</b> khỉ bị bắt hoá thành quái và đi săn cùng. Còn một con sống tới hết giờ là phe khỉ thắng.</li>
+      <li><b>Chạy trốn:</b> đứng cạnh trạm điện, giữ <kbd>E</kbd> để sửa. Sửa đủ 4 trạm thì 2 cổng mở, chạy ra ngoài.</li>
+    </ul>
+    <h3>Làm khỉ</h3>
+    <ul>
+      <li>Khỉ không có chân, đi bằng hai tay. <kbd>W A S D</kbd> chống tay đẩy người theo từng nhịp, càng đẩy đều càng có đà. Giữ <kbd>Shift</kbd> để phi nhanh (tốn sức). Quái Khỉ chạy nhanh hơn bạn, nên phải leo trèo và cắt góc để cắt đuôi.</li>
+      <li>Đẩy vào tường là tự leo lên, tới mép thì trèo qua. Đang bám tường bấm <kbd>Space</kbd> để bật thật xa ra sau (nghiêng <kbd>A</kbd>/<kbd>D</kbd> để bật chéo), bay trúng tường bên cạnh là tự bám vào, bấm tiếp để bật qua lại giữa hai tường.</li>
+      <li><kbd>Space</kbd> nhảy xa. Đang bay mà chạm tường thì bấm <kbd>Space</kbd> lần nữa để đạp tường bật đi.</li>
+      <li>Chuối nhặt được nằm trong tay, chưa phải của bạn. Mang tới <b>thùng gửi chuối</b> (thùng gỗ có cột sáng xanh, 3 cái trong map) để cất. Bị bắt là mất hết chuối đang mang. Chạy ra cửa thoát thì chuối mang theo cũng được tính.</li>
+      <li><b>Bị Quái Khỉ tóm là hết, không giãy ra được nữa.</b> Đồng đội bắn ná cũng không cứu được, nên tránh xa tầm tay quái.</li>
+      <li>Ná cao su: cả map chỉ có 3 cái, mỗi cái 3 viên, nhặt rồi phải đợi 60 giây mới có ná mới. Đứng cạnh, giữ <kbd>E</kbd> để nhặt, <kbd>chuột trái</kbd> bắn (1 giây một phát). Trúng Quái Khỉ thì nó choáng 1.8 giây rồi miễn choáng 9 giây; đang cầm khỉ thì bắn không ăn thua. <kbd>G</kbd> bỏ ná.</li>
+      <li><kbd>Chuột phải</kbd> hoặc <kbd>X</kbd> đấm vào không khí. <kbd>Q</kbd> vẫy tay chào. Mọi thứ trong Tủ đồ đều miễn phí.</li>
+    </ul>
+    <h3>Làm Quái Khỉ</h3>
+    <ul>
+      <li><kbd>W A S D</kbd> đi, <kbd>Shift</kbd> chạy, nhanh hơn khỉ. Đi thẳng vào tường là trèo lên như khỉ, nhưng không trèo được khi đang giữ khỉ.</li>
+      <li><kbd>Chuột trái</kbd> tóm khỉ trước mặt. Khỉ bị tóm không thoát ra được. Bấm tiếp để xé xác làm đôi, máu phun khắp nơi.</li>
+      <li><kbd>Chuột phải</kbd> hoặc <kbd>X</kbd> chém vào không khí bằng vũ khí trên tay. Chém trúng khỉ thì xác tan nát thành nhiều mảnh, máu bắn tung tóe.</li>
+      <li><kbd>C</kbd> lao tới trước (nghỉ 5 giây). <kbd>R</kbd> gầm lên làm khỉ đang ở trên cao gần đó rơi xuống.</li>
+      <li>Quái Khỉ được thả sau 7 giây đầu ván. Ở chế độ Sống sót, mũi tên đỏ chỉ chỗ cửa thoát để bạn canh. Đứng yên quá 25 giây thì ngủ gật và khỉ thắng.</li>
+    </ul>
+    <h3>Khác</h3>
+    <ul><li><kbd>V</kbd> đổi góc nhìn thứ nhất và thứ ba. <kbd>M</kbd> bật tắt nhạc. <kbd>Esc</kbd> tạm dừng. <kbd>F3</kbd> hiện số khung hình. Khi bị loại, bấm chuột để đổi người xem.</li></ul>
+    <div class="mrow"><span></span><button class="sec" id="hBack">Quay lại</button></div>
+  </div>
+</div>
+
+<div id="settings" class="scr">
+  <div class="panel set">
+    <h2>Cài đặt</h2>
+    <label>Âm lượng <input type="range" id="oVol" min="0" max="1" step="0.05"></label>
+    <label>Nhạc nền (M) <input type="range" id="oMus" min="0" max="1" step="0.05"></label>
+    <label>Độ nhạy chuột <input type="range" id="oSens" min="0.2" max="3" step="0.1"></label>
+    <label>Đảo chuột lên xuống <input type="checkbox" id="oInv"></label>
+    <label>Góc nhìn thứ nhất (V) <input type="checkbox" id="oFp"></label>
+    <label>Chất lượng hình
+      <span class="row" id="oQual" style="flex-wrap:nowrap"><button class="opt img" data-v="0" style="--n:url(ui/btn/Thap_normal.webp);--h:url(ui/btn/Thap_hover.webp);--p:url(ui/btn/Thap_pressed.webp)">Thấp</button><button class="opt img" data-v="1" style="--n:url(ui/btn/Vua_normal.webp);--h:url(ui/btn/Vua_hover.webp);--p:url(ui/btn/Vua_pressed.webp)">Vừa</button><button class="opt img" data-v="2" style="--n:url(ui/btn/Cao_normal.webp);--h:url(ui/btn/Cao_hover.webp);--p:url(ui/btn/Cao_pressed.webp)">Cao</button></span></label>
+    <label>Toàn màn hình (F11) <input type="checkbox" id="oFull"></label>
+    <div class="mrow"><span></span><button class="img" id="oBack" style="--n:url(ui/btn/Xong_normal.webp);--h:url(ui/btn/Xong_hover.webp);--p:url(ui/btn/Xong_pressed.webp)" aria-label="Xong">Xong</button></div>
+  </div>
+</div>
+
+<div id="pause" class="scr">
+  <h1 class="logo" style="font-size:60px">TẠM DỪNG</h1>
+  <div class="col" style="margin-top:24px">
+    <button id="pResume">Chơi tiếp</button>
+    <button class="sec" id="pSet">Cài đặt</button>
+    <button class="red" id="pMenu">Về menu</button>
+  </div>
+</div>
+
+<div id="end" class="scr">
+  <div class="panel" style="text-align:center;max-width:620px">
+    <h1 class="logo" id="eTitle">KẾT THÚC</h1>
+    <div class="sub" id="eWhy"></div>
+    <div class="ecols"><div class="stats" id="eStats"></div><table class="et" id="eTable"></table></div>
+    <div class="mrow"><button class="sec" id="eMenu">Về menu</button><button id="eAgain">Chơi lại</button></div>
+  </div>
+</div>
+
+<div id="hud">
+  <div id="hBlood"></div>
+  <div id="hVig"></div>
+  <div id="hFeed"></div>
+  <div id="hTop"><div id="hMode"></div><div id="hTime">3:00</div><div id="hObj"></div></div>
+  <div id="hList"></div>
+  <div id="hArrow"><i id="hArrowI"></i><span id="hArrowT"></span></div>
+  <div id="hKeys"><kbd>Shift</kbd> chạy · <kbd>Space</kbd> nhảy, đạp tường · <kbd>E</kbd> nhặt, sửa · <kbd>Q</kbd> vẫy tay · <kbd>V</kbd> góc nhìn · <kbd>Esc</kbd> dừng</div>
+  <div id="hCross"></div>
+  <div id="hBanner"></div>
+  <div id="hPrompt"></div>
+  <div id="hEscW"><b>BỊ TÓM RỒI, KHÔNG THOÁT ĐƯỢC NỮA…</b></div>
+  <div id="hSpec"></div>
+  <div id="hBot">
+    <div class="chip" id="hArms">🤚🤚<small>tay</small></div>
+    <div class="chip"><span id="hStamT">Sức</span><div id="hStamW"><div id="hStam"></div></div></div>
+    <div class="chip" id="hAmmo" style="display:none">🎯 0<small>đạn</small></div>
+    <div class="chip cd" id="hLunge" style="display:none">C<small>lao</small><i></i></div>
+    <div class="chip cd" id="hRoar" style="display:none">R<small>gầm</small><i></i></div>
+    <div class="chip" id="hCoins">🍌 0<small>chuối</small></div>
+  </div>
+</div>
+<div id="lock">Bấm chuột vào màn hình để điều khiển</div>
+<script src="game.js"></script>
+</body>
+</html>
