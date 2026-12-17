@@ -246,7 +246,6 @@ export function poseRigged(o, c, G, dt, time, opts = {}) {
   U.headY = lerp(U.headY, headY, kexp(8, dt)); U.headP = lerp(U.headP, headP, kexp(8, dt));
   const Bn = U.bones;
   Bn.Root.position.y += U.bodyY / R.s;
-  if (c.climbing) Bn.Root.position.z += 0.04 * H / R.s;
   Bn.Spine.quaternion.multiply(q1.setFromEuler(new THREE.Euler(U.pitch, U.twist, U.roll, 'YXZ')));
   if (Bn.Head) Bn.Head.quaternion.multiply(q1.setFromEuler(new THREE.Euler(U.headP - U.pitch * 0.4, U.headY - U.twist, -U.roll * 0.5, 'YXZ')));
   o.updateMatrixWorld(true);
@@ -268,7 +267,7 @@ export function poseRigged(o, c, G, dt, time, opts = {}) {
     } else if (c.climbing) {
       // trèo tường: tay bám lên mặt tường, lần lượt kéo người lên
       const ph = frac(gait + i * 0.5), Dc = 0.55;
-      const top = R.shoulder[sd].y + 0.62 * L, bot = R.shoulder[sd].y - 0.05 * L, wz = (c.r + 0.04) / 1;
+      const top = R.shoulder[sd].y + 0.62 * L, bot = R.shoulder[sd].y - 0.05 * L, wz = c.r + 0.04 + (U.wallOff || 0);
       if (ph < Dc) { const k = ph / Dc; ty = lerp(top, bot, k); tz = wz; plant = 1; }
       else { const k = smooth((ph - Dc) / (1 - Dc)); ty = lerp(bot, top, k); tz = wz - Math.sin(Math.PI * k) * 0.18 * L; plant = 1 - Math.sin(Math.PI * k); curl = Math.sin(Math.PI * k) * 0.8; }
       tx = sgn * 0.42 * L; wall = 1; poleUp = 0.6;

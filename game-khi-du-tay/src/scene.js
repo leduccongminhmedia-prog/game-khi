@@ -165,6 +165,12 @@ function backroomsMaterials(M) {
   };
   L('exitWall', paper, { color: 0xd9cfa0 });
   L('wallTop', canvasTex(64, 64, (x, w, h) => noise(x, w, h, '#a8975a', 0.12, 500)));
+  // nẹp gỗ sẫm phủ đỉnh vách Tầng 0 (đứng được), vân gỗ chạy dọc để không còn là dải vàng trơn
+  L('wallCap', canvasTex(128, 128, (x, w, h) => {
+    noise(x, w, h, '#5a4428', 0.14, 2600);
+    for (let i = 0; i < h; i += 2) { x.fillStyle = 'rgba(' + (i % 6 ? '30,20,8,0.10' : '160,120,70,0.10') + ')'; x.fillRect(0, i + Math.sin(i * 0.7) * 1.5, w, 1); }
+    for (let i = 0; i < h; i += 32) { x.fillStyle = 'rgba(20,12,4,0.55)'; x.fillRect(0, i, w, 2); }
+  }));
   L('partition', canvasTex(128, 128, (x, w, h) => { noise(x, w, h, '#a39a7c', 0.12, 1500); for (let i = 0; i < h; i += 4) { x.fillStyle = 'rgba(0,0,0,0.05)'; x.fillRect(0, i, w, 2); } x.fillStyle = '#6e6656'; x.fillRect(0, 0, 4, h); x.fillRect(w - 4, 0, 4, h); }));
   L('cardboard', canvasTex(128, 128, (x, w, h) => { noise(x, w, h, '#b08a55', 0.14, 1200); x.fillStyle = 'rgba(200,180,140,0.55)'; x.fillRect(0, 58, w, 12); x.fillStyle = 'rgba(60,40,20,0.35)'; x.fillRect(0, 0, w, 3); x.fillRect(0, 0, 3, h); x.font = 'bold 18px Arial'; x.fillText('↑↑', 90, 30); }));
   // thảm: mỗi ô 4.5 m có vũng sáng ở giữa (ngay dưới đèn), vệt ẩm loang

@@ -11,7 +11,7 @@ const D = {
   '▶ Chơi': '▶ Play', 'Tủ đồ': 'Wardrobe', 'Cách chơi': 'How to Play', 'Cài đặt': 'Settings', 'Thoát': 'Quit',
   'Chơi một mình với máy, không cần mạng.': 'Play alone against bots, no internet needed.',
   'Chơi một mình với máy, không cần mạng. Bấm M để bật hoặc tắt nhạc. Bỏ model của bạn vào thư mục models để thay hình.': 'Play alone against bots, no internet needed. Press M to turn music on or off. Put your own models in the models folder to change the look.',
-  'bản 6': 'version 6',
+  'bản 7': 'version 7',
   'SẢNH CHỜ': 'LOBBY', 'Người chơi': 'Players', 'Vai của bạn': 'Your role', 'Ngẫu nhiên': 'Random',
   'Khỉ': 'Monkey', 'Quái Khỉ': MON, 'Độ khó máy': 'Bot difficulty', 'Dễ': 'Easy', 'Vừa': 'Normal', 'Khó': 'Hard',
   'Số người': 'Players', 'Map': 'Map', 'Tầng 0': 'Level 0',
@@ -47,7 +47,7 @@ const D = {
   'Tất cả khỉ đã bị bắt': 'Every monkey was caught', 'Hết giờ mà chưa con khỉ nào thoát được': 'Time ran out and no monkey escaped',
   // HUD
   'tay': 'hands', 'Sức': 'Stamina', 'Quái': 'Monster', 'đạn': 'ammo', 'lao': 'lunge', 'gầm': 'roar', 'lướt né': 'dash',
-  'Z vỏ chuối': 'Z peel', 'chuối': 'bananas', 'Bấm chuột vào màn hình để điều khiển': 'Click the screen to take control',
+  'Z vỏ chuối': 'Z peel', 'vỏ chuối': 'peel', 'NGƯỜI CHƠI': 'PLAYERS', 'chuối': 'bananas', 'Bấm chuột vào màn hình để điều khiển': 'Click the screen to take control',
   'đã thoát': 'escaped', 'bị bắt': 'caught', 'nhiễm': 'infected', 'quái': 'monster', 'bị tóm!': 'grabbed!',
   'sống': 'alive', 'một tay': 'one hand', 'hết tay': 'no hands',
   'Bạn đã bị bắt. Đang xem người khác chơi.': 'You were caught. Watching the others.',
@@ -57,10 +57,10 @@ const D = {
   'Cửa thoát đã mở! Chạy theo mũi tên xanh.': 'The exit is open! Follow the green arrow.',
   'Giữ E để nhặt súng cao su': 'Hold E to pick up the slingshot',
   'Hết tay nên không leo được': 'No hands left, you can’t climb',
-  'Space để bật ra xa, bay sang tường bên cạnh sẽ tự bám': 'Space to leap off; you grab the next wall automatically',
+  'Xoay màn hình về hướng muốn bay rồi Space: bay thật xa, trúng tường khác sẽ tự bám': 'Turn the camera where you want to go, then Space: you fly far and grab the next wall',
   'Chuột trái để xé xác!': 'Left click to tear it apart!', 'Chuột trái để chém!': 'Left click to slash!',
   'Đợi được thả…': 'Waiting to be released…',
-  'Đang trèo tường. Space để bật ra, Shift để trèo nhanh': 'Climbing. Space to leap off, Shift to climb faster',
+  'Đang bám tường. Xoay màn hình về hướng muốn bay rồi Space để phóng tới tường khác': 'On the wall. Turn the camera where you want to go, then Space to fly to another wall',
   'Đi thẳng vào tường để trèo lên như khỉ': 'Walk into a wall to climb it like a monkey',
   'Góc nhìn thứ nhất (V để đổi)': 'First-person view (V to switch)', 'Góc nhìn thứ ba (V để đổi)': 'Third-person view (V to switch)',
   'Nhạc: bật (M để tắt)': 'Music: on (M to turn off)', 'Nhạc: tắt (M để bật)': 'Music: off (M to turn on)',
@@ -131,6 +131,8 @@ const R = [
   [/^Thiếu (\d+) 🍌$/, (m, a) => 'Need ' + a + ' more 🍌'],
   [/^(.+) chém nát (.+)!$/, (m, a, b) => nm(a) + ' shredded ' + nmO(b) + '!'],
   [/^(.+) giẫm vỏ chuối(?: của (.+))?, trượt ngã!$/, (m, a, b) => nm(a) + ' stepped on ' + (b ? (b === 'Bạn' ? 'your' : b + '’s') : 'a') + ' banana peel and slipped!'],
+  [/^(.+) lộn qua đầu (.+), trêu tức quái!$/, (m, a, b) => nm(a) + ' flipped over ' + (b === 'Bạn' ? 'your' : nmO(b) + '’s') + ' head. Nice taunt!'],
+  [/^(.+) nhảy lên đầu (.+) rồi bật đi!$/, (m, a, b) => nm(a) + ' bounced off ' + (b === 'Bạn' ? 'your' : nmO(b) + '’s') + ' head!'],
   [/^(.+) tóm được (.+)!$/, (m, a, b) => nm(a) + ' grabbed ' + nmO(b) + '!'],
   [/^(.+) thoát được! Mất tay trái!$/, (m, a) => nm(a) + ' broke free! Lost the left hand!'],
   [/^(.+) thoát được! Mất cả hai tay!$/, (m, a) => nm(a) + ' broke free! Lost both hands!'],
@@ -167,16 +169,16 @@ const HELP_EN = [
   '<b>Infection:</b> caught monkeys turn into monsters and join the hunt. If one monkey lives until time runs out, the monkeys win.',
   '<b>Escape:</b> stand next to a power station and hold <kbd>E</kbd> to fix it. Fix all 4 and the 2 gates open, then run out.',
   'Monkeys have no legs and walk on their hands. <kbd>W A S D</kbd> pushes you along in strides; keep a steady rhythm to build speed. Hold <kbd>Shift</kbd> to sprint (uses stamina). The Deadly Monkey is faster than you, so climb and cut corners to shake it off.',
-  'Push into a wall to climb it, and you vault over the top edge. While on a wall, press <kbd>Space</kbd> to leap far backwards (lean <kbd>A</kbd>/<kbd>D</kbd> to leap at an angle); hit the next wall and you grab it, then press again to bounce between the two walls.',
+  'Push into a wall to climb it, and you vault over the top edge. Once you grab a wall you stay on it: <kbd>W</kbd> climbs, <kbd>S</kbd> slides down, <kbd>A</kbd>/<kbd>D</kbd> crawl sideways. Turn the camera where you want to go and press <kbd>Space</kbd> to fly far that way (look up to fly higher, down to fly lower); hit another wall and you grab it, then press again to jump between walls. Press it while looking straight at the wall and you leap backwards as before.',
   'Run straight into a crate or low ledge (up to about 1.7 m) and you hop right on top, no climbing needed. On stair-stacked crates you hop two steps at once.',
-  '<kbd>Space</kbd> jumps far. If you touch a wall in the air, press <kbd>Space</kbd> again to kick off it.',
+  '<kbd>Space</kbd> jumps far. If you touch a wall in the air, press <kbd>Space</kbd> again to kick off it. Run at the Deadly Monkey up close and jump to flip right over its head (it can’t grab you mid-flip); land on its head and you bounce off.',
   'Bananas you pick up are only carried, not yours yet. Take them to a <b>banana bin</b> (a crate with a green light beam, 3 on the map) to bank them. Get caught and you lose everything you carry. Escaping through the exit counts what you carry too.',
   '<b>Once the Deadly Monkey grabs you, it’s over: you can’t struggle free.</b> A teammate’s slingshot can’t save you either, so stay out of its reach.',
   'Slingshot: only 3 on the whole map, 3 shots each, and a new one appears 60 seconds after one is picked up. Stand next to it and hold <kbd>E</kbd> to pick it up, <kbd>right click</kbd> or <kbd>F</kbd> to shoot (one shot per second). A hit stuns the Deadly Monkey for 1.8 seconds, then it is stun-proof for 9 seconds; shots do nothing while it holds a monkey. <kbd>G</kbd> drops the slingshot.',
   '<kbd>C</kbd> <b>dash</b>: a quick burst in the direction you are moving; during that instant the monster can’t grab you (5 second cooldown). Use it when the monster is about to pounce.',
   '<kbd>Z</kbd> <b>drop a banana peel</b> behind you: if the Deadly Monkey steps on it, it slips and lies stunned for almost 2 seconds. Carry up to 2 peels; you get 1 back every 16 seconds.',
   '<kbd>Left click</kbd> or <kbd>X</kbd> punches the air. <kbd>Q</kbd> waves. Everything in the Wardrobe is free.',
-  '<kbd>W A S D</kbd> to walk, <kbd>Shift</kbd> to run, faster than monkeys. Walk into a wall to climb it like a monkey, but you can’t climb while holding a monkey. Crates and low ledges (up to about 2 m) you hop straight onto.',
+  '<kbd>W A S D</kbd> to walk, <kbd>Shift</kbd> to run, faster than monkeys. Walk into a wall to climb it like a monkey, but you can’t climb while holding a monkey. On a wall, turn the camera where you want to go and press <kbd>Space</kbd> to fly far to another wall and grab it. Crates and low ledges (up to about 2 m) you hop straight onto.',
   '<kbd>Right click</kbd> or <kbd>F</kbd> grabs the monkey in front of you. A grabbed monkey can’t get away. While holding one, <kbd>left click</kbd> tears it in half with blood everywhere.',
   '<kbd>Left click</kbd> or <kbd>X</kbd> slashes the air with the weapon in your hand. Slash a monkey and its body bursts into bloody pieces.',
   '<kbd>C</kbd> lunges forward (5 second cooldown). <kbd>R</kbd> roars, making nearby monkeys up high fall down.',
@@ -185,7 +187,7 @@ const HELP_EN = [
   'Monkeys always see a faint red shadow of the Deadly Monkey through walls.',
   '<kbd>V</kbd> switches first and third person. <kbd>M</kbd> toggles music. <kbd>Esc</kbd> pauses. <kbd>F3</kbd> shows the frame rate. After you are out, click to switch which player you watch.',
 ];
-const KEYS_EN = '<kbd>Shift</kbd> run · <kbd>Space</kbd> jump, wall kick · <kbd>E</kbd> pick up, fix · <kbd>C</kbd> dash · <kbd>Z</kbd> banana peel · <kbd>Q</kbd> wave · <kbd>V</kbd> view · <kbd>Esc</kbd> pause';
+const KEYS_EN = '<kbd>Shift</kbd> run · <kbd>Space</kbd> jump; on a wall: fly where you look · <kbd>E</kbd> pick up, fix · <kbd>C</kbd> dash · <kbd>Z</kbd> banana peel · <kbd>Q</kbd> wave · <kbd>V</kbd> view · <kbd>Esc</kbd> pause';
 // nút hình có chữ tiếng Việt in sẵn: tiếng Anh dùng bộ hình en_*
 const BTN_EN = { mPlay: 'Play', mShop: 'Wardrobe', mHelp: 'Help', mSet: 'Settings', mQuit: 'Quit', shBack: 'Done', oBack: 'Done' };
 const QUAL_EN = ['Low', 'Medium', 'High'];
@@ -228,6 +230,8 @@ function swapButtons() {
   };
   for (const id in BTN_EN) set(document.getElementById(id), BTN_EN[id]);
   document.querySelectorAll('#oQual .opt.img').forEach(b => set(b, QUAL_EN[+b.dataset.v] || 'Low'));
+  // ảnh tiêu đề có chữ in sẵn: đổi theo ngôn ngữ (data-en là bản tiếng Anh)
+  document.querySelectorAll('img[data-en]').forEach(im => { if (!im.dataset.vi) im.dataset.vi = im.getAttribute('src'); const w = LANG === 'en' ? im.dataset.en : im.dataset.vi; if (im.getAttribute('src') !== w) im.setAttribute('src', w); });
   document.querySelectorAll('[aria-label]').forEach(b => { if (!b.dataset.val) b.dataset.val = b.getAttribute('aria-label'); b.setAttribute('aria-label', LANG === 'en' ? T(b.dataset.val) : b.dataset.val); });
 }
 export function setLang(l) {

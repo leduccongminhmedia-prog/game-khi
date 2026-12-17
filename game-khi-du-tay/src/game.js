@@ -219,7 +219,7 @@ function step(G, dt) {
   for (const c of G.chars) {
     if (!c.alive || c.escaped) continue;
     c.st.alive += dt;
-    for (const k of ['stunT', 'stunImm', 'lungeT', 'lungeCd', 'grabCd', 'attackCd', 'roarCd', 'fireCd', 'invulnT', 'climbCd', 'leapT', 'mantleT', 'emoteT', 'ripT', 'slashT', 'slashCd', 'wallJumpT', 'vaultT', 'dashT', 'dashCd']) if (c[k] > 0) c[k] -= dt;
+    for (const k of ['stunT', 'stunImm', 'lungeT', 'lungeCd', 'grabCd', 'attackCd', 'roarCd', 'fireCd', 'invulnT', 'climbCd', 'leapT', 'mantleT', 'emoteT', 'ripT', 'slashT', 'slashCd', 'wallJumpT', 'vaultT', 'dashT', 'dashCd', 'flipT', 'tauntCd']) if (c[k] > 0) c[k] -= dt;
     if (c.grabbedBy) continue;
     if (c.kind === 'monkey') ctlMonkey(G, c, dt); else ctlHunter(G, c, dt);
     // chuột phải: quái chém (trúng khỉ là nát xác), khỉ đấm vào không khí
@@ -350,6 +350,9 @@ function ctlMonkey(G, c, dt) {
   vaultCarry(c);
   if (n && c.arms > 0 && (c.ground || c.coyote > 0 || c.vaultT > 0) && !c.climbing && mag > 0.1 && into > 0.5 && c.climbCd <= 0 && vault(G, c, n, 1.75, 4.6)) return;
   let wantClimb = c.arms > 0 && n && mag > 0.1 && into > 0.5 && c.climbCd <= 0 && (!c.bot || I.climb) && c.pos.y < G.world.climbMax;
+  // người chơi đã bám thì dính trên tường (xoay màn hình thoải mái), W trèo lên, S tụt xuống, Space bật đi
+  const stick = c.climbing && c.isPlayer && I.kf != null && n && c.arms > 0;
+  if (stick && !(I.kf < -0.1 && c.ground)) wantClimb = true;
   // vừa bật khỏi tường mà bay trúng tường khác thì tự bám luôn
   if (!wantClimb && c.wallJumpT > 0 && c.arms > 0 && n && !c.ground && c.climbCd <= 0 && c.bounceDir && -(c.bounceDir.x * n.x + c.bounceDir.z * n.z) > 0.45 && c.pos.y < G.world.climbMax) { wantClimb = true; if (!c.climbing) c.autoGrip = true; }
   // đã tự bám: giữ trên tường cho tới khi bấm nhảy hoặc kéo ra khỏi tường
@@ -368,15 +371,16 @@ function ctlMonkey(G, c, dt) {
     else if (!wantClimb && c.jumpBuf <= 0) { c.climbing = false; c.autoGrip = false; }
     else {
       c.lastN.copy(n);
-      const prev = c.gait || 0; c.gait = prev + dt * (spr ? 2.5 : 1.9) * (c.autoGrip && into <= 0.5 ? 0.15 : 1);
+      const prev = c.gait || 0; c.gait = prev + dt * (spr ? 2.5 : 1.9) * ((stick ? Math.abs(I.kf || 0) < 0.1 && Math.abs(I.ks || 0) < 0.1 : c.autoGrip && into <= 0.5) ? 0.15 : 1);
       if (Math.floor(c.gait * 2) !== Math.floor(prev * 2)) sfx(G, 'climb', c.pos);
       if (into > 0.5) c.autoGrip = false;
-      const hang = c.autoGrip && into <= 0.5; // bám yên một chỗ, trượt xuống rất chậm
-      const sp = hang ? -0.25 : (spr ? 4.7 : 3.5) * armsF * (0.82 + 0.18 * Math.cos(c.gait * TAU * 2));
-      const along = -mx * n.z + mz * n.x;
+      const hang = stick ? Math.abs(I.kf) < 0.1 : c.autoGrip && into <= 0.5; // bám yên một chỗ, trượt xuống rất chậm
+      let sp = hang ? -0.25 : (spr ? 4.7 : 3.5) * armsF * (0.82 + 0.18 * Math.cos(c.gait * TAU * 2));
+      let along = -mx * n.z + mz * n.x;
+      if (stick) { along = -(I.ks || 0); if (I.kf < -0.1) sp = -3.2; }
       const k = Math.min(1, 14 * dt);
       c.vel.x += (-n.x * 1.2 - n.z * along * 1.8 - c.vel.x) * k; c.vel.z += (-n.z * 1.2 + n.x * along * 1.8 - c.vel.z) * k; c.vel.y += (sp - c.vel.y) * k;
-      if (c.jumpBuf > 0) { wallBounce(G, c, n, mx, mz, mag); return; }
+      if (c.jumpBuf > 0) { if (!lookLeap(G, c, n, I)) wallBounce(G, c, n, mx, mz, mag); return; }
       return;
     }
   }
@@ -413,6 +417,36 @@ function ctlMonkey(G, c, dt) {
     // đạp tường để bật ngược ra
     if (c.jumpBuf > 0 && c.coyote <= 0 && n && c.arms > 0 && c.kickCd <= 0) { wallBounce(G, c, n, mx, mz, mag); c.kickCd = 0.35; }
   }
+  // nhảy qua đầu quái: gần quái mà nhảy về phía nó thì bật cao lộn qua đầu (quái không tóm được khi khỉ đang bay qua đầu)
+  if (c.jumpBuf > 0 && c.coyote > 0 && c.arms > 0) {
+    const m = nearHunter(G, c, 3.4);
+    if (m) {
+      const dx = m.pos.x - c.pos.x, dz = m.pos.z - c.pos.z, d = Math.hypot(dx, dz) || 1;
+      let ux = dx / d, uz = dz / d;
+      const toward = mag > 0.1 ? mx * ux + mz * uz : 1;
+      if (toward > 0.35) {
+        if (mag > 0.1) { ux = ux * 0.6 + mx * 0.4; uz = uz * 0.6 + mz * 0.4; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l; }
+        const H = Math.max(9.5, hyp2(c.vel.x, c.vel.z)) * [0.8, 0.9, 1][c.arms];
+        c.vel.set(ux * H, 11.6, uz * H); c.airCap = H + 0.3; c.yaw = Math.atan2(ux, uz);
+        c.ground = false; c.coyote = 0; c.jumpBuf = 0; c.flipT = 0.75; c.leapT = 0.5; sfx(G, 'leap', c.pos);
+        if (c.tauntCd <= 0) { c.tauntCd = 4; sfx(G, 'emote', c.pos); G.feed(c.name + ' lộn qua đầu ' + m.name + ', trêu tức quái!', 'good'); }
+        return;
+      }
+    }
+  }
+  // rơi trúng đầu quái: nảy lên lại
+  if (!c.ground && c.vel.y < 0 && c.arms > 0) {
+    for (const m of G.chars) {
+      if (m.kind !== 'monster' || !m.alive || m.escaped) continue;
+      const top = m.pos.y + m.r * 2 + m.h, dx = c.pos.x - m.pos.x, dz = c.pos.z - m.pos.z;
+      if (c.pos.y < top - 0.45 || c.pos.y > top + 0.35 || hyp2(dx, dz) > m.r + c.r + 0.15) continue;
+      c.pos.y = Math.max(c.pos.y, top); c.vel.y = 9.6; c.flipT = 0.6; c.coyote = 0; c.jumpBuf = 0;
+      const d = hyp2(dx, dz); if (d > 0.05) { c.vel.x += dx / d * 3; c.vel.z += dz / d * 3; c.airCap = Math.max(c.airCap || 0, hyp2(c.vel.x, c.vel.z)); }
+      sfx(G, 'emote', c.pos);
+      if (c.tauntCd <= 0) { c.tauntCd = 4; G.feed(c.name + ' nhảy lên đầu ' + m.name + ' rồi bật đi!', 'good'); }
+      break;
+    }
+  }
   if (c.jumpBuf > 0 && c.coyote > 0) {
     c.vel.y = MOVE.jump; c.vel.x += mx * 3.0 * mag; c.vel.z += mz * 3.0 * mag;
     const sp = hyp2(c.vel.x, c.vel.z); c.airCap = sp;
@@ -436,7 +470,11 @@ function ctlHunter(G, c, dt) {
   const into = n ? -(mx * n.x + mz * n.z) : 0;
   vaultCarry(c);
   if (n && (c.ground || c.vaultT > 0) && !c.climbing && !c.holding && c.lungeT <= 0 && mag > 0.1 && into > 0.5 && c.climbCd <= 0 && vault(G, c, n, 2.0, 5.2)) return;
-  const wantClimb = !c.holding && c.lungeT <= 0 && n && mag > 0.1 && into > 0.5 && c.climbCd <= 0 && (!c.bot || I.climb) && c.pos.y < G.world.climbMax;
+  let wantClimb = !c.holding && c.lungeT <= 0 && n && mag > 0.1 && into > 0.5 && c.climbCd <= 0 && (!c.bot || I.climb) && c.pos.y < G.world.climbMax;
+  // người chơi làm quái: bám rồi thì dính trên tường như khỉ con; vừa bật khỏi tường mà bay trúng tường khác thì tự bám
+  const stick = c.climbing && c.isPlayer && I.kf != null && n && !c.holding;
+  if (stick && !(I.kf < -0.1 && c.ground)) wantClimb = true;
+  if (!wantClimb && c.isPlayer && c.wallJumpT > 0 && n && !c.ground && !c.holding && c.climbCd <= 0 && c.bounceDir && -(c.bounceDir.x * n.x + c.bounceDir.z * n.z) > 0.45 && c.pos.y < G.world.climbMax) wantClimb = true;
   if (wantClimb && !c.climbing) {
     let wall = false;
     for (const hy of [0.35, 1.1]) { tRay.origin.set(c.pos.x, c.pos.y + hy, c.pos.z); tRay.direction.set(-n.x, 0, -n.z); const h = G.world.bvh.raycastFirst(tRay, THREE.DoubleSide); if (h && h.distance < c.r + 0.4 && Math.abs(h.face.normal.y) < 0.5) wall = true; }
@@ -449,14 +487,16 @@ function ctlHunter(G, c, dt) {
     else if (!wantClimb && !I.jump) { c.climbing = false; c.climbCd = 0.2; }
     else {
       c.lastN.copy(n);
-      const prev = c.gait || 0; c.gait = prev + dt * (I.sprint ? 2.6 : 2);
+      const still = stick && Math.abs(I.kf) < 0.1 && Math.abs(I.ks || 0) < 0.1;
+      const prev = c.gait || 0; c.gait = prev + dt * (I.sprint ? 2.6 : 2) * (still ? 0.15 : 1);
       if (Math.floor(c.gait * 2) !== Math.floor(prev * 2)) sfx(G, 'claw', c.pos);
       const base = c.isPlayer ? (I.sprint ? HUNT.climbRun : HUNT.climb) : P.climb * (I.sprint ? 1.2 : 1);
-      const sp = base * (c.infected ? 0.9 : 1) * (0.85 + 0.15 * Math.cos(c.gait * TAU * 2));
-      const along = -mx * n.z + mz * n.x;
+      let sp = base * (c.infected ? 0.9 : 1) * (0.85 + 0.15 * Math.cos(c.gait * TAU * 2));
+      let along = -mx * n.z + mz * n.x;
+      if (stick) { along = -(I.ks || 0); if (I.kf < -0.1) sp = -3.6; else if (Math.abs(I.kf) < 0.1) sp = -0.25; }
       const k = Math.min(1, 12 * dt);
       c.vel.x += (-n.x * 1.2 - n.z * along * 1.6 - c.vel.x) * k; c.vel.z += (-n.z * 1.2 + n.x * along * 1.6 - c.vel.z) * k; c.vel.y += (sp - c.vel.y) * k;
-      if (I.jump) { c.vel.set(n.x * 5.5 + mx * 1.5, 6.4, n.z * 5.5 + mz * 1.5); c.climbing = false; c.climbCd = 0.5; sfx(G, 'leap', c.pos); }
+      if (I.jump && !lookLeap(G, c, n, I)) { c.vel.set(n.x * 5.5 + mx * 1.5, 6.4, n.z * 5.5 + mz * 1.5); c.climbing = false; c.climbCd = 0.5; sfx(G, 'leap', c.pos); }
       c.yaw += angD(c.yaw, Math.atan2(-n.x, -n.z)) * Math.min(1, 10 * dt);
       if (I.roar && c.roarCd <= 0) roar(G, c);
       return;
@@ -483,6 +523,32 @@ function ctlHunter(G, c, dt) {
   if (I.roar && c.roarCd <= 0) roar(G, c);
 }
 
+// người chơi bám tường mà bấm nhảy: bay thật xa theo hướng màn hình đang nhìn (để nhảy giữa các tường).
+// Nhìn thẳng vào tường thì trả về false (bật ra sau như cũ). Ngẩng lên thì bay cao hơn, cúi xuống thì bay thấp.
+function lookLeap(G, c, n, I) {
+  if (!c.isPlayer || I.lookYaw == null) return false;
+  let lx = Math.sin(I.lookYaw), lz = Math.cos(I.lookYaw);
+  const away = lx * n.x + lz * n.z;
+  if (away < -0.35) return false;
+  if (away < 0.3) { lx += n.x * (0.3 - away); lz += n.z * (0.3 - away); }
+  const l = Math.hypot(lx, lz) || 1; lx /= l; lz /= l;
+  const mon = c.kind === 'monster', p = clamp(I.lookP || 0, -0.6, 0.9);
+  const H = (mon ? 19.5 : 17.5 * [0.7, 0.85, 1][c.arms]) * (1 - Math.max(0, p) * 0.3);
+  const vy = clamp(7.2 + Math.sin(p) * 7.5, 3.8, 13);
+  c.vel.set(lx * H, vy, lz * H); c.airCap = H + 0.3;
+  c.climbing = false; c.autoGrip = false; c.climbCd = 0.28; c.jumpBuf = 0; c.wallJumpT = 1.8; c.ground = false;
+  c.yaw = Math.atan2(lx, lz); c.bounceDir = { x: lx, z: lz };
+  sfx(G, 'leap', c.pos); c.leapT = 0.5;
+  return true;
+}
+function nearHunter(G, c, R) {
+  let best = null, bd = R;
+  for (const m of G.chars) {
+    if (m === c || m.kind !== 'monster' || !m.alive || m.escaped || Math.abs(m.pos.y - c.pos.y) > 1.3) continue;
+    const d = hyp2(m.pos.x - c.pos.x, m.pos.z - c.pos.z); if (d < bd) { bd = d; best = m; }
+  }
+  return best;
+}
 // bám tường mà bấm nhảy: bật mạnh ra xa (theo hướng phím đang bấm, mặc định thẳng ra sau lưng) để bay sang tường bên cạnh
 function wallBounce(G, c, n, mx, mz, mag) {
   let dx = n.x, dz = n.z;
@@ -562,6 +628,7 @@ function tryGrab(G, c, auto) {
   let best = null, bd = 1e9;
   for (const m of G.chars) {
     if (!isPrey(m) || m.grabbedBy || m.invulnT > 0) continue;
+    if (m.flipT > 0 && m.pos.y > c.pos.y + 1.1) continue; // khỉ đang lộn qua đầu quái
     center(m, tC); const dx = tC.x - tA.x, dz = tC.z - tA.z, dy = tC.y - tA.y, d = Math.hypot(dx, dz);
     const reach = auto ? c.r + m.r + 0.45 : 1.55 + c.r;
     if (d > reach || dy > 2.5 || dy < -1.6) continue;

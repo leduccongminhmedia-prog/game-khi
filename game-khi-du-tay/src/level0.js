@@ -63,7 +63,7 @@ export function buildLevel0() {
     const mx = Math.min(ax, bx), Mx = Math.max(ax, bx), mz = Math.min(az, bz), Mz = Math.max(az, bz);
     box((mx + Mx) / 2, 0, (mz + Mz) / 2, Mx - mx, WH, Mz - mz, 'l0paper', { bag: fallback, noTop: true });
     // mặt trên của vách (mô hình bị cắt ngang ở độ cao này): đứng được
-    box((mx + Mx) / 2, WH - 0.04, (mz + Mz) / 2, Mx - mx + 0.04, 0.04, Mz - mz + 0.04, 'l0base', { collide: false, top: 'wallTop' });
+    box((mx + Mx) / 2, WH - 0.12, (mz + Mz) / 2, Mx - mx + 0.1, 0.12, Mz - mz + 0.1, 'l0base', { collide: false, top: 'wallCap' });
     solids.push([mx, mz, Mx, Mz]);
   }
   // ---- tường bao (thay vỏ ngoài của mô hình): cao tới trần, hai lối ra ở hai đầu
@@ -86,7 +86,7 @@ export function buildLevel0() {
   }
   // ---- vách giữa hai bản: dày 2 m, cao bằng vách trong (đứng được trên đỉnh), 4 cửa rộng 7 m
   const DOORS = [-38, -17, 3, 30], DW = 7;
-  const mid = (x, w) => { wall(x, 0, w, 2, 0, WH); box(x, WH - 0.04, 0, w + 0.04, 0.04, 2.04, 'l0base', { collide: false, top: 'wallTop' }); };
+  const mid = (x, w) => { wall(x, 0, w, 2, 0, WH); box(x, WH - 0.12, 0, w + 0.1, 0.12, 2.1, 'l0base', { collide: false, top: 'wallCap' }); };
   let s = -HX;
   for (const d of DOORS) { mid((s + d - DW / 2) / 2, d - DW / 2 - s); s = d + DW / 2; }
   mid((s + HX) / 2, HX - s);

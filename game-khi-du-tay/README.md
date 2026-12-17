@@ -1,4 +1,4 @@
-# The Deadly Monkey (vòng 6, trước đây là Khỉ Đu Tay)
+# The Deadly Monkey (vòng 7, trước đây là Khỉ Đu Tay)
 
 Game khỉ đu tay chạy trốn Quái Khỉ, chạy offline trên Windows. Có tiếng Việt và tiếng Anh.
 
@@ -8,6 +8,21 @@ Game khỉ đu tay chạy trốn Quái Khỉ, chạy offline trên Windows. Có 
   `exe/rsrc_windows_amd64.syso`).
 - Dựng lại: cài Node 22 và Go, chạy `npm i three three-mesh-bvh esbuild` rồi `sh build.sh`.
 - Hướng dẫn chơi: `package/HUONG_DAN.txt`.
+
+## Vòng 7 có gì mới
+
+- Bám tường rồi bấm Space: bay thật xa theo hướng màn hình đang nhìn, cho cả khỉ con và Quái Khỉ
+  (ngẩng lên bay cao, cúi xuống bay thấp), trúng tường khác thì tự bám. Đã bám thì dính trên tường:
+  W trèo, S tụt, A/D bò ngang, xoay màn hình thoải mái. Nhìn thẳng vào tường thì bật ra sau như cũ.
+- Khỉ con chạy về phía quái rồi nhảy là lộn qua đầu quái (quái không tóm được lúc đang lộn qua),
+  rơi trúng đầu quái thì nảy lên lại.
+- Giao diện lúc chơi làm lại: bảng giờ có biểu tượng chế độ, bảng người chơi, ô kỹ năng có phím và
+  vạch hồi chiêu, thanh sức chia vạch, thông báo và gợi ý gọn hơn.
+- Ảnh giao diện mới trong `src/ui/art/` (đã xoá sao Gemini, bỏ nền): SẢNH CHỜ / LOBBY, TẠM DỪNG / PAUSED,
+  CHIẾN THẮNG, DEFEAT và 3 biểu tượng chế độ. Ảnh có chữ đổi theo ngôn ngữ.
+- Sửa: khỉ lún vào tường khi bám, đỉnh vách là nẹp gỗ sẫm thay cho dải vàng trơn, tên nhân vật
+  không còn hiện xuyên tường.
+- Thử thêm: `node test/leap_test.mjs` (nhảy theo hướng nhìn và lộn qua đầu quái).
 
 ## Vòng 6 có gì mới
 
