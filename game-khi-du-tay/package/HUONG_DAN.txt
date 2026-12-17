@@ -16,9 +16,15 @@ NGÔN NGỮ
 Cài đặt > Ngôn ngữ: chọn Tiếng Việt hoặc English. Chữ trên màn hình, nút bấm và phần Cách chơi đổi
 ngay, game nhớ lựa chọn cho lần sau. Tên bot (Mít, Ổi...) giữ nguyên.
 
+BẢN 9 CÓ GÌ MỚI
+- Leo vọt khi nhìn vào tường được hãm lại: mỗi lần bấm Space vọt khoảng 2,5 m, tới mép trên thì
+  trèo qua nhẹ nhàng, không còn bắn vọt khỏi tường.
+- Bật xa từ tường này sang tường khác cũng hãm lại, ở khoảng giữa bản 7 và bản 8 (bay khoảng 10 m
+  trong nửa giây đầu, bản 8 là 12–13 m).
+
 BẢN 8 CÓ GÌ MỚI
 - Bám tường: nhìn vào tường rồi bấm Space là vọt lên tường thật nhanh (leo nhanh hơn trèo thường).
-  Quay màn hình ra chỗ khác rồi bấm Space là bật thật xa theo hướng đang nhìn, bay nhanh hơn bản 7.
+  Quay màn hình ra chỗ khác rồi bấm Space là bật thật xa theo hướng đang nhìn, bay nhanh hơn bản 7 (bản 9 đã hãm lại).
 - Quái Khỉ cầm khỉ con bằng một tay, giơ lên cao và đưa ra xa theo hướng nhìn, không che mặt nữa.
 - Camera không còn nhìn xuyên qua tường khi xoay sát tường hay góc phòng.
 - Nút R và C không bị che, dòng phím tắt tự xuống dòng và ẩn khi cửa sổ hẹp.

@@ -370,7 +370,7 @@ function ctlMonkey(G, c, dt) {
   if (c.climbing) {
     if (!n) {
       // lên tới mép: đu người qua mép
-      c.vel.y = c.climbBoostT > 0 ? Math.min(Math.max(c.vel.y, 4.8), 7.5) : Math.max(c.vel.y, 4.8); c.climbBoostT = 0; c.vel.x = -c.lastN.x * 3.4; c.vel.z = -c.lastN.z * 3.4; c.climbing = false; c.climbCd = 0.25; c.mantleT = 0.35;
+      c.vel.y = c.climbBoostT > 0 ? Math.min(Math.max(c.vel.y, 4.8), 5.2) : Math.max(c.vel.y, 4.8); c.climbBoostT = 0; c.vel.x = -c.lastN.x * 3.4; c.vel.z = -c.lastN.z * 3.4; c.climbing = false; c.climbCd = 0.25; c.mantleT = 0.35;
     } else if (c.pos.y >= G.world.climbMax) { c.climbing = false; c.climbCd = 1.2; c.vel.set(n.x * 2, 0, n.z * 2); }
     else if (!wantClimb && c.jumpBuf <= 0) { c.climbing = false; c.autoGrip = false; }
     else {
@@ -487,7 +487,7 @@ function ctlHunter(G, c, dt) {
   }
   if (c.climbing) {
     if (!n) {
-      c.vel.y = c.climbBoostT > 0 ? Math.min(Math.max(c.vel.y, 5.0), 8) : Math.max(c.vel.y, 5.0); c.climbBoostT = 0; c.vel.x = -c.lastN.x * 3.8; c.vel.z = -c.lastN.z * 3.8; c.climbing = false; c.climbCd = 0.35; c.mantleT = 0.4;
+      c.vel.y = c.climbBoostT > 0 ? Math.min(Math.max(c.vel.y, 5.0), 5.6) : Math.max(c.vel.y, 5.0); c.climbBoostT = 0; c.vel.x = -c.lastN.x * 3.8; c.vel.z = -c.lastN.z * 3.8; c.climbing = false; c.climbCd = 0.35; c.mantleT = 0.4;
     } else if (c.pos.y >= G.world.climbMax || c.holding) { c.climbing = false; c.climbCd = 1.2; c.vel.set(n.x * 2, 0, n.z * 2); }
     else if (!wantClimb && !I.jump) { c.climbing = false; c.climbCd = 0.2; }
     else {
@@ -533,7 +533,7 @@ function ctlHunter(G, c, dt) {
 // - nhìn vào tường: leo vọt lên (mỗi lần bấm là một cú vươn tay leo nhanh)
 // - nhìn ra chỗ khác: phóng rất nhanh theo hướng màn hình, lướt một đoạn rồi bám tường phía trước
 // Ngẩng lên thì bay cao hơn, cúi xuống thì bay thấp.
-const CLIMB_BOOST = { cub: 13.5, mon: 14.5, t: 0.42 };
+const CLIMB_BOOST = { cub: 8.6, mon: 9.4, t: 0.34 }; // vòng 9: hãm lại, mỗi lần bấm leo vọt khoảng 2,5 m
 function lookLeap(G, c, n, I) {
   if (!c.isPlayer || I.lookYaw == null) return false;
   let lx = Math.sin(I.lookYaw), lz = Math.cos(I.lookYaw);
@@ -550,9 +550,10 @@ function lookLeap(G, c, n, I) {
   if (away < 0.3) { lx += n.x * (0.3 - away); lz += n.z * (0.3 - away); }
   const l = Math.hypot(lx, lz) || 1; lx /= l; lz /= l;
   const p = clamp(I.lookP || 0, -0.6, 0.9);
-  const H = (mon ? 28 : 25.5 * [0.7, 0.85, 1][c.arms]) * (1 - Math.max(0, p) * 0.3);
-  const vy = clamp(5.2 + Math.sin(p) * 9, 3, 13);
-  c.vel.set(lx * H, vy, lz * H); c.airCap = H + 0.3; c.glideT = 0.32;
+  // vòng 9: hãm lại, ở giữa bản 7 (17,5 m/s) và bản 8 (25,5 m/s)
+  const H = (mon ? 23 : 21 * [0.7, 0.85, 1][c.arms]) * (1 - Math.max(0, p) * 0.3);
+  const vy = clamp(6.2 + Math.sin(p) * 8, 3.4, 12);
+  c.vel.set(lx * H, vy, lz * H); c.airCap = H + 0.3; c.glideT = 0.18;
   c.climbing = false; c.autoGrip = false; c.climbCd = 0.22; c.jumpBuf = 0; c.wallJumpT = 1.8; c.ground = false; c.climbBoostT = 0;
   c.yaw = Math.atan2(lx, lz); c.bounceDir = { x: lx, z: lz };
   sfx(G, 'leap', c.pos); c.leapT = 0.5;

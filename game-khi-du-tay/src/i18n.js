@@ -11,7 +11,7 @@ const D = {
   '▶ Chơi': '▶ Play', 'Tủ đồ': 'Wardrobe', 'Cách chơi': 'How to Play', 'Cài đặt': 'Settings', 'Thoát': 'Quit',
   'Chơi một mình với máy, không cần mạng.': 'Play alone against bots, no internet needed.',
   'Chơi một mình với máy, không cần mạng. Bấm M để bật hoặc tắt nhạc. Bỏ model của bạn vào thư mục models để thay hình.': 'Play alone against bots, no internet needed. Press M to turn music on or off. Put your own models in the models folder to change the look.',
-  'bản 8': 'version 8',
+  'bản 9': 'version 9',
   'SẢNH CHỜ': 'LOBBY', 'Người chơi': 'Players', 'Vai của bạn': 'Your role', 'Ngẫu nhiên': 'Random',
   'Khỉ': 'Monkey', 'Quái Khỉ': MON, 'Độ khó máy': 'Bot difficulty', 'Dễ': 'Easy', 'Vừa': 'Normal', 'Khó': 'Hard',
   'Số người': 'Players', 'Map': 'Map', 'Tầng 0': 'Level 0',

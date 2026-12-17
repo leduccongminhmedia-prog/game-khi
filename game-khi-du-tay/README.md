@@ -1,4 +1,4 @@
-# The Deadly Monkey (vòng 8, trước đây là Khỉ Đu Tay)
+# The Deadly Monkey (vòng 9, trước đây là Khỉ Đu Tay)
 
 Game khỉ đu tay chạy trốn Quái Khỉ, chạy offline trên Windows. Có tiếng Việt và tiếng Anh.
 
@@ -8,6 +8,13 @@ Game khỉ đu tay chạy trốn Quái Khỉ, chạy offline trên Windows. Có 
   `exe/rsrc_windows_amd64.syso`).
 - Dựng lại: cài Node 22 và Go, chạy `npm i three three-mesh-bvh esbuild` rồi `sh build.sh`.
 - Hướng dẫn chơi: `package/HUONG_DAN.txt`.
+
+## Vòng 9 có gì mới
+
+- Leo vọt khi nhìn vào tường được hãm lại (mỗi lần bấm khoảng 2,5 m), qua mép trên trèo qua nhẹ,
+  không bắn vọt khỏi tường nữa.
+- Bật xa giữa hai tường hãm lại, ở giữa vòng 7 và vòng 8.
+- `test/leap_test.mjs` kiểm thêm: không vọt quá mép tường, không bay quá nhanh.
 
 ## Vòng 8 có gì mới
 

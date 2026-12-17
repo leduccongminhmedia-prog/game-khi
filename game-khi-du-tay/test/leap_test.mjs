@@ -43,6 +43,10 @@ for (const role of ['monkey', 'monster']) {
   let rise = 0, back = 0;
   for (let i = 0; i < 15; i++) { clearInp(p.inp); p.inp.lookYaw = got.a; G.step(dt); G.ev.length = 0; rise = Math.max(rise, p.pos.y - yb); back = Math.max(back, Math.hypot(p.pos.x - xb.x, p.pos.z - xb.z)); }
   const boostOK = rise > 1.6 && back < 1.5;
+  // vòng 9: bấm nhảy liên tục cho tới mép trên: qua mép không được vọt quá cao
+  let my = -1, ym = 0;
+  for (let i = 0; i < 400; i++) { clearInp(p.inp); p.inp.jump = i % 18 === 0; p.inp.lookYaw = got.a; p.inp.kf = 0.3; G.step(dt); G.ev.length = 0; if (my < 0 && p.mantleT > 0) { my = p.pos.y; ym = my; } if (my >= 0) { ym = Math.max(ym, p.pos.y); if (p.ground) break; } }
+  const over = my >= 0 ? ym - my : 0;
   // tụt xuống lại để thử phóng
   p.pos.set(got.x, 0.05, got.z); p.vel.set(0, 0, 0); p.climbing = false; p.climbBoostT = 0; p.climbCd = 0;
   for (let i = 0; i < 20; i++) { clearInp(p.inp); p.inp.lookYaw = got.a; G.step(dt); G.ev.length = 0; }
@@ -53,8 +57,8 @@ for (const role of ['monkey', 'monster']) {
   let maxD = 0, grip = false, d05 = 0;
   for (let i = 0; i < 240; i++) { clearInp(p.inp); p.inp.lookYaw = got.a + Math.PI; G.step(dt); G.ev.length = 0; maxD = Math.max(maxD, Math.hypot(p.pos.x - y0.x, p.pos.z - y0.z)); if (i === 29) d05 = maxD; if (p.climbing && i > 10) { grip = true; break; } if (p.ground && i > 10) break; }
   if (!d05) d05 = maxD;
-  console.log(role, 'climbed', climbed, 'hang', hang, 'boost rise', rise.toFixed(1), 'back', back.toFixed(2), 'leap dist', maxD.toFixed(1), 'in 0.5s', d05.toFixed(1), 'back space', got.b.toFixed(1), 'grip next wall', grip);
-  const why = [!climbed && 'climb', !hang && 'hang', !boostOK && 'boost', maxD < Math.min(8, got.b - 2) && 'dist', d05 < Math.min(10, got.b - 2) && 'speed'].filter(Boolean);
+  console.log(role, 'climbed', climbed, 'hang', hang, 'boost rise', rise.toFixed(1), 'over top', over.toFixed(2), 'back', back.toFixed(2), 'leap dist', maxD.toFixed(1), 'in 0.5s', d05.toFixed(1), 'back space', got.b.toFixed(1), 'grip next wall', grip);
+  const why = [!climbed && 'climb', !hang && 'hang', !boostOK && 'boost', maxD < Math.min(8, got.b - 2) && 'dist', d05 < Math.min(8.5, got.b - 2) && 'speed', d05 > 13 && 'too fast', over > 1.3 && 'overshoot'].filter(Boolean);
   if (why.length) { bad++; console.log('  fail:', why.join(',')); }
 }
 // nhảy qua đầu quái
