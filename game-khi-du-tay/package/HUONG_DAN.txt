@@ -1,0 +1,108 @@
+KHỈ ĐU TAY  ·  bản chơi offline cho Windows 10/11
+=================================================
+
+CÁCH MỞ GAME
+1. Giải nén cả thư mục KhiDuTay ra một chỗ (ví dụ Desktop). Đừng chạy thẳng trong tệp zip.
+2. Bấm đúp KhiDuTay.exe.
+3. Lần đầu Windows có thể hiện bảng xanh "Windows protected your PC" (vì tệp .exe chưa có chữ ký số).
+   Bấm "More info" (Thông tin thêm) rồi "Run anyway" (Vẫn chạy).
+4. Game mở trong một cửa sổ riêng, không cần mạng. F11 để bật/tắt toàn màn hình.
+
+Game dùng Microsoft Edge WebView2, có sẵn trong Windows 10/11. Nếu máy thiếu, game tự mở bằng
+trình duyệt và hiện một hộp thông báo; chơi xong bấm OK ở hộp đó để tắt.
+Chuối và đồ bạn chọn được lưu trong máy, lần sau mở lại vẫn còn.
+
+NHẠC VÀ ÂM THANH
+Dùng 8 tệp âm thanh bạn gửi (nằm trong thư mục web/snd, đã gói sẵn trong game):
+  - tiếng gầm của Quái Khỉ: lấy đoạn 4-12 giây; tiếng hét của quái: lấy đoạn 18-26 giây
+  - tiếng chém (rút kiếm), tiếng đập vào người khỉ con, tiếng xé xác tách đôi
+  - tiếng tim đập: to dần khi quái tới gần
+  - nhạc nền chạy vòng trong ván và ở menu
+  - tiếng bước chân trên thảm (khỉ đi nhẹ, quái chạy nặng hơn), tiếng cửa sắt khi cổng mở
+Các tiếng còn lại (tiếng vọng rùng rợn ở xa, máu bắn, gãy xương...) do game tự tạo.
+M để bật/tắt nhạc, chỉnh to nhỏ trong Cài đặt.
+
+MỘT VÁN CHƠI
+1. Bấm "Chơi" để vào sảnh chờ. Mọi người trong sảnh bỏ phiếu chọn chế độ trong 12 giây
+   (bấm vào thẻ chế độ để bỏ phiếu). Bên phải chỉnh vai, độ khó, số người và map.
+   "Vào ván ngay" để chốt phiếu luôn.
+2. Đầu ván màn hình báo bạn là Khỉ hay Quái Khỉ.
+3. Hết ván có bảng kết quả của mọi người (vai, kết quả, sống được bao lâu) và số chuối nhận được.
+Tủ đồ: tất cả đều miễn phí. Chọn lông khỉ, thân Quái Khỉ (Mõm Quỷ, 4 kiểu Thợ Mỏ, Mặt Cười),
+vũ khí của quái (Cưa đĩa, Dao phay, Găng ba móng, Tay không), bật/tắt mũ thợ mỏ và khăn quàng.
+Khỉ và quái trong menu chính mặc đúng đồ bạn chọn.
+Mỗi món trong Tủ đồ có ảnh minh họa lấy từ ảnh có sẵn trong repo game-khi của bạn.
+Nút bấm, ô tích và thanh trượt dùng bộ nút Level 0 trong repo (Backrooms-Buttons).
+
+ĐIỀU KHIỂN
+Chung:  chuột để xoay góc nhìn (bấm vào màn hình để khoá chuột), lăn chuột kéo gần xa,
+        V đổi góc nhìn thứ nhất (nhìn bằng mắt nhân vật) và thứ ba (cũng bật được trong Cài đặt),
+        Esc tạm dừng, M tắt/bật nhạc nền, F11 toàn màn hình, F3 hiện số khung hình (FPS).
+Khỉ:    W A S D chống tay đẩy người đi, càng đẩy đều càng có đà. Shift phi nhanh (tốn sức).
+        Quái Khỉ chạy nhanh hơn khỉ, phải leo trèo và cắt góc để cắt đuôi.
+        Đẩy vào tường để leo, lên mép tự trèo qua.
+        Đang bám tường bấm Space: bật thật xa ra sau (giữ A/D để bật chéo). Bay trúng tường bên cạnh
+        là tự bám vào, bấm Space tiếp để bật qua lại giữa hai bức tường.
+        Chạy thẳng vào thùng gỗ hay bậc thấp (cao tới khoảng 1,7 m) là phốc lên nóc luôn, không phải
+        leo. Chồng thùng bậc thang thì phốc liền hai bậc.
+        Space nhảy xa. Đang bay mà chạm tường thì bấm Space lần nữa để đạp tường bật đi.
+        Bị Quái Khỉ tóm là hết, không giãy ra được nữa (bắn ná cũng không cứu được).
+        Chuối nhặt được nằm trong tay. Mang tới thùng gửi chuối (thùng gỗ có cột sáng xanh, 3 cái
+        trong map) để cất. Bị bắt là mất hết chuối đang mang; chạy ra cửa thì chuối mang theo được tính.
+        Ná cao su: cả map chỉ có 3 cái, mỗi cái 3 viên, nhặt rồi 60 giây sau mới có cái mới.
+        Đứng cạnh giữ E để nhặt, chuột phải hoặc F bắn (1 giây một phát). Trúng quái thì nó choáng 1.8 giây,
+        sau đó 9 giây bắn không choáng nữa. Quái đang cầm khỉ thì bắn không ăn thua. G để bỏ ná.
+        Chuột trái hoặc X đấm vào không khí. Q vẫy tay chào.
+        Trạm điện (chế độ Chạy trốn): đứng cạnh và giữ E để sửa.
+Quái Khỉ:
+        W A S D đi, Shift chạy.
+        Đi thẳng vào tường là trèo lên như khỉ, Space để bật ra khỏi tường.
+        Không trèo được khi đang giữ khỉ.
+        Thùng gỗ và bậc thấp (tới khoảng 2 m) thì phốc lên luôn.
+        Chuột trái hoặc X chém vào không khí bằng vũ khí trên tay. Chém trúng khỉ con thì xác nó tan
+        nát thành nhiều mảnh, máu bắn tung tóe khắp sàn và tường.
+        Chuột phải hoặc F tóm khỉ phía trước (khỉ không thoát ra được), rồi chuột trái để xé xác. Một đòn là chết:
+        quái xé khỉ làm đôi, máu phun từ vết xé, hai nửa xác văng ra rơi xuống sàn, máu bắn lên
+        sàn và tường, vết máu nằm lại tới hết ván. Ở chế độ Lây nhiễm thì quái cắn, khỉ hoá quái.
+        C lao tới (nghỉ 5 giây). R gầm lên làm khỉ ở trên cao gần đó rơi xuống (nghỉ 12 giây).
+        Q gầm khoe. Quái Khỉ được thả sau 7 giây đầu ván.
+
+NHÂN VẬT
+Khỉ và Quái Khỉ dùng model trong repo game-khi của bạn, có khung xương: tay chống đất theo nhịp,
+đầu nhìn theo chuột, tay cầm súng, hai tay giữ khỉ khi tóm, giật mạnh khi xé. Chuyển động có đà
+và quay người mượt. Quái Khỉ mặc định là Mõm Quỷ (model mới), tay phải cầm cưa đĩa, tay trái đeo
+găng ba móng. Vũ khí là model riêng gắn theo xương tay nên cử động cùng tay.
+Bot quái cũng có kiểu thân và vũ khí ngẫu nhiên.
+
+MAP
+Tầng 0: dùng model map Backrooms bạn mới đưa lên repo game-khi (Backrooms-Level-0), giữ nguyên
+giấy dán tường, thảm, trần và đèn của model. Để rộng như map cũ, model được đặt hai lần quay lưng
+vào nhau, nối bằng một vách ngăn có 4 cửa đi qua. Cả map khoảng 97 x 148 m, 2 cổng ra ở hai đầu.
+Thêm bục cao, gác vuông, tháp và chồng thùng gỗ để leo nhảy, đặt cách vách ít nhất 1 m cho khỏi kẹt.
+Khỉ leo lên đỉnh tường để trốn được, nhưng Quái Khỉ cũng trèo theo được, chỉ chậm hơn khỉ.
+Map cũ "Hành lang vàng" vẫn còn trong mã nhưng không còn trong menu.
+
+TIẾNG CHUÔNG
+Cứ 30 giây có tiếng chuông kêu chừng 5 giây (game tự chọn ngẫu nhiên một trong hai tiếng chuông
+bạn gửi; chuông 0 được cắt còn 5 giây và nhỏ dần về cuối).
+Trong lúc chuông kêu: Quái Khỉ thấy viền trắng của mọi con khỉ xuyên qua tường, bot quái cũng biết
+khỉ đang ở đâu. Màn hình hiện chữ báo chuông.
+Khỉ thì lúc nào cũng thấy bóng đỏ mờ của Quái Khỉ xuyên qua tường.
+
+CHẾ ĐỘ
+Sống sót:   trốn 3 phút 30 giây. Khi còn 75 giây, một cửa thoát mở ở chỗ ngẫu nhiên: khỉ thấy
+            mũi tên xanh chỉ đường, chạy ra cửa là thắng. Quái Khỉ thấy mũi tên đỏ chỉ cửa từ đầu
+            ván để canh. Bị bắt là bị loại. Quái đứng yên quá 25 giây thì ngủ gật và khỉ thắng.
+Lây nhiễm:  khỉ bị bắt hoá thành quái và đi săn cùng. Còn một con khỉ đến hết giờ là phe khỉ thắng.
+Chạy trốn:  sửa đủ 4 trạm điện để mở 2 cổng, rồi chạy ra ngoài trong 4 phút 30 giây.
+Vai: Khỉ, Quái Khỉ hoặc Ngẫu nhiên. Độ khó (Dễ, Vừa, Khó) áp lên phe máy chống lại bạn.
+
+THAY MODEL VÀ MAP CỦA BẠN
+Model khỉ và Quái Khỉ đã gói sẵn trong game. Model Mặt Cười (Smiler) của bạn vẫn còn: chọn ở
+Tủ đồ, tab Quái Khỉ.
+Muốn thay bằng model khác, bỏ tệp vào thư mục "models" nằm cạnh KhiDuTay.exe, rồi mở lại game:
+  models\monkey.glb   (khỉ)
+  models\monster.glb  (quái)
+  models\map.glb      (map)
+Thiếu tệp nào thì game dùng phần có sẵn. Menu chính ghi rõ đã nạp được những gì.
+Quy ước đặt tên chi tiết xem trong models\HUONG_DAN_MODEL.txt.

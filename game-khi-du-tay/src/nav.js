@@ -1,0 +1,218 @@
+// Lưới dẫn đường nhiều tầng: bắn tia từ trên xuống, mỗi mặt đứng được có đủ khoảng trống là một nút.
+// Cạnh: đi bộ (chênh <= 0.55), leo lên (khỉ còn tay và quái Mặt Cười, chênh <= 4.6), nhảy xuống.
+import * as THREE from 'three';
+import { Heap } from './util.js';
+
+export const AGENT = {
+  monkey: { climb: true, drop: 6.5, head: 1.25 },
+  monkeyNoArm: { climb: false, drop: 6.5, head: 1.25 },
+  // Mặt Cười leo tường như khỉ, đứng được trên đỉnh tường, nhảy xuống từ cao
+  monster: { climb: true, drop: 6.5, head: 2.35, clear: 0 },
+};
+const STEP = 0.55, CLIMB = 4.6;
+
+export function buildNav(bvh, bounds, cell = 0.5, maxY = Infinity) {
+  const x0 = bounds.min.x, z0 = bounds.min.z;
+  const W = Math.ceil((bounds.max.x - x0) / cell), H = Math.ceil((bounds.max.z - z0) / cell);
+  const top = bounds.max.y + 2;
+  const ray = new THREE.Ray(new THREE.Vector3(), new THREE.Vector3(0, -1, 0));
+  const X = [], Y = [], Z = [], HEAD = [], CI = [];
+  const cellNodes = new Array(W * H);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const x = x0 + (i + 0.5) * cell, z = z0 + (j + 0.5) * cell;
+    ray.origin.set(x, top, z);
+    const hits = bvh.raycast(ray, THREE.DoubleSide).sort((a, b) => a.distance - b.distance);
+    const list = [];
+    for (const h of hits) {
+      const y = h.point.y;
+      if (h.face.normal.y <= 0.7 || y > maxY) continue;
+      // khoảng trống phía trên: mặt gần nhất ở trên, hoặc một mặt úp xuống trùng độ cao (vật nằm đè lên)
+      let head = Infinity;
+      for (const h2 of hits) { if (h2 === h) continue; const d = h2.point.y - y; if (d > 0.02 || (d > -0.02 && h2.face.normal.y < -0.5)) head = Math.min(head, Math.max(0, d)); }
+      if (head < 1.2) continue;
+      if (list.some(k => Math.abs(Y[k] - y) < 0.05)) continue;
+      const id = X.length; X.push(x); Y.push(y); Z.push(z); HEAD.push(Math.min(head, 99)); CI.push(j * W + i); list.push(id);
+    }
+    list.sort((p, q) => Y[q] - Y[p]);
+    cellNodes[j * W + i] = list;
+  }
+  const N = X.length;
+  const nodes = { x: Float32Array.from(X), y: Float32Array.from(Y), z: Float32Array.from(Z), head: Float32Array.from(HEAD), ci: Int32Array.from(CI) };
+  // cạnh
+  const adj = new Array(N), pen = new Float32Array(N), ok = new Uint8Array(N);
+  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  const near = (ci, y, tol) => { const l = cellNodes[ci]; if (!l) return -1; let b = -1, bd = tol; for (const k of l) { const d = Math.abs(nodes.y[k] - y); if (d <= bd) { bd = d; b = k; } } return b; };
+  for (let a = 0; a < N; a++) {
+    const ci = nodes.ci[a], i = ci % W, j = (ci / W) | 0, y = nodes.y[a];
+    let flat = 0, walls = 0;
+    for (let d = 0; d < 4; d++) {
+      const ii = i + DIRS[d][0], jj = j + DIRS[d][1];
+      if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue;
+      const nci = jj * W + ii;
+      if (near(nci, y, STEP) >= 0) flat++;
+      // tường: ô bên cạnh không có mặt nào ở độ cao này mà có mặt cao hơn hoặc trống
+      if (near(nci, y, STEP) < 0) walls++;
+    }
+    ok[a] = flat >= 3 ? 1 : 0;
+    pen[a] = walls;
+  }
+  // lan phạt gần tường thêm một ô
+  const pen2 = pen.slice();
+  for (let a = 0; a < N; a++) {
+    if (!ok[a]) continue; const ci = nodes.ci[a], i = ci % W, j = (ci / W) | 0;
+    let m = 0; for (const [dx, dz] of DIRS) { const ii = i + dx, jj = j + dz; if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue; const b = near(jj * W + ii, nodes.y[a], STEP); if (b >= 0) m = Math.max(m, pen[b]); }
+    pen2[a] = pen[a] * 1.2 + m * 0.4;
+  }
+  // có mặt tường đặc giữa a và b (để leo) ở cả chỗ thấp và chỗ cao?
+  const hr = new THREE.Ray(new THREE.Vector3(), new THREE.Vector3());
+  function solidBetween(a, b) {
+    const dx = nodes.x[b] - nodes.x[a], dz = nodes.z[b] - nodes.z[a], l = Math.hypot(dx, dz);
+    hr.direction.set(dx / l, 0, dz / l);
+    for (const f of [0.35, 0.8]) {
+      const hy = nodes.y[a] + Math.min(f * (nodes.y[b] - nodes.y[a]), nodes.y[b] - nodes.y[a] - 0.15);
+      hr.origin.set(nodes.x[a], hy, nodes.z[a]);
+      const h = bvh.raycastFirst(hr, THREE.DoubleSide);
+      if (!h || h.distance > l + 0.05 || Math.abs(h.face.normal.y) > 0.5) return false;
+    }
+    return true;
+  }
+  for (let a = 0; a < N; a++) {
+    const e = [];
+    if (ok[a]) {
+      const ci = nodes.ci[a], i = ci % W, j = (ci / W) | 0, y = nodes.y[a];
+      for (let d = 0; d < 8; d++) {
+        const ii = i + DIRS[d][0], jj = j + DIRS[d][1];
+        if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue;
+        const l = cellNodes[jj * W + ii]; if (!l) continue;
+        for (const b of l) {
+          if (!ok[b]) continue;
+          const dh = nodes.y[b] - y;
+          let t = -1;
+          if (Math.abs(dh) <= STEP) t = 0; else if (dh > 0 && dh <= CLIMB) t = 1; else if (dh < 0) t = 2;
+          if (t < 0) continue;
+          // leo chỉ khi có tường thật (ô bên kia không có sàn ở độ cao này); rơi chỉ khi ô này không có sàn ở độ cao kia
+          if (t === 1 && (near(jj * W + ii, y, STEP) >= 0 || !solidBetween(a, b))) continue;
+          if (d >= 4) {
+            if (t !== 0) continue; // chéo chỉ đi bộ, và hai ô kề phải đi được
+            if (near(j * W + ii, y, STEP) < 0 || near(jj * W + i, y, STEP) < 0) continue;
+          }
+          e.push(b, t);
+        }
+      }
+    }
+    adj[a] = e;
+  }
+  // khoảng trống tới mép (tính bằng ô) để quái to không đi sát tường
+  const clear = new Uint8Array(N).fill(9); const qq = [];
+  for (let a = 0; a < N; a++) if (!ok[a] || pen[a] > 0) { clear[a] = 0; qq.push(a); }
+  for (let h = 0; h < qq.length; h++) {
+    const a = qq[h]; if (clear[a] >= 3) continue; const e = adj[a];
+    for (let q = 0; q < e.length; q += 2) { const b = e[q]; if (e[q + 1] === 0 && clear[b] > clear[a] + 1) { clear[b] = clear[a] + 1; qq.push(b); } }
+  }
+  // các nút ok không có cạnh (đảo nhỏ) cũng coi là mép
+  const nav = { W, H, x0, z0, cell, nodes, adj, pen: pen2, ok, cellNodes, N, blocked: new Uint8Array(N), clear };
+  return nav;
+}
+
+const canEdge = (t, dh, ag) => t === 0 || (t === 1 && ag.climb) || (t === 2 && -dh <= ag.drop);
+
+// nút gần vị trí nhất (ưu tiên mặt ngay dưới chân)
+export function nearest(nav, p, maxR = 4) {
+  const { W, H, x0, z0, cell, cellNodes, nodes, ok } = nav;
+  const ci = Math.floor((p.x - x0) / cell), cj = Math.floor((p.z - z0) / cell);
+  let best = -1, bd = Infinity;
+  const R = Math.ceil(maxR / cell);
+  for (let r = 0; r <= R; r++) {
+    for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) {
+      if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r) continue;
+      if (i < 0 || j < 0 || i >= W || j >= H) continue;
+      const l = cellNodes[j * W + i]; if (!l) continue;
+      for (const k of l) {
+        if (!ok[k] || nav.blocked[k]) continue;
+        const dy = nodes.y[k] - p.y; if (dy > 1.0) continue;
+        const dx = nodes.x[k] - p.x, dz = nodes.z[k] - p.z;
+        const d = dx * dx + dz * dz + (dy < 0 ? dy * dy * 4 : 0);
+        if (d < bd) { bd = d; best = k; }
+      }
+    }
+    if (best >= 0 && r * cell > Math.sqrt(bd) + cell) break;
+  }
+  return best;
+}
+
+// A* trả về danh sách nút
+export function findPath(nav, s, g, ag, maxIter = 24000, w = 1) {
+  if (s < 0 || g < 0) return null;
+  if (s === g) return [g];
+  const { nodes, adj, pen } = nav;
+  const N = nav.N;
+  const gs = nav._g || (nav._g = new Float32Array(N)), from = nav._f || (nav._f = new Int32Array(N)), seen = nav._s || (nav._s = new Uint32Array(N));
+  nav._stamp = (nav._stamp || 0) + 1; const st = nav._stamp;
+  const gx = nodes.x[g], gy = nodes.y[g], gz = nodes.z[g];
+  const h = k => (Math.hypot(nodes.x[k] - gx, nodes.z[k] - gz) + Math.abs(nodes.y[k] - gy) * 0.5) * w;
+  const open = new Heap(); seen[s] = st; gs[s] = 0; from[s] = -1; open.push(h(s), s);
+  let it = 0, bestK = s, bestH = h(s);
+  while (open.size && it++ < maxIter) {
+    const a = open.pop();
+    if (a === g) break;
+    const e = adj[a], ga = gs[a];
+    for (let q = 0; q < e.length; q += 2) {
+      const b = e[q], t = e[q + 1];
+      if (nav.blocked[b] || nodes.head[b] < ag.head || nav.clear[b] < (ag.clear || 0)) continue;
+      const dh = nodes.y[b] - nodes.y[a];
+      if (!canEdge(t, dh, ag)) continue;
+      const d = Math.hypot(nodes.x[b] - nodes.x[a], nodes.z[b] - nodes.z[a]);
+      const c = ga + d + (t === 1 ? 1.5 + dh * 0.6 : t === 2 ? 0.6 : 0) + pen[b] * 0.35;
+      if (seen[b] !== st || c < gs[b]) {
+        seen[b] = st; gs[b] = c; from[b] = a; const hb = h(b); open.push(c + hb, b);
+        if (hb < bestH) { bestH = hb; bestK = b; }
+      }
+    }
+  }
+  const end = seen[g] === st ? g : null;
+  if (end === null) return null;
+  const path = []; for (let k = end; k >= 0; k = from[k]) path.push(k);
+  return path.reverse();
+}
+
+// Dijkstra giới hạn: trả về {dist, from} cho các nút đến được trong bán kính chi phí
+export function flood(nav, s, ag, maxCost = 40, maxNodes = 4000) {
+  const { nodes, adj, pen } = nav;
+  const dist = new Map(), from = new Map();
+  if (s < 0) return { dist, from };
+  const open = new Heap(); dist.set(s, 0); from.set(s, -1); open.push(0, s);
+  let n = 0;
+  while (open.size && n++ < maxNodes) {
+    const a = open.pop(), da = dist.get(a);
+    if (da > maxCost) break;
+    const e = adj[a];
+    for (let q = 0; q < e.length; q += 2) {
+      const b = e[q], t = e[q + 1];
+      if (nav.blocked[b] || nodes.head[b] < ag.head || nav.clear[b] < (ag.clear || 0)) continue;
+      const dh = nodes.y[b] - nodes.y[a];
+      if (!canEdge(t, dh, ag)) continue;
+      const c = da + Math.hypot(nodes.x[b] - nodes.x[a], nodes.z[b] - nodes.z[a]) + (t === 1 ? 1.5 + dh * 0.6 : t === 2 ? 0.6 : 0) + pen[b] * 0.35;
+      const old = dist.get(b);
+      if (old === undefined || c < old) { dist.set(b, c); from.set(b, a); open.push(c, b); }
+    }
+  }
+  return { dist, from };
+}
+export function pathFrom(fl, g) { const p = []; for (let k = g; k !== undefined && k >= 0; k = fl.from.get(k)) p.push(k); return p.reverse(); }
+
+// tập nút quái đến được (BFS có hướng)
+export function reachSet(nav, s, ag, out) {
+  out = out || new Uint8Array(nav.N); out.fill(0);
+  if (s < 0) return out;
+  const { nodes, adj } = nav; const q = [s]; out[s] = 1;
+  while (q.length) {
+    const a = q.pop(), e = adj[a];
+    for (let k = 0; k < e.length; k += 2) {
+      const b = e[k], t = e[k + 1];
+      if (out[b] || nav.blocked[b] || nodes.head[b] < ag.head || nav.clear[b] < (ag.clear || 0)) continue;
+      if (!canEdge(t, nodes.y[b] - nodes.y[a], ag)) continue;
+      out[b] = 1; q.push(b);
+    }
+  }
+  return out;
+}
