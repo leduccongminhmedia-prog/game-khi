@@ -1,0 +1,20 @@
+BACKROOMS  /  KHỈ CON
+
+1. Chọn một trong 10 file GLB
+Thư mục Gear có mũ gắn đèn và khăn đỏ đính huy hiệu ngôi sao. Thư mục Plain là bản đầu trần, có chỏm tóc, không kèm phụ kiện.
+Black – đen
+Ivory – trắng ngà
+Cocoa – nâu
+Honey – vàng mật ong
+Lagoon – xanh ngọc
+
+2. Dùng trong Blender
+File Blender 4.3 có cả 5 màu đứng cạnh nhau và mỗi nhân vật có 25 xương riêng. Chọn Cub - [tên màu] trong Outliner, bật Overlays rồi vào Pose Mode để tạo dáng. Để thấy xương xuyên qua lớp lông, bật In Front ở phần Viewport Display của bộ xương.
+Để chuyển sang bản không phụ kiện, ẩn các bộ sưu tập HELMETS và SCARVES, sau đó hiện FORELOCKS. Đổi cả cột màn hình và cột máy ảnh nếu cần render. Có thể dùng bộ lọc Outliner để hiện các cột này. Khi sử dụng GLB riêng lẻ, chỉ cần chọn đúng phiên bản có sẵn.
+Màu da và lông nằm trong dữ liệu đỉnh. Xem bằng Material Preview hoặc Rendered. Chưa kèm chuyển động dựng sẵn.
+Chiều cao ước tính 1,22 m với mũ và 1,24 m tính cả chỏm tóc khi để đầu trần, khoảng nửa chiều cao mẫu khỉ lớn.
+
+3. Xem ảnh
+Preview chứa bảng so sánh 10 mẫu, hai bảng hình chiếu và một ảnh minh họa trong hành lang.
+PNG có nền trong suốt. Hai bộ ảnh XYZ của màu nâu gồm 6 hướng mỗi bộ. Front chứa mặt trước của 8 mẫu còn lại.
+Tên ảnh ghi vị trí camera theo hệ trục Blender. Nhìn từ −Y là mặt trước, +Y là sau lưng, ±X là hai bên, +Z là từ trên và −Z là từ dưới. Ảnh trên và dưới được phóng lớn để dễ xem.
