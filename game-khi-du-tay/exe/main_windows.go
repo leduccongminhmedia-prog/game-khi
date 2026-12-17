@@ -1,6 +1,6 @@
 //go:build windows
 
-// Khỉ Đu Tay cho Windows: một cửa sổ dùng Microsoft Edge WebView2 (có sẵn trong Windows 10/11).
+// The Deadly Monkey cho Windows: một cửa sổ dùng Microsoft Edge WebView2 (có sẵn trong Windows 10/11).
 package main
 
 import (
@@ -69,7 +69,7 @@ func toggleFullscreen(hwnd uintptr) {
 
 func msgBox(text string) {
 	t, _ := windows.UTF16PtrFromString(text)
-	c, _ := windows.UTF16PtrFromString("Khỉ Đu Tay")
+	c, _ := windows.UTF16PtrFromString("The Deadly Monkey")
 	pMessageBox.Call(0, uintptr(unsafe.Pointer(t)), uintptr(unsafe.Pointer(c)), mbIconWarning)
 }
 
@@ -88,7 +88,8 @@ func main() {
 		AutoFocus: true,
 		DataPath:  data,
 		WindowOptions: webview2.WindowOptions{
-			Title:  "Khỉ Đu Tay",
+			Title:  "The Deadly Monkey",
+			IconId: 1, // biểu tượng nhúng trong rsrc_windows_amd64.syso
 			Width:  1280,
 			Height: 760,
 			Center: true,

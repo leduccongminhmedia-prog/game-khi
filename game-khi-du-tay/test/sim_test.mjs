@@ -24,13 +24,13 @@ const diffs = (process.argv[3] || 'de,vua,kho').split(',');
 let problems = 0;
 for (const mode of modes) for (const diff of diffs) for (const role of ['monkey', 'monster']) {
   const G = createGame(world, { mode, diff, role, players: 10, allBots: true });
-  const dt = 1 / 60; let shreds = 0, banks = 0, stuck = new Map(), maxOverlap = 0, overlapFrames = 0, nan = 0, fell = 0, grabs = 0, shots = 0, hits = 0, frees = 0, roars = 0, lunges = 0, climbF = 0;
+  const dt = 1 / 60; let shreds = 0, banks = 0, stuck = new Map(), maxOverlap = 0, overlapFrames = 0, nan = 0, fell = 0, grabs = 0, shots = 0, hits = 0, frees = 0, roars = 0, lunges = 0, climbF = 0, dashes = 0, peels = 0, slips = 0;
   const lastP = new Map(); let stuckCount = 0;
   const tStart = Date.now();
   let frame = 0;
   while (!G.over && frame < 60 * 300) {
     G.step(dt); frame++;
-    for (const e of G.ev) { if (e.t === 'sfx') { if (e.n === 'grab') grabs++; if (e.n === 'roar') roars++; if (e.n === 'lunge') lunges++; } if (e.t === 'shot') { shots++; if (e.hit) hits++; } if (e.t === 'armlost') frees++; if (e.t === 'shred') shreds++; if (e.t === 'sfx' && e.n === 'bank') banks++; }
+    for (const e of G.ev) { if (e.t === 'sfx') { if (e.n === 'grab') grabs++; if (e.n === 'roar') roars++; if (e.n === 'lunge') lunges++; } if (e.t === 'shot') { shots++; if (e.hit) hits++; } if (e.t === 'armlost') frees++; if (e.t === 'dash') dashes++; if (e.t === 'peel') peels++; if (e.t === 'slip') slips++; if (e.t === 'shred') shreds++; if (e.t === 'sfx' && e.n === 'bank') banks++; }
     G.ev.length = 0;
     const live = G.chars.filter(c => c.alive && !c.escaped && !c.grabbedBy);
     for (const c of live) {
@@ -57,7 +57,7 @@ for (const mode of modes) for (const diff of diffs) for (const role of ['monkey'
   const out = G.over || { win: 'none', why: 'timeout' };
   const alive = G.chars.filter(c => c.kind === 'monkey' && c.alive && !c.escaped).length;
   const tasks = G.tasks.map(t => t.prog.toFixed(2)).join('/');
-  console.log(`${mode}/${diff}/${role}: ${out.win} "${out.why}" t=${G.t.toFixed(0)}s alive=${alive} esc=${G.escaped} grabs=${grabs} shreds=${shreds} banks=${banks} shots=${shots}/${hits} roars=${roars} lunges=${lunges} monsterClimbS=${(climbF / 60).toFixed(0)} tasks=${tasks} overlapChecks=${overlapFrames} maxOv=${maxOverlap.toFixed(2)} nan=${nan} fell=${fell} stuck5s=${stuckCount} ${[...stuck].map(([n, v]) => n + ':' + v).join(' ')} simMs=${ms}`);
+  console.log(`${mode}/${diff}/${role}: ${out.win} "${out.why}" t=${G.t.toFixed(0)}s alive=${alive} esc=${G.escaped} grabs=${grabs} shreds=${shreds} banks=${banks} shots=${shots}/${hits} roars=${roars} lunges=${lunges} dash=${dashes} peel=${peels} slip=${slips} monsterClimbS=${(climbF / 60).toFixed(0)} tasks=${tasks} overlapChecks=${overlapFrames} maxOv=${maxOverlap.toFixed(2)} nan=${nan} fell=${fell} stuck5s=${stuckCount} ${[...stuck].map(([n, v]) => n + ':' + v).join(' ')} simMs=${ms}`);
   if (nan || fell || out.win === 'none') problems++;
 }
 console.log(problems ? 'PROBLEMS ' + problems : 'ALL OK');

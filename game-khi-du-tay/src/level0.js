@@ -7,7 +7,8 @@ import * as THREE from 'three';
 import { boxParts, finish } from './backrooms.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-export const L0 = { W: 96, D: 72, H: 11.6, OFF: 37, T: 1 };
+export const L0 = { W: 96, D: 72, H: 11.6, OFF: 37, T: 1, WALL: 5.5, CEIL: 14.5 };
+// Vách trong cắt xuống còn WALL (5,5 m) để leo lên đứng trên đỉnh; trần (đèn của mô hình) nâng lên CEIL (14,5 m)
 // vách trong của mô hình (x0, z0, x1, z1), toạ độ của bản gốc
 export const L0_WALLS = [
   [-48, 19.8, -35, 21], [-24, 18.5, -22.8, 36], [-12, 22.8, -1, 24], [-4, 13.5, -1.3, 22.8], [10, 21, 11.3, 36],
@@ -33,7 +34,7 @@ const TASKS = [[-44, 30], [44, -32]];
 const GUNS = [[-30, -32], [31, 5], [-16, 12], [14, 16], [40, -20]];
 
 export function buildLevel0() {
-  const { H, T } = L0, HX = L0.W / 2, HZ = L0.OFF * 2, CEIL = H;
+  const { T } = L0, HX = L0.W / 2, HZ = L0.OFF * 2, CEIL = L0.CEIL, WH = L0.WALL;
   const parts = {}, fallback = {}, coll = [], deco = [], ceilRects = [];
   const markers = { monkey: [], monster: [], gun: [], coin: [], task: [], exit: [] };
   const add = (bag, mat, g) => (bag[mat] = bag[mat] || []).push(g);
@@ -60,7 +61,9 @@ export function buildLevel0() {
   for (const cp of L0_COPIES) for (const [x0, z0, x1, z1] of L0_WALLS) {
     const [ax, az] = toWorld(cp, x0, z0), [bx, bz] = toWorld(cp, x1, z1);
     const mx = Math.min(ax, bx), Mx = Math.max(ax, bx), mz = Math.min(az, bz), Mz = Math.max(az, bz);
-    box((mx + Mx) / 2, 0, (mz + Mz) / 2, Mx - mx, CEIL, Mz - mz, 'l0paper', { bag: fallback, noTop: true });
+    box((mx + Mx) / 2, 0, (mz + Mz) / 2, Mx - mx, WH, Mz - mz, 'l0paper', { bag: fallback, noTop: true });
+    // mặt trên của vách (mô hình bị cắt ngang ở độ cao này): đứng được
+    box((mx + Mx) / 2, WH - 0.04, (mz + Mz) / 2, Mx - mx + 0.04, 0.04, Mz - mz + 0.04, 'l0base', { collide: false, top: 'wallTop' });
     solids.push([mx, mz, Mx, Mz]);
   }
   // ---- tường bao (thay vỏ ngoài của mô hình): cao tới trần, hai lối ra ở hai đầu
@@ -81,14 +84,17 @@ export function buildLevel0() {
     deco.push({ type: 'exitLight', p: V(c, CEIL - 0.05, zz) });
     ceilRects.push([c - EW / 2 - 1, zz - 3.5, c + EW / 2 + 1, zz + 3.5, CEIL]);
   }
-  // ---- vách giữa hai bản: dày 2 m, cao tới trần, 4 cửa rộng 7 m
+  // ---- vách giữa hai bản: dày 2 m, cao bằng vách trong (đứng được trên đỉnh), 4 cửa rộng 7 m
   const DOORS = [-38, -17, 3, 30], DW = 7;
+  const mid = (x, w) => { wall(x, 0, w, 2, 0, WH); box(x, WH - 0.04, 0, w + 0.04, 0.04, 2.04, 'l0base', { collide: false, top: 'wallTop' }); };
   let s = -HX;
-  for (const d of DOORS) { wall((s + d - DW / 2) / 2, 0, d - DW / 2 - s, 2); s = d + DW / 2; }
-  wall((s + HX) / 2, 0, HX - s, 2);
+  for (const d of DOORS) { mid((s + d - DW / 2) / 2, d - DW / 2 - s); s = d + DW / 2; }
+  mid((s + HX) / 2, HX - s);
   // dải thảm và trần ở chỗ nối hai bản (mô hình chỉ phủ phần trong của mỗi bản)
   box(0, -1, 0, 2 * HX, 1, 2, 'carpet', { collide: false });
   ceilRects.push([-HX, -1, HX, 1, CEIL]);
+  // trần: chỉ va chạm (không cho trèo ra ngoài qua mép tường bao)
+  box(0, CEIL, 0, 2 * HX + 2 * O, 0.5, 2 * HZ + 2 * O, 'carpet', { visual: false });
   // sàn: va chạm cho cả map; bản dự phòng có thảm nhìn thấy
   box(0, -1, 0, 2 * HX + 2 * O, 1, 2 * HZ + 2 * O, 'carpet', { visual: false });
   box(0, -1, 0, 2 * HX, 1, 2 * HZ, 'carpet', { collide: false, bag: fallback });
@@ -127,7 +133,7 @@ export function buildLevel0() {
 
   const ext = HZ + 8, exX = HX + 8;
   return {
-    parts, fallback, coll, markers, deco, panels: [], ceilRects, ceil: CEIL, look: 'backrooms', name: 'Tầng 0', l0: { copies: L0_COPIES, skipped },
-    climbMax: 7, play: new THREE.Box3(V(-exX, -1, -ext), V(exX, 14, ext)), bounds: new THREE.Box3(V(-exX, -1, -ext), V(exX, CEIL + 0.5, ext)),
+    parts, fallback, coll, markers, deco, panels: [], ceilRects, ceil: CEIL, look: 'backrooms', name: 'Tầng 0', l0: { copies: L0_COPIES, skipped, wall: WH },
+    climbMax: 8, play: new THREE.Box3(V(-exX, -1, -ext), V(exX, CEIL + 1, ext)), bounds: new THREE.Box3(V(-exX, -1, -ext), V(exX, CEIL + 0.5, ext)),
   };
 }

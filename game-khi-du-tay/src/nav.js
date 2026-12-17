@@ -1,7 +1,6 @@
 // Lưới dẫn đường nhiều tầng: bắn tia từ trên xuống, mỗi mặt đứng được có đủ khoảng trống là một nút.
 // Cạnh: đi bộ (chênh <= 0.55), leo lên (khỉ còn tay và quái Mặt Cười, chênh <= 4.6), nhảy xuống.
 import * as THREE from 'three';
-import { Heap } from './util.js';
 
 export const AGENT = {
   monkey: { climb: true, drop: 6.5, head: 1.25 },
@@ -9,7 +8,7 @@ export const AGENT = {
   // Mặt Cười leo tường như khỉ, đứng được trên đỉnh tường, nhảy xuống từ cao
   monster: { climb: true, drop: 6.5, head: 2.35, clear: 0 },
 };
-const STEP = 0.55, CLIMB = 4.6;
+const STEP = 0.55, CLIMB = 6.0;
 
 export function buildNav(bvh, bounds, cell = 0.5, maxY = Infinity) {
   const x0 = bounds.min.x, z0 = bounds.min.z;
@@ -140,65 +139,101 @@ export function nearest(nav, p, maxR = 4) {
   return best;
 }
 
-// A* trả về danh sách nút
+// hàng đợi ưu tiên dùng mảng số (không tạo đối tượng mới mỗi lần tìm đường)
+class FHeap {
+  constructor(n = 1024) { this.k = new Float64Array(n); this.v = new Int32Array(n); this.size = 0; }
+  clear() { this.size = 0; }
+  push(key, val) {
+    if (this.size >= this.k.length) { const k = new Float64Array(this.k.length * 2), v = new Int32Array(this.k.length * 2); k.set(this.k); v.set(this.v); this.k = k; this.v = v; }
+    const K = this.k, Vv = this.v; let i = this.size++;
+    while (i > 0) { const p = (i - 1) >> 1; if (K[p] <= key) break; K[i] = K[p]; Vv[i] = Vv[p]; i = p; }
+    K[i] = key; Vv[i] = val;
+  }
+  pop() {
+    const K = this.k, Vv = this.v, top = Vv[0], n = --this.size;
+    if (n > 0) {
+      const lk = K[n], lv = Vv[n]; let i = 0;
+      for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && K[c + 1] < K[c]) c++; if (K[c] >= lk) break; K[i] = K[c]; Vv[i] = Vv[c]; i = c; }
+      K[i] = lk; Vv[i] = lv;
+    }
+    return top;
+  }
+}
+const edgeCost = (nodes, a, b, t, pen) => {
+  const dx = nodes.x[b] - nodes.x[a], dz = nodes.z[b] - nodes.z[a], dh = nodes.y[b] - nodes.y[a];
+  return Math.sqrt(dx * dx + dz * dz) + (t === 1 ? 1.5 + dh * 0.6 : t === 2 ? 0.6 : 0) + pen[b] * 0.35;
+};
+
+// A* trả về danh sách nút. Đích xa thì dùng trọng số lớn hơn cho heuristic: đường gần tối ưu
+// nhưng chỉ phải xét ít nút hơn hẳn (đỡ giật khi bot tìm đường qua cả map).
+// nav.lastIters: số nút đã xét ở lần tìm gần nhất (để chia ngân sách theo khung hình).
 export function findPath(nav, s, g, ag, maxIter = 24000, w = 1) {
+  nav.lastIters = 0;
   if (s < 0 || g < 0) return null;
   if (s === g) return [g];
   const { nodes, adj, pen } = nav;
   const N = nav.N;
-  const gs = nav._g || (nav._g = new Float32Array(N)), from = nav._f || (nav._f = new Int32Array(N)), seen = nav._s || (nav._s = new Uint32Array(N));
+  const gs = nav._g || (nav._g = new Float32Array(N)), from = nav._f || (nav._f = new Int32Array(N)), seen = nav._s || (nav._s = new Uint32Array(N)), closed = nav._c || (nav._c = new Uint32Array(N));
   nav._stamp = (nav._stamp || 0) + 1; const st = nav._stamp;
   const gx = nodes.x[g], gy = nodes.y[g], gz = nodes.z[g];
-  const h = k => (Math.hypot(nodes.x[k] - gx, nodes.z[k] - gz) + Math.abs(nodes.y[k] - gy) * 0.5) * w;
-  const open = new Heap(); seen[s] = st; gs[s] = 0; from[s] = -1; open.push(h(s), s);
-  let it = 0, bestK = s, bestH = h(s);
-  while (open.size && it++ < maxIter) {
+  const d0 = Math.hypot(nodes.x[s] - gx, nodes.z[s] - gz);
+  if (d0 > 18) w = Math.max(w, d0 > 45 ? 1.9 : 1.5);
+  const X = nodes.x, Y = nodes.y, Z = nodes.z, HD = nodes.head, blocked = nav.blocked, clr = nav.clear, needC = ag.clear || 0, needH = ag.head;
+  const h = k => { const dx = X[k] - gx, dz = Z[k] - gz, dy = Y[k] - gy; return (Math.sqrt(dx * dx + dz * dz) + (dy < 0 ? -dy : dy) * 0.5) * w; };
+  const open = nav._heap || (nav._heap = new FHeap(4096)); open.clear();
+  seen[s] = st; gs[s] = 0; from[s] = -1; open.push(h(s), s);
+  let it = 0;
+  while (open.size && it < maxIter) {
     const a = open.pop();
+    if (closed[a] === st) continue;
+    closed[a] = st; it++;
     if (a === g) break;
     const e = adj[a], ga = gs[a];
     for (let q = 0; q < e.length; q += 2) {
       const b = e[q], t = e[q + 1];
-      if (nav.blocked[b] || nodes.head[b] < ag.head || nav.clear[b] < (ag.clear || 0)) continue;
-      const dh = nodes.y[b] - nodes.y[a];
+      if (closed[b] === st || blocked[b] || HD[b] < needH || clr[b] < needC) continue;
+      const dh = Y[b] - Y[a];
       if (!canEdge(t, dh, ag)) continue;
-      const d = Math.hypot(nodes.x[b] - nodes.x[a], nodes.z[b] - nodes.z[a]);
-      const c = ga + d + (t === 1 ? 1.5 + dh * 0.6 : t === 2 ? 0.6 : 0) + pen[b] * 0.35;
-      if (seen[b] !== st || c < gs[b]) {
-        seen[b] = st; gs[b] = c; from[b] = a; const hb = h(b); open.push(c + hb, b);
-        if (hb < bestH) { bestH = hb; bestK = b; }
-      }
+      const c = ga + edgeCost(nodes, a, b, t, pen);
+      if (seen[b] !== st || c < gs[b]) { seen[b] = st; gs[b] = c; from[b] = a; open.push(c + h(b), b); }
     }
   }
-  const end = seen[g] === st ? g : null;
-  if (end === null) return null;
-  const path = []; for (let k = end; k >= 0; k = from[k]) path.push(k);
+  nav.lastIters = it;
+  if (closed[g] !== st) return null;
+  const path = []; for (let k = g; k >= 0; k = from[k]) path.push(k);
   return path.reverse();
 }
 
-// Dijkstra giới hạn: trả về {dist, from} cho các nút đến được trong bán kính chi phí
+// Dijkstra giới hạn: trả về { list: các nút đến được, d: chi phí theo nút, f: nút trước }.
+// Kết quả dùng mảng chung, phải dùng ngay trước lần flood sau.
 export function flood(nav, s, ag, maxCost = 40, maxNodes = 4000) {
-  const { nodes, adj, pen } = nav;
-  const dist = new Map(), from = new Map();
-  if (s < 0) return { dist, from };
-  const open = new Heap(); dist.set(s, 0); from.set(s, -1); open.push(0, s);
-  let n = 0;
-  while (open.size && n++ < maxNodes) {
-    const a = open.pop(), da = dist.get(a);
+  const { nodes, adj, pen } = nav, N = nav.N;
+  const d = nav._fd || (nav._fd = new Float32Array(N)), f = nav._ff || (nav._ff = new Int32Array(N)), seen = nav._fs || (nav._fs = new Uint32Array(N)), done = nav._fc || (nav._fc = new Uint32Array(N));
+  nav._fstamp = (nav._fstamp || 0) + 1; const st = nav._fstamp;
+  const list = [];
+  const out = { list, d, f, st, seen };
+  if (s < 0) return out;
+  const open = nav._fheap || (nav._fheap = new FHeap(4096)); open.clear();
+  seen[s] = st; d[s] = 0; f[s] = -1; open.push(0, s);
+  const Y = nodes.y, HD = nodes.head, blocked = nav.blocked, clr = nav.clear, needC = ag.clear || 0, needH = ag.head;
+  while (open.size && list.length < maxNodes) {
+    const a = open.pop();
+    if (done[a] === st) continue;
+    const da = d[a];
     if (da > maxCost) break;
+    done[a] = st; list.push(a);
     const e = adj[a];
     for (let q = 0; q < e.length; q += 2) {
       const b = e[q], t = e[q + 1];
-      if (nav.blocked[b] || nodes.head[b] < ag.head || nav.clear[b] < (ag.clear || 0)) continue;
-      const dh = nodes.y[b] - nodes.y[a];
-      if (!canEdge(t, dh, ag)) continue;
-      const c = da + Math.hypot(nodes.x[b] - nodes.x[a], nodes.z[b] - nodes.z[a]) + (t === 1 ? 1.5 + dh * 0.6 : t === 2 ? 0.6 : 0) + pen[b] * 0.35;
-      const old = dist.get(b);
-      if (old === undefined || c < old) { dist.set(b, c); from.set(b, a); open.push(c, b); }
+      if (done[b] === st || blocked[b] || HD[b] < needH || clr[b] < needC) continue;
+      if (!canEdge(t, Y[b] - Y[a], ag)) continue;
+      const c = da + edgeCost(nodes, a, b, t, pen);
+      if (seen[b] !== st || c < d[b]) { seen[b] = st; d[b] = c; f[b] = a; open.push(c, b); }
     }
   }
-  return { dist, from };
+  return out;
 }
-export function pathFrom(fl, g) { const p = []; for (let k = g; k !== undefined && k >= 0; k = fl.from.get(k)) p.push(k); return p.reverse(); }
+export function pathFrom(fl, g) { const p = []; if (fl.seen[g] !== fl.st) return p; for (let k = g; k >= 0; k = fl.f[k]) p.push(k); return p.reverse(); }
 
 // tập nút quái đến được (BFS có hướng)
 export function reachSet(nav, s, ag, out) {

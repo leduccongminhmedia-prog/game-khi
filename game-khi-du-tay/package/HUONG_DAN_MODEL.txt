@@ -1,5 +1,5 @@
-QUY ƯỚC MODEL VÀ MAP CHO KHỈ ĐU TAY
-===================================
+QUY ƯỚC MODEL VÀ MAP CHO THE DEADLY MONKEY
+=========================================
 Định dạng: .glb (glTF binary). Xuất từ Blender: File > Export > glTF 2.0, chọn "glTF Binary (.glb)".
 Không bật nén Draco. Đơn vị: mét. Mặt trước nhân vật hướng về trục +Z của glTF
 (trong Blender là hướng -Y khi xuất với "+Y Up").

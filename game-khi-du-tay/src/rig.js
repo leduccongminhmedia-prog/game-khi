@@ -82,6 +82,44 @@ export function attachRigged(o, gltf) {
   o.add(sc);
   return sc;
 }
+// Vũ khí cầm tay: model vũ khí có cùng bộ xương nhưng mọi đỉnh chỉ theo một xương bàn tay.
+// Chuyển thành khối cứng gắn thẳng vào xương bàn tay của quái (cán nằm trong lòng bàn tay),
+// rồi đánh dấu bàn tay đó để ngón tay luôn nắm chặt cán. opt.rot: xoay quanh tâm cán (Euler), opt.off: dịch.
+const toF = a => { const f = new Float32Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) f[i * a.itemSize + k] = a.getComponent(i, k); return new THREE.BufferAttribute(f, a.itemSize); };
+export function gripWeapon(o, gltf, opt = {}) {
+  const U = o.userData; if (!U.rigged || !gltf) return null;
+  gltf.scene.updateMatrixWorld(true);
+  const parts = []; let side = null;
+  gltf.scene.traverse(m => {
+    if (!m.isSkinnedMesh || !m.skeleton) return;
+    const g = m.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+    // xương chiếm nhiều trọng số nhất
+    const cnt = new Map();
+    for (let i = 0; i < si.count; i += 7) for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > 0.01) { const j = si.getComponent(i, k); cnt.set(j, (cnt.get(j) || 0) + w); } }
+    let bi = 0, best = -1; for (const [j, w] of cnt) if (w > best) { best = w; bi = j; }
+    const bn = m.skeleton.bones[bi]; if (!bn) return;
+    const sd = /L$/.test(bn.name) ? 'L' : 'R'; side = side || sd;
+    if (opt.drop && opt.drop.test(m.material && m.material.name || '')) return;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', toF(g.attributes.position));
+    if (g.attributes.normal) geo.setAttribute('normal', toF(g.attributes.normal));
+    for (const k of ['uv', 'color']) if (g.attributes[k]) geo.setAttribute(k, toF(g.attributes[k]));
+    if (g.index) geo.setIndex(g.index);
+    geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(m.skeleton.boneInverses[bi], m.bindMatrix));
+    parts.push({ geo, mat: m.material, name: m.name });
+  });
+  if (!side || !U.bones['Palm' + side]) return null;
+  const grp = new THREE.Group(); grp.name = 'weapon';
+  const piv = new THREE.Group(); grp.add(piv);
+  const c0 = opt.pivot || new THREE.Vector3(0.01, 0.205, 0.077);
+  for (const p of parts) { p.geo.translate(-c0.x, -c0.y, -c0.z); p.geo.computeBoundingSphere(); const m = new THREE.Mesh(p.geo, p.mat); m.name = p.name; m.castShadow = true; piv.add(m); }
+  piv.position.copy(c0); if (opt.off) piv.position.add(opt.off);
+  if (opt.rot) piv.rotation.set(opt.rot[0], opt.rot[1], opt.rot[2], 'XYZ');
+  U.bones['Palm' + side].add(grp);
+  if (opt.main) U.weapSide = side;
+  U.grip = U.grip || {}; U.grip[side] = opt.fist ?? 1; U.gripKnuckle = U.gripKnuckle || {}; U.gripKnuckle[side] = opt.knuckle ?? 1;
+  return grp;
+}
 function syncLinks(U) { if (U.links) for (const [a, b] of U.links) { b.position.copy(a.position); b.quaternion.copy(a.quaternion); b.scale.copy(a.scale); } }
 
 function resetBones(U) { for (const [bn, r] of U.rest) { bn.quaternion.copy(r.q); bn.position.copy(r.p); } }
@@ -127,13 +165,18 @@ function orientPalm(U, sd, wrapQ, k, wall, extraQ) {
   C.getWorldQuaternion(qW); qW.slerp(q1, clamp(k, 0, 1));
   C.parent.getWorldQuaternion(qI).invert(); C.quaternion.copy(qI.multiply(qW));
 }
+const KNUCKLE_LIFT = -0.17, KNUCKLE_ROT = Math.PI / 2;
+const FIST = { Thumb: [0.75, 0.9], Index: [1.45, 1.35], Middle: [1.45, 1.35], Outer: [1.45, 1.35] };
 function curlFingers(U, sd, k) {
+  const g = U.grip && U.grip[sd] || 0;
   for (const f of FINGERS) {
     const b0 = U.bones[f + sd], b1 = U.bones[f + 'Tip' + sd]; if (!b0) continue;
     const r0 = U.rest.get(b0).q, r1 = b1 && U.rest.get(b1).q;
-    const ang = (f === 'Thumb' ? 0.5 : 0.9) * k;
-    b0.quaternion.copy(r0).multiply(q1.setFromAxisAngle(X, ang));
-    if (b1) b1.quaternion.copy(r1).multiply(q1.setFromAxisAngle(X, ang * 1.1));
+    let a0 = (f === 'Thumb' ? 0.5 : 0.9) * k, a1 = a0 * 1.1;
+    // bàn tay đang cầm vũ khí: ngón tay quặp chặt quanh cán, không duỗi ra
+    if (g > 0) { a0 = lerp(a0, FIST[f][0], g); a1 = lerp(a1, FIST[f][1], g); }
+    b0.quaternion.copy(r0).multiply(q1.setFromAxisAngle(X, a0));
+    if (b1) b1.quaternion.copy(r1).multiply(q1.setFromAxisAngle(X, a1));
   }
 }
 
@@ -210,6 +253,8 @@ export function poseRigged(o, c, G, dt, time, opts = {}) {
   // ---- tay: tính điểm đích trong khung wrap (mét)
   o.getWorldQuaternion(qW); const wrapQ = qW.clone();
   const vlx = sp > 0.05 ? vs / sp : 0, vlz = sp > 0.05 ? vf / sp : 1;
+  // tay vung vũ khí (mặc định tay phải); wm lật trái phải khi vũ khí ở tay trái
+  const ws = U.weapSide === 'L' ? 0 : 1, wm = ws === 1 ? 1 : -1;
   for (let i = 0; i < 2; i++) {
     const sd = SIDES[i], sgn = i === 0 ? 1 : -1, hd = U.hands[sd];
     const base = R.palm[sd];
@@ -236,11 +281,11 @@ export function poseRigged(o, c, G, dt, time, opts = {}) {
       t.copy(opts.held); o.worldToLocal(t);
       const sh = Math.sin(time * 31 + i) * 0.01 * L;
       tx = t.x + sgn * 0.13 * L + sh; ty = t.y + sh; tz = t.z - 0.03 * L; plant = 0; curl = 0.95; snap = true; poleUp = 0.35;
-    } else if (sl > 0 && (i === 1 || !monster)) {
-      // tay phải vung chéo từ trên vai xuống trước mặt (khỉ: đấm thẳng tay ra trước)
+    } else if (sl > 0 && (i === ws || !monster)) {
+      // tay cầm vũ khí vung chéo từ trên vai xuống trước mặt (khỉ: đấm thẳng tay ra trước)
       if (monster) {
         const k1 = smooth(clamp(sl / 0.3, 0, 1)), k2 = smooth(clamp((sl - 0.3) / 0.3, 0, 1)), k3 = smooth(clamp((sl - 0.6) / 0.4, 0, 1));
-        tx = lerp(lerp(lerp(base.x, -0.78 * L, k1), 0.38 * L, k2), base.x, k3);
+        tx = lerp(lerp(lerp(base.x, -0.78 * L * wm, k1), 0.38 * L * wm, k2), base.x, k3);
         ty = lerp(lerp(lerp(base.y, R.shoulder[sd].y + 0.55 * L, k1), R.shoulder[sd].y - 0.2 * L, k2), base.y, k3);
         tz = lerp(lerp(lerp(base.z, 0.0, k1), 0.85 * L, k2), base.z, k3);
         curl = 0.9; poleUp = 0.7 * (1 - k3);
@@ -250,9 +295,9 @@ export function poseRigged(o, c, G, dt, time, opts = {}) {
         if (i === 0) { tz = lerp(base.z, 0.35 * L, k); }
       }
       plant = 0; snap = true;
-    } else if (sl > 0 && monster && i === 0) {
-      // tay trái co lên che ngực trong lúc chém
-      tx = 0.45 * L; ty = R.shoulder[sd].y + 0.1 * L; tz = 0.45 * L; plant = 0; curl = 0.7; poleUp = 0.4;
+    } else if (sl > 0 && monster && i !== ws) {
+      // tay kia co lên che ngực trong lúc chém
+      tx = 0.45 * L * wm; ty = R.shoulder[sd].y + 0.1 * L; tz = 0.45 * L; plant = 0; curl = 0.7; poleUp = 0.4;
     } else if (c.lungeT > 0) {
       tx = sgn * 0.3 * L; ty = R.shoulder[sd].y + 0.05 * L; tz = 0.95 * L; plant = 0; curl = 0.2;
     } else if (roarK > 0.05) {
@@ -260,9 +305,11 @@ export function poseRigged(o, c, G, dt, time, opts = {}) {
     } else if (opts.emote && i === 1) {
       // vẫy tay chào
       tx = -0.38 * L + Math.sin(time * 11) * 0.16 * L; ty = R.shoulder[sd].y + 0.55 * L; tz = 0.3 * L; plant = 0; poleUp = 1;
-    } else if (opts.gun && i === 1 && !air) {
+    } else if (opts.gun && i === 1 && (!air || opts.gun === 'fp')) {
       // cầm súng cao su đưa ra trước
       tx = -0.12 * L; ty = R.shoulder[sd].y - 0.05 * L; tz = 0.78 * L; plant = 0; curl = 0.8; extraQ = null;
+      // góc nhìn thứ nhất: hạ tay xuống góc dưới bên phải để ná không che tầm nhìn
+      if (opts.gun === 'fp') { tx = -0.3 * L; ty = R.shoulder[sd].y - 0.3 * L; tz = 0.62 * L; }
     } else if (air) {
       // trên không: vươn tay ra trước khi bay lên, đưa xuống đỡ khi rơi
       const up = clamp(c.vel.y / 6, -1, 1), fl = Math.sin(time * 9 + i * 2) * 0.06 * L;
@@ -299,6 +346,9 @@ export function poseRigged(o, c, G, dt, time, opts = {}) {
       tz = base.z + 0.05 * L; tx = base.x * 1.05;
       curl = Math.max(0, Math.sin(time * 1.3 + i * 2 + c.id)) * 0.25;
     }
+    // tay cầm vũ khí chống xuống bằng nắm đấm (đốt ngón chạm sàn) nên cổ tay nâng cao hơn
+    const kn = U.gripKnuckle && U.gripKnuckle[sd] || 0;
+    if (kn > 0) ty += KNUCKLE_LIFT * R.s * kn * clamp(plant, 0, 1);
     // làm mượt điểm đích (đổi tư thế không bị giật)
     t.set(tx, ty, tz);
     if (!hd.init) { hd.cur.copy(t); hd.init = true; }
@@ -313,6 +363,8 @@ export function poseRigged(o, c, G, dt, time, opts = {}) {
     t.copy(hd.cur); o.localToWorld(t);
     solveArm(U, sd, t, tmp2);
     orientPalm(U, sd, wrapQ, hd.plant, hd.wall, extraQ);
+    // nắm đấm cầm vũ khí: lật bàn tay để mặt lưng ngón tay úp xuống sàn, lòng bàn tay quay vào thân
+    if (kn > 0 && hd.plant > 0.01) { U.bones['Palm' + sd].quaternion.multiply(q1.setFromAxisAngle(X, KNUCKLE_ROT * kn * hd.plant * (1 - hd.wall))); }
     curlFingers(U, sd, hd.curl);
   }
   syncLinks(U);

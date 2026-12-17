@@ -1,16 +1,30 @@
-KHỈ ĐU TAY  ·  bản chơi offline cho Windows 10/11
-=================================================
+THE DEADLY MONKEY  ·  bản chơi offline cho Windows 10/11 (trước đây tên là Khỉ Đu Tay)
+====================================================================================
 
 CÁCH MỞ GAME
-1. Giải nén cả thư mục KhiDuTay ra một chỗ (ví dụ Desktop). Đừng chạy thẳng trong tệp zip.
-2. Bấm đúp KhiDuTay.exe.
+1. Giải nén cả thư mục TheDeadlyMonkey ra một chỗ (ví dụ Desktop). Đừng chạy thẳng trong tệp zip.
+2. Bấm đúp TheDeadlyMonkey.exe (biểu tượng là mặt con khỉ quái).
 3. Lần đầu Windows có thể hiện bảng xanh "Windows protected your PC" (vì tệp .exe chưa có chữ ký số).
    Bấm "More info" (Thông tin thêm) rồi "Run anyway" (Vẫn chạy).
 4. Game mở trong một cửa sổ riêng, không cần mạng. F11 để bật/tắt toàn màn hình.
 
 Game dùng Microsoft Edge WebView2, có sẵn trong Windows 10/11. Nếu máy thiếu, game tự mở bằng
 trình duyệt và hiện một hộp thông báo; chơi xong bấm OK ở hộp đó để tắt.
-Chuối và đồ bạn chọn được lưu trong máy, lần sau mở lại vẫn còn.
+Chuối và đồ bạn chọn được lưu trong máy, lần sau mở lại vẫn còn (giữ cả đồ đã lưu từ bản Khỉ Đu Tay).
+
+NGÔN NGỮ
+Cài đặt > Ngôn ngữ: chọn Tiếng Việt hoặc English. Chữ trên màn hình, nút bấm và phần Cách chơi đổi
+ngay, game nhớ lựa chọn cho lần sau. Tên bot (Mít, Ổi...) giữ nguyên.
+
+BẢN 6 CÓ GÌ MỚI
+- Tên game mới: The Deadly Monkey, logo mới ở menu, màn tải và biểu tượng .exe.
+- Bỏ trần: đứng và chạy được trên đỉnh tường, nhảy từ tường này sang tường khác.
+- Quái Khỉ chạy nhanh hơn, phốc xa hơn. Khỉ con có thêm lướt né (C) và vỏ chuối (Z).
+- Hết khựng khi chuông reo và khi chém khỉ con. Game tự hạ độ phân giải một chút khi máy chạy
+  không kịp (dưới 50 khung hình/giây) rồi nâng lại khi mượt, để bớt giật ở góc nhiều đồ.
+- Tay quái nắm chặt dao, cưa; tay đeo găng móng. Ná cao su không còn che góc nhìn thứ nhất.
+- Khỉ bị giết sát tường không còn kẹt vào trong tường. Bỏ thanh cuộn trắng, sửa nút "Thấp" bị tràn.
+- Thêm tiếng Anh. Ảnh 4 kiểu Thợ Mỏ trong Tủ đồ đã bỏ nền trắng, bỏ skin Mặt Cười.
 
 NHẠC VÀ ÂM THANH
 Dùng 8 tệp âm thanh bạn gửi (nằm trong thư mục web/snd, đã gói sẵn trong game):
@@ -28,7 +42,7 @@ MỘT VÁN CHƠI
    "Vào ván ngay" để chốt phiếu luôn.
 2. Đầu ván màn hình báo bạn là Khỉ hay Quái Khỉ.
 3. Hết ván có bảng kết quả của mọi người (vai, kết quả, sống được bao lâu) và số chuối nhận được.
-Tủ đồ: tất cả đều miễn phí. Chọn lông khỉ, thân Quái Khỉ (Mõm Quỷ, 4 kiểu Thợ Mỏ, Mặt Cười),
+Tủ đồ: tất cả đều miễn phí. Chọn lông khỉ, thân Quái Khỉ (Mõm Quỷ, 4 kiểu Thợ Mỏ),
 vũ khí của quái (Cưa đĩa, Dao phay, Găng ba móng, Tay không), bật/tắt mũ thợ mỏ và khăn quàng.
 Khỉ và quái trong menu chính mặc đúng đồ bạn chọn.
 Mỗi món trong Tủ đồ có ảnh minh họa lấy từ ảnh có sẵn trong repo game-khi của bạn.
@@ -52,6 +66,9 @@ Khỉ:    W A S D chống tay đẩy người đi, càng đẩy đều càng có
         Ná cao su: cả map chỉ có 3 cái, mỗi cái 3 viên, nhặt rồi 60 giây sau mới có cái mới.
         Đứng cạnh giữ E để nhặt, chuột phải hoặc F bắn (1 giây một phát). Trúng quái thì nó choáng 1.8 giây,
         sau đó 9 giây bắn không choáng nữa. Quái đang cầm khỉ thì bắn không ăn thua. G để bỏ ná.
+        C lướt né: phóng vọt một đoạn ngắn theo hướng đang đi, trong chớp mắt đó quái không tóm được
+        (nghỉ 5 giây). Z thả vỏ chuối ra sau lưng: quái giẫm phải là trượt ngã, choáng gần 2 giây.
+        Mang tối đa 2 vỏ, cứ 16 giây hồi lại 1 vỏ.
         Chuột trái hoặc X đấm vào không khí. Q vẫy tay chào.
         Trạm điện (chế độ Chạy trốn): đứng cạnh và giữ E để sửa.
 Quái Khỉ:
@@ -79,7 +96,8 @@ Tầng 0: dùng model map Backrooms bạn mới đưa lên repo game-khi (Backro
 giấy dán tường, thảm, trần và đèn của model. Để rộng như map cũ, model được đặt hai lần quay lưng
 vào nhau, nối bằng một vách ngăn có 4 cửa đi qua. Cả map khoảng 97 x 148 m, 2 cổng ra ở hai đầu.
 Thêm bục cao, gác vuông, tháp và chồng thùng gỗ để leo nhảy, đặt cách vách ít nhất 1 m cho khỏi kẹt.
-Khỉ leo lên đỉnh tường để trốn được, nhưng Quái Khỉ cũng trèo theo được, chỉ chậm hơn khỉ.
+Map không còn trần: tường trong cao 5,5 m, có mặt phẳng trên đỉnh để đứng và chạy dọc, nhảy từ
+đỉnh tường này sang tường khác. Quái Khỉ cũng trèo theo được, chỉ chậm hơn khỉ.
 Map cũ "Hành lang vàng" vẫn còn trong mã nhưng không còn trong menu.
 
 TIẾNG CHUÔNG
@@ -98,9 +116,8 @@ Chạy trốn:  sửa đủ 4 trạm điện để mở 2 cổng, rồi chạy r
 Vai: Khỉ, Quái Khỉ hoặc Ngẫu nhiên. Độ khó (Dễ, Vừa, Khó) áp lên phe máy chống lại bạn.
 
 THAY MODEL VÀ MAP CỦA BẠN
-Model khỉ và Quái Khỉ đã gói sẵn trong game. Model Mặt Cười (Smiler) của bạn vẫn còn: chọn ở
-Tủ đồ, tab Quái Khỉ.
-Muốn thay bằng model khác, bỏ tệp vào thư mục "models" nằm cạnh KhiDuTay.exe, rồi mở lại game:
+Model khỉ và Quái Khỉ đã gói sẵn trong game. Skin Mặt Cười (Smiler) đã bỏ khỏi game theo yêu cầu.
+Muốn thay bằng model khác, bỏ tệp vào thư mục "models" nằm cạnh TheDeadlyMonkey.exe, rồi mở lại game:
   models\monkey.glb   (khỉ)
   models\monster.glb  (quái)
   models\map.glb      (map)
