@@ -182,6 +182,57 @@ button.img.on:active{background:var(--p) center/100% 100% no-repeat}
 .fur img{display:block;width:96px;height:96px;object-fit:contain;margin:0 auto 6px;border-radius:10px}
 #preload{position:absolute;width:0;height:0;overflow:hidden;z-index:-1}
 #preload i{display:block;width:1px;height:1px}
+
+/* ===== bản 7: giao diện lúc chơi mới ===== */
+:root{--gold:#ffd23a;--gold2:#d9a520;--glass:linear-gradient(180deg,rgba(28,24,16,.78),rgba(10,10,12,.72));--edge:rgba(255,210,58,.38)}
+.glass{background:var(--glass);border:1px solid var(--edge);box-shadow:0 6px 22px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,236,170,.12);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#hTop{background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;top:10px}
+#hTopP{display:flex;align-items:center;gap:12px;padding:6px 18px 6px 8px;border-radius:18px;min-width:230px}
+#hModeIc{width:50px;height:50px;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.7))}
+#hTopP .tc{display:flex;flex-direction:column;align-items:flex-start;line-height:1}
+#hMode{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#d9c98f;text-shadow:none;font-weight:800}
+#hTime{font-size:36px;font-weight:900;font-variant-numeric:tabular-nums;color:#fff4cc;text-shadow:0 2px 0 #6b4a10,0 4px 12px rgba(0,0,0,.8);margin-top:3px}
+#hObj{font-size:14px;margin:0;padding:5px 14px;border-radius:12px;color:#f2efe6;text-shadow:0 1px 3px #000;max-width:560px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.08)}
+#hListW{position:absolute;top:12px;right:12px;width:212px;border-radius:14px;padding:8px 8px 6px;overflow:hidden}
+#hListW .lh{font-size:11px;letter-spacing:2px;font-weight:900;color:var(--gold);padding:0 4px 6px;border-bottom:1px solid rgba(255,210,58,.22);margin-bottom:4px;display:flex;justify-content:space-between}
+#hList{position:static;background:none;border-radius:0;padding:0;min-width:0;font-size:13px}
+#hList div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 5px;border-radius:7px}
+#hList div+div{margin-top:2px}
+#hList div>span:last-child{font-size:11px;font-weight:800;opacity:.9}
+#hList .me{background:rgba(255,210,58,.16);font-weight:800}
+#hList .dot{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+#hFeed{top:12px;left:12px;width:340px;gap:5px}
+#hFeed div{background:linear-gradient(90deg,rgba(10,10,12,.78),rgba(10,10,12,.35));padding:6px 12px;border-radius:9px;font-size:13.5px;border-left:4px solid #888;text-shadow:0 1px 2px #000;animation:fdIn .25s both,fd 7s forwards}
+@keyframes fdIn{from{transform:translateX(-14px);opacity:0}to{transform:none;opacity:1}}
+#hBot{bottom:18px;gap:10px;align-items:stretch}
+.chip{position:relative;min-width:68px;padding:8px 10px 6px;border-radius:14px;font-size:22px;font-weight:900;line-height:1.1;background:var(--glass);border:1px solid var(--edge);box-shadow:0 6px 18px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,236,170,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#fff6d8;text-shadow:0 2px 3px #000}
+.chip small{font-size:10px;letter-spacing:1px;text-transform:uppercase;font-weight:800;color:#d9c98f;opacity:1}
+.chip .k{position:absolute;top:-8px;left:-6px;min-width:22px;height:22px;padding:0 5px;border-radius:6px;background:linear-gradient(#ffe58a,#d9a520);color:#2a1a06;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 #7a4a12,0 3px 8px rgba(0,0,0,.5);text-shadow:none;z-index:2}
+.cd i{background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,.72));border-top:2px solid rgba(255,210,58,.7);border-radius:0 0 13px 13px;transition:height .1s linear}
+.chip.stam{min-width:250px;align-items:stretch;padding:8px 14px}
+.chip.stam #hStamT{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#d9c98f;font-weight:900;text-shadow:none}
+#hStamW{width:100%;height:14px;border-radius:8px;background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.12);margin-top:2px;position:relative}
+#hStamW:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 22px,rgba(0,0,0,.45) 22px 24px);border-radius:8px}
+#hStam{border-radius:8px;box-shadow:0 0 10px rgba(90,208,110,.55);transition:width .1s linear,background .2s}
+#hPrompt{top:auto;bottom:118px;background:linear-gradient(90deg,rgba(20,16,8,.9),rgba(20,16,8,.7));border:1px solid var(--edge);border-left:4px solid var(--gold);border-radius:10px;font-size:16px;padding:8px 18px;box-shadow:0 6px 18px rgba(0,0,0,.5);max-width:80vw;text-align:center}
+#hBanner{top:24%;font-size:42px;letter-spacing:2px;padding:8px 46px;color:#fff1b8;text-shadow:0 3px 0 #6b4a10,0 0 20px rgba(0,0,0,.8);background:linear-gradient(90deg,transparent,rgba(10,8,4,.75) 18%,rgba(10,8,4,.75) 82%,transparent)}
+#hCross{width:24px;height:24px;margin:-12px 0 0 -12px;border:2px solid rgba(255,255,255,.75);box-shadow:0 0 4px rgba(0,0,0,.6),inset 0 0 3px rgba(0,0,0,.5)}
+#hCross:after{left:9px;top:9px;width:3px;height:3px;border-radius:50%;background:var(--gold)}
+#hArrow{top:132px}
+#hKeys{bottom:14px;font-size:11px;opacity:.85}
+#hSpec{bottom:120px;border:1px solid var(--edge)}
+/* ảnh tiêu đề (đổi theo ngôn ngữ) và biểu tượng chế độ */
+h1.logo.ttl,.lobTop h2{line-height:0}
+.ttlimg{display:block;height:min(110px,15vh);width:auto;filter:drop-shadow(0 8px 16px rgba(0,0,0,.75))}
+.lobTop .ttlimg{height:62px}
+#eTitle .ttlimg{height:96px;margin:0 auto}
+.ttxt{display:inline-block;font-size:76px;font-weight:900;letter-spacing:3px;line-height:1.05;color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(#fff0a8,#e8b830 45%,#a06a12);-webkit-text-stroke:2px #3a2508;filter:drop-shadow(0 6px 0 #2a1a06) drop-shadow(0 10px 18px rgba(0,0,0,.75));text-shadow:none}
+.ttxt.red{background-image:linear-gradient(#ef7a60,#b02c1c 50%,#5e0e08);-webkit-text-stroke:2px #2a0805}
+#eTitle{line-height:1;transform:rotate(-2deg)}
+.mcard .ic{height:64px;display:flex;align-items:center}
+.mcard .ic img{height:64px;width:auto;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
+.pl em img{height:16px;width:auto;vertical-align:-3px;margin-right:4px}
+#rvIc{height:120px;width:auto;margin-bottom:6px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.8));animation:rvPop .6s both}
 </style>
 </head>
 <body>
@@ -204,12 +255,12 @@ button.img.on:active{background:var(--p) center/100% 100% no-repeat}
     </div>
   </div>
   <div class="foot" id="mFoot" style="left:6vw;text-align:left;padding:0">Chơi một mình với máy, không cần mạng.</div>
-  <div class="ver">bản 6</div>
+  <div class="ver">bản 7</div>
 </div>
 
 <div id="setup" class="scr">
   <div class="lob">
-    <div class="lobTop"><h2>SẢNH CHỜ</h2><div class="timer" id="lTimer">12</div></div>
+    <div class="lobTop"><h2><img class="ttlimg" src="ui/art/sanh_cho.webp" data-en="ui/art/lobby.webp" alt="SẢNH CHỜ"></h2><div class="timer" id="lTimer">12</div></div>
     <div class="lobMid">
       <div class="plist"><h3 id="lCount">Người chơi</h3><div id="lPlayers"></div></div>
       <div class="vote">
@@ -230,7 +281,7 @@ button.img.on:active{background:var(--p) center/100% 100% no-repeat}
   </div>
 </div>
 
-<div id="reveal"><div id="rvMode"></div><div id="rvRole"></div><div id="rvSub"></div></div>
+<div id="reveal"><img id="rvIc" alt=""><div id="rvMode"></div><div id="rvRole"></div><div id="rvSub"></div></div>
 
 <div id="shop" class="scr side">
   <div class="panel sp">
@@ -254,9 +305,9 @@ button.img.on:active{background:var(--p) center/100% 100% no-repeat}
     <h3>Làm khỉ</h3>
     <ul>
       <li>Khỉ không có chân, đi bằng hai tay. <kbd>W A S D</kbd> chống tay đẩy người theo từng nhịp, càng đẩy đều càng có đà. Giữ <kbd>Shift</kbd> để phi nhanh (tốn sức). Quái Khỉ chạy nhanh hơn bạn, nên phải leo trèo và cắt góc để cắt đuôi.</li>
-      <li>Đẩy vào tường là tự leo lên, tới mép thì trèo qua. Đang bám tường bấm <kbd>Space</kbd> để bật thật xa ra sau (nghiêng <kbd>A</kbd>/<kbd>D</kbd> để bật chéo), bay trúng tường bên cạnh là tự bám vào, bấm tiếp để bật qua lại giữa hai tường.</li>
+      <li>Đẩy vào tường là tự leo lên, tới mép thì trèo qua. Đã bám thì cứ dính trên tường: <kbd>W</kbd> trèo lên, <kbd>S</kbd> tụt xuống, <kbd>A</kbd>/<kbd>D</kbd> bò ngang. Xoay màn hình về hướng muốn bay rồi bấm <kbd>Space</kbd> là phóng thật xa theo hướng đó (ngẩng lên bay cao, cúi xuống bay thấp), trúng tường khác là tự bám, bấm tiếp để nhảy qua lại giữa các tường. Nhìn thẳng vào tường mà bấm thì bật ra sau như cũ.</li>
       <li>Chạy thẳng vào thùng gỗ hay bậc thấp (cao tới khoảng 1,7 m) là phốc lên nóc luôn, không phải leo. Chồng thùng bậc thang thì phốc liền hai bậc.</li>
-      <li><kbd>Space</kbd> nhảy xa. Đang bay mà chạm tường thì bấm <kbd>Space</kbd> lần nữa để đạp tường bật đi.</li>
+      <li><kbd>Space</kbd> nhảy xa. Đang bay mà chạm tường thì bấm <kbd>Space</kbd> lần nữa để đạp tường bật đi. Đứng gần Quái Khỉ mà chạy về phía nó rồi nhảy là lộn qua đầu nó (đang lộn qua đầu thì quái không tóm được), rơi trúng đầu quái thì nảy lên lại.</li>
       <li>Chuối nhặt được nằm trong tay, chưa phải của bạn. Mang tới <b>thùng gửi chuối</b> (thùng gỗ có cột sáng xanh, 3 cái trong map) để cất. Bị bắt là mất hết chuối đang mang. Chạy ra cửa thoát thì chuối mang theo cũng được tính.</li>
       <li><b>Bị Quái Khỉ tóm là hết, không giãy ra được nữa.</b> Đồng đội bắn ná cũng không cứu được, nên tránh xa tầm tay quái.</li>
       <li>Ná cao su: cả map chỉ có 3 cái, mỗi cái 3 viên, nhặt rồi phải đợi 60 giây mới có ná mới. Đứng cạnh, giữ <kbd>E</kbd> để nhặt, <kbd>chuột phải</kbd> hoặc <kbd>F</kbd> bắn (1 giây một phát). Trúng Quái Khỉ thì nó choáng 1.8 giây rồi miễn choáng 9 giây; đang cầm khỉ thì bắn không ăn thua. <kbd>G</kbd> bỏ ná.</li>
@@ -266,7 +317,7 @@ button.img.on:active{background:var(--p) center/100% 100% no-repeat}
     </ul>
     <h3>Làm Quái Khỉ</h3>
     <ul>
-      <li><kbd>W A S D</kbd> đi, <kbd>Shift</kbd> chạy, nhanh hơn khỉ. Đi thẳng vào tường là trèo lên như khỉ, nhưng không trèo được khi đang giữ khỉ. Thùng gỗ và bậc thấp (tới khoảng 2 m) thì phốc lên luôn.</li>
+      <li><kbd>W A S D</kbd> đi, <kbd>Shift</kbd> chạy, nhanh hơn khỉ. Đi thẳng vào tường là trèo lên như khỉ, nhưng không trèo được khi đang giữ khỉ. Đang bám tường, xoay màn hình về hướng muốn bay rồi bấm <kbd>Space</kbd> là phóng thật xa sang tường khác và tự bám. Thùng gỗ và bậc thấp (tới khoảng 2 m) thì phốc lên luôn.</li>
       <li><kbd>Chuột phải</kbd> hoặc <kbd>F</kbd> tóm khỉ trước mặt. Khỉ bị tóm không thoát ra được. Đang cầm khỉ thì bấm <kbd>chuột trái</kbd> để xé xác làm đôi, máu phun khắp nơi.</li>
       <li><kbd>Chuột trái</kbd> hoặc <kbd>X</kbd> chém vào không khí bằng vũ khí trên tay. Chém trúng khỉ thì xác tan nát thành nhiều mảnh, máu bắn tung tóe.</li>
       <li><kbd>C</kbd> lao tới trước (nghỉ 5 giây). <kbd>R</kbd> gầm lên làm khỉ đang ở trên cao gần đó rơi xuống.</li>
@@ -300,7 +351,7 @@ button.img.on:active{background:var(--p) center/100% 100% no-repeat}
 </div>
 
 <div id="pause" class="scr">
-  <h1 class="logo" style="font-size:60px">TẠM DỪNG</h1>
+  <h1 class="logo ttl"><img class="ttlimg" src="ui/art/tam_dung.webp" data-en="ui/art/paused.webp" alt="TẠM DỪNG"></h1>
   <div class="col" style="margin-top:24px">
     <button id="pResume">Chơi tiếp</button>
     <button class="sec" id="pSet">Cài đặt</button>
@@ -310,7 +361,7 @@ button.img.on:active{background:var(--p) center/100% 100% no-repeat}
 
 <div id="end" class="scr">
   <div class="panel" style="text-align:center;max-width:620px">
-    <h1 class="logo" id="eTitle">KẾT THÚC</h1>
+    <h1 class="logo" id="eTitle" data-noi18n>KẾT THÚC</h1>
     <div class="sub" id="eWhy"></div>
     <div class="ecols"><div class="stats" id="eStats"></div><table class="et" id="eTable"></table></div>
     <div class="mrow"><button class="sec" id="eMenu">Về menu</button><button id="eAgain">Chơi lại</button></div>
@@ -321,10 +372,10 @@ button.img.on:active{background:var(--p) center/100% 100% no-repeat}
   <div id="hBlood"></div>
   <div id="hVig"></div>
   <div id="hFeed"></div>
-  <div id="hTop"><div id="hMode"></div><div id="hTime">3:00</div><div id="hObj"></div></div>
-  <div id="hList"></div>
+  <div id="hTop"><div id="hTopP" class="glass"><img id="hModeIc" alt=""><div class="tc"><div id="hMode"></div><div id="hTime">3:00</div></div></div><div id="hObj"></div></div>
+  <div id="hListW" class="glass"><div class="lh"><span>NGƯỜI CHƠI</span><span id="hListN"></span></div><div id="hList"></div></div>
   <div id="hArrow"><i id="hArrowI"></i><span id="hArrowT"></span></div>
-  <div id="hKeys"><kbd>Shift</kbd> chạy · <kbd>Space</kbd> nhảy, đạp tường · <kbd>E</kbd> nhặt, sửa · <kbd>C</kbd> lướt né · <kbd>Z</kbd> thả vỏ chuối · <kbd>Q</kbd> vẫy tay · <kbd>V</kbd> góc nhìn · <kbd>Esc</kbd> dừng</div>
+  <div id="hKeys"><kbd>Shift</kbd> chạy · <kbd>Space</kbd> nhảy; bám tường: nhìn hướng nào bay hướng đó · <kbd>E</kbd> nhặt, sửa · <kbd>C</kbd> lướt né · <kbd>Z</kbd> thả vỏ chuối · <kbd>Q</kbd> vẫy tay · <kbd>V</kbd> góc nhìn · <kbd>Esc</kbd> dừng</div>
   <div id="hCross"></div>
   <div id="hBanner"></div>
   <div id="hPrompt"></div>
@@ -332,12 +383,12 @@ button.img.on:active{background:var(--p) center/100% 100% no-repeat}
   <div id="hSpec"></div>
   <div id="hBot">
     <div class="chip" id="hArms">🤚🤚<small>tay</small></div>
-    <div class="chip"><span id="hStamT">Sức</span><div id="hStamW"><div id="hStam"></div></div></div>
-    <div class="chip" id="hAmmo" style="display:none">🎯 0<small>đạn</small></div>
-    <div class="chip cd" id="hLunge" style="display:none">C<small>lao</small><i></i></div>
-    <div class="chip cd" id="hRoar" style="display:none">R<small>gầm</small><i></i></div>
-    <div class="chip cd" id="hDash" style="display:none">C<small>lướt né</small><i></i></div>
-    <div class="chip cd" id="hPeel" style="display:none">🍌×2<small>Z vỏ chuối</small><i></i></div>
+    <div class="chip stam"><span id="hStamT">Sức</span><div id="hStamW"><div id="hStam"></div></div></div>
+    <div class="chip" id="hAmmo" style="display:none">🎯 0<b class="k">F</b><small>đạn</small></div>
+    <div class="chip cd" id="hLunge" style="display:none">⚔<b class="k">C</b><small>lao</small><i></i></div>
+    <div class="chip cd" id="hRoar" style="display:none">📢<b class="k">R</b><small>gầm</small><i></i></div>
+    <div class="chip cd" id="hDash" style="display:none">💨<b class="k">C</b><small>lướt né</small><i></i></div>
+    <div class="chip cd" id="hPeel" style="display:none">🍌×2<b class="k">Z</b><small>vỏ chuối</small><i></i></div>
     <div class="chip" id="hCoins">🍌 0<small>chuối</small></div>
   </div>
 </div>

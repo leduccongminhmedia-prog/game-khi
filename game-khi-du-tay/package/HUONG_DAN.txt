@@ -16,6 +16,15 @@ NGÔN NGỮ
 Cài đặt > Ngôn ngữ: chọn Tiếng Việt hoặc English. Chữ trên màn hình, nút bấm và phần Cách chơi đổi
 ngay, game nhớ lựa chọn cho lần sau. Tên bot (Mít, Ổi...) giữ nguyên.
 
+BẢN 7 CÓ GÌ MỚI
+- Bám tường rồi bấm Space: bay thật xa theo hướng màn hình đang nhìn (khỉ con và Quái Khỉ),
+  trúng tường khác là tự bám. Đã bám thì dính trên tường: W trèo, S tụt, A/D bò ngang.
+- Khỉ con chạy về phía quái rồi nhảy là lộn qua đầu nó để trêu; rơi trúng đầu quái thì nảy lên.
+- Giao diện lúc chơi mới: bảng giờ có biểu tượng chế độ, bảng người chơi, ô kỹ năng có phím và
+  vạch hồi chiêu. Dùng ảnh SẢNH CHỜ / LOBBY, TẠM DỪNG / PAUSED, CHIẾN THẮNG, DEFEAT và 3 biểu tượng chế độ.
+- Sửa: khỉ lún vào tường khi bám, đỉnh vách thành nẹp gỗ sẫm (hết dải vàng), tên nhân vật không
+  còn hiện xuyên tường.
+
 BẢN 6 CÓ GÌ MỚI
 - Tên game mới: The Deadly Monkey, logo mới ở menu, màn tải và biểu tượng .exe.
 - Bỏ trần: đứng và chạy được trên đỉnh tường, nhảy từ tường này sang tường khác.
