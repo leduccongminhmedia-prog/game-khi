@@ -34,6 +34,10 @@ if (!save.v3) { save.v3 = true; save.skin = 'maw'; save.weap = 'saw'; }
 save.owned = FUR.map(f => f.id); save.ownedSkin = SKIN.map(k => k.id); save.ownedWeap = WEAP.map(w => w.id);
 if (!SKIN.some(k => k.id === save.skin)) save.skin = 'maw';
 if (!WEAP.some(w => w.id === save.weap)) save.weap = 'saw';
+// bản 8: mũ và khăn chọn riêng (bản cũ chỉ có một ô "đội mũ và quàng khăn")
+if (save.hat == null) save.hat = save.gear !== false;
+if (save.scarf == null) save.scarf = save.gear !== false;
+const gearPic = () => save.hat && save.scarf ? 'gear' : save.hat ? 'hat' : save.scarf ? 'scarf' : 'plain';
 function store() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { } }
 const furOf = id => (FUR.find(f => f.id === id) || FUR[0]).c;
 const css = n => '#' + n.toString(16).padStart(6, '0');
@@ -181,8 +185,8 @@ function tintGLB(obj, color, infected) {
   return obj;
 }
 // tô lại vật liệu của model có xương: mắt đỏ phát sáng cho quái, xanh bệnh cho khỉ bị nhiễm, ẩn mũ khi không đội
-function dressRig(o, { redEyes, infected, gear }) {
-  if (gear === false) o.traverse(m => { if (/hard.?hat|star.?scarf/i.test(m.name)) m.visible = false; });
+function dressRig(o, { redEyes, infected, hat, scarf }) {
+  if (hat === false || scarf === false) o.traverse(m => { if ((hat === false && /hard.?hat/i.test(m.name)) || (scarf === false && /star.?scarf/i.test(m.name))) m.visible = false; });
   o.traverse(m => {
     if (!m.isMesh) return;
     const mats = Array.isArray(m.material) ? m.material : [m.material];
@@ -216,11 +220,11 @@ function makeCharObj(c) {
       for (const part of w.parts) if (MDL['weap-' + part]) gripWeapon(o, MDL['weap-' + part], WGRIP[part](w.parts.length === 1));
     }
     else o = makeMonster();
-  } else if (GLB.monkey && isRigGLB(GLB.monkey)) o = dressRig(makeRigged(GLB.monkey, c.infected ? 1.45 : 1.2), { infected: c.infected, gear: c.gear });
+  } else if (GLB.monkey && isRigGLB(GLB.monkey)) o = dressRig(makeRigged(GLB.monkey, c.infected ? 1.45 : 1.2), { infected: c.infected, hat: c.hat, scarf: c.scarf });
   else if (GLB.monkey) o = tintGLB(wrapGLB(GLB.monkey, c.infected ? 1.35 : 1.2), furOf(c.fur), c.infected);
   else {
     const rig = MDL['cub-' + (c.fur || 'cocoa')] || MDL['cub-cocoa'];
-    if (rig) o = dressRig(makeRigged(rig, c.infected ? 1.45 : 1.2), { infected: c.infected, gear: c.gear });
+    if (rig) o = dressRig(makeRigged(rig, c.infected ? 1.45 : 1.2), { infected: c.infected, hat: c.hat, scarf: c.scarf });
     else { o = makeMonkey(furOf(c.fur), c.infected); if (c.infected) o.scale.setScalar(1.12); }
   }
   const u = o.userData;
@@ -274,7 +278,7 @@ function syncPicks(G, vis) {
 // ---------------- bắt đầu ván
 function startGame(opts, demo) {
   const m = getMap(opts.map); useMap(m); S.map = m;
-  const G = createGame(m.world, { mode: opts.mode, diff: opts.diff, role: opts.role, players: +opts.pl, fur: save.fur, gear: save.gear, skin: save.skin, weap: save.weap, allBots: demo });
+  const G = createGame(m.world, { mode: opts.mode, diff: opts.diff, role: opts.role, players: +opts.pl, fur: save.fur, hat: save.hat, scarf: save.scarf, skin: save.skin, weap: save.weap, allBots: demo });
   S.monName = !demo && opts.bots && opts.bots.length && G.player && G.player.kind === 'monkey' ? opts.bots[opts.bots.length - 1].name : null;
   S.G = G; S.demo = demo; S.opts = opts; S.acc = 0; S.endT = 0; S.flash = 0;
   S.vis = buildVis(G); domC.clear();
@@ -341,13 +345,13 @@ function showSpot(m) {
   SHOW.p.copy(p0);
 }
 function refreshShow() {
-  const key = save.fur + '|' + save.gear + '|' + save.skin + '|' + save.weap + '|' + (S.map && S.map.id);
+  const key = save.fur + '|' + save.hat + save.scarf + '|' + save.skin + '|' + save.weap + '|' + (S.map && S.map.id);
   if (key === SHOW.key && SHOW.root) return; SHOW.key = key;
   if (!SHOW.root) { SHOW.root = new THREE.Group(); scene.add(SHOW.root); }
   for (const o of SHOW.root.children.slice()) SHOW.root.remove(o);
   SHOW.cc = SHOW.cc || fakeChar('monkey', 3); SHOW.mc = SHOW.mc || fakeChar('monster', 7);
   const yaw = Math.atan2(SHOW.d.x, SHOW.d.z);
-  SHOW.cub = makeCharObj(Object.assign(SHOW.cc, { fur: save.fur, gear: save.gear }));
+  SHOW.cub = makeCharObj(Object.assign(SHOW.cc, { fur: save.fur, hat: save.hat, scarf: save.scarf }));
   SHOW.cub.position.copy(SHOW.p); SHOW.cub.rotation.y = yaw; SHOW.root.add(SHOW.cub);
   SHOW.mon = makeCharObj(Object.assign(SHOW.mc, { skin: save.skin, weap: save.weap }));
   SHOW.mon.position.copy(SHOW.p).addScaledVector(SHOW.d, -SHOW.back); SHOW.mon.rotation.y = yaw; SHOW.root.add(SHOW.mon);
@@ -781,6 +785,26 @@ function drawWorld(G, dt) {
 
 // ---------------- máy quay
 const camT = V(), camD = V(), camP = V();
+// máy quay không chui vào tường: bắn 5 tia (giữa + 4 góc như một quả cầu nhỏ) và lấy chỗ chạm gần nhất
+const _cr = V(), _cu = V(), _co = V(), _cb = V(), _cdir = V();
+function camCast(w, o, dir, max, rad) {
+  _cr.set(dir.z, 0, -dir.x); if (_cr.lengthSq() < 1e-6) _cr.set(1, 0, 0); _cr.normalize();
+  _cu.crossVectors(dir, _cr).normalize();
+  let d = rayHit(w, o, dir, max);
+  for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { _co.copy(o).addScaledVector(_cr, a * rad).addScaledVector(_cu, b * rad); if (rayHit(w, o, _cdir.copy(_co).sub(o).normalize(), rad + 0.01) <= rad) continue; d = Math.min(d, rayHit(w, _co, dir, max)); }
+  return d;
+}
+// đẩy điểm p ra khỏi mặt tường gần đó (4 hướng ngang + lên xuống)
+const PUSH = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]].map(a => V(...a));
+function pushOut(w, p, r) {
+  for (const n of PUSH) { const h = rayHit(w, p, n, r); if (h < r) p.addScaledVector(n, h - r); }
+}
+// giữ đoạn từ thân nhân vật tới điểm p không xuyên tường (kéo p về phía thân)
+function clampFrom(w, from, p, pad) {
+  _cdir.copy(p).sub(from); const L = _cdir.length(); if (L < 1e-4) return; _cdir.divideScalar(L);
+  const h = rayHit(w, from, _cdir, L + pad);
+  if (h < L + pad) p.copy(from).addScaledVector(_cdir, Math.max(0, h - pad));
+}
 function fpView(G) { const p = G.player; return !!save.fp && !S.demo && (S.state === 'play' || S.state === 'pause') && p && p.alive && !p.escaped && !(S.deathT > 0); }
 function setNear(n) { if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } }
 function viewChar(G) {
@@ -814,7 +838,7 @@ function placeCamera(G, dt) {
     const a = S.t * 0.45;
     _c.set(ctr.x, ctr.y + 0.5, ctr.z); _a.set(Math.cos(a), 0.55, Math.sin(a)).normalize();
     const dd = Math.min(3.4, rayHit(S.map.world, _c, _a, 3.7) - 0.3);
-    camP.copy(_c).addScaledVector(_a, Math.max(0.8, dd));
+    camP.copy(_c).addScaledVector(_a, Math.max(0.3, dd)); pushOut(S.map.world, camP, 0.2);
     if (S.cam.shake > 0) { S.cam.shake = Math.max(0, S.cam.shake - dt); const s = S.cam.shake * 0.4; camP.x += (Math.random() - 0.5) * s; camP.y += (Math.random() - 0.5) * s; }
     camera.position.copy(camP); camera.lookAt(ctr.x, ctr.y + 0.25, ctr.z); setNear(0.08);
     if (S.deathT <= 0) S.cam.init = false;
@@ -832,6 +856,8 @@ function placeCamera(G, dt) {
     camD.set(Math.sin(y) * Math.cos(pi), Math.sin(pi), Math.cos(y) * Math.cos(pi));
     _c.y += ht * 0.11; _c.x += Math.sin(y) * ht * 0.05; _c.z += Math.cos(y) * ht * 0.05;
     const ceil = S.map.src.ceil; if (ceil != null) _c.y = Math.min(_c.y, ceil - 0.12);
+    // mắt không được thò qua tường (lúc bám tường, áp sát góc)
+    _cb.set(P.x, P.y + ht * 0.45, P.z); clampFrom(S.map.world, _cb, _c, 0.14); pushOut(S.map.world, _c, 0.12);
     if (S.cam.shake > 0) { S.cam.shake = Math.max(0, S.cam.shake - dt); const s = S.cam.shake * 0.3; _c.x += (Math.random() - 0.5) * s; _c.y += (Math.random() - 0.5) * s; _c.z += (Math.random() - 0.5) * s; }
     camera.position.copy(_c); camera.lookAt(_b.copy(_c).add(camD)); setNear(0.03);
     S.cam.init = false;
@@ -850,14 +876,19 @@ function placeCamera(G, dt) {
   camD.set(Math.sin(y) * Math.cos(pi), Math.sin(pi), Math.cos(y) * Math.cos(pi));
   const aiming = c === G.player && (c.gun || mon);
   if (aiming) camT.addScaledVector(V(-Math.cos(y), 0, Math.sin(y)), mon ? 0.7 : 0.55);
+  // điểm nhìn (đã lệch vai, đã trễ theo nhân vật) không được nằm bên kia tường
+  _cb.set(P.x, (c.grabbedBy ? c.grabbedBy.pos.y + 0.6 : P.y) + h * 0.6, P.z);
+  clampFrom(S.map.world, _cb, camT, 0.3); pushOut(S.map.world, camT, 0.25);
   const want = S.cam.dist * (aiming && !mon ? 0.8 : 1);
   _a.copy(camD).negate();
-  const hit = rayHit(S.map.world, camT, _a, want + 0.3);
-  const lim = Math.max(0.6, Math.min(want, hit - 0.3));
+  const hit = camCast(S.map.world, camT, _a, want + 0.3, 0.2);
+  const lim = Math.max(0.12, Math.min(want, hit - 0.3));
   // chạm tường: kéo vào ngay; hết vướng: lùi ra từ từ
   if (lim < S.cam.cd) S.cam.cd = lim; else S.cam.cd += (lim - S.cam.cd) * (1 - Math.exp(-dt * 5));
   const d = S.cam.cd;
   camP.copy(camT).addScaledVector(_a, d);
+  pushOut(S.map.world, camP, 0.22);
+  if (d < 1.2) setNear(0.04);
   const ceil = S.map.src.ceil; if (ceil != null) camP.y = Math.min(camP.y, ceil - 0.35);
   if (S.cam.shake > 0) { S.cam.shake = Math.max(0, S.cam.shake - dt); const s = S.cam.shake * 0.4; camP.x += (Math.random() - 0.5) * s; camP.y += (Math.random() - 0.5) * s; camP.z += (Math.random() - 0.5) * s; }
   camera.position.copy(camP);
@@ -1099,18 +1130,18 @@ function opts(rowId, key) {
 }
 let shTab = 'khi';
 // ảnh minh họa trong tủ đồ (thư mục ui/shop); món nào chưa có ảnh thì dùng ô màu
-const SHOP_PIC = { fur: ['cocoa', 'black', 'honey', 'ivory', 'lagoon'], skin: ['maw', 'black', 'umber', 'sulfur', 'ivory'], weap: ['saw', 'cleaver', 'talons'] };
+const SHOP_PIC = { fur: ['cocoa', 'black', 'honey', 'ivory', 'lagoon'], skin: ['maw', 'hollow', 'black', 'umber', 'sulfur', 'ivory'], weap: ['saw', 'cleaver', 'talons'] };
 function shopPic(key, id) {
   if (!SHOP_PIC[key].includes(id)) return null;
-  return key === 'fur' ? `ui/shop/fur_${id}_${save.gear !== false ? 'gear' : 'plain'}.webp` : `ui/shop/${key}_${id}.webp`;
+  return key === 'fur' ? `ui/shop/fur_${id}_${gearPic()}.webp` : `ui/shop/${key}_${id}.webp`;
 }
 // thanh trượt kiểu Level 0: phần đã kéo tô vàng
 function rangeFill(el) { const a = +el.min || 0, b = +el.max || 1; el.style.setProperty('--p', ((+el.value - a) / (b - a) * 100).toFixed(1) + '%'); }
 function shop() {
   $('shCoins').textContent = save.coins;
   $('shTabs').querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === shTab));
-  SHOW.focus = shTab === 'vk' ? 'quai' : shTab; refreshShow();
-  $('shGearW').style.display = shTab === 'khi' ? '' : 'none'; $('shGear').checked = save.gear !== false;
+  SHOW.focus = shTab === 'vk' ? 'quai' : shTab === 'tp' ? 'khi' : shTab; refreshShow();
+  if (shTab === 'tp') return outfitShop();
   const khi = shTab === 'khi', vk = shTab === 'vk';
   const list = (khi ? FUR : vk ? WEAP : SKIN);
   const owned = khi ? save.owned : vk ? save.ownedWeap : save.ownedSkin, key = khi ? 'fur' : vk ? 'weap' : 'skin';
@@ -1130,6 +1161,20 @@ function shop() {
       else { Audio.sfx('swipe'); sp.textContent = 'Thiếu ' + (f.price - save.coins) + ' 🍌'; return; }
       store(); shop();
     });
+    L.appendChild(d);
+  }
+}
+// ô Trang phục: mũ thợ mỏ và khăn quàng sao bật / tắt riêng từng món
+const OUTFIT = [{ id: 'hat', name: 'Mũ thợ mỏ', on: 'Đang đội · bấm để tháo', off: 'Không đội · bấm để đội' }, { id: 'scarf', name: 'Khăn quàng sao', on: 'Đang quàng · bấm để tháo', off: 'Không quàng · bấm để quàng' }];
+function outfitShop() {
+  const L = $('shList'); L.innerHTML = '';
+  for (const f of OUTFIT) {
+    const d = document.createElement('div'), on = !!save[f.id];
+    d.className = 'fur outfit' + (on ? ' on' : '');
+    const im = document.createElement('img'); im.src = `ui/shop/fur_${save.fur}_${f.id}.webp`; im.alt = f.name; im.draggable = false; d.appendChild(im);
+    const b = document.createElement('b'); b.textContent = f.name; d.appendChild(b);
+    const sp = document.createElement('span'); sp.textContent = on ? f.on : f.off; d.appendChild(sp);
+    d.addEventListener('click', () => { Audio.init(); Audio.sfx('click'); save[f.id] = !save[f.id]; save.gear = save.hat || save.scarf; store(); shop(); });
     L.appendChild(d);
   }
 }
@@ -1153,7 +1198,6 @@ function wireUI() {
   click('sGo', () => finishLobby());
   click('shBack', () => { SHOW.focus = 'menu'; setScreen('menu'); refreshMenu(); });
   $('shTabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; Audio.init(); Audio.sfx('click'); shTab = b.dataset.t; shop(); });
-  $('shGear').addEventListener('change', e => { save.gear = e.target.checked; store(); refreshShow(); shop(); });
   ['oVol', 'oMus', 'oSens'].forEach(k => $(k).addEventListener('input', e => rangeFill(e.target)));
   click('hBack', () => { setScreen(setFrom === 'pause' ? 'pause' : 'menu'); });
   click('oBack', () => { setScreen(setFrom === 'pause' ? 'pause' : 'menu'); });

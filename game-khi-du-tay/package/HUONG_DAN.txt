@@ -16,6 +16,16 @@ NGÔN NGỮ
 Cài đặt > Ngôn ngữ: chọn Tiếng Việt hoặc English. Chữ trên màn hình, nút bấm và phần Cách chơi đổi
 ngay, game nhớ lựa chọn cho lần sau. Tên bot (Mít, Ổi...) giữ nguyên.
 
+BẢN 8 CÓ GÌ MỚI
+- Bám tường: nhìn vào tường rồi bấm Space là vọt lên tường thật nhanh (leo nhanh hơn trèo thường).
+  Quay màn hình ra chỗ khác rồi bấm Space là bật thật xa theo hướng đang nhìn, bay nhanh hơn bản 7.
+- Quái Khỉ cầm khỉ con bằng một tay, giơ lên cao và đưa ra xa theo hướng nhìn, không che mặt nữa.
+- Camera không còn nhìn xuyên qua tường khi xoay sát tường hay góc phòng.
+- Nút R và C không bị che, dòng phím tắt tự xuống dòng và ẩn khi cửa sổ hẹp.
+- Tủ đồ có ô Trang phục: bật/tắt riêng Mũ thợ mỏ và Khăn quàng sao, có ảnh minh họa theo màu lông.
+- Thân Quái Khỉ mới "Quỷ Rỗng" (model Hollow của bạn): đã gắn xương và có chuyển động đi, chạy,
+  trèo, chém, tóm như Mõm Quỷ. Cầm vũ khí bạn chọn ở tay phải.
+
 BẢN 7 CÓ GÌ MỚI
 - Bám tường rồi bấm Space: bay thật xa theo hướng màn hình đang nhìn (khỉ con và Quái Khỉ),
   trúng tường khác là tự bám. Đã bám thì dính trên tường: W trèo, S tụt, A/D bò ngang.
@@ -51,8 +61,8 @@ MỘT VÁN CHƠI
    "Vào ván ngay" để chốt phiếu luôn.
 2. Đầu ván màn hình báo bạn là Khỉ hay Quái Khỉ.
 3. Hết ván có bảng kết quả của mọi người (vai, kết quả, sống được bao lâu) và số chuối nhận được.
-Tủ đồ: tất cả đều miễn phí. Chọn lông khỉ, thân Quái Khỉ (Mõm Quỷ, 4 kiểu Thợ Mỏ),
-vũ khí của quái (Cưa đĩa, Dao phay, Găng ba móng, Tay không), bật/tắt mũ thợ mỏ và khăn quàng.
+Tủ đồ: tất cả đều miễn phí. Chọn lông khỉ, thân Quái Khỉ (Mõm Quỷ, Quỷ Rỗng, 4 kiểu Thợ Mỏ),
+vũ khí của quái (Cưa đĩa, Dao phay, Găng ba móng, Tay không). Ô Trang phục bật/tắt riêng mũ và khăn.
 Khỉ và quái trong menu chính mặc đúng đồ bạn chọn.
 Mỗi món trong Tủ đồ có ảnh minh họa lấy từ ảnh có sẵn trong repo game-khi của bạn.
 Nút bấm, ô tích và thanh trượt dùng bộ nút Level 0 trong repo (Backrooms-Buttons).
@@ -64,8 +74,8 @@ Chung:  chuột để xoay góc nhìn (bấm vào màn hình để khoá chuột
 Khỉ:    W A S D chống tay đẩy người đi, càng đẩy đều càng có đà. Shift phi nhanh (tốn sức).
         Quái Khỉ chạy nhanh hơn khỉ, phải leo trèo và cắt góc để cắt đuôi.
         Đẩy vào tường để leo, lên mép tự trèo qua.
-        Đang bám tường bấm Space: bật thật xa ra sau (giữ A/D để bật chéo). Bay trúng tường bên cạnh
-        là tự bám vào, bấm Space tiếp để bật qua lại giữa hai bức tường.
+        Đang bám tường, nhìn vào tường bấm Space: vọt lên tường thật nhanh. Quay màn hình ra chỗ khác
+        bấm Space: bật thật xa theo hướng nhìn. Bay trúng tường bên cạnh là tự bám vào.
         Chạy thẳng vào thùng gỗ hay bậc thấp (cao tới khoảng 1,7 m) là phốc lên nóc luôn, không phải
         leo. Chồng thùng bậc thang thì phốc liền hai bậc.
         Space nhảy xa. Đang bay mà chạm tường thì bấm Space lần nữa để đạp tường bật đi.
@@ -82,7 +92,8 @@ Khỉ:    W A S D chống tay đẩy người đi, càng đẩy đều càng có
         Trạm điện (chế độ Chạy trốn): đứng cạnh và giữ E để sửa.
 Quái Khỉ:
         W A S D đi, Shift chạy.
-        Đi thẳng vào tường là trèo lên như khỉ, Space để bật ra khỏi tường.
+        Đi thẳng vào tường là trèo lên như khỉ. Nhìn vào tường bấm Space để vọt lên, quay đi chỗ
+        khác bấm Space để bật xa theo hướng nhìn.
         Không trèo được khi đang giữ khỉ.
         Thùng gỗ và bậc thấp (tới khoảng 2 m) thì phốc lên luôn.
         Chuột trái hoặc X chém vào không khí bằng vũ khí trên tay. Chém trúng khỉ con thì xác nó tan

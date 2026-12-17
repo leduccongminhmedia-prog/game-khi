@@ -11,7 +11,7 @@ const D = {
   '▶ Chơi': '▶ Play', 'Tủ đồ': 'Wardrobe', 'Cách chơi': 'How to Play', 'Cài đặt': 'Settings', 'Thoát': 'Quit',
   'Chơi một mình với máy, không cần mạng.': 'Play alone against bots, no internet needed.',
   'Chơi một mình với máy, không cần mạng. Bấm M để bật hoặc tắt nhạc. Bỏ model của bạn vào thư mục models để thay hình.': 'Play alone against bots, no internet needed. Press M to turn music on or off. Put your own models in the models folder to change the look.',
-  'bản 7': 'version 7',
+  'bản 8': 'version 8',
   'SẢNH CHỜ': 'LOBBY', 'Người chơi': 'Players', 'Vai của bạn': 'Your role', 'Ngẫu nhiên': 'Random',
   'Khỉ': 'Monkey', 'Quái Khỉ': MON, 'Độ khó máy': 'Bot difficulty', 'Dễ': 'Easy', 'Vừa': 'Normal', 'Khó': 'Hard',
   'Số người': 'Players', 'Map': 'Map', 'Tầng 0': 'Level 0',
@@ -25,10 +25,12 @@ const D = {
   'Hành lang vàng': 'Yellow halls', 'Bãi xưởng bỏ hoang': 'Abandoned yard',
   // tủ đồ
   'Tủ đồ · tất cả miễn phí': 'Wardrobe · everything is free', 'Vũ khí quái': 'Monster weapons',
-  'Đội mũ thợ mỏ và quàng khăn': 'Wear the miner helmet and scarf', 'Xong': 'Done',
+  'Trang phục': 'Outfit', 'Mũ thợ mỏ': 'Miner helmet', 'Khăn quàng sao': 'Star scarf', 'Xong': 'Done',
+  'Đang đội · bấm để tháo': 'Wearing · click to take off', 'Không đội · bấm để đội': 'Off · click to wear',
+  'Đang quàng · bấm để tháo': 'Wearing · click to take off', 'Không quàng · bấm để quàng': 'Off · click to wear',
   'Đang dùng': 'Equipped', 'Miễn phí · bấm để dùng': 'Free · click to equip',
   'Nâu ca cao': 'Cocoa brown', 'Đen than': 'Charcoal', 'Vàng mật ong': 'Honey gold', 'Trắng ngà': 'Ivory', 'Xanh đầm': 'Lagoon green',
-  'Mõm Quỷ': 'Demon Maw', 'Thợ Mỏ đen': 'Black Miner', 'Thợ Mỏ nâu': 'Umber Miner', 'Thợ Mỏ lưu huỳnh': 'Sulfur Miner', 'Thợ Mỏ bạc': 'Silver Miner',
+  'Mõm Quỷ': 'Demon Maw', 'Quỷ Rỗng': 'Hollow', 'Thợ Mỏ đen': 'Black Miner', 'Thợ Mỏ nâu': 'Umber Miner', 'Thợ Mỏ lưu huỳnh': 'Sulfur Miner', 'Thợ Mỏ bạc': 'Silver Miner',
   'Cưa đĩa': 'Buzz saw', 'Dao phay': 'Cleaver', 'Găng ba móng': 'Claw gauntlet', 'Tay không': 'Bare hands',
   // hướng dẫn
   'Ba chế độ (cả sảnh bỏ phiếu trước mỗi ván)': 'Three modes (the lobby votes before each round)',
@@ -169,7 +171,7 @@ const HELP_EN = [
   '<b>Infection:</b> caught monkeys turn into monsters and join the hunt. If one monkey lives until time runs out, the monkeys win.',
   '<b>Escape:</b> stand next to a power station and hold <kbd>E</kbd> to fix it. Fix all 4 and the 2 gates open, then run out.',
   'Monkeys have no legs and walk on their hands. <kbd>W A S D</kbd> pushes you along in strides; keep a steady rhythm to build speed. Hold <kbd>Shift</kbd> to sprint (uses stamina). The Deadly Monkey is faster than you, so climb and cut corners to shake it off.',
-  'Push into a wall to climb it, and you vault over the top edge. Once you grab a wall you stay on it: <kbd>W</kbd> climbs, <kbd>S</kbd> slides down, <kbd>A</kbd>/<kbd>D</kbd> crawl sideways. Turn the camera where you want to go and press <kbd>Space</kbd> to fly far that way (look up to fly higher, down to fly lower); hit another wall and you grab it, then press again to jump between walls. Press it while looking straight at the wall and you leap backwards as before.',
+  'Push into a wall to climb it, and you vault over the top edge. Once you grab a wall you stay on it: <kbd>W</kbd> climbs, <kbd>S</kbd> slides down, <kbd>A</kbd>/<kbd>D</kbd> crawl sideways. Look at the wall and press <kbd>Space</kbd> to scramble up a big stretch (tap it again and again to climb fast). Turn the camera away and press <kbd>Space</kbd> to rocket far that way (look up to fly higher, down to fly lower); hit another wall and you grab it, then press again to jump between walls.',
   'Run straight into a crate or low ledge (up to about 1.7 m) and you hop right on top, no climbing needed. On stair-stacked crates you hop two steps at once.',
   '<kbd>Space</kbd> jumps far. If you touch a wall in the air, press <kbd>Space</kbd> again to kick off it. Run at the Deadly Monkey up close and jump to flip right over its head (it can’t grab you mid-flip); land on its head and you bounce off.',
   'Bananas you pick up are only carried, not yours yet. Take them to a <b>banana bin</b> (a crate with a green light beam, 3 on the map) to bank them. Get caught and you lose everything you carry. Escaping through the exit counts what you carry too.',
@@ -178,8 +180,8 @@ const HELP_EN = [
   '<kbd>C</kbd> <b>dash</b>: a quick burst in the direction you are moving; during that instant the monster can’t grab you (5 second cooldown). Use it when the monster is about to pounce.',
   '<kbd>Z</kbd> <b>drop a banana peel</b> behind you: if the Deadly Monkey steps on it, it slips and lies stunned for almost 2 seconds. Carry up to 2 peels; you get 1 back every 16 seconds.',
   '<kbd>Left click</kbd> or <kbd>X</kbd> punches the air. <kbd>Q</kbd> waves. Everything in the Wardrobe is free.',
-  '<kbd>W A S D</kbd> to walk, <kbd>Shift</kbd> to run, faster than monkeys. Walk into a wall to climb it like a monkey, but you can’t climb while holding a monkey. On a wall, turn the camera where you want to go and press <kbd>Space</kbd> to fly far to another wall and grab it. Crates and low ledges (up to about 2 m) you hop straight onto.',
-  '<kbd>Right click</kbd> or <kbd>F</kbd> grabs the monkey in front of you. A grabbed monkey can’t get away. While holding one, <kbd>left click</kbd> tears it in half with blood everywhere.',
+  '<kbd>W A S D</kbd> to walk, <kbd>Shift</kbd> to run, faster than monkeys. Walk into a wall to climb it like a monkey, but you can’t climb while holding a monkey. On a wall: look at it and press <kbd>Space</kbd> to scramble up; turn the camera away and press <kbd>Space</kbd> to rocket to another wall and grab it. Crates and low ledges (up to about 2 m) you hop straight onto.',
+  '<kbd>Right click</kbd> or <kbd>F</kbd> grabs the monkey in front of you. A grabbed monkey can’t get away; you hold it up in one hand, out at arm’s length where you look. While holding one, <kbd>left click</kbd> tears it in half with blood everywhere.',
   '<kbd>Left click</kbd> or <kbd>X</kbd> slashes the air with the weapon in your hand. Slash a monkey and its body bursts into bloody pieces.',
   '<kbd>C</kbd> lunges forward (5 second cooldown). <kbd>R</kbd> roars, making nearby monkeys up high fall down.',
   'The Deadly Monkey is released 7 seconds into the round. In Survival, a red arrow shows where the exit will be so you can guard it. Stand still for more than 25 seconds and you fall asleep, and the monkeys win.',
@@ -187,7 +189,7 @@ const HELP_EN = [
   'Monkeys always see a faint red shadow of the Deadly Monkey through walls.',
   '<kbd>V</kbd> switches first and third person. <kbd>M</kbd> toggles music. <kbd>Esc</kbd> pauses. <kbd>F3</kbd> shows the frame rate. After you are out, click to switch which player you watch.',
 ];
-const KEYS_EN = '<kbd>Shift</kbd> run · <kbd>Space</kbd> jump; on a wall: fly where you look · <kbd>E</kbd> pick up, fix · <kbd>C</kbd> dash · <kbd>Z</kbd> banana peel · <kbd>Q</kbd> wave · <kbd>V</kbd> view · <kbd>Esc</kbd> pause';
+const KEYS_EN = '<kbd>Shift</kbd> run · <kbd>Space</kbd> jump; on a wall: look at it to scramble up, look away to rocket off · <kbd>E</kbd> pick up, fix · <kbd>C</kbd> dash · <kbd>Z</kbd> banana peel · <kbd>Q</kbd> wave · <kbd>V</kbd> view · <kbd>Esc</kbd> pause';
 // nút hình có chữ tiếng Việt in sẵn: tiếng Anh dùng bộ hình en_*
 const BTN_EN = { mPlay: 'Play', mShop: 'Wardrobe', mHelp: 'Help', mSet: 'Settings', mQuit: 'Quit', shBack: 'Done', oBack: 'Done' };
 const QUAL_EN = ['Low', 'Medium', 'High'];

@@ -233,6 +233,13 @@ h1.logo.ttl,.lobTop h2{line-height:0}
 .mcard .ic img{height:64px;width:auto;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
 .pl em img{height:16px;width:auto;vertical-align:-3px;margin-right:4px}
 #rvIc{height:120px;width:auto;margin-bottom:6px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.8));animation:rvPop .6s both}
+.fur.outfit:not(.on) img{filter:grayscale(.55) brightness(.7)}
+/* ===== bản 8: nút R / C không bị cắt, dòng phím tắt không chui dưới các ô ===== */
+.cd{overflow:visible}
+.cd i{border-radius:0 0 13px 13px;max-height:100%}
+#hKeys{max-width:min(340px,calc(50vw - 360px));white-space:normal;line-height:1.75}
+#hKeys kbd{white-space:nowrap}
+@media (max-width:1080px){#hKeys{display:none}}
 </style>
 </head>
 <body>
@@ -255,7 +262,7 @@ h1.logo.ttl,.lobTop h2{line-height:0}
     </div>
   </div>
   <div class="foot" id="mFoot" style="left:6vw;text-align:left;padding:0">Chơi một mình với máy, không cần mạng.</div>
-  <div class="ver">bản 7</div>
+  <div class="ver">bản 8</div>
 </div>
 
 <div id="setup" class="scr">
@@ -286,9 +293,8 @@ h1.logo.ttl,.lobTop h2{line-height:0}
 <div id="shop" class="scr side">
   <div class="panel sp">
     <h2>Tủ đồ · tất cả miễn phí <span style="float:right;font-size:22px">🍌 <span id="shCoins">0</span></span></h2>
-    <div class="tabs" id="shTabs"><button class="tab on" data-t="khi">Khỉ</button><button class="tab" data-t="quai">Quái Khỉ</button><button class="tab" data-t="vk">Vũ khí quái</button></div>
+    <div class="tabs" id="shTabs"><button class="tab on" data-t="khi">Khỉ</button><button class="tab" data-t="tp">Trang phục</button><button class="tab" data-t="quai">Quái Khỉ</button><button class="tab" data-t="vk">Vũ khí quái</button></div>
     <div class="shop" id="shList"></div>
-    <label class="tog" id="shGearW"><input type="checkbox" id="shGear"> Đội mũ thợ mỏ và quàng khăn</label>
     <div class="mrow"><span></span><button class="img" id="shBack" style="--n:url(ui/btn/Xong_normal.webp);--h:url(ui/btn/Xong_hover.webp);--p:url(ui/btn/Xong_pressed.webp)" aria-label="Xong">Xong</button></div>
   </div>
 </div>
@@ -305,7 +311,7 @@ h1.logo.ttl,.lobTop h2{line-height:0}
     <h3>Làm khỉ</h3>
     <ul>
       <li>Khỉ không có chân, đi bằng hai tay. <kbd>W A S D</kbd> chống tay đẩy người theo từng nhịp, càng đẩy đều càng có đà. Giữ <kbd>Shift</kbd> để phi nhanh (tốn sức). Quái Khỉ chạy nhanh hơn bạn, nên phải leo trèo và cắt góc để cắt đuôi.</li>
-      <li>Đẩy vào tường là tự leo lên, tới mép thì trèo qua. Đã bám thì cứ dính trên tường: <kbd>W</kbd> trèo lên, <kbd>S</kbd> tụt xuống, <kbd>A</kbd>/<kbd>D</kbd> bò ngang. Xoay màn hình về hướng muốn bay rồi bấm <kbd>Space</kbd> là phóng thật xa theo hướng đó (ngẩng lên bay cao, cúi xuống bay thấp), trúng tường khác là tự bám, bấm tiếp để nhảy qua lại giữa các tường. Nhìn thẳng vào tường mà bấm thì bật ra sau như cũ.</li>
+      <li>Đẩy vào tường là tự leo lên, tới mép thì trèo qua. Đã bám thì cứ dính trên tường: <kbd>W</kbd> trèo lên, <kbd>S</kbd> tụt xuống, <kbd>A</kbd>/<kbd>D</kbd> bò ngang. Nhìn vào tường mà bấm <kbd>Space</kbd> là leo vọt lên một đoạn (bấm liên tục để leo nhanh). Xoay màn hình ra hướng khác rồi bấm <kbd>Space</kbd> là phóng vụt đi thật xa theo hướng đó (ngẩng lên bay cao, cúi xuống bay thấp), trúng tường khác là tự bám, bấm tiếp để nhảy qua lại giữa các tường.</li>
       <li>Chạy thẳng vào thùng gỗ hay bậc thấp (cao tới khoảng 1,7 m) là phốc lên nóc luôn, không phải leo. Chồng thùng bậc thang thì phốc liền hai bậc.</li>
       <li><kbd>Space</kbd> nhảy xa. Đang bay mà chạm tường thì bấm <kbd>Space</kbd> lần nữa để đạp tường bật đi. Đứng gần Quái Khỉ mà chạy về phía nó rồi nhảy là lộn qua đầu nó (đang lộn qua đầu thì quái không tóm được), rơi trúng đầu quái thì nảy lên lại.</li>
       <li>Chuối nhặt được nằm trong tay, chưa phải của bạn. Mang tới <b>thùng gửi chuối</b> (thùng gỗ có cột sáng xanh, 3 cái trong map) để cất. Bị bắt là mất hết chuối đang mang. Chạy ra cửa thoát thì chuối mang theo cũng được tính.</li>
@@ -317,8 +323,8 @@ h1.logo.ttl,.lobTop h2{line-height:0}
     </ul>
     <h3>Làm Quái Khỉ</h3>
     <ul>
-      <li><kbd>W A S D</kbd> đi, <kbd>Shift</kbd> chạy, nhanh hơn khỉ. Đi thẳng vào tường là trèo lên như khỉ, nhưng không trèo được khi đang giữ khỉ. Đang bám tường, xoay màn hình về hướng muốn bay rồi bấm <kbd>Space</kbd> là phóng thật xa sang tường khác và tự bám. Thùng gỗ và bậc thấp (tới khoảng 2 m) thì phốc lên luôn.</li>
-      <li><kbd>Chuột phải</kbd> hoặc <kbd>F</kbd> tóm khỉ trước mặt. Khỉ bị tóm không thoát ra được. Đang cầm khỉ thì bấm <kbd>chuột trái</kbd> để xé xác làm đôi, máu phun khắp nơi.</li>
+      <li><kbd>W A S D</kbd> đi, <kbd>Shift</kbd> chạy, nhanh hơn khỉ. Đi thẳng vào tường là trèo lên như khỉ, nhưng không trèo được khi đang giữ khỉ. Đang bám tường: nhìn vào tường bấm <kbd>Space</kbd> là leo vọt lên, xoay màn hình ra hướng khác bấm <kbd>Space</kbd> là phóng vụt sang tường khác và tự bám. Thùng gỗ và bậc thấp (tới khoảng 2 m) thì phốc lên luôn.</li>
+      <li><kbd>Chuột phải</kbd> hoặc <kbd>F</kbd> tóm khỉ trước mặt. Khỉ bị tóm không thoát ra được; quái cầm khỉ bằng một tay, giơ cao đưa ra xa theo hướng bạn nhìn. Đang cầm khỉ thì bấm <kbd>chuột trái</kbd> để xé xác làm đôi, máu phun khắp nơi.</li>
       <li><kbd>Chuột trái</kbd> hoặc <kbd>X</kbd> chém vào không khí bằng vũ khí trên tay. Chém trúng khỉ thì xác tan nát thành nhiều mảnh, máu bắn tung tóe.</li>
       <li><kbd>C</kbd> lao tới trước (nghỉ 5 giây). <kbd>R</kbd> gầm lên làm khỉ đang ở trên cao gần đó rơi xuống.</li>
       <li>Quái Khỉ được thả sau 7 giây đầu ván. Ở chế độ Sống sót, mũi tên đỏ chỉ chỗ cửa thoát để bạn canh. Đứng yên quá 25 giây thì ngủ gật và khỉ thắng.</li>
@@ -375,7 +381,7 @@ h1.logo.ttl,.lobTop h2{line-height:0}
   <div id="hTop"><div id="hTopP" class="glass"><img id="hModeIc" alt=""><div class="tc"><div id="hMode"></div><div id="hTime">3:00</div></div></div><div id="hObj"></div></div>
   <div id="hListW" class="glass"><div class="lh"><span>NGƯỜI CHƠI</span><span id="hListN"></span></div><div id="hList"></div></div>
   <div id="hArrow"><i id="hArrowI"></i><span id="hArrowT"></span></div>
-  <div id="hKeys"><kbd>Shift</kbd> chạy · <kbd>Space</kbd> nhảy; bám tường: nhìn hướng nào bay hướng đó · <kbd>E</kbd> nhặt, sửa · <kbd>C</kbd> lướt né · <kbd>Z</kbd> thả vỏ chuối · <kbd>Q</kbd> vẫy tay · <kbd>V</kbd> góc nhìn · <kbd>Esc</kbd> dừng</div>
+  <div id="hKeys"><kbd>Shift</kbd> chạy · <kbd>Space</kbd> nhảy; bám tường: nhìn vào tường thì leo vọt, nhìn chỗ khác thì phóng đi · <kbd>E</kbd> nhặt, sửa · <kbd>C</kbd> lướt né · <kbd>Z</kbd> thả vỏ chuối · <kbd>Q</kbd> vẫy tay · <kbd>V</kbd> góc nhìn · <kbd>Esc</kbd> dừng</div>
   <div id="hCross"></div>
   <div id="hBanner"></div>
   <div id="hPrompt"></div>

@@ -275,11 +275,14 @@ export function poseRigged(o, c, G, dt, time, opts = {}) {
       // hai tay giật mạnh ra hai bên, xé đôi con khỉ đang cầm
       tx = sgn * lerp(0.13, 0.88, ripK) * L; ty = R.shoulder[sd].y + lerp(0.12, 0.42, ripK) * L; tz = lerp(0.6, 0.28, ripK) * L;
       plant = 0; curl = 1; poleUp = 0.8; snap = true;
-    } else if (c.holding && opts.held) {
-      // hai tay bóp chặt con khỉ đang cầm, run lên chờ xé
+    } else if (c.holding && opts.held && i !== ws) {
+      // một tay bóp cổ con khỉ, giơ cao đưa ra xa (tay kia vẫn cầm vũ khí)
       t.copy(opts.held); o.worldToLocal(t);
-      const sh = Math.sin(time * 31 + i) * 0.01 * L;
-      tx = t.x + sgn * 0.13 * L + sh; ty = t.y + sh; tz = t.z - 0.03 * L; plant = 0; curl = 0.95; snap = true; poleUp = 0.35;
+      const sh = Math.sin(time * 31) * 0.012 * L;
+      tx = t.x + sh; ty = t.y + sh; tz = t.z; plant = 0; curl = 0.95; snap = true; poleUp = 0.15;
+    } else if (c.holding && opts.held) {
+      // tay cầm vũ khí thủ sẵn bên hông, chờ đâm / xé
+      tx = sgn * 0.5 * L; ty = R.shoulder[sd].y - 0.3 * L; tz = 0.38 * L; plant = 0; curl = 0.9; poleUp = 0.5;
     } else if (sl > 0 && (i === ws || !monster)) {
       // tay cầm vũ khí vung chéo từ trên vai xuống trước mặt (khỉ: đấm thẳng tay ra trước)
       if (monster) {
