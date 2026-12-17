@@ -6,9 +6,8 @@ import * as THREE from 'three';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const UP = new THREE.Vector3(0, 1, 0), ZP = new THREE.Vector3(0, 0, 1);
 const ray = new THREE.Ray(V(), V());
-const m4 = new THREE.Matrix4(), mA = new THREE.Matrix4(), mB = new THREE.Matrix4(), nm = new THREE.Matrix3();
+const m4 = new THREE.Matrix4(), mA = new THREE.Matrix4(), mB = new THREE.Matrix4();
 const v1 = V(), v2 = V(), v3 = V(), fA = V(), fB = V(), wD = V(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
-const sI = new THREE.Vector4(), sW = new THREE.Vector4();
 const rf = (a, b) => a + Math.random() * (b - a);
 
 const MAXP = 900, MAXD = 1400, MAXC = 260, MAXHALF = 36;
@@ -20,6 +19,27 @@ function blotchGeo() {
   for (let i = 0; i < n; i++) idx.push(0, 1 + i, 1 + (i + 1) % n);
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
   return g;
+}
+
+// giải nén thuộc tính đỉnh của model (có thể nén/xen kẽ) ra mảng số thường, giữ lại trên geometry
+const BMV = new Float32Array(12);
+function flat(geo) {
+  if (geo.userData.goreFlat !== undefined) return geo.userData.goreFlat;
+  const A = geo.attributes, P = A.position, SI = A.skinIndex, SW = A.skinWeight, N = A.normal, U = A.uv, C = A.color;
+  if (!P || !SI || !SW) { geo.userData.goreFlat = null; return null; }
+  const n = P.count, p = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+  const nr = N ? new Float32Array(n * 3) : null, uv = U ? new Float32Array(n * 2) : null, col = C ? new Float32Array(n * 3) : null;
+  for (let i = 0; i < n; i++) {
+    p[i * 3] = P.getX(i); p[i * 3 + 1] = P.getY(i); p[i * 3 + 2] = P.getZ(i);
+    let ws = 0;
+    for (let k = 0; k < 4; k++) { si[i * 4 + k] = SI.getComponent(i, k); const w = SW.getComponent(i, k); sw[i * 4 + k] = w; ws += w; }
+    if (ws > 0 && Math.abs(ws - 1) > 1e-3) for (let k = 0; k < 4; k++) sw[i * 4 + k] /= ws;
+    if (nr) { nr[i * 3] = N.getX(i); nr[i * 3 + 1] = N.getY(i); nr[i * 3 + 2] = N.getZ(i); }
+    if (uv) { uv[i * 2] = U.getX(i); uv[i * 2 + 1] = U.getY(i); }
+    if (col) { col[i * 3] = C.getX(i); col[i * 3 + 1] = C.getY(i); col[i * 3 + 2] = C.getZ(i); }
+  }
+  const idx = geo.index ? geo.index.array : null;
+  return (geo.userData.goreFlat = { n, p, si, sw, nr, uv, col, idx });
 }
 
 export class Gore {
@@ -67,37 +87,75 @@ export class Gore {
   floorAt(p) { fA.set(p.x, p.y + 0.4, p.z); const h = this.cast(fA, fB.set(0, -1, 0), 40); return h ? fA.y - h.d : p.y - 40; }
 
   // chụp lại các đỉnh của model có xương đúng tư thế hiện tại (toạ độ thế giới)
-  bake(cub) {
+  bake(cub, skip) {
     cub.updateMatrixWorld(true);
     const meshes = [];
-    cub.traverse(o => { if (o.isSkinnedMesh && o.visible && !o.userData.xray) meshes.push(o); });
+    cub.traverse(o => { if (o.isSkinnedMesh && o.visible && !o.userData.xray && !(skip && skip.test(o.name))) meshes.push(o); });
     if (!meshes.length) return null;
-    // 1) chụp lại các đỉnh đúng tư thế hiện tại (toạ độ thế giới)
+    // 1) chụp lại các đỉnh đúng tư thế hiện tại (toạ độ thế giới).
+    // Gộp sẵn mọi ma trận vào từng xương, mỗi đỉnh chỉ còn cộng 4 ma trận rồi nhân một lần;
+    // dữ liệu đỉnh (nén trong file) được giải nén một lần rồi giữ lại cho các lần sau.
     const baked = [];
-    const box = new THREE.Box3();
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
     for (const mesh of meshes) {
-      const geo = mesh.geometry, P = geo.attributes.position, N = geo.attributes.normal, UV = geo.attributes.uv, SI = geo.attributes.skinIndex, SWt = geo.attributes.skinWeight;
-      if (!P || !SI) continue;
-      const sk = mesh.skeleton, n = P.count, wp = new Float32Array(n * 3), wn = new Float32Array(n * 3);
+      const F = flat(mesh.geometry); if (!F) continue;
+      const sk = mesh.skeleton, n = F.n, wp = new Float32Array(n * 3), wn = new Float32Array(n * 3);
       mB.multiplyMatrices(mesh.matrixWorld, mesh.bindMatrixInverse);
-      // ma trận từng xương tính một lần cho cả khối (trước đây tính lại cho mỗi đỉnh nên chậm)
-      const BM = sk.bones.map((bn, bi) => new THREE.Matrix4().multiplyMatrices(bn.matrixWorld, sk.boneInverses[bi]).elements);
-      for (let i = 0; i < n; i++) {
-        sI.fromBufferAttribute(SI, i); sW.fromBufferAttribute(SWt, i);
-        m4.elements.fill(0);
-        for (let k = 0; k < 4; k++) {
-          const w = sW.getComponent(k); if (w === 0) continue;
-          const be = BM[sI.getComponent(k)];
-          for (let e = 0; e < 16; e++) m4.elements[e] += be[e] * w;
-        }
-        mA.multiplyMatrices(mB, m4).multiply(mesh.bindMatrix);
-        v1.fromBufferAttribute(P, i).applyMatrix4(mA);
-        wp[i * 3] = v1.x; wp[i * 3 + 1] = v1.y; wp[i * 3 + 2] = v1.z; box.expandByPoint(v1);
-        if (N) { nm.getNormalMatrix(mA); v2.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); wn[i * 3] = v2.x; wn[i * 3 + 1] = v2.y; wn[i * 3 + 2] = v2.z; }
+      const nb = sk.bones.length, BM = new Float32Array(nb * 12);
+      for (let bi = 0; bi < nb; bi++) {
+        mA.multiplyMatrices(sk.bones[bi].matrixWorld, sk.boneInverses[bi]); m4.multiplyMatrices(mB, mA).multiply(mesh.bindMatrix);
+        const e = m4.elements, o = bi * 12;
+        BM[o] = e[0]; BM[o + 1] = e[1]; BM[o + 2] = e[2]; BM[o + 3] = e[4]; BM[o + 4] = e[5]; BM[o + 5] = e[6];
+        BM[o + 6] = e[8]; BM[o + 7] = e[9]; BM[o + 8] = e[10]; BM[o + 9] = e[12]; BM[o + 10] = e[13]; BM[o + 11] = e[14];
       }
-      baked.push({ mesh, wp, wn, UV, idx: geo.index ? geo.index.array : null, n });
+      const pa = F.p, na = F.nr, ia = F.si, wa = F.sw, M = BMV;
+      for (let i = 0; i < n; i++) {
+        M.fill(0);
+        for (let k = 0; k < 4; k++) {
+          const w = wa[i * 4 + k]; if (w === 0) continue;
+          const o = ia[i * 4 + k] * 12;
+          for (let e = 0; e < 12; e++) M[e] += BM[o + e] * w;
+        }
+        const x = pa[i * 3], y = pa[i * 3 + 1], z = pa[i * 3 + 2];
+        const X = M[0] * x + M[3] * y + M[6] * z + M[9], Y = M[1] * x + M[4] * y + M[7] * z + M[10], Z = M[2] * x + M[5] * y + M[8] * z + M[11];
+        wp[i * 3] = X; wp[i * 3 + 1] = Y; wp[i * 3 + 2] = Z;
+        if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; if (Z < z0) z0 = Z; if (Z > z1) z1 = Z;
+        if (na) {
+          const a = na[i * 3], b = na[i * 3 + 1], c = na[i * 3 + 2];
+          const nx = M[0] * a + M[3] * b + M[6] * c, ny = M[1] * a + M[4] * b + M[7] * c, nz = M[2] * a + M[5] * b + M[8] * c;
+          const l = Math.hypot(nx, ny, nz) || 1; wn[i * 3] = nx / l; wn[i * 3 + 1] = ny / l; wn[i * 3 + 2] = nz / l;
+        }
+      }
+      baked.push({ mesh, wp, wn, uv: F.uv, col: F.col, idx: F.idx, n });
     }
-    return baked.length ? { baked, box } : null;
+    if (!baked.length) return null;
+    return { baked, box: new THREE.Box3(V(x0, y0, z0), V(x1, y1, z1)) };
+  }
+  // chia tam giác của các khối đã chụp vào nhiều mảnh theo own(cx,cy,cz) → số mảnh; ghi thẳng vào mảng số
+  split(baked, K, own) {
+    const parts = []; for (let k = 0; k < K; k++) parts.push([]);
+    for (const b of baked) {
+      const tri = b.idx ? b.idx.length / 3 : b.n / 3, ow = new Uint8Array(tri), cnt = new Int32Array(K), wp = b.wp, I = b.idx;
+      for (let t = 0; t < tri; t++) {
+        const ia = I ? I[t * 3] : t * 3, ib = I ? I[t * 3 + 1] : t * 3 + 1, ic = I ? I[t * 3 + 2] : t * 3 + 2;
+        const k = own((wp[ia * 3] + wp[ib * 3] + wp[ic * 3]) / 3, (wp[ia * 3 + 1] + wp[ib * 3 + 1] + wp[ic * 3 + 1]) / 3, (wp[ia * 3 + 2] + wp[ib * 3 + 2] + wp[ic * 3 + 2]) / 3);
+        ow[t] = k; cnt[k]++;
+      }
+      const out = [];
+      for (let k = 0; k < K; k++) out.push(cnt[k] ? { mesh: b.mesh, pos: new Float32Array(cnt[k] * 9), nor: new Float32Array(cnt[k] * 9), uv: b.uv ? new Float32Array(cnt[k] * 6) : null, col: b.col ? new Float32Array(cnt[k] * 9) : null, o: 0 } : null);
+      for (let t = 0; t < tri; t++) {
+        const P = out[ow[t]];
+        for (let j = 0; j < 3; j++) {
+          const v = I ? I[t * 3 + j] : t * 3 + j, o = P.o++;
+          P.pos[o * 3] = wp[v * 3]; P.pos[o * 3 + 1] = wp[v * 3 + 1]; P.pos[o * 3 + 2] = wp[v * 3 + 2];
+          P.nor[o * 3] = b.wn[v * 3]; P.nor[o * 3 + 1] = b.wn[v * 3 + 1]; P.nor[o * 3 + 2] = b.wn[v * 3 + 2];
+          if (P.uv) { P.uv[o * 2] = b.uv[v * 2]; P.uv[o * 2 + 1] = b.uv[v * 2 + 1]; }
+          if (P.col) { P.col[o * 3] = b.col[v * 3]; P.col[o * 3 + 1] = b.col[v * 3 + 1]; P.col[o * 3 + 2] = b.col[v * 3 + 2]; }
+        }
+      }
+      for (let k = 0; k < K; k++) if (out[k]) parts[k].push(out[k]);
+    }
+    return parts;
   }
   // ---- khỉ bị xé đôi. cub: model khỉ (có xương), right: hướng ngang của quái, hands: [PalmL, PalmR] của quái (có thể null)
   kill(cub, right, hands, fwd) {
@@ -107,26 +165,14 @@ export class Gore {
     const c0 = box.getCenter(V());
     const R = right.clone().setY(0).normalize();
     // 2) cắt đôi: tam giác theo trọng tâm, mép cắt lởm chởm
-    const sides = [[], []]; // mỗi bên: [{mesh, pos[], nor[], uv[]}]
     const near = []; // đỉnh sát mặt cắt (để dựng mặt cắt)
-    const up2 = UP, w2 = V().crossVectors(R, UP).normalize();
-    for (const b of baked) {
-      const out = [{ mesh: b.mesh, pos: [], nor: [], uv: [] }, { mesh: b.mesh, pos: [], nor: [], uv: [] }];
-      const tri = b.idx ? b.idx.length / 3 : b.n / 3;
-      for (let t = 0; t < tri; t++) {
-        const ia = b.idx ? b.idx[t * 3] : t * 3, ib = b.idx ? b.idx[t * 3 + 1] : t * 3 + 1, ic = b.idx ? b.idx[t * 3 + 2] : t * 3 + 2;
-        const cx = (b.wp[ia * 3] + b.wp[ib * 3] + b.wp[ic * 3]) / 3 - c0.x, cy = (b.wp[ia * 3 + 1] + b.wp[ib * 3 + 1] + b.wp[ic * 3 + 1]) / 3 - c0.y, cz = (b.wp[ia * 3 + 2] + b.wp[ib * 3 + 2] + b.wp[ic * 3 + 2]) / 3 - c0.z;
-        const d = cx * R.x + cz * R.z + 0.035 * Math.sin(cy * 38) + 0.02 * Math.sin((cx * w2.x + cz * w2.z) * 51);
-        const s = d >= 0 ? 0 : 1, o = out[s];
-        if (Math.abs(d) < 0.04) near.push(cx * w2.x + cz * w2.z, cy);
-        for (const v of [ia, ib, ic]) {
-          o.pos.push(b.wp[v * 3], b.wp[v * 3 + 1], b.wp[v * 3 + 2]);
-          o.nor.push(b.wn[v * 3], b.wn[v * 3 + 1], b.wn[v * 3 + 2]);
-          if (b.UV) o.uv.push(b.UV.getX(v), b.UV.getY(v)); else o.uv.push(0, 0);
-        }
-      }
-      sides[0].push(out[0]); sides[1].push(out[1]);
-    }
+    const w2 = V().crossVectors(R, UP).normalize();
+    const sides = this.split(baked, 2, (x, y, z) => {
+      const cx = x - c0.x, cy = y - c0.y, cz = z - c0.z;
+      const d = cx * R.x + cz * R.z + 0.035 * Math.sin(cy * 38) + 0.02 * Math.sin((cx * w2.x + cz * w2.z) * 51);
+      if (Math.abs(d) < 0.04 && near.length < 4000) near.push(cx * w2.x + cz * w2.z, cy);
+      return d >= 0 ? 0 : 1;
+    });
     // 3) đường viền mặt cắt: bán kính theo từng góc
     const NA = 28, rad = new Float32Array(NA);
     for (let i = 0; i < near.length; i += 2) { const a = Math.atan2(near[i + 1], near[i]), r = Math.hypot(near[i], near[i + 1]); const k = ((a / (Math.PI * 2) + 1) % 1 * NA) | 0; rad[k] = Math.max(rad[k], r); }
@@ -185,40 +231,20 @@ export class Gore {
   // ---- khỉ bị chém nát: thân vỡ thành nhiều mảnh văng tung toé, máu bắn khắp nơi. dir: hướng nhát chém
   shred(cub, dir) {
     this.lastN = 9;
-    const bk = this.bake(cub); if (!bk) return;
+    const bk = this.bake(cub, /guard|hair/i); if (!bk) return;
     const { baked, box } = bk;
     const c0 = box.getCenter(V()), size = box.getSize(V());
     const D = V().copy(dir || ZP).setY(0); if (D.lengthSq() < 1e-6) D.copy(ZP); D.normalize();
     // các tâm mảnh rải trong hộp bao (Voronoi): tam giác thuộc mảnh có tâm gần nhất
     const K = 9, seeds = [];
     for (let i = 0; i < K; i++) seeds.push(V().set(c0.x + rf(-0.5, 0.5) * size.x, c0.y + rf(-0.5, 0.5) * size.y, c0.z + rf(-0.5, 0.5) * size.z));
-    // mỗi tam giác thuộc mảnh có tâm gần nhất; ghi thẳng vào mảng số (nhanh, không tạo mảng trung gian)
-    const parts = seeds.map(() => []);
-    for (const b of baked) {
-      const tri = b.idx ? b.idx.length / 3 : b.n / 3, own = new Uint8Array(tri), cnt = new Int32Array(K);
-      for (let t = 0; t < tri; t++) {
-        const ia = b.idx ? b.idx[t * 3] : t * 3, ib = b.idx ? b.idx[t * 3 + 1] : t * 3 + 1, ic = b.idx ? b.idx[t * 3 + 2] : t * 3 + 2;
-        const cx = (b.wp[ia * 3] + b.wp[ib * 3] + b.wp[ic * 3]) / 3, cy = (b.wp[ia * 3 + 1] + b.wp[ib * 3 + 1] + b.wp[ic * 3 + 1]) / 3, cz = (b.wp[ia * 3 + 2] + b.wp[ib * 3 + 2] + b.wp[ic * 3 + 2]) / 3;
-        let best = 0, bd = 1e9;
-        for (let k = 0; k < K; k++) { const s = seeds[k], d = (s.x - cx) ** 2 + (s.y - cy) ** 2 + (s.z - cz) ** 2; if (d < bd) { bd = d; best = k; } }
-        own[t] = best; cnt[best]++;
-      }
-      for (let k = 0; k < K; k++) {
-        if (!cnt[k]) continue;
-        const pos = new Float32Array(cnt[k] * 9), nor = new Float32Array(cnt[k] * 9), uv = new Float32Array(cnt[k] * 6);
-        let o = 0;
-        for (let t = 0; t < tri; t++) {
-          if (own[t] !== k) continue;
-          for (let j = 0; j < 3; j++, o++) {
-            const v = b.idx ? b.idx[t * 3 + j] : t * 3 + j;
-            pos[o * 3] = b.wp[v * 3]; pos[o * 3 + 1] = b.wp[v * 3 + 1]; pos[o * 3 + 2] = b.wp[v * 3 + 2];
-            nor[o * 3] = b.wn[v * 3]; nor[o * 3 + 1] = b.wn[v * 3 + 1]; nor[o * 3 + 2] = b.wn[v * 3 + 2];
-            if (b.UV) { uv[o * 2] = b.UV.getX(v); uv[o * 2 + 1] = b.UV.getY(v); }
-          }
-        }
-        parts[k].push({ mesh: b.mesh, pos, nor, uv });
-      }
-    }
+    // mỗi tam giác thuộc mảnh có tâm gần nhất (bỏ lớp lông tơ cho nhẹ: mảnh nhỏ bay nhanh, không ai thấy)
+    const SX = new Float32Array(K * 3); seeds.forEach((sd, k) => { SX[k * 3] = sd.x; SX[k * 3 + 1] = sd.y; SX[k * 3 + 2] = sd.z; });
+    const parts = this.split(baked, K, (x, y, z) => {
+      let best = 0, bd = 1e9;
+      for (let k = 0; k < K; k++) { const dx = SX[k * 3] - x, dy = SX[k * 3 + 1] - y, dz = SX[k * 3 + 2] - z, d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; best = k; } }
+      return best;
+    });
     while (this.halves.length + K > MAXHALF) { const h = this.halves.shift(); this.root.remove(h.g); if (h.pool) this.root.remove(h.pool); h.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
     for (let k = 0; k < K; k++) {
       if (!parts[k].length) continue;
@@ -259,18 +285,20 @@ export class Gore {
     }
     if (!nV) return { samples: [], rad: 0 };
     const ents = [...byMat.values()].sort((a, b) => (b.op ? 1 : 0) - (a.op ? 1 : 0));
-    const pa = new Float32Array(nV * 3), na = new Float32Array(nV * 3), ua = new Float32Array(nV * 2);
+    const hasUV = list.some(p => p.uv), hasC = list.some(p => p.col);
+    const pa = new Float32Array(nV * 3), na = new Float32Array(nV * 3), ua = hasUV ? new Float32Array(nV * 2) : null, ca = hasC ? new Float32Array(nV * 3).fill(1) : null;
     const geo = new THREE.BufferGeometry(), mats = [], samples = [];
     let v = 0, opN = 0, rad = 0;
     for (const e of ents) {
       const st = v;
       for (const part of e.parts) {
-        const P = part.pos, N = part.nor, U = part.uv, n = P.length / 3;
+        const P = part.pos, N = part.nor, U = part.uv, C = part.col, n = P.length / 3;
+        if (U && ua) ua.set(U, v * 2);
+        if (C && ca) ca.set(C, v * 3);
+        na.set(N, v * 3);
         for (let i = 0; i < n; i++, v++) {
           const x = P[i * 3] - off.x, y = P[i * 3 + 1] - off.y, z = P[i * 3 + 2] - off.z;
           pa[v * 3] = x; pa[v * 3 + 1] = y; pa[v * 3 + 2] = z;
-          na[v * 3] = N[i * 3]; na[v * 3 + 1] = N[i * 3 + 1]; na[v * 3 + 2] = N[i * 3 + 2];
-          ua[v * 2] = U[i * 2]; ua[v * 2 + 1] = U[i * 2 + 1];
           const r = x * x + y * y + z * z; if (r > rad) rad = r;
           if (v % every === 0) samples.push(new THREE.Vector3(x, y, z));
         }
@@ -278,8 +306,11 @@ export class Gore {
       geo.addGroup(st, v - st, mats.length); mats.push(e.m);
       if (e.op) opN = v;
     }
-    const pA = new THREE.BufferAttribute(pa, 3), nA = new THREE.BufferAttribute(na, 3), uA = new THREE.BufferAttribute(ua, 2);
-    geo.setAttribute('position', pA); geo.setAttribute('normal', nA); geo.setAttribute('uv', uA); geo.computeBoundingSphere();
+    const pA = new THREE.BufferAttribute(pa, 3), nA = new THREE.BufferAttribute(na, 3);
+    geo.setAttribute('position', pA); geo.setAttribute('normal', nA);
+    if (ua) geo.setAttribute('uv', new THREE.BufferAttribute(ua, 2));
+    if (ca) geo.setAttribute('color', new THREE.BufferAttribute(ca, 3));
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.sqrt(rad) + 0.01);
     g.add(new THREE.Mesh(geo, mats));
     if (opN > 0) { // mặt trong đỏ thịt: dùng chung đỉnh, chỉ vẽ phần không trong suốt
       const ig = new THREE.BufferGeometry(); ig.setAttribute('position', pA); ig.setAttribute('normal', nA); ig.setDrawRange(0, opN); ig.boundingSphere = geo.boundingSphere;

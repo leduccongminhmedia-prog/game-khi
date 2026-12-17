@@ -3,14 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Khỉ Đu Tay</title>
+<title>The Deadly Monkey</title>
+<link rel="icon" type="image/png" href="ui/favicon.png">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden;background:#0d0f14;color:#f2efe6;font-family:"Segoe UI",Tahoma,Arial,sans-serif;user-select:none;-webkit-user-select:none}
+*{scrollbar-width:thin;scrollbar-color:#5b4a2a transparent}
+::-webkit-scrollbar{width:6px;height:6px;background:transparent}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(214,178,94,.45);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:rgba(214,178,94,.75)}
+::-webkit-scrollbar-button{display:none;height:0;width:0}
+::-webkit-scrollbar-corner{background:transparent}
+
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .scr{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(ellipse at center,rgba(20,24,32,.55),rgba(5,6,10,.92));z-index:20}
 .scr.show{display:flex}
 h1.logo{font-size:86px;font-weight:900;letter-spacing:4px;color:#ffd23a;text-shadow:0 6px 0 #7a4a12,0 10px 30px rgba(0,0,0,.7);transform:rotate(-2deg)}
+h1.brandlogo{margin:0;line-height:0}
+h1.brandlogo img{height:min(180px,23vh);width:auto;display:block;filter:drop-shadow(0 8px 18px rgba(0,0,0,.75))}
+.brand{display:flex;align-items:center;gap:18px}
+.brand .emb{height:min(128px,17vh);width:auto;border-radius:12px;border:2px solid #5b4a2a;box-shadow:0 8px 24px rgba(0,0,0,.7)}
 .sub{color:#d8c9a8;margin:6px 0 26px;font-size:18px}
 .col{display:flex;flex-direction:column;gap:12px;min-width:300px}
 button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:14px 22px;font-size:20px;font-weight:700;color:#1d1408;background:#ffd23a;box-shadow:0 5px 0 #9a6a10;transition:transform .08s}
@@ -76,7 +89,7 @@ button.red{background:#e5533d;color:#fff;box-shadow:0 5px 0 #8a2a1c}
 .tag{position:absolute;transform:translate(-50%,-100%);font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000;white-space:nowrap}
 .tag.q{color:#ff7a5a}.tag.ico{font-size:20px}
 #lock{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);background:rgba(0,0,0,.7);padding:14px 22px;border-radius:12px;font-size:18px;z-index:11;display:none;pointer-events:none}
-#load{position:fixed;inset:0;background:#0d0f14;z-index:50;display:flex;align-items:center;justify-content:center;font-size:22px;color:#ffd23a}
+#load{position:fixed;inset:0;background:#0d0f14 url(ui/cover.webp) center 42%/min(70vh,80vw) no-repeat;z-index:50;display:flex;align-items:flex-end;justify-content:center;padding-bottom:5vh;font-size:22px;color:#ffd23a;text-shadow:0 2px 6px #000}
 .stats{margin:12px 0 4px;font-size:17px;line-height:1.6;color:#ddd6c6}
 #eTitle{font-size:46px}
 .scr.side{background:linear-gradient(90deg,rgba(6,7,10,.9) 0%,rgba(6,7,10,.55) 38%,rgba(6,7,10,0) 62%);align-items:flex-start;padding-left:6vw}
@@ -150,8 +163,11 @@ button.red{filter:hue-rotate(-40deg) saturate(1.6) brightness(.95)}
 .opt:hover,.tab:hover{filter:grayscale(.5) brightness(.8)}
 .opt.on,.tab.on{filter:drop-shadow(0 0 7px rgba(255,210,58,.75));color:#1d1408;text-shadow:0 1px 0 rgba(255,236,170,.45);box-shadow:none;background:none}
 button.img{border:0;border-image:none;padding:0;background:var(--n) center/100% 100% no-repeat;font-size:0;color:transparent;text-shadow:none;filter:none}
-button.img:hover{background-image:var(--h);filter:none}
-button.img:active{background-image:var(--p)}
+button.img:hover{background-image:var(--h);background-size:100% 100%;filter:none}
+button.img:active{background-image:var(--p);background-size:100% 100%}
+/* nút ảnh đang chọn: giữ đúng ảnh và cỡ (trước đây ảnh bị phóng to, chữ tràn khỏi nút) */
+button.img.on,button.img.on:hover{background:var(--n) center/100% 100% no-repeat;font-size:0;color:transparent;text-shadow:none}
+button.img.on:active{background:var(--p) center/100% 100% no-repeat}
 .mside .col button.img{width:384px;height:64px}
 #oBack.img,#shBack.img{width:160px;height:60px}
 #oQual .opt.img{width:144px;height:54px;min-width:0;flex:none;filter:grayscale(.7) brightness(.6)}
@@ -171,13 +187,13 @@ button.img:active{background-image:var(--p)}
 <body>
 <div id="preload"><i style="background-image:url(ui/btn/Thap_hover.webp)"></i><i style="background-image:url(ui/btn/Thap_pressed.webp)"></i><i style="background-image:url(ui/btn/Choi_icon_hover.webp)"></i><i style="background-image:url(ui/btn/Choi_icon_pressed.webp)"></i><i style="background-image:url(ui/btn/Tu_do_hover.webp)"></i><i style="background-image:url(ui/btn/Tu_do_pressed.webp)"></i><i style="background-image:url(ui/btn/Xong_hover.webp)"></i><i style="background-image:url(ui/btn/Xong_pressed.webp)"></i><i style="background-image:url(ui/btn/Vua_hover.webp)"></i><i style="background-image:url(ui/btn/Vua_pressed.webp)"></i><i style="background-image:url(ui/btn/Thoat_hover.webp)"></i><i style="background-image:url(ui/btn/Thoat_pressed.webp)"></i><i style="background-image:url(ui/btn/Cao_hover.webp)"></i><i style="background-image:url(ui/btn/Cao_pressed.webp)"></i><i style="background-image:url(ui/btn/Cai_dat_hover.webp)"></i><i style="background-image:url(ui/btn/Cai_dat_pressed.webp)"></i><i style="background-image:url(ui/btn/Cach_choi_hover.webp)"></i><i style="background-image:url(ui/btn/Cach_choi_pressed.webp)"></i><i style="background-image:url(ui/btn/blank_hover.webp)"></i><i style="background-image:url(ui/btn/blank_pressed.webp)"></i><i style="background-image:url(ui/btn/check_1.webp)"></i></div>
 <canvas id="c"></canvas>
-<div id="tags"></div>
+<div id="tags" data-noi18n></div>
 <div id="load">Đang tải…</div>
 
 <div id="menu" class="scr side show">
   <div class="coins">🍌 <span id="mCoins">0</span></div>
   <div class="mside">
-    <h1 class="logo">KHỈ ĐU TAY</h1>
+    <div class="brand"><img class="emb" src="ui/cover.webp" alt=""><h1 class="brandlogo"><img src="ui/logo.webp" alt="The Deadly Monkey"></h1></div>
     <div class="sub">Đu bằng hai tay, trốn khỏi Quái Khỉ, tìm cửa thoát.</div>
     <div class="col">
       <button class="img" id="mPlay" style="--n:url(ui/btn/Choi_icon_normal.webp);--h:url(ui/btn/Choi_icon_hover.webp);--p:url(ui/btn/Choi_icon_pressed.webp)" aria-label="Chơi">▶ Chơi</button>
@@ -188,7 +204,7 @@ button.img:active{background-image:var(--p)}
     </div>
   </div>
   <div class="foot" id="mFoot" style="left:6vw;text-align:left;padding:0">Chơi một mình với máy, không cần mạng.</div>
-  <div class="ver">bản 3</div>
+  <div class="ver">bản 6</div>
 </div>
 
 <div id="setup" class="scr">
@@ -244,6 +260,8 @@ button.img:active{background-image:var(--p)}
       <li>Chuối nhặt được nằm trong tay, chưa phải của bạn. Mang tới <b>thùng gửi chuối</b> (thùng gỗ có cột sáng xanh, 3 cái trong map) để cất. Bị bắt là mất hết chuối đang mang. Chạy ra cửa thoát thì chuối mang theo cũng được tính.</li>
       <li><b>Bị Quái Khỉ tóm là hết, không giãy ra được nữa.</b> Đồng đội bắn ná cũng không cứu được, nên tránh xa tầm tay quái.</li>
       <li>Ná cao su: cả map chỉ có 3 cái, mỗi cái 3 viên, nhặt rồi phải đợi 60 giây mới có ná mới. Đứng cạnh, giữ <kbd>E</kbd> để nhặt, <kbd>chuột phải</kbd> hoặc <kbd>F</kbd> bắn (1 giây một phát). Trúng Quái Khỉ thì nó choáng 1.8 giây rồi miễn choáng 9 giây; đang cầm khỉ thì bắn không ăn thua. <kbd>G</kbd> bỏ ná.</li>
+      <li><kbd>C</kbd> <b>lướt né</b>: phóng vọt một đoạn ngắn theo hướng đang đi, trong chớp mắt đó quái không tóm được (nghỉ 5 giây). Dùng khi quái sắp vồ tới.</li>
+      <li><kbd>Z</kbd> <b>thả vỏ chuối</b> ra sau lưng: Quái Khỉ giẫm phải là trượt ngã, nằm choáng gần 2 giây. Mang tối đa 2 vỏ, cứ 16 giây hồi lại 1 vỏ.</li>
       <li><kbd>Chuột trái</kbd> hoặc <kbd>X</kbd> đấm vào không khí. <kbd>Q</kbd> vẫy tay chào. Mọi thứ trong Tủ đồ đều miễn phí.</li>
     </ul>
     <h3>Làm Quái Khỉ</h3>
@@ -276,6 +294,7 @@ button.img:active{background-image:var(--p)}
     <label>Chất lượng hình
       <span class="row" id="oQual" style="flex-wrap:nowrap"><button class="opt img" data-v="0" style="--n:url(ui/btn/Thap_normal.webp);--h:url(ui/btn/Thap_hover.webp);--p:url(ui/btn/Thap_pressed.webp)">Thấp</button><button class="opt img" data-v="1" style="--n:url(ui/btn/Vua_normal.webp);--h:url(ui/btn/Vua_hover.webp);--p:url(ui/btn/Vua_pressed.webp)">Vừa</button><button class="opt img" data-v="2" style="--n:url(ui/btn/Cao_normal.webp);--h:url(ui/btn/Cao_hover.webp);--p:url(ui/btn/Cao_pressed.webp)">Cao</button></span></label>
     <label>Toàn màn hình (F11) <input type="checkbox" id="oFull"></label>
+    <label>Ngôn ngữ <span class="row" id="oLang" style="flex-wrap:nowrap"><button class="opt" data-v="vi">Tiếng Việt</button><button class="opt" data-v="en">English</button></span></label>
     <div class="mrow"><span></span><button class="img" id="oBack" style="--n:url(ui/btn/Xong_normal.webp);--h:url(ui/btn/Xong_hover.webp);--p:url(ui/btn/Xong_pressed.webp)" aria-label="Xong">Xong</button></div>
   </div>
 </div>
@@ -305,7 +324,7 @@ button.img:active{background-image:var(--p)}
   <div id="hTop"><div id="hMode"></div><div id="hTime">3:00</div><div id="hObj"></div></div>
   <div id="hList"></div>
   <div id="hArrow"><i id="hArrowI"></i><span id="hArrowT"></span></div>
-  <div id="hKeys"><kbd>Shift</kbd> chạy · <kbd>Space</kbd> nhảy, đạp tường · <kbd>E</kbd> nhặt, sửa · <kbd>Q</kbd> vẫy tay · <kbd>V</kbd> góc nhìn · <kbd>Esc</kbd> dừng</div>
+  <div id="hKeys"><kbd>Shift</kbd> chạy · <kbd>Space</kbd> nhảy, đạp tường · <kbd>E</kbd> nhặt, sửa · <kbd>C</kbd> lướt né · <kbd>Z</kbd> thả vỏ chuối · <kbd>Q</kbd> vẫy tay · <kbd>V</kbd> góc nhìn · <kbd>Esc</kbd> dừng</div>
   <div id="hCross"></div>
   <div id="hBanner"></div>
   <div id="hPrompt"></div>
@@ -317,6 +336,8 @@ button.img:active{background-image:var(--p)}
     <div class="chip" id="hAmmo" style="display:none">🎯 0<small>đạn</small></div>
     <div class="chip cd" id="hLunge" style="display:none">C<small>lao</small><i></i></div>
     <div class="chip cd" id="hRoar" style="display:none">R<small>gầm</small><i></i></div>
+    <div class="chip cd" id="hDash" style="display:none">C<small>lướt né</small><i></i></div>
+    <div class="chip cd" id="hPeel" style="display:none">🍌×2<small>Z vỏ chuối</small><i></i></div>
     <div class="chip" id="hCoins">🍌 0<small>chuối</small></div>
   </div>
 </div>

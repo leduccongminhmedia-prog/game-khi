@@ -1,14 +1,15 @@
-// Khỉ Đu Tay: phần chạy trong trình hiển thị (hình, điều khiển, giao diện, âm thanh)
+// The Deadly Monkey: phần chạy trong trình hiển thị (hình, điều khiển, giao diện, âm thanh)
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { fromGLTF, makeCollider } from './world.js';
 import { buildLevel0 } from './level0.js';
 import { buildNav } from './nav.js';
-import { MODES, DIFF, FUR, SKIN, WEAP, NAMES, MONSTER_NAME, BELL, setupWorld, createGame, openExitList } from './game.js';
-import { makeRigged, poseRigged, isRigGLB, attachRigged } from './rig.js';
+import { setLang } from './i18n.js';
+import { MODES, DIFF, FUR, SKIN, WEAP, NAMES, MONSTER_NAME, BELL, DASH, PEEL, setupWorld, createGame, openExitList } from './game.js';
+import { makeRigged, poseRigged, isRigGLB, gripWeapon } from './rig.js';
 import { Gore } from './gore.js';
 import { makeMonkey, makeMonster, makeSlingshot, wrapGLB, pose } from './actors.js';
-import { addXray, setXray } from './xray.js';
+import { addXray, setXray, xrayAll } from './xray.js';
 import { makeMaterials, buildMapVisual, tickMapVisual, makeBlob, makeGates, makeStation, makePickupVis, makeBanana, makeBin } from './scene.js';
 import { Audio } from './audio.js';
 import { rayHit } from './phys.js';
@@ -19,7 +20,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 // ---------------- lưu tiến độ
 const SAVE_KEY = 'khiDuTay.v2';
-const save = Object.assign({ coins: 0, owned: ['cocoa', 'black'], fur: 'cocoa', ownedSkin: ['maw'], skin: 'maw', weap: 'saw', fp: false, gear: true, vol: 0.8, mus: 0.5, sens: 1, inv: false, qual: 1, last: { mode: 'song', role: 'random', diff: 'vua', pl: '10', map: 'tam' } }, readSave());
+const save = Object.assign({ coins: 0, owned: ['cocoa', 'black'], fur: 'cocoa', ownedSkin: ['maw'], skin: 'maw', weap: 'saw', fp: false, gear: true, vol: 0.8, mus: 0.5, sens: 1, inv: false, qual: 1, lang: 'vi', last: { mode: 'song', role: 'random', diff: 'vua', pl: '10', map: 'tam' } }, readSave());
 function readSave() {
   try {
     const v = JSON.parse(localStorage.getItem(SAVE_KEY)); if (v) return v;
@@ -75,9 +76,22 @@ function skyTex() {
   if (x && x.createLinearGradient) { try { const g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#141a33'); g.addColorStop(0.5, '#3d4466'); g.addColorStop(0.78, '#b0705a'); g.addColorStop(1, '#2b3047'); x.fillStyle = g; x.fillRect(0, 0, 4, 256); } catch (e) { } }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+const basePR = () => { const q = save.qual; return q === 0 ? 0.75 : q === 1 ? Math.min(1, window.devicePixelRatio || 1) : Math.min(1.5, window.devicePixelRatio || 1); };
+// tự hạ độ phân giải khi máy không kịp (dưới ~50 khung hình mỗi giây), máy khoẻ lại thì nâng dần lên
+const dynRes = { k: 1, t: 0, good: 0 };
+function tickDynRes(dt, frameMs) {
+  dynRes.ft = dynRes.ft == null ? frameMs : lerp(dynRes.ft, frameMs, 0.08);
+  dynRes.t += dt; if (dynRes.t < 1) return; dynRes.t = 0;
+  const fps = 1000 / Math.max(1, dynRes.ft);
+  let k = dynRes.k;
+  if (fps < 50 && k > 0.55) { k = Math.max(0.55, k - (fps < 35 ? 0.15 : 0.08)); dynRes.good = 0; }
+  else if (fps > 58) { dynRes.good++; if (dynRes.good >= 3 && k < 1) { k = Math.min(1, k + 0.05); dynRes.good = 0; } }
+  else dynRes.good = 0;
+  if (Math.abs(k - dynRes.k) > 1e-3) { dynRes.k = k; renderer.setPixelRatio(basePR() * k); resize(); }
+}
 function applyQuality() {
   const q = save.qual;
-  renderer.setPixelRatio(q === 0 ? 0.75 : q === 1 ? Math.min(1, window.devicePixelRatio || 1) : Math.min(1.5, window.devicePixelRatio || 1));
+  renderer.setPixelRatio(basePR() * dynRes.k);
   renderer.shadowMap.enabled = q > 0 && !(mapCur && mapCur.src.look === 'backrooms');
   const ms = q === 2 ? 2048 : 1024;
   if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
@@ -92,9 +106,9 @@ window.addEventListener('resize', resize);
 const mats = makeMaterials();
 
 // ---------------- model của bạn (thư mục models cạnh tệp .exe)
-// Quái mặc định là Mặt Cười (smiler.glb đóng gói sẵn trong game); models/monster.glb của bạn sẽ thay nó.
+// models/monster.glb của bạn (nếu có) sẽ thay thân quái mặc định.
 // Khỉ con (cub-*.glb) và Quái Khỉ (monster-*.glb) có sẵn xương, đóng gói trong game ở thư mục mdl.
-const GLB = { monkey: null, monster: null, map: null, smiler: null, level0: null };
+const GLB = { monkey: null, monster: null, map: null, level0: null };
 const MDL = {};
 const glbNote = [];
 async function loadModels(onProg) {
@@ -104,12 +118,12 @@ async function loadModels(onProg) {
     new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms)),
   ]).then(g => g, () => null);
   const one = name => get('models/' + name + '.glb');
-  let done = 0; const list = FUR.map(f => 'cub-' + f.id).concat(SKIN.filter(k => k.id !== 'smiler').map(k => 'monster-' + k.id), ['saw', 'talons', 'cleaver'].map(w => 'weap-' + w));
-  const tick = x => { done++; if (onProg) onProg(done / (list.length + 5)); return x; };
-  const mine = Promise.all([one('monkey'), one('monster'), one('map'), get('smiler.glb'), get('mdl/level0.glb', 30000)].map(p => p.then(tick)));
+  let done = 0; const list = FUR.map(f => 'cub-' + f.id).concat(SKIN.map(k => 'monster-' + k.id), ['saw', 'talons', 'cleaver'].map(w => 'weap-' + w));
+  const tick = x => { done++; if (onProg) onProg(done / (list.length + 4)); return x; };
+  const mine = Promise.all([one('monkey'), one('monster'), one('map'), get('mdl/level0.glb', 30000)].map(p => p.then(tick)));
   const built = Promise.all(list.map(n => get('mdl/' + n + '.glb', 20000).then(tick)));
-  const [[a, b, c, d, l0], bl] = await Promise.all([mine, built]);
-  GLB.monkey = a; GLB.monster = b; GLB.map = c; GLB.smiler = d; GLB.level0 = l0;
+  const [[a, b, c, l0], bl] = await Promise.all([mine, built]);
+  GLB.monkey = a; GLB.monster = b; GLB.map = c; GLB.level0 = l0;
   list.forEach((n, i) => { if (bl[i] && isRigGLB(bl[i])) MDL[n] = bl[i]; });
   if (a) glbNote.push('khỉ'); if (b) glbNote.push('quái'); if (c) glbNote.push('map');
 }
@@ -148,7 +162,7 @@ const S = {
   state: 'boot', G: null, demo: false, map: null, vis: null, opts: null,
   cam: { yaw: 0, pitch: -0.25, dist: 4.6, shake: 0, tp: V(), cd: 4.6, fov: 70, init: false }, spec: 0, endT: 0, flash: 0, t: 0, locked: false, fps: 0, fpsShow: false,
 };
-const pend = { jump: false, fire: false, grab: false, lunge: false, roar: false, drop: false, emote: false, slash: false, mash: 0 };
+const pend = { jump: false, fire: false, grab: false, lunge: false, roar: false, drop: false, emote: false, slash: false, peel: false, mash: 0 };
 const keys = {};
 
 // ---------------- dựng phần nhìn cho một ván
@@ -182,20 +196,26 @@ function dressRig(o, { redEyes, infected, gear }) {
   });
   return o;
 }
+// cách cầm từng vũ khí: dao phay và cưa nắm chặt trong tay phải (cán trong lòng bàn tay, chống tay bằng nắm đấm),
+// găng ba móng đeo ở tay trái; vũ khí chính quyết định tay nào vung chém
+const WGRIP = {
+  saw: () => ({ rot: [Math.PI, 0, 0], main: true }),
+  cleaver: () => ({ rot: [Math.PI, 0, 0], main: true }),
+  talons: only => ({ fist: 0, knuckle: 0, main: only }),
+};
 function makeCharObj(c) {
   let o;
   const big = c.kind === 'monster' && !c.infected;
   if (big) {
     const sk = c.skin || 'maw', rig = MDL['monster-' + sk] || MDL['monster-maw'] || MDL['monster-black'];
     if (GLB.monster) o = isRigGLB(GLB.monster) ? dressRig(makeRigged(GLB.monster, 2.5), { redEyes: true }) : wrapGLB(GLB.monster, 2.5);
-    else if (sk === 'smiler' && GLB.smiler) o = wrapGLB(GLB.smiler, 2.5);
     else if (rig) {
       o = dressRig(makeRigged(rig, 2.4), { redEyes: true });
       // vũ khí: model riêng có cùng bộ xương, gắn theo xương tay của quái
       const w = WEAP.find(x => x.id === c.weap) || WEAP[0];
-      for (const part of w.parts) if (MDL['weap-' + part]) attachRigged(o, MDL['weap-' + part]);
+      for (const part of w.parts) if (MDL['weap-' + part]) gripWeapon(o, MDL['weap-' + part], WGRIP[part](w.parts.length === 1));
     }
-    else o = GLB.smiler ? wrapGLB(GLB.smiler, 2.5) : makeMonster();
+    else o = makeMonster();
   } else if (GLB.monkey && isRigGLB(GLB.monkey)) o = dressRig(makeRigged(GLB.monkey, c.infected ? 1.45 : 1.2), { infected: c.infected, gear: c.gear });
   else if (GLB.monkey) o = tintGLB(wrapGLB(GLB.monkey, c.infected ? 1.35 : 1.2), furOf(c.fur), c.infected);
   else {
@@ -222,7 +242,7 @@ function makeCharObj(c) {
 function buildVis(G) {
   clearVis();
   const root = new THREE.Group(); scene.add(root);
-  const vis = { root, objs: [], tags: [], stations: [], picks: [], coins: [], bins: [], fx: [], prevHold: [] };
+  const vis = { root, objs: [], tags: [], stations: [], picks: [], coins: [], bins: [], fx: [], prevHold: [], peels: new Map() };
   const tags = $('tags');
   for (const c of G.chars) {
     const o = makeCharObj(c); root.add(o); vis.objs.push(o);
@@ -279,8 +299,12 @@ function startGame(opts, demo) {
 function warmGore(G) {
   const c = G.chars.find(x => x.kind === 'monkey'), o = c && S.vis.objs[c.id];
   if (!o) return;
-  const was = o.visible, snd = gore.onSfx; gore.onSfx = null; o.visible = true;
+  const was = o.visible, snd = gore.onSfx; gore.onSfx = null; o.visible = true; setXray(o, 'none');
+  // bật tạm mọi nhân vật và mọi lớp nhìn xuyên tường để dịch sẵn shader (chuông kêu lần đầu không giật)
+  const vis = Object.values(S.vis.objs).map(x => [x, x.visible]);
+  for (const [x] of vis) { x.visible = true; xrayAll(x, true); }
   try { o.updateMatrixWorld(true); gore.shred(o, V(0, 0, 1)); gore.kill(o, V(1, 0, 0), [null, null], V(0, 0, 1)); renderer.compile(scene, camera); } catch (err) { console.error(err); }
+  for (const [x, v] of vis) { x.visible = v; xrayAll(x, false); }
   o.visible = was; gore.clear(); gore.onSfx = snd;
 }
 // màn giới thiệu: chế độ và vai của bạn, máy quay lượn quanh nhân vật
@@ -478,6 +502,7 @@ window.addEventListener('keydown', e => {
   if (code === 'Space' && !(p && p.grabbedBy)) pend.jump = true;
   if (code === 'KeyX') slashKey();
   if (code === 'KeyC') pend.lunge = true;
+  if (code === 'KeyZ') pend.peel = true;
   if (code === 'KeyR') pend.roar = true;
   if (code === 'KeyG') pend.drop = true;
   if (code === 'KeyQ') pend.emote = true;
@@ -508,7 +533,7 @@ function feedInput(G) {
   I.x = fx * fw + rx * st; I.z = fz * fw + rz * st;
   I.sprint = !!keys.Shift; I.use = !!keys.KeyE;
   I.face = (p.kind === 'monster' || p.gun || save.fp) ? y : null; I.fp = !!save.fp;
-  if (pend.jump) I.jump = true; if (pend.lunge) I.lunge = true; if (pend.roar) I.roar = true; if (pend.drop) I.drop = true; if (pend.emote) I.emote = true; if (pend.grab) I.grab = true; if (pend.slash) I.slash = true;
+  if (pend.jump) I.jump = true; if (pend.lunge) I.lunge = true; if (pend.roar) I.roar = true; if (pend.drop) I.drop = true; if (pend.emote) I.emote = true; if (pend.grab) I.grab = true; if (pend.slash) I.slash = true; if (pend.peel) I.peel = true;
   if (pend.mash) I.mash = pend.mash;
   if (pend.fire) { I.fire = true; I.aim = aimDir(p); }
   for (const k in pend) pend[k] = k === 'mash' ? 0 : false;
@@ -530,7 +555,8 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, Math.max(0, (now - (last || now)) / 1000)); last = now; S.t += dt;
   if (dt > 0) S.fps = lerp(S.fps || 60, 1 / dt, 0.05);
-  if (S.fpsShow && Math.floor(S.t * 4) !== S.fpsT) { S.fpsT = Math.floor(S.t * 4); const f = $('fps'); if (f) f.textContent = Math.round(S.fps) + ' FPS'; }
+  if (S.state === 'play' && dt > 0) tickDynRes(dt, dt * 1000);
+  if (S.fpsShow && Math.floor(S.t * 4) !== S.fpsT) { S.fpsT = Math.floor(S.t * 4); const f = $('fps'); if (f) f.textContent = Math.round(S.fps) + ' FPS' + (dynRes.k < 1 ? ' · ' + Math.round(dynRes.k * 100) + '%' : ''); }
   const G = S.G;
   if (G && (S.state === 'play' || S.state === 'menu' || S.state === 'end')) {
     if (S.state === 'play') keyTurn(dt);
@@ -568,6 +594,10 @@ function events(G) {
       case 'roar': { const c = G.chars[e.id], o = S.vis.objs[e.id]; o.userData.roarFx = 1.1; if (camera.position.distanceTo(c.pos) < 14) S.cam.shake = Math.max(S.cam.shake, 0.35); break; }
       case 'shot': tracer(e.a, e.b, e.hit); break;
       case 'stun': puff(G.chars[e.id].pos.clone().setY(G.chars[e.id].pos.y + 2), 0xffe066); break;
+      case 'dash': { const c = G.chars[e.id]; dashFx(c); if (P && c === P) S.cam.shake = Math.max(S.cam.shake, 0.08); break; }
+      case 'peel': { const m = makePeel(); m.position.copy(e.p); m.rotation.y = Math.random() * TAU; S.vis.root.add(m); S.vis.peels.set(e.id, m); break; }
+      case 'peelGone': { const m = S.vis.peels.get(e.id); if (m) { S.vis.root.remove(m); S.vis.peels.delete(e.id); } break; }
+      case 'slip': { const c = G.chars[e.id]; puff(e.p, 0xf2d13a); puff(c.pos.clone().setY(c.pos.y + 2), 0xffe066); if (P && c === P) { S.cam.shake = Math.max(S.cam.shake, 0.4); S.flash = 0.3; } break; }
       case 'gates': { const ids = e.idx || S.map.gates.map((_, i) => i); for (const i of ids) { const g = S.map.gates[i]; if (g) { g.opening = true; g.lamp.material = g.green; } } break; }
       case 'armlost': updateList(true); break;
       case 'idle': if (e.s < 0) banner(MONSTER_NAME + ' đã di chuyển trở lại', 1.2); else { const meMon = P && P.kind === 'monster' && !P.infected; banner((meMon ? 'HÃY DI CHUYỂN, KHÔNG VÁN SẼ KẾT THÚC! ' : MONSTER_NAME + ' đứng yên quá lâu… ') + e.s, 1.1); if (meMon) Audio.sfx('click'); } break;
@@ -581,7 +611,7 @@ function killFx(G, e) {
   const P = G.player, o = S.vis.objs[e.id], k = S.vis.objs[e.by], kb = k && k.userData.bones;
   const fw = V(-e.right.z, 0, e.right.x);
   if (o) {
-    const was = o.visible; o.visible = true;
+    const was = o.visible; o.visible = true; setXray(o, 'none');
     try { gore.kill(o, e.right, kb ? [kb.PalmL || null, kb.PalmR || null] : [null, null], fw); } catch (err) { console.error(err); }
     o.visible = was && G.chars[e.id].alive;
   }
@@ -593,7 +623,7 @@ function killFx(G, e) {
 function shredFx(G, e) {
   const P = G.player, o = S.vis.objs[e.id];
   if (o) {
-    const was = o.visible; o.visible = true;
+    const was = o.visible; o.visible = true; setXray(o, 'none');
     try { gore.shred(o, e.dir); } catch (err) { console.error(err); }
     o.visible = was && G.chars[e.id].alive;
   }
@@ -611,6 +641,39 @@ function swapObj(G, c) {
   const o = makeCharObj(c); o.position.copy(old.position); o.rotation.y = old.rotation.y;
   v.root.remove(old); v.root.add(o); v.objs[c.id] = o;
   v.tags[c.id].className = 'tag q';
+}
+// vỏ chuối khỉ con thả xuống sàn: bốn cánh vỏ vàng xoè ra, đầu nâu (dùng chung hình và chất liệu)
+let PEEL_G = null, PEEL_M = null;
+function makePeel() {
+  if (!PEEL_G) {
+    const parts = [], col = [];
+    for (let i = 0; i < 4; i++) {
+      const g = new THREE.SphereGeometry(0.11, 8, 5); g.scale(1, 0.22, 2.1); g.translate(0, 0.025, 0.2); g.rotateX(-0.18); g.rotateY(i * TAU / 4 + 0.35 * (i % 2));
+      parts.push(g);
+    }
+    const stem = new THREE.CylinderGeometry(0.05, 0.065, 0.16, 7); stem.rotateX(Math.PI / 2 - 0.5); stem.translate(0, 0.07, 0); parts.push(stem);
+    const n = parts.reduce((a, g) => a + g.attributes.position.count, 0), P3 = new Float32Array(n * 3), N3 = new Float32Array(n * 3), C3 = new Float32Array(n * 3), I = [];
+    let o = 0;
+    parts.forEach((g, gi) => {
+      const pa = g.attributes.position, na = g.attributes.normal;
+      for (let i = 0; i < pa.count; i++) {
+        P3.set([pa.getX(i), pa.getY(i), pa.getZ(i)], (o + i) * 3); N3.set([na.getX(i), na.getY(i), na.getZ(i)], (o + i) * 3);
+        const r = Math.hypot(pa.getX(i), pa.getZ(i)), tip = gi < 4 ? clamp((r - 0.32) / 0.12, 0, 1) : 1;
+        C3.set(gi < 4 ? [lerp(0.95, 0.35, tip), lerp(0.78, 0.22, tip), lerp(0.16, 0.08, tip)] : [0.33, 0.22, 0.1], (o + i) * 3);
+      }
+      for (let i = 0; i < g.index.count; i++) I.push(g.index.getX(i) + o);
+      o += pa.count;
+    });
+    PEEL_G = new THREE.BufferGeometry(); PEEL_G.setAttribute('position', new THREE.BufferAttribute(P3, 3)); PEEL_G.setAttribute('normal', new THREE.BufferAttribute(N3, 3)); PEEL_G.setAttribute('color', new THREE.BufferAttribute(C3, 3)); PEEL_G.setIndex(I);
+    PEEL_M = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: 0x3a2a00, emissiveIntensity: 0.35 });
+  }
+  const m = new THREE.Mesh(PEEL_G, PEEL_M); m.castShadow = false;
+  return m;
+}
+// khỉ con lướt né: vệt bụi mờ ở chỗ vừa rời đi
+function dashFx(c) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 6), new THREE.MeshBasicMaterial({ color: 0xd8cfb8, transparent: true, opacity: 0.45, depthWrite: false }));
+  m.scale.set(1, 0.5, 1); m.position.copy(c.pos); m.position.y += 0.35; S.vis.root.add(m); S.vis.fx.push({ o: m, t: 0, d: 0.45, k: 'puff' });
 }
 function puff(p, color) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 8), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.7, depthWrite: false }));
@@ -640,9 +703,11 @@ function drawChars(G, dt) {
       if (P.kind === 'monkey' && c.kind === 'monster') xm = 'ghost';
       else if (P.kind === 'monster' && c.kind === 'monkey' && G.revealT > 0) xm = 'line', xa = clamp(Math.min(G.revealT / 0.6, (BELL.show - G.revealT) / 0.25 + 0.2), 0, 1);
     }
-    setXray(o, xm, xa);
-    // nhân vật khuất hẳn trong sương thì không vẽ, không tính khung xương (đỡ nặng máy)
-    if (o.visible && xm === 'none' && scene.fog && c !== G.player && c.pos.distanceToSquared(camera.position) > (scene.fog.far + 4) ** 2) o.visible = false;
+    // nhân vật khuất hẳn trong sương thì không vẽ, không tính khung xương (đỡ nặng máy);
+    // đang nhìn xuyên tường thì chỉ vẽ lớp viền/bóng, không vẽ thân thật
+    const farAway = o.visible && scene.fog && c !== G.player && c.pos.distanceToSquared(camera.position) > (scene.fog.far + 4) ** 2;
+    setXray(o, xm, xa, farAway);
+    if (farAway && xm === 'none') o.visible = false;
     const bl = v.blobs[c.id]; bl.visible = o.visible && !renderer.shadowMap.enabled;
     if (!o.visible) continue;
     const u = o.userData;
@@ -661,7 +726,7 @@ function drawChars(G, dt) {
       const me = c === G.player && !S.demo;
       let held = null;
       if (c.holding) { const ho = v.objs[c.holding.id]; if (ho) held = _h.copy(ho.position).setY(ho.position.y + (c.holding.infected ? 0.75 : 0.6)); }
-      poseRigged(o, c, G, dt, S.t, { look: me ? S.cam.yaw : null, lookP: me ? S.cam.pitch : null, held, gun: !!c.gun, emote: c.emoteT > 0, al, rip: c.ripT > 0 && !c.slashT ? c.ripT / 1.1 : 0, slash: c.slashT > 0 ? 1 - c.slashT / (c.kind === 'monster' ? 0.5 : 0.32) : 0 });
+      poseRigged(o, c, G, dt, S.t, { look: me ? S.cam.yaw : null, lookP: me ? S.cam.pitch : null, held, gun: c.gun ? (me && fpView(G) ? 'fp' : true) : false, emote: c.emoteT > 0, al, rip: c.ripT > 0 && !c.slashT ? c.ripT / 1.1 : 0, slash: c.slashT > 0 ? 1 - c.slashT / (c.kind === 'monster' ? 0.5 : 0.32) : 0 });
       // góc nhìn thứ nhất: thu nhỏ đầu của chính mình để máy quay đặt ở mắt không bị che
       const hb = u.bones.Head; if (hb) { if (u.headS == null) u.headS = hb.scale.x; hb.scale.setScalar(me && fpView(G) ? 0.001 : u.headS); }
       // cưa đĩa rít lên khi quái đang tóm khỉ
@@ -867,6 +932,8 @@ function hud(G, dt) {
   sty('hStam', 'background', p.stamina < 25 ? '#e5533d' : '#5ad06e');
   sty('hAmmo', 'display', p.gun ? '' : 'none'); if (p.gun) txt('hAmmo^', '🎯 ' + p.gun.ammo);
   sty('hLunge', 'display', meMon ? '' : 'none'); sty('hRoar', 'display', meMon ? '' : 'none');
+  sty('hDash', 'display', meMon ? 'none' : ''); sty('hPeel', 'display', meMon ? 'none' : '');
+  if (!meMon) { sty('hDash>', 'height', clamp((p.dashCd || 0) / DASH.cd, 0, 1) * 100 + '%'); txt('hPeel^', '🍌×' + (p.peels || 0)); sty('hPeel>', 'height', (p.peels || 0) < PEEL.max ? clamp(1 - (p.peelRe || 0) / PEEL.re, 0, 1) * 100 + '%' : '0%'); }
   if (meMon) { sty('hLunge>', 'height', clamp(p.lungeCd / 5, 0, 1) * 100 + '%'); sty('hRoar>', 'height', clamp(p.roarCd / 12, 0, 1) * 100 + '%'); }
   txt('hCoins^', meMon || !p.carry ? '🍌 ' + p.st.coins : '🍌 ' + p.st.coins + ' + ' + p.carry);
   sty('hCross', 'display', alive && (meMon || p.gun || save.fp) ? 'block' : 'none');
@@ -971,7 +1038,7 @@ function endScreen(G) {
   const rank = c => c.escaped ? 0 : (c.kind === 'monkey' && c.alive) ? 1 : (c.kind === 'monster' && !c.infected) ? 3 : 2;
   for (const c of G.chars.slice().sort((a, b) => rank(a) - rank(b) || b.st.alive - a.st.alive)) {
     const big = c.kind === 'monster' && !c.infected;
-    const res = c.escaped ? ['Đã thoát', 'g'] : big ? ['Bắt ' + c.st.catches + ' con', 'y'] : c.infected ? ['Bị nhiễm', 'b'] : !c.alive ? ['Bị bắt', 'b'] : ['Sống sót', 'g'];
+    const res = c.escaped ? ['Đã thoát', 'g'] : big ? ['Bắt ' + c.st.catches + ' con', 'y'] : c.infected ? ['Bị nhiễm', 'b'] : !c.alive ? ['Bị bắt', 'b'] : ['Còn sống', 'g'];
     tr([[c.name], [big ? MONSTER_NAME : c.infected ? 'Khỉ nhiễm' : 'Khỉ'], res, [big ? '' : mmss(c.st.alive)]], c.isPlayer ? 'me' : '');
   }
   $('hud').classList.remove('show'); $('tags').innerHTML = ''; S.vis.tags.forEach(t => t.style.display = 'none');
@@ -1014,7 +1081,7 @@ function shop() {
   SHOW.focus = shTab === 'vk' ? 'quai' : shTab; refreshShow();
   $('shGearW').style.display = shTab === 'khi' ? '' : 'none'; $('shGear').checked = save.gear !== false;
   const khi = shTab === 'khi', vk = shTab === 'vk';
-  const list = (khi ? FUR : vk ? WEAP : SKIN).filter(f => f.id !== 'smiler' || GLB.smiler);
+  const list = (khi ? FUR : vk ? WEAP : SKIN);
   const owned = khi ? save.owned : vk ? save.ownedWeap : save.ownedSkin, key = khi ? 'fur' : vk ? 'weap' : 'skin';
   const L = $('shList'); L.innerHTML = '';
   for (const f of list) {
@@ -1038,6 +1105,7 @@ function shop() {
 function settingsUI() {
   $('oVol').value = save.vol; $('oMus').value = save.mus; $('oSens').value = save.sens; ['oVol', 'oMus', 'oSens'].forEach(k => rangeFill($(k))); $('oInv').checked = !!save.inv; $('oFp').checked = !!save.fp; $('oFull').checked = isFull();
   $('oQual').querySelectorAll('.opt').forEach(b => b.classList.toggle('on', +b.dataset.v === save.qual));
+  $('oLang').querySelectorAll('.opt').forEach(b => b.classList.toggle('on', b.dataset.v === save.lang));
 }
 function isFull() { return !!(document.fullscreenElement || S.full); }
 function toggleFull() {
@@ -1071,6 +1139,7 @@ function wireUI() {
   $('oInv').addEventListener('change', e => { save.inv = e.target.checked; store(); });
   $('oFp').addEventListener('change', e => { save.fp = e.target.checked; store(); });
   $('oFull').addEventListener('change', () => toggleFull());
+  $('oLang').addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b) return; Audio.init(); Audio.sfx('click'); save.lang = b.dataset.v; store(); setLang(save.lang); settingsUI(); });
   $('oQual').addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b) return; save.qual = +b.dataset.v; store(); applyQuality(); settingsUI(); });
   if (!GLB.map) { $('sMapGlb').disabled = true; $('sMapGlb').style.opacity = 0.45; if (save.last.map === 'glb') save.last.map = 'tam'; }
   else $('sMapNote').textContent = 'Đã thấy models/map.glb';
@@ -1097,7 +1166,7 @@ async function boot() {
   resize(); applyQuality();
   Audio.setVol(save.vol); Audio.setMusic(save.mus);
   try { await loadModels(); } catch (e) { }
-  wireUI(); refreshMenu();
+  wireUI(); refreshMenu(); setLang(save.lang);
   try { enterMenu(); } catch (e) { console.error(e); }
   const l = $('load'); if (l) l.remove();
   setScreen('menu'); S.state = 'menu';

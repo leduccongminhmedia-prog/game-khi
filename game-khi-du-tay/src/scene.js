@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { makeSlingshot } from './actors.js';
+import { T } from './i18n.js';
 
 function canvasTex(w, h, draw, rep = true) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -76,7 +77,7 @@ export function makeGates(world) {
     for (const y of [0.3, 2.4, 4.6]) { const m = new THREE.Mesh(new THREE.BoxGeometry(e.w, 0.14, 0.12), bar); m.position.set(0, y, 0); gate.add(m); }
     const holder = new THREE.Group(); holder.position.copy(e.p); holder.rotation.y = Math.atan2(-tan.z, tan.x); holder.add(gate);
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), red); lamp.position.set(0, 5.2, 0.6); holder.add(lamp);
-    const sign = makeLabel('LỐI RA', '#ffdf6b', 256, 64); sign.position.set(0, 5.75, 0.62); sign.scale.set(2.2, 0.55, 1); holder.add(sign);
+    const sign = makeLabel(T('LỐI RA'), '#ffdf6b', 256, 64); sign.position.set(0, 5.75, 0.62); sign.scale.set(2.2, 0.55, 1); holder.add(sign);
     out.push({ holder, gate, lamp, red, green, open: 0, w: e.w });
   }
   return out;
@@ -94,7 +95,7 @@ export function makeStation() {
   const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.14, 0.62), new THREE.MeshStandardMaterial({ color: 0xe0b020 })); stripe.position.y = 1.45; g.add(stripe);
   const light = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff3322 })); light.position.set(0, 1.25, 0.32); g.add(light);
   const bar = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.08, 0.02), new THREE.MeshBasicMaterial({ color: 0x33ff66 })); bar.position.set(0, 1.0, 0.31); bar.scale.x = 0.001; g.add(bar);
-  const icon = makeLabel('⚡ TRẠM ĐIỆN', '#ffd23a', 256, 64); icon.position.y = 2.2; icon.scale.set(1.6, 0.4, 1); g.add(icon);
+  const icon = makeLabel(T('⚡ TRẠM ĐIỆN'), '#ffd23a', 256, 64); icon.position.y = 2.2; icon.scale.set(1.6, 0.4, 1); g.add(icon);
   g.userData = { light, bar, icon };
   return g;
 }
@@ -203,6 +204,41 @@ function buildBackroomsVisual(src, M) {
   g.userData.flick = flick;
   return g;
 }
+// Mô hình Tầng 0 cao 11,6 m tới trần. Cắt vách xuống còn `wall` m để đứng được trên đỉnh,
+// đồ trên trần (đèn, viền, tấm trần) nâng lên thêm `dy` m; phần vách nằm trên chỗ cắt bỏ đi.
+const L0_H = 11.6, CEIL_MAT = /^(Bezel|Diffuser.*|Louvre|Rim|Shadow|Trim|Unlit|tile)$/;
+function cutL0(geo, isCeil, wall, dy) {
+  if (!wall) return geo;
+  const P = geo.attributes.position.array, U = geo.attributes.uv.array, n = P.length / 9;
+  const op = [], ou = [], e = wall + 0.01;
+  const p = [0, 0, 0, 0, 0, 0, 0, 0, 0], u = [0, 0, 0, 0, 0, 0];
+  for (let t = 0; t < n; t++) {
+    let above = 0;
+    for (let k = 0; k < 3; k++) { if (P[t * 9 + k * 3 + 1] > e) above++; }
+    if (above === 0) { for (let k = 0; k < 9; k++) op.push(P[t * 9 + k]); for (let k = 0; k < 6; k++) ou.push(U[t * 6 + k]); continue; }
+    if (isCeil) { if (above < 3) continue; for (let k = 0; k < 9; k++) op.push(P[t * 9 + k] + (k % 3 === 1 ? dy : 0)); for (let k = 0; k < 6; k++) ou.push(U[t * 6 + k]); continue; }
+    if (above === 3) continue;
+    // tam giác vắt qua chỗ cắt: hạ các đỉnh phía trên xuống, tính lại toạ độ ảnh theo vị trí mới trong mặt phẳng tam giác
+    for (let k = 0; k < 9; k++) p[k] = P[t * 9 + k];
+    for (let k = 0; k < 6; k++) u[k] = U[t * 6 + k];
+    const ax = p[3] - p[0], ay = p[4] - p[1], az = p[5] - p[2], bx = p[6] - p[0], by = p[7] - p[1], bz = p[8] - p[2];
+    const d00 = ax * ax + ay * ay + az * az, d01 = ax * bx + ay * by + az * bz, d11 = bx * bx + by * by + bz * bz, den = d00 * d11 - d01 * d01;
+    for (let k = 0; k < 3; k++) {
+      let x = p[k * 3], y = p[k * 3 + 1], z = p[k * 3 + 2], uu = u[k * 2], vv = u[k * 2 + 1];
+      if (y > e && Math.abs(den) > 1e-12) {
+        y = wall;
+        const cx = x - p[0], cy = y - p[1], cz = z - p[2], d20 = cx * ax + cy * ay + cz * az, d21 = cx * bx + cy * by + cz * bz;
+        const w1 = (d11 * d20 - d01 * d21) / den, w2 = (d00 * d21 - d01 * d20) / den, w0 = 1 - w1 - w2;
+        uu = w0 * u[0] + w1 * u[2] + w2 * u[4]; vv = w0 * u[1] + w1 * u[3] + w2 * u[5];
+      } else if (y > e) y = wall;
+      op.push(x, y, z); ou.push(uu, vv);
+    }
+  }
+  if (!op.length) return null;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(op, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(ou, 2));
+  return g;
+}
 // Map Tầng 0: hai bản của mô hình gộp theo vật liệu (chừng hai chục lệnh vẽ cho cả map), cộng tường và đồ của mình
 const L0_HIDE = new Set(['02_Perimeter', 'Roof']);
 let l0Paper = null;
@@ -248,10 +284,12 @@ function buildLevel0Visual(src, M, glb) {
           const out = new THREE.BufferGeometry();
           out.setAttribute('position', src0.attributes.position.clone());
           const uv = src0.attributes.uv; out.setAttribute('uv', uv ? uv.clone() : new THREE.BufferAttribute(new Float32Array(src0.attributes.position.count * 2), 2));
-          W.multiplyMatrices(T, it.mw); out.applyMatrix4(W); geos.push(out);
+          W.multiplyMatrices(T, it.mw); out.applyMatrix4(W);
+          const cut = cutL0(out, CEIL_MAT.test(b.m.name || ''), src.l0.wall, src.ceil - L0_H); if (cut) geos.push(cut);
         }
       }
       b.m.toneMapped = false; // ánh sáng đã vẽ sẵn vào ảnh, giữ nguyên màu
+      if (!geos.length) continue;
       const mesh = new THREE.Mesh(mergeGeometries(geos, false), b.m); mesh.matrixAutoUpdate = false; g.add(mesh);
       if (key.startsWith('fail')) flick.push({ m: mesh, ph: Math.random() * 10, sp: 0.6 + Math.random(), base: b.m.color.clone() });
     }
