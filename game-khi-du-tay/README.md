@@ -1,4 +1,4 @@
-# The Deadly Monkey (vòng 9, trước đây là Khỉ Đu Tay)
+# The Deadly Monkey (vòng 10, trước đây là Khỉ Đu Tay)
 
 Game khỉ đu tay chạy trốn Quái Khỉ trên Windows, chơi với máy hoặc online. Có tiếng Việt và tiếng Anh.
 
@@ -8,6 +8,16 @@ Game khỉ đu tay chạy trốn Quái Khỉ trên Windows, chơi với máy ho�
 - Dựng lại: cài Node 22.13+ và Go, chạy `npm install` rồi `sh build.sh`.
 - Máy chủ: `npm run server`; cách đưa lên mạng ở `server/README.md`, giao thức ở `server/PROTOCOL.md`.
 - Hướng dẫn chơi: `package/HUONG_DAN.txt`.
+
+## Vòng 10 có gì mới
+
+- Quái Khỉ đang cầm khỉ con: chuột phải đổi cầm 1 tay / 2 tay; chuột trái để giết.
+  Cầm 1 tay: ngẩng lên bóp nát, nhìn xuống đập xuống sàn, nhìn thẳng ném vào tường. Cầm 2 tay: xé đôi.
+- G lúc cầm khỉ: nhổ tay khỉ con, quái cầm luôn cánh tay đó làm vũ khí; G lúc tay không thì vứt xuống.
+- Tất cả do máy chủ quyết định như vòng 9 (máy người chơi chỉ gửi phím và hướng nhìn).
+- Giao diện làm lại toàn bộ: tông tối đỏ máu, bảng "có gì mới" ở menu, bảng chọn kiểu giết khi cầm khỉ,
+  trang Cách chơi dạng thẻ, màn online cùng phong cách.
+- Bản vòng 9 vẫn giữ trong thư mục dự án dưới tên `TheDeadlyMonkey_Windows_ban_vong9.zip`.
 
 ## Vòng 9 (online) có gì mới
 

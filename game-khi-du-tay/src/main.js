@@ -498,7 +498,7 @@ window.addEventListener('wheel', e => { if (S.state === 'play' && !save.fp) S.ca
 function attackKey() {
   const p = S.G && S.G.player; if (!p) return;
   if (!p.alive || p.escaped) { cycleSpec(1); return; }
-  if (p.kind === 'monster' && p.holding) { pend.grab = true; return; }
+  if (p.kind === 'monster' && p.holding) { pend.slash = true; return; }
   slashKey();
 }
 function slashKey() { const p = S.G && S.G.player; if (p && p.alive && !p.escaped && !p.grabbedBy) pend.slash = true; }
@@ -645,7 +645,7 @@ function events(G) {
   const P = G.player;
   for (const e of G.ev) {
     if (e.to != null && (!P || e.to !== P.id)) continue; // sự kiện riêng của người khác
-    if (S.demo && !['gates', 'shot', 'stun', 'roar', 'kill', 'gore', 'shred'].includes(e.t)) continue;
+    if (S.demo && !['gates', 'shot', 'stun', 'roar', 'kill', 'gore', 'shred', 'crush', 'slam', 'splat', 'throw', 'limb', 'limbDrop'].includes(e.t)) continue;
     switch (e.t) {
       case 'feed': addFeed(e.text, e.cls); break;
       case 'sfx': Audio.sfx(e.n, e.x, e.y, e.z); break;
@@ -653,6 +653,10 @@ function events(G) {
       case 'hit': if (P && e.id === P.id) S.flash = 0.5; else if (P && P.holding && P.holding.id === e.id) S.cam.shake = Math.max(S.cam.shake, 0.12); break;
       case 'kill': killFx(G, e); break;
       case 'shred': shredFx(G, e); break;
+      case 'crush': case 'slam': case 'splat': smashFx(G, e); break;
+      case 'throw': { const P2 = G.player; if (P2 && e.id === P2.id) { S.cam.shake = Math.max(S.cam.shake, 0.35); S.flash = 0.25; } break; }
+      case 'limb': limbFx(G, e); break;
+      case 'limbDrop': dropLimbObj(e.by); break;
       case 'gore': { const c = G.chars[e.id]; gore.burst(V(c.pos.x, c.pos.y + 0.9, c.pos.z), V(0, 1, 0), 140); nearBlood(c.pos, 0.7); break; }
       case 'caught': { const c = G.chars[e.id]; if (c.infected) puff(c.pos, 0x8fd05a); if (c.infected) swapObj(G, c); if (P && c === P) { S.cam.shake = 0.3; Audio.sfx(c.infected ? 'infect' : 'lose'); } updateList(true); break; }
       case 'roar': { const c = G.chars[e.id], o = S.vis.objs[e.id]; o.userData.roarFx = 1.1; if (camera.position.distanceTo(c.pos) < 14) S.cam.shake = Math.max(S.cam.shake, 0.35); break; }
@@ -694,6 +698,80 @@ function shredFx(G, e) {
   nearBlood(e.p, 1.1);
   if (P && e.id === P.id) { S.deathT = 3.8; S.blood = 1; S.cam.shake = 0.7; Audio.sfx('lose'); }
   if (P && e.by === P.id) { S.blood = Math.max(S.blood, 0.9); S.cam.shake = Math.max(S.cam.shake, 0.55); }
+}
+// vòng 10: bóp nát / đập xuống sàn / ném nát vào tường
+function smashFx(G, e) {
+  const P = G.player, o = S.vis.objs[e.id], k = S.vis.objs[e.by], kb = k && k.userData.bones;
+  if (o) {
+    const was = o.visible; o.visible = true; setXray(o, 'none');
+    // ném: chụp xác tại đúng chỗ đập vào tường
+    if (e.t === 'splat' && e.p) { o.position.set(e.p.x, e.p.y - 0.45, e.p.z); o.updateMatrixWorld(true); }
+    try {
+      if (e.t === 'crush') { const ws = k && k.userData.weapSide === 'L' ? 'R' : 'L'; gore.crush(o, kb ? kb['Palm' + ws] || kb.PalmL : null); }
+      else if (e.t === 'slam') gore.slam(o, e.dir);
+      else gore.splat(o, e.p, e.dir);
+    } catch (err) { console.error(err); }
+    o.visible = was && G.chars[e.id].alive;
+  }
+  const p = e.p || G.chars[e.id].pos;
+  nearBlood(p, e.t === 'crush' ? 1 : 1.2);
+  if (P && e.id === P.id) { S.deathT = 3.8; S.blood = 1; S.cam.shake = 0.7; Audio.sfx('lose'); }
+  if (P && e.by === P.id) { S.blood = Math.max(S.blood, 0.9); S.cam.shake = Math.max(S.cam.shake, e.t === 'slam' ? 0.7 : 0.5); }
+  else if (camera.position.distanceTo(p) < 18) S.cam.shake = Math.max(S.cam.shake, e.t === 'slam' ? 0.35 : 0.2);
+}
+// vòng 10: nhổ tay khỉ: tạo cánh tay rời từ thân khỉ, gắn vào bàn tay cầm vũ khí của quái (thay vũ khí)
+const _lq = new THREE.Quaternion(), _ls = V();
+function limbFx(G, e) {
+  const o = S.vis.objs[e.id], k = S.vis.objs[e.by];
+  if (!o || !k || !k.userData.bones) return;
+  dropLimbObj(e.by);
+  let g = null;
+  try { const was = o.visible; o.visible = true; g = gore.limb(o, e.side || 'L'); o.visible = was; } catch (err) { console.error(err); }
+  nearBlood(G.chars[e.id].pos, 0.6);
+  const P = G.player; if (P && e.id === P.id) { S.blood = Math.max(S.blood, 0.8); S.cam.shake = Math.max(S.cam.shake, 0.45); S.flash = 0.4; }
+  if (!g) return;
+  const U = k.userData, ws = U.weapSide || 'R', palm = U.bones['Palm' + ws]; if (!palm) return;
+  // bàn tay quái nắm cổ tay khỉ; cánh tay chĩa theo hướng lưỡi vũ khí
+  palm.updateMatrixWorld(true); palm.getWorldScale(_ls);
+  g.scale.setScalar(1 / Math.max(1e-4, _ls.x));
+  g.position.set(0.01, 0.2, 0.08);
+  // hướng cánh tay = hướng từ chỗ nắm tới giữa lưỡi vũ khí (cầm như cầm chuỳ)
+  const wp = palm.children.find(x => x.name === 'weapon');
+  let dirW = null;
+  if (wp) { const box = new THREE.Box3().setFromObject(wp); if (!box.isEmpty()) { dirW = box.getCenter(V()).sub(palm.localToWorld(V(0.01, 0.2, 0.08))); if (dirW.lengthSq() < 1e-6) dirW = null; else dirW.normalize(); } }
+  if (!dirW) dirW = V(Math.sin(k.rotation.y), 0.6, Math.cos(k.rotation.y)).normalize();
+  palm.getWorldQuaternion(_lq).invert();
+  g.quaternion.setFromUnitVectors(V(0, 1, 0), dirW).premultiply(_lq);
+  palm.add(g);
+  if (wp) wp.visible = false;
+  U.limbObj = g; U.limbPalm = palm;
+  gore.drips.push({ bone: g, obj: g, t: 6, rate: 0.5, off: null });
+}
+// quái vứt cánh tay xuống (hoặc vòng mới): rơi xuống sàn thành mảnh xác, vũ khí hiện lại
+function dropLimbObj(id) {
+  const k = S.vis.objs[id]; if (!k) return;
+  const U = k.userData; if (!U.limbObj) return;
+  const g = U.limbObj; U.limbObj = null;
+  if (U.limbPalm) { const wp = U.limbPalm.children.find(x => x.name === 'weapon'); if (wp) wp.visible = true; }
+  try { gore.dropLimb(g, V(Math.sin(k.rotation.y) * 1.5, 1.2, Math.cos(k.rotation.y) * 1.5)); } catch (err) { console.error(err); }
+}
+// khỉ đã mất tay: thu nhỏ xương cánh tay về 0, đặt mỏm vai đỏ máu
+function stumpArms(o, c) {
+  const U = o.userData, B = U.bones; if (!B || c.kind !== 'monkey') return;
+  for (const sd of ['L', 'R']) {
+    const A = B['Arm' + sd]; if (!A) continue;
+    const lost = sd === 'L' ? c.arms < 2 : c.arms < 1;
+    if (U.armS == null) U.armS = A.scale.x;
+    A.scale.setScalar(lost ? 0.001 : U.armS);
+    U.stumps = U.stumps || {};
+    if (lost && !U.stumps[sd] && A.parent) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), gore.gutMat);
+      A.parent.updateMatrixWorld(true); A.parent.getWorldScale(_ls); m.scale.set(1, 0.7, 1).divideScalar(Math.max(1e-4, _ls.x));
+      m.position.copy(A.position); A.parent.add(m); U.stumps[sd] = m;
+      if (c.alive) gore.drips.push({ bone: m, t: 5, rate: 0.6 });
+    }
+    if (U.stumps[sd]) U.stumps[sd].visible = lost;
+  }
 }
 // máu bắn lên màn hình khi giết ở gần
 function nearBlood(p, k) {
@@ -805,7 +883,10 @@ function drawChars(G, dt) {
       const me = c === G.player && !S.demo;
       let held = null;
       if (c.holding) { const ho = v.objs[c.holding.id]; if (ho) held = _h.copy(ho.position).setY(ho.position.y + (c.holding.infected ? 0.75 : 0.6)); }
-      poseRigged(o, c, G, dt, S.t, { look: me ? S.cam.yaw : null, lookP: me ? S.cam.pitch : null, held, gun: c.gun ? (me && fpView(G) ? 'fp' : true) : false, emote: c.emoteT > 0, al, rip: c.ripT > 0 && !c.slashT ? c.ripT / 1.1 : 0, slash: c.slashT > 0 ? 1 - c.slashT / (c.kind === 'monster' ? 0.5 : 0.32) : 0 });
+      const kU = c.killU != null ? c.killU : c.killK && c.killD ? 1 - c.killT / c.killD : 0;
+      poseRigged(o, c, G, dt, S.t, { look: me ? S.cam.yaw : null, lookP: me ? S.cam.pitch : null, held, two: !!c.hand2, killK: c.killK || 0, killU: kU, gun: c.gun ? (me && fpView(G) ? 'fp' : true) : false, emote: c.emoteT > 0, al, rip: c.ripT > 0 && !c.slashT ? c.ripT / 1.1 : 0, slash: c.slashT > 0 ? 1 - c.slashT / (c.kind === 'monster' ? 0.5 : 0.32) : 0 });
+      stumpArms(o, c);
+      if (u.limbObj && !c.limb) dropLimbObj(c.id);
       // góc nhìn thứ nhất: thu nhỏ đầu của chính mình để máy quay đặt ở mắt không bị che
       const hb = u.bones.Head; if (hb) { if (u.headS == null) u.headS = hb.scale.x; hb.scale.setScalar(me && fpView(G) ? 0.001 : u.headS); }
       // cưa đĩa rít lên khi quái đang tóm khỉ
@@ -1056,14 +1137,29 @@ function hud(G, dt) {
       if (!pr && p.climbing) pr = 'Xoay màn hình về hướng muốn bay rồi Space: bay thật xa, trúng tường khác sẽ tự bám';
       if (!pr && p.carry >= 3 && G.bins.length) pr = 'Đang mang ' + p.carry + ' chuối: đem tới thùng gom (cột sáng xanh lá) để giữ, bị giết là mất hết';
     } else {
-      if (p.holding) pr = 'Chuột trái để xé xác!';
-      else if (p.slashCd <= 0 && G.chars.some(m => m.kind === 'monkey' && m.alive && !m.escaped && near(p, m.pos, 2.3, 2))) pr = 'Chuột trái để chém!';
+      if (p.holding && G.mode === 'nhiem') pr = 'Chuột trái để cắn lây nhiễm! · G: nhổ tay';
+      else if (p.holding && p.killK) pr = '';
+      else if (p.holding) pr = '';
+      else if (p.limb && !p.slashCd) pr = 'Đang cầm tay khỉ làm vũ khí · G: vứt xuống';
+      if (!pr && !p.holding && p.slashCd <= 0 && G.chars.some(m => m.kind === 'monkey' && m.alive && !m.escaped && near(p, m.pos, 2.3, 2))) pr = 'Chuột trái để chém!';
+      else if (pr) { /* đã có gợi ý */ }
       else if (G.releaseT > 0) pr = 'Đợi được thả…';
       else if (p.climbing) pr = 'Đang bám tường. Xoay màn hình về hướng muốn bay rồi Space để phóng tới tường khác';
       else if (p.wallN && p.ground) pr = 'Đi thẳng vào tường để trèo lên như khỉ';
     }
   }
   txt('hPrompt', pr); sty('hPrompt', 'display', pr ? 'block' : 'none');
+  // bảng chọn kiểu giết khi đang cầm khỉ (đọc hướng nhìn giống luật trên máy chủ)
+  const hold = alive && meMon && p.holding && G.mode !== 'nhiem';
+  sty('hHold', 'display', hold ? 'block' : 'none');
+  if (hold) {
+    const m = p.hand2 ? 't' : S.cam.pitch > 0.3 ? 'c' : S.cam.pitch < -0.4 ? 's' : 'w';
+    const busyK = p.killK ? ' k' : '', noArm = (p.holding.arms || 0) <= 0 ? ' na' : '';
+    const k = 'hHold|cls', v = 'glass m-' + m + busyK + noArm;
+    if (domC.get(k) !== v) { domC.set(k, v); el('hHold').className = v; }
+    txt('hHoldN', p.hand2 ? '2 tay' : '1 tay');
+    txt('hHoldS', p.hand2 ? 'cầm 1 tay' : 'cầm 2 tay');
+  }
   const gr = p.grabbedBy && p.alive;
   sty('hEscW', 'display', gr ? 'block' : 'none');
   // cảnh báo màu đỏ

@@ -45,7 +45,7 @@ function flat(geo) {
 export class Gore {
   constructor(scene) {
     this.root = new THREE.Group(); scene.add(this.root);
-    this.world = null; this.halves = []; this.parts = []; this.sprays = []; this.t = 0;
+    this.world = null; this.halves = []; this.parts = []; this.sprays = []; this.drips = []; this.t = 0;
     this.listener = null; this.onSfx = null;
     // máu bay
     this.pMat = new THREE.MeshStandardMaterial({ color: 0x7a0000, roughness: 0.25, metalness: 0.05, emissive: 0x1a0000 });
@@ -71,7 +71,7 @@ export class Gore {
   setWorld(world) { this.world = world; }
   clear() {
     for (const h of this.halves) { this.root.remove(h.g); h.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); if (h.pool) { this.root.remove(h.pool); } }
-    this.halves = []; this.parts = []; this.sprays = []; this.decals = []; this.dNext = 0; this.chunks = [];
+    this.halves = []; this.parts = []; this.sprays = []; this.drips = []; this.decals = []; this.dNext = 0; this.chunks = [];
     this.pMesh.count = 0; this.dMesh.count = 0; this.cMesh.count = 0;
   }
   // ---- tia đụng map: khoảng cách và pháp tuyến
@@ -229,48 +229,138 @@ export class Gore {
     for (let i = 0; i < 6; i++) this.decal(v1.set(c0.x + rf(-0.6, 0.6), fy, c0.z + rf(-0.6, 0.6)), UP, rf(0.18, 0.45), 1);
   }
   // ---- khỉ bị chém nát: thân vỡ thành nhiều mảnh văng tung toé, máu bắn khắp nơi. dir: hướng nhát chém
-  shred(cub, dir) {
-    this.lastN = 9;
-    const bk = this.bake(cub, /guard|hair/i); if (!bk) return;
+  shred(cub, dir) { this.smash(cub, { dir, K: 9 }); }
+  // vòng 10: bóp nát trong nắm tay quái. Xác vỡ vụn, mảnh rơi lả tả từ nắm tay, máu ứa ra và chảy ròng ròng
+  crush(cub, hand) {
+    this.smash(cub, { K: 14, out: [0.2, 1.3], fwd: [0, 0], up: [-0.6, 1.2], nP: 170, pOut: [0.4, 2.4], pUp: [-1, 2.2], nC: 26, nD: 8, dR: 0.5, hand, held: 0.16, spin: 6 });
+    if (hand) this.drips.push({ bone: hand, t: 2.2 });
+  }
+  // vòng 10: đập xuống sàn. Xác bẹp dí, mảnh trượt ra xung quanh sát sàn, vũng máu lớn hình sao
+  slam(cub, dir) {
+    const c0 = this.smash(cub, { dir, K: 11, out: [2, 5.5], fwd: [0.5, 2], up: [0.3, 2.2], nP: 320, pOut: [1.5, 7], pUp: [0.2, 2.5], nC: 30, nD: 16, dR: 1.2, wallP: 0.55 });
+    if (!c0) return;
+    const fy = this.floorAt(c0);
+    this.decal(v1.set(c0.x, fy, c0.z), UP, rf(0.7, 0.95), 0.3);
+    for (let i = 0; i < 10; i++) { const a = rf(0, Math.PI * 2), r = rf(0.5, 1.6); this.decal(v1.set(c0.x + Math.cos(a) * r, fy, c0.z + Math.sin(a) * r), UP, rf(0.12, 0.35), 0.2, 1); }
+  }
+  // vòng 10: bị ném vào tường. p: chỗ đập, dir: hướng bay. Máu loang lên tường thành mảng lớn, chảy xuống; mảnh xác bật ra rơi xuống chân tường
+  splat(cub, p, dir) {
+    const D = V().copy(dir || ZP); if (D.lengthSq() < 1e-6) D.copy(ZP); D.normalize();
+    const h = this.cast(v1.copy(p).addScaledVector(D, -0.6), D, 2.2);
+    const n = h ? h.n.clone() : D.clone().negate(), wp = h ? h.p.clone() : p.clone();
+    // mặt phẳng tường: hai trục u (ngang) và w (dọc)
+    const u = V().crossVectors(UP, n); if (u.lengthSq() < 1e-4) u.set(1, 0, 0); u.normalize(); const w = V().crossVectors(n, u).normalize();
+    this.smash(cub, { dir: n, K: 12, out: [0.8, 2.8], fwd: [1, 3], up: [0.2, 2.5], nP: 200, pOut: [0.5, 3], pUp: [0, 3], nC: 24, nD: 6, dR: 0.7, wallP: 0.15 });
+    this.decal(wp, n, rf(0.75, 1.0), 0.25);
+    for (let i = 0; i < 16; i++) {
+      const a = rf(0, Math.PI * 2), r = rf(0.25, 1.3) * (i < 6 ? 0.6 : 1);
+      v2.copy(wp).addScaledVector(u, Math.cos(a) * r).addScaledVector(w, Math.sin(a) * r * 0.8);
+      this.decal(v2, n, rf(0.12, 0.38), 0.15, i % 3 === 0 ? rf(2.2, 4.5) : 1);
+    }
+    // giọt bắn toé ra từ chỗ đập theo mặt tường
+    for (let i = 0; i < 120; i++) {
+      const a = rf(0, Math.PI * 2);
+      v1.copy(u).multiplyScalar(Math.cos(a) * rf(1, 6)).addScaledVector(w, Math.sin(a) * rf(1, 5)).addScaledVector(n, rf(0.5, 3.5));
+      this.particle(v3.copy(wp).addScaledVector(n, 0.08), v1, rf(0.012, 0.045), null, 0.1);
+    }
+  }
+  // chung cho các kiểu nát xác: chụp thân, chia K mảnh (Voronoi), cho mảnh bay theo tham số
+  smash(cub, o = {}) {
+    const K = o.K || 9;
+    this.lastN = K;
+    const bk = this.bake(cub, /guard|hair/i); if (!bk) return null;
     const { baked, box } = bk;
     const c0 = box.getCenter(V()), size = box.getSize(V());
-    const D = V().copy(dir || ZP).setY(0); if (D.lengthSq() < 1e-6) D.copy(ZP); D.normalize();
-    // các tâm mảnh rải trong hộp bao (Voronoi): tam giác thuộc mảnh có tâm gần nhất
-    const K = 9, seeds = [];
+    const D = V().copy(o.dir || ZP).setY(0); if (D.lengthSq() < 1e-6) D.set(rf(-1, 1), 0, rf(-1, 1)); D.normalize();
+    const OUT = o.out || [2.2, 5.5], FWD = o.fwd || [1.5, 4.5], UPV = o.up || [2, 5.5];
+    const seeds = [];
     for (let i = 0; i < K; i++) seeds.push(V().set(c0.x + rf(-0.5, 0.5) * size.x, c0.y + rf(-0.5, 0.5) * size.y, c0.z + rf(-0.5, 0.5) * size.z));
-    // mỗi tam giác thuộc mảnh có tâm gần nhất (bỏ lớp lông tơ cho nhẹ: mảnh nhỏ bay nhanh, không ai thấy)
     const SX = new Float32Array(K * 3); seeds.forEach((sd, k) => { SX[k * 3] = sd.x; SX[k * 3 + 1] = sd.y; SX[k * 3 + 2] = sd.z; });
     const parts = this.split(baked, K, (x, y, z) => {
       let best = 0, bd = 1e9;
       for (let k = 0; k < K; k++) { const dx = SX[k * 3] - x, dy = SX[k * 3 + 1] - y, dz = SX[k * 3 + 2] - z, d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; best = k; } }
       return best;
     });
-    while (this.halves.length + K > MAXHALF) { const h = this.halves.shift(); this.root.remove(h.g); if (h.pool) this.root.remove(h.pool); h.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+    while (this.halves.length + K > MAXHALF) { const h = this.halves.shift(); this.root.remove(h.g); if (h.pool) this.root.remove(h.pool); h.g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); }
+    const handP = o.hand ? o.hand.getWorldPosition(V()) : null;
     for (let k = 0; k < K; k++) {
       if (!parts[k].length) continue;
       const sc = seeds[k], g = new THREE.Group(); g.position.copy(sc);
       const { samples, rad } = this.piece(parts[k], sc, 23, g);
-      // thịt đỏ lòi ra ở giữa mảnh
       const meat = new THREE.Mesh(new THREE.DodecahedronGeometry(Math.min(0.12, rad * 0.45), 0), this.gutMat); meat.scale.set(1, 0.7, 1.2); g.add(meat);
       if (Math.random() < 0.5) { const bn = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.01, rf(0.08, 0.18), 4), this.boneMat); bn.rotation.set(rf(0, 3), rf(0, 3), rf(0, 3)); g.add(bn); }
       this.root.add(g);
       const out = V().subVectors(sc, c0); out.y *= 0.4; if (out.lengthSq() < 1e-4) out.set(rf(-1, 1), 0, rf(-1, 1)); out.normalize();
       const h = {
-        g, s: 1, side: out.clone(), hand: null, held: 0, off: V(), vel: V(), ang: V(), samples, rad: Math.max(0.05, rad * 0.6), rest: false, restT: 0,
+        g, s: 1, side: out.clone(), hand: o.held && o.hand ? o.hand : null, held: o.held || 0, off: handP ? sc.clone().sub(handP).multiplyScalar(0.5) : V(), vel: V(), ang: V(), samples, rad: Math.max(0.05, rad * 0.6), rest: false, restT: 0,
         pool: null, poolS: k < 3 ? 0 : 1, sprayT: rf(1, 2.4), ground: false, fy: null, ty: 0, cap: null,
       };
-      h.vel.copy(out).multiplyScalar(rf(2.2, 5.5)).addScaledVector(D, rf(1.5, 4.5)).addScaledVector(UP, rf(2, 5.5));
-      h.ang.set(rf(-14, 14), rf(-14, 14), rf(-14, 14));
+      h.vel.copy(out).multiplyScalar(rf(OUT[0], OUT[1])).addScaledVector(D, rf(FWD[0], FWD[1])).addScaledVector(UP, rf(UPV[0], UPV[1]));
+      const sp = o.spin || 14; h.ang.set(rf(-sp, sp), rf(-sp, sp), rf(-sp, sp));
       this.halves.push(h);
     }
-    // máu bắn tung toé theo nhát chém và ra mọi phía
-    const fy = this.floorAt(c0);
-    for (let i = 0; i < 280; i++) {
-      v1.set(rf(-1, 1), 0, rf(-1, 1)).normalize().multiplyScalar(rf(1, 6)).addScaledVector(D, rf(0, 5)).addScaledVector(UP, rf(0.3, 6.5));
-      this.particle(v3.set(c0.x + rf(-0.15, 0.15), c0.y + rf(-0.2, 0.2), c0.z + rf(-0.15, 0.15)), v1, rf(0.014, 0.055), fy, 0.2);
+    const fy = this.floorAt(c0), PO = o.pOut || [1, 6], PU = o.pUp || [0.3, 6.5];
+    for (let i = 0; i < (o.nP || 280); i++) {
+      v1.set(rf(-1, 1), 0, rf(-1, 1)).normalize().multiplyScalar(rf(PO[0], PO[1])).addScaledVector(D, rf(0, FWD[1])).addScaledVector(UP, rf(PU[0], PU[1]));
+      this.particle(v3.set(c0.x + rf(-0.15, 0.15), c0.y + rf(-0.2, 0.2), c0.z + rf(-0.15, 0.15)), v1, rf(0.014, 0.055), fy, o.wallP ?? 0.2);
     }
-    for (let i = 0; i < 22; i++) this.chunk(c0, V(rf(-1, 1), 0, rf(-1, 1)).normalize().multiplyScalar(rf(1, 4.5)).addScaledVector(D, rf(0.5, 3)).addScaledVector(UP, rf(1.5, 5)), rf(0.025, 0.07), fy);
-    for (let i = 0; i < 10; i++) this.decal(v1.set(c0.x + rf(-0.9, 0.9) + D.x * rf(0, 1.2), fy, c0.z + rf(-0.9, 0.9) + D.z * rf(0, 1.2)), UP, rf(0.2, 0.55), 1);
+    for (let i = 0; i < (o.nC || 22); i++) this.chunk(c0, V(rf(-1, 1), 0, rf(-1, 1)).normalize().multiplyScalar(rf(1, 4.5) * (OUT[1] / 5.5)).addScaledVector(D, rf(0, FWD[1] * 0.7)).addScaledVector(UP, rf(Math.max(0, UPV[0]), Math.max(0.6, UPV[1]))), rf(0.025, 0.07), fy);
+    const dR = o.dR || 0.9;
+    for (let i = 0; i < (o.nD ?? 10); i++) this.decal(v1.set(c0.x + rf(-dR, dR) + D.x * rf(0, 1.2), fy, c0.z + rf(-dR, dR) + D.z * rf(0, 1.2)), UP, rf(0.2, 0.55), 1);
+    return c0;
+  }
+  // vòng 10: nhổ một cánh tay khỉ (side 'L' hoặc 'R'). Trả về khối cánh tay (gốc ở bàn tay, trục +Y chỉ về vai) để quái cầm.
+  limb(cub, side) {
+    const bk = this.bake(cub, /guard|hair|hard.?hat|star.?scarf/i); if (!bk) return null;
+    const re = new RegExp('^(Arm|Forearm|Palm|Thumb|ThumbTip|Index|IndexTip|Middle|MiddleTip|Outer|OuterTip)' + side + '$');
+    const B = cub.userData.bones || {};
+    const sh = B['Arm' + side] ? B['Arm' + side].getWorldPosition(V()) : null, pa = B['Palm' + side] ? B['Palm' + side].getWorldPosition(V()) : null;
+    if (!sh || !pa) return null;
+    const parts = [];
+    for (const b of bk.baked) {
+      const F = flat(b.mesh.geometry); if (!F) continue;
+      const bones = b.mesh.skeleton.bones, isArm = bones.map(x => re.test(x.name));
+      const tri = b.idx ? b.idx.length / 3 : b.n / 3, I = b.idx, keep = [];
+      for (let t = 0; t < tri; t++) {
+        let wsum = 0;
+        for (let j = 0; j < 3; j++) { const v = I ? I[t * 3 + j] : t * 3 + j; for (let q = 0; q < 4; q++) { const wq = F.sw[v * 4 + q]; if (wq > 0 && isArm[F.si[v * 4 + q]]) wsum += wq; } }
+        if (wsum > 1.5) keep.push(t);
+      }
+      if (!keep.length) continue;
+      const P = { mesh: b.mesh, pos: new Float32Array(keep.length * 9), nor: new Float32Array(keep.length * 9), uv: b.uv ? new Float32Array(keep.length * 6) : null, col: b.col ? new Float32Array(keep.length * 9) : null };
+      let o = 0;
+      for (const t of keep) for (let j = 0; j < 3; j++, o++) {
+        const v = I ? I[t * 3 + j] : t * 3 + j;
+        P.pos.set([b.wp[v * 3], b.wp[v * 3 + 1], b.wp[v * 3 + 2]], o * 3); P.nor.set([b.wn[v * 3], b.wn[v * 3 + 1], b.wn[v * 3 + 2]], o * 3);
+        if (P.uv) P.uv.set([b.uv[v * 2], b.uv[v * 2 + 1]], o * 2);
+        if (P.col) P.col.set([b.col[v * 3], b.col[v * 3 + 1], b.col[v * 3 + 2]], o * 3);
+      }
+      parts.push(P);
+    }
+    if (!parts.length) return null;
+    // xoay khối để trục từ bàn tay tới vai là +Y
+    const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner);
+    const { samples, rad } = this.piece(parts, pa, 7, inner);
+    const ax = V().subVectors(sh, pa); const len = ax.length() || 0.3; ax.divideScalar(len);
+    inner.quaternion.setFromUnitVectors(ax, UP);
+    // đầu vai: mặt rách đỏ thịt, xương trắng chĩa ra
+    const stump = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), this.gutMat); stump.position.set(0, len, 0); stump.scale.set(1, 0.6, 1); g.add(stump);
+    const bone = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.012, 0.12, 5), this.boneMat); bone.position.set(0.01, len + 0.05, 0); g.add(bone);
+    for (let i = 0; i < 2; i++) { const t = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(rf(-0.02, 0.02), len, 0), V(rf(-0.05, 0.05), len + 0.06, rf(-0.04, 0.04)), V(rf(-0.07, 0.07), len + rf(0.08, 0.13), rf(-0.06, 0.06))]), 6, 0.01, 4, false), this.gutMat); g.add(t); }
+    g.userData.len = len; g.userData.samples = samples.map(sv => sv.clone().applyQuaternion(inner.quaternion)); g.userData.rad = Math.max(0.06, rad * 0.4);
+    // máu phụt ở vai khỉ
+    this.burst(sh, V(rf(-0.5, 0.5), 0.6, rf(-0.5, 0.5)).normalize(), 70);
+    return g;
+  }
+  // vòng 10: vứt cánh tay xuống sàn: rơi và nằm lại như các mảnh xác khác
+  dropLimb(g, vel) {
+    g.updateMatrixWorld(true);
+    const p = g.getWorldPosition(V()), q = g.getWorldQuaternion(new THREE.Quaternion());
+    if (g.parent) g.parent.remove(g);
+    g.position.copy(p); g.quaternion.copy(q); g.scale.setScalar(1); this.root.add(g);
+    while (this.halves.length + 1 > MAXHALF) { const h = this.halves.shift(); this.root.remove(h.g); if (h.pool) this.root.remove(h.pool); }
+    const samples = (g.userData.samples || []).map(sv => sv.clone());
+    this.halves.push({ g, s: 1, side: V(1, 0, 0), hand: null, held: 0, off: V(), vel: vel ? vel.clone() : V(rf(-1, 1), 1.5, rf(-1, 1)), ang: V(rf(-6, 6), rf(-6, 6), rf(-6, 6)), samples, rad: g.userData.rad || 0.08, rest: false, restT: 0, pool: null, poolS: 0.6, sprayT: 0.6, ground: false, fy: null, ty: 0, cap: null });
   }
   // gộp các phần của một mảnh xác thành MỘT khối (mỗi vật liệu một nhóm) + một khối mặt trong:
   // trước đây mỗi mảnh tạo hàng chục khối riêng nên mỗi nhát chém làm game khựng lại
@@ -409,6 +499,11 @@ export class Gore {
       if (h.g.position.y < h.fy - 5) h.rest = true;
       // vệt máu nhỏ giọt theo đường bay
       if (Math.random() < 0.6) this.spray(h, 1);
+    }
+    // máu ứa ra từ nắm tay / cánh tay đang cầm
+    for (let i = this.drips.length - 1; i >= 0; i--) {
+      const d = this.drips[i]; d.t -= dt; if (d.t <= 0 || !d.bone || !d.bone.parent) { this.drips.splice(i, 1); continue; }
+      if (Math.random() < Math.min(1, d.t) * (d.rate || 0.9)) { (d.obj || d.bone).getWorldPosition(v3); if (d.off) v3.add(d.off); this.particle(v3, v1.set(rf(-0.4, 0.4), rf(-1.5, 0.3), rf(-0.4, 0.4)), rf(0.01, 0.026), null, 0); }
     }
     // giọt máu
     let n = 0;

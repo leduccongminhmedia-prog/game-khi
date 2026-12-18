@@ -70,6 +70,7 @@ function applyFlags(G, a) {
   c.arms = 2 - u.armsLost; c.carry = u.carry;
   c.stunT = u.stunT; c.landT = u.landT; c.landV = u.landV; c.lungeT = u.lungeT; c.slashT = u.slashT; c.ripT = u.ripT; c.flipT = u.flipT;
   c.emoteT = u.emoteT; c.invulnT = u.invulnT; c.mantleT = u.mantleT; c.attackCd = u.attackCd;
+  c.hand2 = !!(f & F.hand2); c.thrown = f & F.thrown ? (c.thrown || { t: 0 }) : null; c.killK = u.killK; c.killU = u.killU; c.limb = u.limb;
   c.vel.set(u.vx, u.vy, u.vz);
 }
 // mỗi khung hình: đặt vị trí nhân vật theo giờ máy chủ trừ độ trễ, nội suy giữa hai gói

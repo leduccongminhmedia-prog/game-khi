@@ -227,8 +227,16 @@ export function poseRigged(o, c, G, dt, time, opts = {}) {
   if (air) { pitch = c.vel.y > 0 ? 0.3 : 0.12; headP = -0.25; }
   if (c.landT > 0) bodyY -= (c.landT / 0.22) * (c.landV || 0.5) * 0.1 * H;
   if (stun) { pitch = 0.5 + Math.sin(time * 3) * 0.05; headP = 0.35; headY = Math.sin(time * 4) * 0.4; roll = Math.sin(time * 3.3) * 0.08; bodyY = -0.06 * H; }
-  if (c.grabbedBy) { pitch = -0.2 + Math.sin(time * 9) * 0.15; roll = Math.sin(time * 13) * 0.25; headY = Math.sin(time * 11) * 0.5; }
-  if (c.holding) { pitch = 0.05; roll = -0.1; }
+  const flail = !!(c.grabbedBy || c.thrown);
+  if (flail) { pitch = -0.2 + Math.sin(time * 9) * 0.15; roll = Math.sin(time * 13) * 0.25; headY = Math.sin(time * 11) * 0.5; }
+  if (c.thrown) { pitch = Math.sin(time * 7) * 0.8; roll = Math.sin(time * 5) * 0.6; }
+  if (c.holding) { pitch = opts.two ? 0.12 : 0.05; roll = opts.two ? 0 : -0.1; }
+  // vòng 10: các kiểu giết khi đang cầm khỉ (u: tiến độ 0..1)
+  const kk = c.holding ? (opts.killK || 0) : 0, ku = opts.killU || 0;
+  if (kk === 1) { pitch = 0.18 + Math.sin(time * 40) * 0.03 * ku; headP = -0.3; roll = Math.sin(time * 33) * 0.05 * ku; }
+  else if (kk === 2) { const k = ku < 0.4 ? -smooth(ku / 0.4) : -1 + 1.9 * smooth(clamp((ku - 0.4) / 0.35, 0, 1)); pitch = 0.1 + Math.max(0, k) * 0.8 - Math.max(0, -k) * 0.35; headP = -0.2 - Math.max(0, k) * 0.3; bodyY = -Math.max(0, k) * 0.08 * H; }
+  else if (kk === 3) { const k = ku < 0.55 ? smooth(ku / 0.55) : 1 - 1.8 * smooth(clamp((ku - 0.55) / 0.3, 0, 1)); twist = k * 0.7; pitch = 0.08 + Math.max(0, -k) * 0.25; }
+  else if (kk === 4) { pitch = 0.15; headP = -0.3; }
   if (c.lungeT > 0) { pitch = 0.6; headP = -0.5; bodyY = 0.05 * H; }
   const roarK = clamp(U.roarFx || 0, 0, 1);
   if (roarK > 0) { pitch = lerp(pitch, -0.35, roarK); headP = lerp(headP, -0.6, roarK); }
@@ -240,7 +248,7 @@ export function poseRigged(o, c, G, dt, time, opts = {}) {
   const rip = opts.rip || 0, ripK = rip > 0 ? smooth(clamp((1 - rip - 0.05) / 0.3, 0, 1)) : 0;
   if (rip > 0) { pitch = lerp(0.15, -0.3, ripK); headP = lerp(0.2, -0.6, ripK); roll = Math.sin(time * 17) * 0.05 * ripK; bodyY = 0.02 * H * ripK; }
   // đầu nhìn theo hướng nhìn (máy quay / mục tiêu)
-  if (opts.look != null && !stun && !c.grabbedBy) { headY = clamp(angD(yaw, opts.look), -1.0, 1.0) * 0.85; if (opts.lookP != null) headP += clamp(-opts.lookP, -0.5, 0.6) * 0.6; }
+  if (opts.look != null && !stun && !flail) { headY = clamp(angD(yaw, opts.look), -1.0, 1.0) * 0.85; if (opts.lookP != null) headP += clamp(-opts.lookP, -0.5, 0.6) * 0.6; }
   const kb = kexp(12, dt);
   U.bodyY = lerp(U.bodyY, bodyY, kexp(18, dt)); U.pitch = lerp(U.pitch, pitch, kb); U.roll = lerp(U.roll, roll, kb); U.twist = lerp(U.twist, twist, kb);
   U.headY = lerp(U.headY, headY, kexp(8, dt)); U.headP = lerp(U.headP, headP, kexp(8, dt));
@@ -259,7 +267,7 @@ export function poseRigged(o, c, G, dt, time, opts = {}) {
     const base = R.palm[sd];
     let tx = base.x, ty = base.y, tz = base.z, plant = 1, wall = 0, curl = 0, poleUp = 0, extraQ = null, snap = false, locked = false;
     if (!(ground && moving)) hd.locked = false;
-    if (c.grabbedBy) {
+    if (flail) {
       // giãy giụa: hai tay quờ quạng
       const f = time * (14 + i * 3) + i * 1.7;
       tx = sgn * (0.6 + 0.15 * Math.sin(f * 0.7)) * L; ty = R.shoulder[sd].y + (0.35 + 0.25 * Math.sin(f)) * L; tz = (0.15 + 0.3 * Math.cos(f * 1.1)) * L;
@@ -275,6 +283,11 @@ export function poseRigged(o, c, G, dt, time, opts = {}) {
       // hai tay giật mạnh ra hai bên, xé đôi con khỉ đang cầm
       tx = sgn * lerp(0.13, 0.88, ripK) * L; ty = R.shoulder[sd].y + lerp(0.12, 0.42, ripK) * L; tz = lerp(0.6, 0.28, ripK) * L;
       plant = 0; curl = 1; poleUp = 0.8; snap = true;
+    } else if (c.holding && opts.held && opts.two) {
+      // cầm bằng hai tay: hai bàn tay ôm hai bên thân khỉ trước ngực; lúc xé thì giật dần ra
+      t.copy(opts.held); o.worldToLocal(t);
+      const pull = kk === 4 ? smooth(ku) * 0.12 : 0, sh = Math.sin(time * 27 + i) * (0.006 + pull * 0.08);
+      tx = t.x + sgn * (0.16 + pull); ty = t.y - 0.04 + sh; tz = t.z - 0.02; plant = 0; curl = 0.95; snap = true; poleUp = 0.35;
     } else if (c.holding && opts.held && i !== ws) {
       // một tay bóp cổ con khỉ, giơ cao đưa ra xa (tay kia vẫn cầm vũ khí)
       t.copy(opts.held); o.worldToLocal(t);

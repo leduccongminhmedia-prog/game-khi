@@ -127,6 +127,14 @@ export const Audio = {
         tone(48, t + 0.45, 0.6, 'sine', 0.5 * v, null, 30); break;
       case 'bite': tear(t, 0.35, 0.35 * v); crack(t + 0.1, 0.3 * v); scream(t, 0.15 * v, 900, 0.35); break;
       case 'splat': splat(t, 0.4 * v); break;
+      // vòng 10: bóp nát trong nắm tay: xương vỡ vụn liên tiếp, thịt bẹp, tiếng thét tắt nghẹn
+      case 'crush': { const w = Math.max(v, 0.3); scream(t, 0.2 * w, 900, 0.3); for (let i = 0; i < 9; i++) crack(t + 0.05 + i * 0.035 + Math.random() * 0.02, 0.32 * w); splat(t + 0.15, 0.6 * w); splat(t + 0.32, 0.4 * w); tone(55, t + 0.1, 0.4, 'sine', 0.4 * v, null, 30); break; }
+      // vòng 10: nhổ tay: da thịt rách, khớp vai bật ra, khỉ con thét
+      case 'armrip': { const w = Math.max(v, 0.3); scream(t, 0.22 * w, 880, 0.6); tear(t + 0.05, 0.45, 0.5 * w); crack(t + 0.3, 0.45 * w); crack(t + 0.36, 0.3 * w); splat(t + 0.4, 0.4 * w); break; }
+      // vòng 10: ném: tiếng gió vụt
+      case 'whoosh': nz(t, 0.35, 0.18 * v, 500, 1.2, 'bandpass', 1800); break;
+      // vòng 10: đập vào tường: bịch nặng + vỡ
+      case 'wallsplat': { const w = Math.max(v, 0.3); tone(60, t, 0.3, 'sine', 0.55 * v, null, 30); splat(t, 0.7 * w); crack(t + 0.02, 0.4 * w); crack(t + 0.06, 0.3 * w); splat(t + 0.12, 0.4 * w); break; }
       case 'thump': tone(70, t, 0.25, 'sine', 0.45 * v, null, 35); splat(t, 0.35 * v); break;
       case 'drip': tone(1500 + Math.random() * 500, t, 0.06, 'sine', 0.05 * v, null, 500); break;
       case 'crack': crack(t, 0.3 * v); break;

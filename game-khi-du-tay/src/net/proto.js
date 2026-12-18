@@ -104,22 +104,24 @@ export function sanitizeInput(m) {
 
 // ---------------- ảnh chụp trạng thái
 // Mỗi nhân vật gửi một mảng số ngắn. Cờ (bit):
-export const F = { alive: 1, escaped: 2, infected: 4, climbing: 8, ground: 16, gun: 32, monster: 64, hide: 128, flip: 256, emote: 512, bot: 1024, wall: 2048, sprint: 4096 };
+export const F = { alive: 1, escaped: 2, infected: 4, climbing: 8, ground: 16, gun: 32, monster: 64, hide: 128, flip: 256, emote: 512, bot: 1024, wall: 2048, sprint: 4096, hand2: 8192, thrown: 16384 };
 // thứ tự trường của một nhân vật trong ảnh chụp. Trường hay bằng 0 để cuối và số 0 ở cuối mảng được cắt bớt cho nhẹ.
 // grab/hold: id + 1 (0 là không có); armsLost: số tay đã mất.
-export const CH = ['id', 'flags', 'x', 'y', 'z', 'vx', 'vy', 'vz', 'yaw', 'gait', 'stride', 'grab', 'hold', 'wx', 'wz', 'armsLost', 'carry', 'stunT', 'landT', 'landV', 'lungeT', 'slashT', 'ripT', 'flipT', 'emoteT', 'invulnT', 'mantleT', 'attackCd'];
+// killK: đòn kết liễu đang ra (1 bóp nát, 2 đập, 3 ném, 4 xé đôi), killU: tiến độ 0..1; limb: id + 1 của khỉ có cánh tay quái đang cầm.
+export const CH = ['id', 'flags', 'x', 'y', 'z', 'vx', 'vy', 'vz', 'yaw', 'gait', 'stride', 'grab', 'hold', 'wx', 'wz', 'armsLost', 'carry', 'stunT', 'landT', 'landV', 'lungeT', 'slashT', 'ripT', 'flipT', 'emoteT', 'invulnT', 'mantleT', 'attackCd', 'killK', 'killU', 'limb'];
 // phần riêng chỉ gửi cho chính chủ (đồng hồ hồi chiêu và sức)
 export const ME = ['stamina', 'slashCd', 'dashCd', 'peels', 'peelRe', 'lungeCd', 'roarCd', 'ammo', 'escapeBar'];
 const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
 export function packChar(c, hide) {
   let f = 0;
   if (c.alive) f |= F.alive; if (c.escaped) f |= F.escaped; if (c.infected) f |= F.infected; if (c.climbing) f |= F.climbing; if (c.ground) f |= F.ground;
-  if (c.gun) f |= F.gun; if (c.kind === 'monster') f |= F.monster; if (c.bot) f |= F.bot; if (c.wallN) f |= F.wall; if (c.inp && c.inp.sprint) f |= F.sprint;
+  if (c.gun) f |= F.gun; if (c.kind === 'monster') f |= F.monster; if (c.bot) f |= F.bot; if (c.wallN) f |= F.wall; if (c.inp && c.inp.sprint) f |= F.sprint; if (c.hand2) f |= F.hand2; if (c.thrown) f |= F.thrown;
   if (hide || !c.alive || c.escaped) return [c.id, hide ? f | F.hide : f];
   const w = c.wallN || c.lastN;
   const a = [c.id, f, r2(c.pos.x), r2(c.pos.y), r2(c.pos.z), r2(c.vel.x), r2(c.vel.y), r2(c.vel.z), r2(c.yaw), r3(c.gait || 0), r3(c.stride || 0),
     c.grabbedBy ? c.grabbedBy.id + 1 : 0, c.holding ? c.holding.id + 1 : 0, r2(w ? w.x : 0), r2(w ? w.z : 0), 2 - c.arms, c.carry,
-    r2(c.stunT), r2(c.landT), r2(c.landV), r2(c.lungeT), r2(c.slashT), r2(c.ripT), r2(c.flipT || 0), r2(c.emoteT), r2(c.invulnT), r2(c.mantleT || 0), r2(c.attackCd)];
+    r2(c.stunT), r2(c.landT), r2(c.landV), r2(c.lungeT), r2(c.slashT), r2(c.ripT), r2(c.flipT || 0), r2(c.emoteT), r2(c.invulnT), r2(c.mantleT || 0), r2(c.attackCd),
+    c.killK || 0, c.killK && c.killD ? r2(1 - c.killT / c.killD) : 0, c.limb || 0];
   let n = a.length; while (n > 2 && !a[n - 1]) n--;
   a.length = n; return a;
 }
