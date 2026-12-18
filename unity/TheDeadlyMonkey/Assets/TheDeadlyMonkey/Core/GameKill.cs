@@ -156,7 +156,7 @@ namespace TDM.Core
             }
             if (!auto) c.grabCd = best != null ? 0.9f : 0.55f;
             if (best == null) { if (!auto) Sfx("swipe", c.pos); return; }
-            c.holding = best; best.grabbedBy = c; best.health = 100; best.escapeBar = 0; best.climbing = false; best.mashAcc = 0;
+            c.holding = best; c.hand2 = false; c.grabT = 0.6f; best.grabbedBy = c; best.health = 100; best.escapeBar = 0; best.climbing = false; best.mashAcc = 0;
             c.lungeT = 0; c.vel.x *= 0.2f; c.vel.z *= 0.2f; c.attackCd = c.isPlayer ? 0.3f : DiffFor(c).atk * Rng.F(0.9f, 1.2f); c.climbing = false;
             if (best.gun != null) DropGun(best);
             Sfx("grab", best.pos);
@@ -168,8 +168,7 @@ namespace TDM.Core
         public const float THROW_RANGE = 14, WALL_ABOVE = 0.9f;
         public int KillChoice(Char c)
         {
-            if (c.hand2) return Kill.Tear;
-            if (c.bot) return c.ai.killPick == Kill.Throw ? Kill.Throw : Kill.Slam;
+            if (c.bot) return c.hand2 ? Kill.Tear : c.ai.killPick == Kill.Throw ? Kill.Throw : Kill.Slam;
             // người chơi cầm một tay: luôn ném theo hướng đang quay mặt. Trước đây không có tường trong 14 m
             // thì chuyển sang đập xuống đất ngay tại chỗ, nhìn như khỉ chết ngay khi vừa rời tay.
             return Kill.Throw;
@@ -181,12 +180,12 @@ namespace TDM.Core
             var chest = new V3(c.pos.x, c.pos.y + c.r + c.h * 0.55f, c.pos.z);
             return world.RayHit(chest, new V3(MathF.Sin(yw), 0, MathF.Cos(yw)), THROW_RANGE);
         }
-        void StartKill(Char c)
+        void StartKill(Char c, int force = 0)
         {
             if (c.attackCd > 0 || c.killK != 0 || c.holding == null) return;
             var m = c.holding;
             if (mode == "nhiem") { c.attackCd = 1.2f; Push(new Ev("hit") { id = m.id }); Caught(m, c); return; }
-            int k = KillChoice(c);
+            int k = force != 0 ? force : KillChoice(c);
             c.killK = k; c.killT = c.killD = KILL_T[k]; c.attackCd = 1.2f;
             if (k == Kill.Crush) Sfx("grab", m.pos);
             else if (k == Kill.Throw) Sfx("lunge", c.pos);
@@ -228,7 +227,12 @@ namespace TDM.Core
             float off = MathF.Max(0, MathF.Min(c.r + 0.25f, room - m.r - 0.05f));
             m.thrown = true; m.thrownBy = c.id; m.thrownT = 0; m.thrownD = 0;
             m.pos = new V3(chest.x + flat.x * off, chest.y - m.r - m.h * 0.5f, chest.z + flat.z * off);
-            m.vel = dir * Tuning.Throw.v; m.vel.y += Tuning.Throw.up;
+            // tường sát trước mặt: ném chậm lại cho kịp thấy khỉ bay tới đập vào tường (ít nhất ~0.16 giây),
+            // không thì khỉ nát ngay trên tay, nhìn như tan xác lúc vừa bấm
+            float gap = world.RayHit(chest, flat, 6) - off - m.r;
+            float v = Tuning.Throw.v, upK = 1;
+            if (gap < v * 0.16f) { v = MathF.Max(5.5f, MathF.Max(0, gap) / 0.16f); upK = v / Tuning.Throw.v; }
+            m.vel = dir * v; m.vel.y += Tuning.Throw.up * upK;
             m.climbing = false; m.ground = false; c.ripT = 0.5f;
             LoseCarry(m);
             if (m.gun != null) DropGun(m);
@@ -291,7 +295,7 @@ namespace TDM.Core
             m.thrown = false; m.thrownBy = -1;
             m.vel = new V3(dir.x * 4, 0, dir.z * 4); m.stunT = Tuning.Throw.stun; m.health = 100;
             Push(new Ev("land") { id = m.id, p = m.pos, dir = dir });
-            Sfx("thump", m.pos);
+            Sfx("throwland", m.pos);
             if (m.isPlayer) Banner(m.id, "THOÁT CHẾT! CHẠY NGAY");
         }
         void SplatKill(Char m, Char by, V3 p, V3 dir)
@@ -393,7 +397,7 @@ namespace TDM.Core
                 }
                 else if (how == Kill.Slam)
                 {
-                    by.ripT = 0.6f; Sfx("thump", m.pos); Sfx("crack", m.pos);
+                    by.ripT = 0.6f; Sfx("floorsplat", m.pos); Sfx("crack", m.pos);
                     Push(new Ev("slam") { id = m.id, by = by.id, p = m.pos, dir = fw });
                     Feed(by.name + " đập " + m.name + " xuống sàn nát bấy!", "bad");
                     if (m.isPlayer) Banner(m.id, "BẠN BỊ ĐẬP NÁT XUỐNG SÀN");

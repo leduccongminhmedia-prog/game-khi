@@ -355,7 +355,21 @@ namespace TDM.Client
             {
                 AudioMgr.I.listener = Cv.V(camera.transform.position);
                 AudioMgr.I.Tension(G != null ? Danger() : 0, G == null || state != St.Play);
+                AudioMgr.I.Held(G != null && state == St.Play ? HeldLoud() : 0);
             }
+        }
+        // tiếng khỉ con hét khi đang bị cầm: lấy con gần tai nhất
+        float HeldLoud()
+        {
+            float best = 0; var L = AudioMgr.I.listener;
+            foreach (var c in G.chars)
+            {
+                if (!c.alive || c.grabbedBy == null) continue;
+                if (G.player != null && (c == G.player || c.grabbedBy == G.player)) return 1;
+                float dx = c.pos.x - L.x, dy = (c.pos.y - L.y) * 0.5f, dz = c.pos.z - L.z;
+                best = Mathf.Max(best, Mathf.Clamp01(1.15f - Mathf.Sqrt(dx * dx + dy * dy + dz * dz) / 30));
+            }
+            return best;
         }
         void DrawChars(float dt)
         {

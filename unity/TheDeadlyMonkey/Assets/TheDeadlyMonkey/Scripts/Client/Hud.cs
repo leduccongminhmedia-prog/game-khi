@@ -251,6 +251,10 @@ namespace TDM.Client
                 if (p.arms == 0 && pr == "" && p.hasWall) pr = "Hết tay nên không leo được";
                 if (pr == "" && p.carry >= 3 && G.bins.Count > 0) pr = I18n.En ? "Carrying " + p.carry + " bananas: bring them to the green bin to keep them" : "Đang mang " + p.carry + " chuối: đem tới thùng gom xanh lá để giữ";
             }
+            // quái đang cầm 2 tay (dễ lỡ bấm tóm 2 lần): nhắc rõ chuột trái vẫn là ném, xé đôi là G
+            if (alive && meMon && p.holding != null && p.hand2 && G.mode != "nhiem")
+                pr = Platform.Touch ? L("Đang cầm 2 tay · Tấn công: ném · Nút XÉ: xé đôi", "Two-hand hold · Attack: throw · TEAR: tear in half")
+                                    : L("Đang cầm 2 tay · Chuột trái: ném · G: xé đôi · Chuột phải: về 1 tay", "Two-hand hold · Left click: throw · G: tear in half · Right click: one hand");
             nearUse = use;
             if (pr != lastPr) { lastPr = pr; Set(hPrompt, StripEmoji(I18n.En && pr.StartsWith("Giữ E") || pr.StartsWith("Hết") ? T(pr) : pr)); }
             Show(hPrompt, pr != "");

@@ -224,7 +224,7 @@ namespace TDM.Core
                 Tick(ref c.stunT, dt); Tick(ref c.stunImm, dt); Tick(ref c.lungeT, dt); Tick(ref c.lungeCd, dt); Tick(ref c.grabCd, dt); Tick(ref c.attackCd, dt);
                 Tick(ref c.roarCd, dt); Tick(ref c.fireCd, dt); Tick(ref c.invulnT, dt); Tick(ref c.climbCd, dt); Tick(ref c.leapT, dt); Tick(ref c.mantleT, dt);
                 Tick(ref c.emoteT, dt); Tick(ref c.ripT, dt); Tick(ref c.slashT, dt); Tick(ref c.slashCd, dt); Tick(ref c.wallJumpT, dt); Tick(ref c.vaultT, dt);
-                Tick(ref c.dashT, dt); Tick(ref c.dashCd, dt); Tick(ref c.flipT, dt); Tick(ref c.tauntCd, dt); Tick(ref c.climbBoostT, dt); Tick(ref c.glideT, dt); Tick(ref c.ripCd, dt); Tick(ref c.rescueT, dt);
+                Tick(ref c.dashT, dt); Tick(ref c.dashCd, dt); Tick(ref c.flipT, dt); Tick(ref c.tauntCd, dt); Tick(ref c.climbBoostT, dt); Tick(ref c.glideT, dt); Tick(ref c.ripCd, dt); Tick(ref c.rescueT, dt); Tick(ref c.grabT, dt);
                 if (c.grabbedBy != null || c.thrown) continue;
                 if (!c.monster) CtlMonkey(c, dt); else CtlHunter(c, dt);
                 // chuột trái: quái chém (trúng khỉ là nát xác), khỉ đấm vào không khí

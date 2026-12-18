@@ -42,7 +42,7 @@ namespace TDM.Core
         public Char grabbedBy, holding;
         public float stunT, stunImm, emoteT, slashT, slashCd, slashPend, ripT, wallJumpT, dashT, dashCd, peelRe, lungeT, lungeCd = 2, grabCd, attackCd, roarCd = 6, fireCd, invulnT, leapT;
         public float mantleT, vaultT, vaultX, vaultZ, vaultF, flipT, tauntCd, climbBoostT, glideT, ripCd, killT, killD, airCap, jumpBuf, coyote, kickCd;
-        public bool hand2, autoGrip, hasBounce; public float bounceX, bounceZ;
+        public bool hand2, autoGrip, hasBounce; public float grabT; public float bounceX, bounceZ;
         public Gun gun;
         public bool thrown; public int thrownBy = -1; public float thrownT, thrownD;
         public int rescueN; public float rescueT; // quái đang cầm khỉ: số cú đấm cứu bạn của các khỉ khác, tắt dần

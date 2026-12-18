@@ -161,7 +161,7 @@ namespace TDM.Client
             tDash = TBtn("dash", 150, -215, 455); tDash.down = () => Controls.Press(Controls.Act.Lunge);
             tRoar = TBtn("roar", 140, -640, 120); tRoar.down = () => Controls.Press(Controls.Act.Roar);
             tPeel = TBtn("peel", 140, -640, 120); tPeel.down = () => Controls.Press(Controls.Act.Peel);
-            tRip = TBtn("rip", 140, -620, 300); tRip.down = () => Controls.Press(Controls.Act.Drop);
+            tRip = TBtn("rip", 140, -620, 300); tRip.down = () => Controls.Press(Controls.Act.Drop); AddCount(tRip);
             tRelease = TBtn("release", 140, -800, 240); tRelease.down = () => Controls.Press(Controls.Act.Emote); // thả khỉ đang cầm
             tSpec = TBtn("spec", 200, -205, 205); tSpec.down = () => Controls.Press(Controls.Act.Attack);
             // bên trái, trên cần gạt: chạy (bấm bật / tắt để khỏi phải giữ thêm một ngón), nhặt / sửa (giữ)
@@ -233,7 +233,9 @@ namespace TDM.Client
             Show(tPrim, prim);
             if (prim) tPrim.SetSprite(TS(!mon ? "fire" : hold && G.mode != "nhiem" ? (p.hand2 ? "hand1" : "hand2") : "grab"));
             Show(tLunge, alive && mon); Show(tRoar, alive && mon && !p.infected);
-            Show(tRip, alive && mon && ((hold && p.holding.arms > 0) || (!hold && p.limb > 0)));
+            // cầm 1 tay: nút này nhổ tay khỉ; cầm 2 tay: nút này xé đôi (chữ XÉ hiện trên nút)
+            Show(tRip, alive && mon && ((hold && (p.holding.arms > 0 || (p.hand2 && G.mode != "nhiem"))) || (!hold && p.limb > 0)));
+            tRip.Count(hold && p.hand2 && G.mode != "nhiem" ? (I18n.En ? "TEAR" : "XÉ") : "");
             Show(tRelease, alive && hold && p.killK == 0);
             Show(tDash, alive && !mon); Show(tPeel, alive && !mon);
             if (mon) { tLunge.Cd(p.lungeCd / 5); tRoar.Cd(p.roarCd / 12); }

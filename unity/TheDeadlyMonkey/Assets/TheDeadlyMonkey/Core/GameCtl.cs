@@ -255,11 +255,13 @@ namespace TDM.Core
             {
                 var fw = Fwd(c); c.lungeT = 0.38f; c.lungeCd = 5; c.vel.x = fw.x * Tuning.Lunge; c.vel.z = fw.z * Tuning.Lunge; c.vel.y = 2.4f; Sfx("lunge", c.pos);
             }
-            // đang cầm khỉ: chuột phải đổi 1 tay / 2 tay, chuột trái kết liễu, G nhổ tay khỉ
+            // đang cầm khỉ: chuột trái luôn NÉM (1 hay 2 tay đều vậy), chuột phải đổi 1 tay / 2 tay,
+            // G: cầm 1 tay thì nhổ tay khỉ, cầm 2 tay thì xé đôi. Trước đây bấm tóm 2 lần là lỡ sang cầm 2 tay,
+            // rồi chuột trái thành xé đôi: khỉ tan xác ngay khi vừa bấm thay vì bay vào tường.
             if (c.holding != null)
             {
-                if (I.grab && c.killK == 0) { c.hand2 = !c.hand2; Sfx("grab", c.holding.pos); }
-                if (I.drop && c.killK == 0) RipArm(c);
+                if (I.grab && c.killK == 0 && c.grabT <= 0) { c.hand2 = !c.hand2; Sfx("grab", c.holding.pos); }
+                if (I.drop && c.killK == 0) { if (c.hand2 && !c.bot) StartKill(c, Kill.Tear); else RipArm(c); }
                 if (I.emote && c.killK == 0) LetGo(c); // Q / nút Thả: buông khỉ ra, không giết (khỉ giữ số tay còn lại)
                 if (I.slash) StartKill(c);
             }

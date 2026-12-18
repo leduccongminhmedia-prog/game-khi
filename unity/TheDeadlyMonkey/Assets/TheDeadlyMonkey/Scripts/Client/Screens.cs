@@ -16,7 +16,7 @@ namespace TDM.Client
         public Canvas canvas; public RectTransform root;
         readonly Dictionary<string, RectTransform> scr = new Dictionary<string, RectTransform>();
         public string cur; public string from = "menu";
-        public const string Version = "bản Unity 7";
+        public const string Version = "bản Unity 8";
 
         public Ui(GameRunner r)
         {

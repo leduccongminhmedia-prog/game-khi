@@ -20,7 +20,9 @@ namespace TDM.Client
         public V3 listener; public float vol = 0.8f, music = 0.5f;
         const int SR = 44100;
         readonly Dictionary<string, AudioClip> snd = new Dictionary<string, AudioClip>();
-        static readonly string[] LIST = { "roar", "scream", "hit", "draw", "split", "heart", "music", "steps", "door", "bell0", "bell1" };
+        static readonly string[] LIST = { "roar", "scream", "hit", "draw", "split", "heart", "music", "steps", "door", "bell0", "bell1",
+            // tiếng Thắng gửi ngày 18/12: ném đập tường/sàn, khỉ con hét lúc bị cầm (đã nối dài), quái gầm, tan xác, chém
+            "thrown", "cubheld", "roar2", "gore", "chop" };
         const int STEP_SOFT = 6, STEP_ALL = 9;
         class Voice { public AudioSource src; public double start, end; public float v, fo; public bool music; }
         readonly List<Voice> voices = new List<Voice>(); readonly Stack<AudioSource> pool = new Stack<AudioSource>();
@@ -47,6 +49,16 @@ namespace TDM.Client
         AudioSource Loop(AudioClip c, float v) { var s = gameObject.AddComponent<AudioSource>(); s.clip = c; s.loop = true; s.volume = v; s.playOnAwake = false; s.spatialBlend = 0; s.Play(); return s; }
         static AudioClip Clip(string n, float[] d) { var c = AudioClip.Create(n, Mathf.Max(1, d.Length), 1, SR, false); c.SetData(d, 0); return c; }
         public void SetVol(float v) { vol = v; AudioListener.volume = v; }
+        // khỉ con đang bị cầm: hét liên tục (lặp tiếng đã nối dài), to nhỏ theo khoảng cách; v = 0 thì tắt dần
+        AudioSource heldSrc; float heldV;
+        public void Held(float v)
+        {
+            if (heldSrc == null) { if (v <= 0 || !snd.TryGetValue("cubheld", out var c)) return; heldSrc = Loop(c, 0); }
+            heldV = Mathf.MoveTowards(heldV, v, Time.unscaledDeltaTime * (v > heldV ? 6 : 2.5f));
+            heldSrc.volume = heldV * 0.85f;
+            if (heldV <= 0.001f) { if (heldSrc.isPlaying) heldSrc.Pause(); }
+            else if (!heldSrc.isPlaying) { heldSrc.time = 0; heldSrc.Play(); }
+        }
         public void SetMusic(float v) { music = v; }
 
         // mức nguy hiểm 0..1: quái càng gần càng to tiếng tim đập
@@ -114,14 +126,26 @@ namespace TDM.Client
         {
             switch (n)
             {
-                case "roar": return Sample("roar", Mathf.Max(v, 0.25f));
+                case "roar": return snd.ContainsKey("roar2") ? Sample("roar2", Mathf.Max(v, 0.3f)) : Sample("roar", Mathf.Max(v, 0.25f));
+                // khỉ bị ném rơi xuống sàn (còn sống)
+                case "throwland": return Sample("thrown", 0.85f * Mathf.Max(v, 0.3f));
+                // đập nát vào tường / xuống sàn: tiếng va đập + tiếng tan xác
+                case "wallsplat": case "floorsplat":
+                    if (!snd.ContainsKey("thrown")) return false;
+                    Sample("thrown", Mathf.Max(v, 0.4f)); Sample("gore", 0.85f * Mathf.Max(v, 0.35f), delay: 0.04f); return true;
+                case "crush":
+                    if (!snd.ContainsKey("gore")) return false;
+                    Sample("gore", Mathf.Max(v, 0.4f)); Sample("scream", 0.45f * Mathf.Max(v, 0.3f), at: rnd(0, 3), dur: 1.2f); return true;
                 case "rip":
+                    if (snd.ContainsKey("gore")) { Sample("gore", Mathf.Max(v, 0.45f)); Sample("split", 0.6f * Mathf.Max(v, 0.4f), delay: 0.1f); Sample("scream", 0.6f * Mathf.Max(v, 0.3f), dur: 2.6f, delay: 0.3f); return true; }
                     if (!snd.ContainsKey("split")) return false;
                     Sample("split", Mathf.Max(v, 0.4f)); Sample("hit", 0.7f * Mathf.Max(v, 0.3f), dur: 1.2f, delay: 0.05f);
                     Sample("scream", 0.75f * Mathf.Max(v, 0.3f), dur: 3.2f, delay: 0.35f);
                     PlayData(Render(1.2f, o => Splat(o, 0.5f, 0.35f * Mathf.Max(v, 0.3f))), 0.8f); return true;
-                case "hitcub": return Sample("hit", Mathf.Max(v, 0.35f), dur: 1.6f);
-                case "split": if (!snd.ContainsKey("split")) return false; Sample("split", Mathf.Max(v, 0.4f)); Sample("scream", 0.6f * Mathf.Max(v, 0.3f), dur: 2.6f, delay: 0.3f); return true;
+                case "hitcub": return snd.ContainsKey("chop") ? Sample("chop", Mathf.Max(v, 0.4f)) : Sample("hit", Mathf.Max(v, 0.35f), dur: 1.6f);
+                case "split":
+                    if (snd.ContainsKey("gore")) { Sample("gore", Mathf.Max(v, 0.45f), delay: 0.05f); Sample("scream", 0.5f * Mathf.Max(v, 0.3f), dur: 2.2f, delay: 0.35f); return true; }
+                    if (!snd.ContainsKey("split")) return false; Sample("split", Mathf.Max(v, 0.4f)); Sample("scream", 0.6f * Mathf.Max(v, 0.3f), dur: 2.6f, delay: 0.3f); return true;
                 case "slash": return Sample("draw", 0.9f * v, rate: rnd(1, 1.15f));
                 case "gate": return Sample("door", 1);
                 case "bell":
@@ -306,10 +330,11 @@ namespace TDM.Client
                 case "crush": return Render(0.8f, o => { float w = Mathf.Max(v, 0.3f); Scream(o, 0, 0.2f * w, 900, 0.3f); for (int i = 0; i < 9; i++) Crack(o, 0.05f + i * 0.035f + Random.value * 0.02f, 0.32f * w); Splat(o, 0.15f, 0.6f * w); Splat(o, 0.32f, 0.4f * w); Tone(o, 0.1f, 0.4f, W.Sine, 0.4f * v, 55, 30); });
                 case "armrip": return Render(1, o => { float w = Mathf.Max(v, 0.3f); Scream(o, 0, 0.22f * w, 880, 0.6f); Tear(o, 0.05f, 0.45f, 0.5f * w); Crack(o, 0.3f, 0.45f * w); Crack(o, 0.36f, 0.3f * w); Splat(o, 0.4f, 0.4f * w); });
                 case "whoosh": return Render(0.4f, o => Nz(o, 0, 0.35f, 0.18f * v, 500, 1.2f, FT.Band, 1800));
-                case "wallsplat": return Render(0.6f, o => { float w = Mathf.Max(v, 0.3f); Tone(o, 0, 0.3f, W.Sine, 0.55f * v, 60, 30); Splat(o, 0, 0.7f * w); Crack(o, 0.02f, 0.4f * w); Crack(o, 0.06f, 0.3f * w); Splat(o, 0.12f, 0.4f * w); });
+                case "wallsplat": case "floorsplat": return Render(0.6f, o => { float w = Mathf.Max(v, 0.3f); Tone(o, 0, 0.3f, W.Sine, 0.55f * v, 60, 30); Splat(o, 0, 0.7f * w); Crack(o, 0.02f, 0.4f * w); Crack(o, 0.06f, 0.3f * w); Splat(o, 0.12f, 0.4f * w); });
                 case "drip": return Render(0.08f, o => Tone(o, 0, 0.06f, W.Sine, 0.05f * v, 1500 + Random.value * 500, 500));
                 case "crack": return Render(0.1f, o => Crack(o, 0, 0.3f * v));
                 case "scream": return Render(0.9f, o => Scream(o, 0, 0.2f * v, 760 + Random.value * 160, 0.8f));
+                case "throwland": return Render(0.7f, o => { Tone(o, 0, 0.25f, W.Sine, 0.45f * v, 70, 35); Splat(o, 0, 0.35f * v); });
                 case "growl": return Render(1.8f, o => Growl(o, 0, 0.3f * v));
                 case "saw": return Render(0.8f, o => Saw(o, 0, v));
             }
