@@ -114,7 +114,7 @@ namespace TDM.Client
             }
             var c = ViewChar(G, demo); var v = view(c.id);
             bool mon = c.monster && !c.infected;
-            float h = mon ? 2.2f : c.infected ? 1.2f : 1.0f;
+            float h = mon ? 2.2f : c.infected ? 1.35f : 1.15f;
             V3 P = v != null && v.rig != null ? v.rig.wrap.pos : c.pos;
             // góc nhìn thứ nhất
             if (c == G.player && fpWanted && !demo && c.alive && !c.escaped)

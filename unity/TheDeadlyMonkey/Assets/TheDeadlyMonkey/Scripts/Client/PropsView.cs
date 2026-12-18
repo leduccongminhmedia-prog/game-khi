@@ -152,23 +152,28 @@ namespace TDM.Client
             for (int i = 0; i < seg; i++) for (int j = 0; j < rs; j++) { int a = i * (rs + 1) + j, c = a + rs + 1; b.Quad(a, c, c + 1, a + 1); }
             return b.Build("banana");
         }
-        // vỏ chuối: bốn cánh vỏ vàng xoè ra, cuống nâu
+        // vỏ chuối: ba cánh vỏ dài ngắn khác nhau, cong vểnh lên, đầu cánh thâm nâu, cuống nâu.
+        // (trước đây bốn cánh đều nhau nhìn từ trên xuống giống ngôi sao bốn cánh, nên đổi cho ra hình vỏ chuối)
         static Mesh PeelMesh()
         {
             var b = new MeshB();
-            for (int k = 0; k < 4; k++)
+            float[] RY = { 0.25f, 2.35f, 4.05f }, LEN = { 2.2f, 1.65f, 1.95f }, CURL = { -0.42f, -0.3f, -0.5f };
+            for (int k = 0; k < 3; k++)
             {
-                float ry = k * Mathf.PI * 2 / 4 + 0.35f * (k % 2); int ws = 8, hs = 5; int s0 = b.Count;
+                float ry = RY[k], len = LEN[k]; int ws = 8, hs = 5; int s0 = b.Count;
                 for (int y = 0; y <= hs; y++) for (int x = 0; x <= ws; x++)
                     {
                         float th = y / (float)hs * Mathf.PI, ph = x / (float)ws * Mathf.PI * 2;
-                        var p = new V3(-0.11f * Mathf.Cos(ph) * Mathf.Sin(th), 0.11f * Mathf.Cos(th), 0.11f * Mathf.Sin(ph) * Mathf.Sin(th));
-                        var n = new V3(p.x / 1, p.y / 0.22f, p.z / 2.1f).Normalized; p = new V3(p.x, p.y * 0.22f + 0.025f, p.z * 2.1f + 0.2f);
-                        // nghiêng -0.18 quanh X rồi xoay ry quanh Y
-                        float cx = Mathf.Cos(-0.18f), sx = Mathf.Sin(-0.18f); p = new V3(p.x, p.y * cx - p.z * sx, p.y * sx + p.z * cx); n = new V3(n.x, n.y * cx - n.z * sx, n.y * sx + n.z * cx);
+                        var p = new V3(-0.1f * Mathf.Cos(ph) * Mathf.Sin(th), 0.1f * Mathf.Cos(th), 0.1f * Mathf.Sin(ph) * Mathf.Sin(th));
+                        var n = new V3(p.x / 1, p.y / 0.22f, p.z / len).Normalized; p = new V3(p.x, p.y * 0.22f + 0.025f, p.z * len + 0.18f);
+                        // cánh cong vểnh dần về phía đầu (nghiêng nhiều hơn khi xa cuống)
+                        float u = Mathf.Clamp01((p.z - 0.05f) / 0.35f), a = CURL[k] * u;
+                        float cx = Mathf.Cos(a), sx = Mathf.Sin(a); p = new V3(p.x, p.y * cx - p.z * sx, p.y * sx + p.z * cx); n = new V3(n.x, n.y * cx - n.z * sx, n.y * sx + n.z * cx);
                         float cy = Mathf.Cos(ry), sy = Mathf.Sin(ry); p = new V3(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy); n = new V3(n.x * cy + n.z * sy, n.y, -n.x * sy + n.z * cy);
-                        float r = Mathf.Sqrt(p.x * p.x + p.z * p.z), tip = Mathf.Clamp01((r - 0.32f) / 0.12f);
-                        b.V(p, n, 0, 0, new Color(Mathf.Lerp(0.95f, 0.35f, tip), Mathf.Lerp(0.78f, 0.22f, tip), Mathf.Lerp(0.16f, 0.08f, tip)).gamma);
+                        float r = Mathf.Sqrt(p.x * p.x + p.z * p.z), tip = Mathf.Clamp01((r - 0.26f) / 0.14f);
+                        float spot = ((x * 7 + y * 13 + k * 5) % 9 == 0) ? 0.45f : 0; // vài đốm thâm
+                        float d = Mathf.Max(tip, spot);
+                        b.V(p, n, 0, 0, new Color(Mathf.Lerp(0.93f, 0.33f, d), Mathf.Lerp(0.8f, 0.21f, d), Mathf.Lerp(0.2f, 0.07f, d)).gamma);
                     }
                 for (int y = 0; y < hs; y++) for (int x = 0; x < ws; x++) { int a = s0 + y * (ws + 1) + x, c = a + ws + 1; b.Quad(a, a + 1, c + 1, c); }
             }

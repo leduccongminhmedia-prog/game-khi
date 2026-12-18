@@ -29,7 +29,7 @@ namespace TDM.Client
         static int acts;
         public static Vector2 stick;      // cần gạt di chuyển, mỗi trục -1..1 (y = tiến)
         public static Vector2 lookDelta;  // điểm ảnh đã kéo để xoay máy quay từ lần đọc trước (cộng dồn)
-        public static bool sprintHeld, useHeld; // giữ nút chạy / nhặt-sửa
+        public static bool sprintHeld, useHeld, voiceHeld; // nút chạy (bật/tắt), giữ nhặt-sửa, giữ để nói
         public static void Press(Act a) { acts |= 1 << (int)a; }
         static bool Took(Act a) { int b = 1 << (int)a; if ((acts & b) == 0) return false; acts &= ~b; return true; }
 

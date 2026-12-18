@@ -22,7 +22,7 @@ namespace TDM.Client
 
         class Half
         {
-            public GameObject g; public float s; public Vector3 side, off, vel, ang; public Transform hand; public float held, heldMax = 0.32f;
+            public GameObject g; public BoxCollider box; public float s; public Vector3 side, off, vel, ang; public Transform hand; public float held, heldMax = 0.32f;
             public List<Vector3> samples; public float rad; public bool rest, ground; public float restT, poolS, sprayT, ty; public float? fy;
             public GameObject pool; public Transform cap;
             public Rigidbody rb; public float hitCd; // vật lý Unity (Phys): lăn, va tường, chồng lên nhau
@@ -469,6 +469,13 @@ namespace TDM.Client
             for (int i = halves.Count - n; i < halves.Count; i++) s += halves[i].g.transform.position; return s / n;
         }
 
+        // có sàn, nóc tủ hay mảnh khác ngay dưới mảnh này không (tia từ giữa mảnh xuống, dài hơn nửa bề cao một chút)
+        static bool Supported(Half h, Transform tr)
+        {
+            var bc = h.box ? h.box : (h.box = h.g.GetComponent<BoxCollider>());
+            var b = bc ? bc.bounds : new Bounds(tr.position, Vector3.one * (h.rad * 2));
+            return Physics.Raycast(b.center, Vector3.down, b.extents.y + 0.3f, ~0, QueryTriggerInteraction.Ignore);
+        }
         // ---- mỗi khung hình
         readonly List<Vector3> bv = new List<Vector3>(); readonly List<Vector3> bn = new List<Vector3>(); readonly List<int> bt = new List<int>();
         public void Tick(float dt)
@@ -491,10 +498,16 @@ namespace TDM.Client
                 if (h.rest) { GrowPool(h, dt); if (h.sprayT > 0) { h.sprayT -= dt; if (Random.value < h.sprayT * 0.2f) Spray(h, 1); } continue; }
                 var rb = h.rb;
                 if (rb == null) { h.rest = true; h.ty = FloorAt(tr.position); continue; }
-                if (rb.isKinematic) { rb.isKinematic = false; Platform.SetVel(rb, h.vel); rb.angularVelocity = h.ang; } // vừa rời tay quái
+                if (rb.isKinematic) { rb.isKinematic = false; Platform.SetVel(rb, h.vel); rb.angularVelocity = h.ang; rb.WakeUp(); } // vừa rời tay quái
                 h.vel = Platform.Vel(rb);
-                // nằm yên đủ lâu: đóng băng (vẫn chặn mảnh khác), loang vũng máu
-                if (rb.IsSleeping() || (h.vel.sqrMagnitude < 0.06f && rb.angularVelocity.sqrMagnitude < 0.4f)) { h.restT += dt; if (h.restT > 0.45f) { h.rest = true; rb.isKinematic = true; h.vel = Vector3.zero; h.ty = FloorAt(tr.position + UP * 0.2f); } }
+                // nằm yên đủ lâu VÀ có gì đỡ bên dưới: đóng băng (vẫn chặn mảnh khác), loang vũng máu.
+                // Mảnh "ngủ" giữa không trung (vừa đổi từ cầm trong tay sang rơi tự do) thì đánh thức cho rơi tiếp,
+                // trước đây chỗ này làm mảnh xác treo lơ lửng trên không.
+                if (rb.IsSleeping() || (h.vel.sqrMagnitude < 0.06f && rb.angularVelocity.sqrMagnitude < 0.4f))
+                {
+                    if (!Supported(h, tr)) { h.restT = 0; rb.WakeUp(); if (h.vel.y > -0.5f) Platform.SetVel(rb, h.vel + Vector3.down * 0.8f); }
+                    else { h.restT += dt; if (h.restT > 0.45f) { h.rest = true; rb.isKinematic = true; h.vel = Vector3.zero; h.ty = FloorAt(tr.position + UP * 0.2f); } }
+                }
                 else h.restT = 0;
                 if (tr.position.y < -60) { h.rest = true; rb.isKinematic = true; h.ty = tr.position.y; }
                 if (Random.value < 0.6f) Spray(h, 1);

@@ -16,7 +16,7 @@ namespace TDM.Client
         public Canvas canvas; public RectTransform root;
         readonly Dictionary<string, RectTransform> scr = new Dictionary<string, RectTransform>();
         public string cur; public string from = "menu";
-        public const string Version = "bản Unity 4";
+        public const string Version = "bản Unity 5";
 
         public Ui(GameRunner r)
         {
@@ -96,25 +96,12 @@ namespace TDM.Client
             ImgBtn(col, "Thoat", "Thoát", () => R.Quit(), 450, 75);
             mFoot = Txt(s, "", 20, Theme.Mut, TextAnchor.LowerLeft, false, "foot"); At(mFoot.rectTransform, 0, 0, 900, 70, 110, 24);
             var ver = Txt(s, Version, 18, Theme.Mut, TextAnchor.LowerRight, false, "ver"); At(ver.rectTransform, 1, 0, 300, 30, -24, 16);
-            // thẻ "có gì mới"
-            var news = Panel(s, "news"); At(news.rectTransform, 1, 0, 560, 10, -36, 60); VList(news, 8, 20, TextAnchor.UpperLeft); Fit(news);
-            var nh = Txt(news.transform, "Bản Unity · có gì mới", 22, Theme.Gold, TextAnchor.MiddleLeft, true); LE(nh, -1, 34);
-            NewsRow(news.transform, "C#", I18n.En ? "Rebuilt in Unity C#, the same rules will run on the online server" : "Làm lại bằng Unity C#, luật chơi dùng chung với máy chủ online");
-            NewsRow(news.transform, "Shift", I18n.En ? "Monster and cubs run faster, the monster is still faster" : "Quái Khỉ và khỉ con chạy nhanh hơn, quái vẫn nhanh hơn khỉ");
-            NewsRow(news.transform, I18n.En ? "Right click" : "Chuột phải", T("Đang cầm khỉ: đổi cầm 1 tay / 2 tay"));
-            NewsRow(news.transform, "G", T("Nhổ tay khỉ con rồi cầm tay đó làm vũ khí"));
-        }
-        static void NewsRow(Transform p, string k, string v)
-        {
-            var r = New("ni", p); HList(r, 12, 0, TextAnchor.UpperLeft); LE(r, -1, -1);
-            var kb = Txt(r, k, 18, Theme.Gold, TextAnchor.UpperLeft, true, "k", false); LE(kb, 130, -1);
-            var t = Txt(r, v, 18, Theme.Ink, TextAnchor.UpperLeft, false, "v", false); LE(t, 380, -1);
         }
         public void RefreshMenu()
         {
             if (!mFoot) return;
             mFoot.text = ModelLib.note.Count > 0 ? T("Đã nạp model của bạn: " + string.Join(", ", ModelLib.note) + ".")
-                : T("Chơi một mình với máy, không cần mạng. Bấm M để bật hoặc tắt nhạc. Bỏ model của bạn vào thư mục models để thay hình.");
+                : Platform.Touch ? T("Chơi một mình với máy, không cần mạng.") : T("Chơi một mình với máy, không cần mạng. Bấm M để bật hoặc tắt nhạc. Bỏ model của bạn vào thư mục models để thay hình.");
             R.SetFocus("menu");
         }
 

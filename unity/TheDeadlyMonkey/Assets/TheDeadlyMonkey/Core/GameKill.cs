@@ -130,13 +130,21 @@ namespace TDM.Core
             Feed(c.name + " tóm được " + best.name + "!", "bad");
             if (best.isPlayer) Banner(best.id, "BỊ TÓM RỒI, KHÔNG THOÁT ĐƯỢC NỮA!");
         }
-        // cầm 1 tay: ngẩng lên bóp nát, nhìn xuống đập, nhìn thẳng ném; cầm 2 tay: xé đôi
-        public static int KillChoice(Char c)
+        // cầm 2 tay: xé đôi. Cầm 1 tay: tự chọn theo hướng đang quay mặt, không cần ngẩng hay cúi —
+        // trước mặt có tường trong tầm ném thì ném nát vào tường, không có thì đập xuống sàn.
+        public const float THROW_RANGE = 14;
+        public int KillChoice(Char c)
         {
             if (c.hand2) return Kill.Tear;
-            if (c.bot || !c.inp.lookP.HasValue) return c.ai.killPick != 0 ? c.ai.killPick : Kill.Crush;
-            float lp = c.inp.lookP.Value;
-            return lp < -0.4f ? Kill.Slam : lp > 0.3f ? Kill.Crush : Kill.Throw;
+            if (c.bot) return c.ai.killPick == Kill.Throw ? Kill.Throw : Kill.Slam;
+            return WallAhead(c) < THROW_RANGE ? Kill.Throw : Kill.Slam;
+        }
+        // khoảng cách tới tường theo hướng quay mặt (ngang ngực), dùng chung cho luật chơi và gợi ý trên màn hình
+        public float WallAhead(Char c)
+        {
+            float yw = c.isPlayer && c.inp.lookYaw.HasValue ? c.inp.lookYaw.Value : c.yaw;
+            var chest = new V3(c.pos.x, c.pos.y + c.r + c.h * 0.55f, c.pos.z);
+            return world.RayHit(chest, new V3(MathF.Sin(yw), 0, MathF.Cos(yw)), THROW_RANGE);
         }
         void StartKill(Char c)
         {
@@ -175,7 +183,7 @@ namespace TDM.Core
         {
             c.holding = null; m.grabbedBy = null; c.hand2 = false;
             var I = c.inp;
-            float yw = c.isPlayer && I.lookYaw.HasValue ? I.lookYaw.Value : c.yaw, pt = Clamp(c.isPlayer && I.lookP.HasValue ? I.lookP.Value : 0.05f, -0.5f, 0.9f);
+            float yw = c.isPlayer && I.lookYaw.HasValue ? I.lookYaw.Value : c.yaw, pt = 0.06f; // ném gần như ngang để trúng bức tường trước mặt
             if (!c.isPlayer) yw = BotThrowYaw(c, yw);
             var dir = new V3(MathF.Sin(yw) * MathF.Cos(pt), MathF.Sin(pt), MathF.Cos(yw) * MathF.Cos(pt));
             // khỉ rời tay từ trước ngực quái (luôn ở phía trong, không lọt vào tường) để thấy rõ nó bay đi

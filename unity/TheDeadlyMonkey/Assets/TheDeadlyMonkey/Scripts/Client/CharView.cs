@@ -57,7 +57,7 @@ namespace TDM.Client
             }
             else
             {
-                m = ModelLib.userMonkey ?? ModelLib.Get("cub-" + (c.fur ?? "cocoa")) ?? ModelLib.Get("cub-cocoa"); H = c.infected ? 1.45f : 1.2f;
+                m = ModelLib.userMonkey ?? ModelLib.Get("cub-" + (c.fur ?? "cocoa")) ?? ModelLib.Get("cub-cocoa"); H = c.infected ? 1.65f : 1.45f; // khỉ con to hơn một chút (trước 1,2 m)
             }
             if (m == null) { v.root = GameObject.CreatePrimitive(PrimitiveType.Capsule); Object.Destroy(v.root.GetComponent<Collider>()); return v; }
             v.rig = new Rigged(m, H);

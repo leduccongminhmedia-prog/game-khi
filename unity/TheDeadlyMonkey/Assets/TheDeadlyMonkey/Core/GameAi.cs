@@ -258,7 +258,7 @@ namespace TDM.Core
             if (c.stunT > 0) { ai.path = null; return; }
             if (c.holding != null)
             {
-                if (!ai.hasPlan) { ai.hasPlan = true; ai.planRip = Rng.F() < 0.3f; ai.planTwo = Rng.F() < 0.3f; ai.killPick = 1 + Rng.I(3); }
+                if (!ai.hasPlan) { ai.hasPlan = true; ai.planRip = Rng.F() < 0.3f; ai.planTwo = Rng.F() < 0.3f; ai.killPick = Rng.F() < 0.5f ? Kill.Throw : Kill.Slam; }
                 ai.atkT -= dt;
                 if (ai.atkT <= 0)
                 {

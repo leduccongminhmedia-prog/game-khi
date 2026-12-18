@@ -56,3 +56,14 @@ Máy chủ viết bằng C# (.NET 8) và dùng chung thư mục `Core` với gam
 ## Phím
 Shift chạy · Space nhảy, trên tường nhìn vào tường để leo, nhìn ra ngoài để bật đi · Chuột trái đánh/giết · Chuột phải tóm (quái) hoặc bắn ná (khỉ) ·
 E nhặt, sửa · C lướt · Z vỏ chuối · R gầm · G nhổ tay khỉ · Q vẫy · V đổi góc nhìn · M nhạc · F3 FPS · F11 toàn màn hình · Esc tạm dừng.
+Đang cầm khỉ: game tự chọn kiểu giết theo hướng bạn quay. Có tường phía trước trong khoảng 14 m thì ném vào tường, không thì đập xuống sàn; cầm 2 tay thì xé đôi.
+
+## Bản điện thoại (Android, iOS)
+Nút cảm ứng chỉ hiện ở bản điện thoại; bản máy tính vẫn dùng phím và chuột.
+- Chạm vào nửa trái màn hình: cần gạt hiện ngay dưới ngón tay để đi. Kéo ở phần còn lại để xoay máy quay.
+- Nút góc phải dưới: Tấn công, Nhảy (khi bị tóm thì bấm liên tục để giãy), Tóm / Bắn / Cầm 1-2 tay, Lao hoặc Lướt, Gầm hoặc Vỏ chuối, Nhổ tay.
+- Bên trái: Chạy (bấm để bật, bấm lại để tắt), Nhặt · Sửa (hiện khi đứng cạnh súng ná hoặc trạm điện, giữ để làm).
+- Hàng trên phải: Tạm dừng, Góc nhìn, Vẫy tay, Chat và Nói (khi chơi online).
+- Ảnh nút ở `Assets/StreamingAssets/ui/touch`. Thay ảnh cùng tên là đổi nút; ảnh `en_*.png` dùng khi chọn tiếng Anh.
+- Thử trên máy tính: Window > General > Device Simulator, chọn một điện thoại rồi bấm Play.
+- Xuất bản: File > Build Profiles, chọn Android, Switch Platform, Build.

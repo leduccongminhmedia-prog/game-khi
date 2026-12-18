@@ -9,11 +9,11 @@ namespace TDM.Client
     public static class Platform
     {
         // điện thoại / máy tính bảng (Android, iOS)
-        public static bool Mobile => Application.isMobilePlatform;
-        // bật để thử điều khiển cảm ứng trên PC (giao diện nút cảm ứng sẽ làm sau)
+        public static bool Mobile => UnityEngine.Device.Application.isMobilePlatform; // bản Device: cũng đúng khi thử bằng Device Simulator
+        // bật để thử nút cảm ứng trên PC không qua Device Simulator
         public static bool forceTouch;
         // điều khiển bằng cảm ứng: điện thoại, hoặc máy chỉ có màn cảm ứng mà không có chuột
-        public static bool Touch => forceTouch || Mobile || (Input.touchSupported && !Input.mousePresent);
+        public static bool Touch => forceTouch || Mobile; // nút cảm ứng chỉ có ở bản điện thoại (Android, iOS); máy tính màn cảm ứng vẫn dùng phím chuột
 
         static int nativeW, nativeH;
         // Unity 6 đổi tên velocity → linearVelocity, drag → linearDamping (gom ở đây cho dễ sửa khi Unity đổi tiếp)

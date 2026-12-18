@@ -107,6 +107,7 @@ namespace TDM.Client
             string cur = ui.cur; ui.Build(); ui.Show(cur ?? "menu");
         }
         public void Resume() { if (state != St.Pause) return; state = St.Play; ui.Show("hud"); Controls.Lock(true); }
+        public void PauseGame() => Pause(); // nút tạm dừng trên điện thoại
         void Pause()
         {
             if (state != St.Play) return;
@@ -310,7 +311,7 @@ namespace TDM.Client
             {
                 ui.TickOnline(dt); SyncSave(dt);
                 bool canTalk = ui.room != null && Net.Adult && !ui.chatOpen && !TypingField();
-                Voice.Tick(canTalk, canTalk && Input.GetKey(KeyCode.B));
+                Voice.Tick(canTalk, canTalk && (Input.GetKey(KeyCode.B) || Controls.voiceHeld));
             }
             if (ui.cur == "lobby") ui.TickLobby(dt);
             if (online && RG != null && G != null)

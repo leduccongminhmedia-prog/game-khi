@@ -18,6 +18,7 @@ namespace TDM.Client
         public static string Dir => Path.Combine(Application.streamingAssetsPath, "ui");
         public static Sprite Get(string rel) => rel != null && S.TryGetValue(rel, out var s) ? s : null;
         static readonly string[] BTN = { "Choi_icon", "Tu_do", "Cach_choi", "Cai_dat", "Thoat", "Xong", "Thap", "Vua", "Cao", "blank", "en_Play", "en_Wardrobe", "en_Help", "en_Settings", "en_Quit", "en_Done", "en_Low", "en_Medium", "en_High" };
+        static readonly string[] TOUCH = { "attack", "jump", "pause", "roar", "run", "dash", "lunge", "grab", "fire", "peel", "use", "rip", "wave", "view", "spec", "chat", "voice", "hand2", "hand1" };
         static IEnumerable<string> All()
         {
             yield return "logo.png"; yield return "cover.png";
@@ -27,6 +28,11 @@ namespace TDM.Client
             foreach (var f in TDM.Core.Catalog.Fur) foreach (var g in new[] { "gear", "hat", "plain", "scarf" }) yield return "shop/fur_" + f.id + "_" + g + ".png";
             foreach (var k in TDM.Core.Catalog.Skin) yield return "shop/skin_" + k.id + ".png";
             foreach (var w in new[] { "saw", "cleaver", "talons" }) yield return "shop/weap_" + w + ".png";
+            if (Platform.Touch) // nút cảm ứng: chỉ bản điện thoại mới tải
+            {
+                yield return "touch/stick_base.png"; yield return "touch/stick_knob.png";
+                foreach (var b in TOUCH) { yield return "touch/" + b + ".png"; if (b != "attack" && b != "jump" && b != "pause" && b != "roar") yield return "touch/en_" + b + ".png"; }
+            }
         }
         public static IEnumerator LoadAll()
         {
