@@ -1,0 +1,33 @@
+// Công cụ quản trị chạy trên máy chủ (không mở ra mạng). Dùng cùng DATA_DIR với máy chủ.
+using TDM.Core;
+
+namespace TDM.Server;
+
+public static class Admin
+{
+    public static void Run(Db db, string[] a)
+    {
+        string cmd = a.Length > 0 ? a[0] : "", arg = a.Length > 1 ? a[1] : "";
+        UserRow User(string n) { var r = db.UserByName((n ?? "").ToLowerInvariant()); if (r == null) { Console.Error.WriteLine("Không có tài khoản: " + n); Environment.Exit(1); } return r; }
+        string When(long t) => DateTimeOffset.FromUnixTimeMilliseconds(t).UtcDateTime.ToString("yyyy-MM-dd HH:mm");
+        switch (cmd)
+        {
+            case "reports": { var rows = db.ReportsOpen(); if (rows.Count == 0) Console.WriteLine("Không có báo cáo mới."); foreach (var r in rows) Console.WriteLine(r); break; }
+            case "done": db.HandleReport(long.Parse(arg)); Console.WriteLine("Đã đánh dấu #" + arg); break;
+            case "user":
+                {
+                    var r = User(arg); var age = Proto.AgeOf(r.dob);
+                    Console.WriteLine($"id {r.id}, tên {r.username}, hiển thị {r.display}, tuổi {age} ({Proto.AgeGroup(age)}), chuối {r.coins}, ván {r.games}, thắng {r.wins}, khoá {(r.banned ? "có: " + r.banReason : "không")}, tạo {When(r.created)}");
+                    break;
+                }
+            case "ban": { var r = User(arg); db.Ban(r.id, a.Length > 2 ? string.Join(" ", a.Skip(2)) : "vi phạm luật chơi"); db.DelSessionsOf(r.id); Console.WriteLine("Đã khoá " + r.username); break; }
+            case "unban": { var r = User(arg); db.Unban(r.id); Console.WriteLine("Đã mở khoá " + r.username); break; }
+            case "clear-avatar": { var r = User(arg); db.ClearAvatar(r.id); Console.WriteLine("Đã xoá ảnh của " + r.username); break; }
+            case "stats":
+                Console.WriteLine($"tài khoản {db.Scalar("SELECT COUNT(*) FROM users")}, bị khoá {db.Scalar("SELECT COUNT(*) FROM users WHERE banned = 1")}, phiên {db.Scalar("SELECT COUNT(*) FROM sessions")}, báo cáo chưa xử lý {db.Scalar("SELECT COUNT(*) FROM reports WHERE handled = 0")}");
+                break;
+            default: Console.WriteLine("Lệnh: admin reports | done <mã> | user <tên> | ban <tên> [lý do] | unban <tên> | clear-avatar <tên> | stats"); break;
+        }
+        db.Dispose();
+    }
+}

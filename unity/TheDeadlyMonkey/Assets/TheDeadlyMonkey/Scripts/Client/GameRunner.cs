@@ -21,7 +21,9 @@ namespace TDM.Client
         Transform charRoot;
         float acc, time, revealT, fpsAvg = 60; bool showFps;
         string role0 = "monkey", monName;
-        public bool onlineAvailable => false; // giai đoạn 2: máy chủ C# + kết nối mạng
+        public bool onlineAvailable => true;
+        // chơi online: máy chủ chạy luật chơi, máy này chỉ gửi phím và vẽ lại ảnh chụp máy chủ gửi về
+        public bool online; RemoteGame RG; float sendT, saveT; string saveSig; bool netWired;
 
         // ---------------- mở game
         void Awake()
@@ -36,6 +38,7 @@ namespace TDM.Client
             AudioMgr.Create(); ApplyAudio(); ApplyQuality(); ApplyFull();
             charRoot = new GameObject("chars").transform;
             ui = new Ui(this); ui.Build(); ui.Show("load");
+            Net.LoadUrl();
         }
         IEnumerator Start()
         {
@@ -53,7 +56,42 @@ namespace TDM.Client
         }
 
         // ---------------- nút trên giao diện gọi vào đây
-        public void OpenOnline() { ui.Banner("Chơi online sẽ có ở bản Unity tiếp theo."); }
+        public void OpenOnline()
+        {
+            if (!netWired)
+            {
+                netWired = true; ui.WireNet();
+                Net.onVoice = Voice.OnBin; Voice.IsMuted = id => ui.mutes.Contains(id);
+            }
+            if (!Net.want) Net.Connect();
+            if (ui.room != null) ui.ShowRoom(); else if (Net.LoggedIn) ui.OpenHub(); else ui.OpenAcct();
+        }
+        // ---------------- dữ liệu lưu: chỉ giữ trong bộ nhớ, có tài khoản thì máy chủ giữ hộ
+        public JObj SaveJ()
+        {
+            var mu = new List<object>(); foreach (var m in ui.mutes) mu.Add((double)m);
+            return new JObj { ["fur"] = Prefs.fur, ["skin"] = Prefs.skin, ["weap"] = Prefs.weap, ["hat"] = Prefs.hat, ["scarf"] = Prefs.scarf, ["vol"] = (double)Prefs.vol, ["mus"] = (double)Prefs.mus, ["sens"] = (double)Prefs.sens, ["inv"] = Prefs.inv, ["qual"] = (double)Prefs.qual, ["fp"] = Prefs.fp, ["lang"] = Prefs.lang, ["mutes"] = mu };
+        }
+        public void ApplySave(JObj sv)
+        {
+            var d = Proto.CleanSave(sv);
+            Prefs.fur = d.fur; Prefs.skin = d.skin; Prefs.weap = d.weap; Prefs.hat = d.hat; Prefs.scarf = d.scarf;
+            Prefs.vol = (float)d.vol; Prefs.mus = (float)d.mus; Prefs.sens = (float)d.sens; Prefs.inv = d.inv; Prefs.qual = d.qual; Prefs.fp = d.fp;
+            ui.mutes.Clear(); foreach (var m in d.mutes) ui.mutes.Add(m);
+            Prefs.Fix(); ApplyAudio(); ApplyQuality();
+            saveSig = Json.Write(SaveJ());
+            if (d.lang != Prefs.lang) SetLang(d.lang);
+            saveSig = Json.Write(SaveJ());
+            if (state == St.Menu) BuildShow();
+        }
+        public void PushSaveSoon() { saveT = Mathf.Min(saveT, 0.3f); }
+        void SyncSave(float dt)
+        {
+            if (!Net.LoggedIn || !Net.ready) return;
+            saveT -= dt; if (saveT > 0) return; saveT = 1.5f;
+            var sig = Json.Write(SaveJ()); if (sig == saveSig) return;
+            saveSig = sig; Net.Req("save", new JObj { ["save"] = SaveJ() }, null);
+        }
         public void Quit() { Application.Quit(); }
         public void ApplyAudio() { if (AudioMgr.I) { AudioMgr.I.SetVol(Prefs.vol); AudioMgr.I.SetMusic(Prefs.mus); } }
         public void ApplyQuality() { QualitySettings.antiAliasing = Prefs.qual <= 0 ? 0 : Prefs.qual == 1 ? 2 : 4; QualitySettings.shadows = ShadowQuality.Disable; }
@@ -74,8 +112,14 @@ namespace TDM.Client
             if (state != St.Play) return;
             state = St.Pause; ui.from = "pause"; ui.Show("pause"); Controls.Lock(false); Controls.ClearPend();
         }
-        public void ToMenu() { Controls.Lock(false); EnterMenu(); show.focus = "menu"; ui.Show("menu"); }
-        public void PlayAgain() { ToMenu(); ui.from = "menu"; ui.OpenLobby(); }
+        public void ToMenu() { Controls.Lock(false); if (online || ui.room != null) { online = false; ui.LeaveRoomNow(); Voice.StopAll(); } EnterMenu(); show.focus = "menu"; ui.Show("menu"); }
+        public void PlayAgain() { if (online) { BackToRoom(); return; } ToMenu(); ui.from = "menu"; ui.OpenLobby(); }
+        // hết ván online: về lại phòng chờ (máy chủ giữ phòng, có thể bỏ phiếu ván mới)
+        public void BackToRoom()
+        {
+            Controls.Lock(false); online = false; ui.CloseChat(); EnterMenu(); show.focus = "menu";
+            if (ui.room != null) ui.ShowRoom(); else if (Net.LoggedIn) ui.OpenHub(); else ui.Show("menu");
+        }
         public void SetFocus(string f) { show.focus = f; }
         public void RefreshShow() { BuildShow(); }
 
@@ -103,6 +147,42 @@ namespace TDM.Client
             state = St.Reveal; revealT = 3.2f; cam.dist = 3.8f; cam.yaw = me.yaw + Mathf.PI * 0.85f;
             ui.ShowReveal(G, monName); ui.Show("reveal");
         }
+        // ---------------- vào ván online (máy chủ gửi "init")
+        public void StartOnline(JObj init)
+        {
+            ClearMatch();
+            RG = new RemoteGame(world, init); G = RG.G; demo = false; online = true;
+            monName = null; acc = 0; sendT = 0; HideShow();
+            foreach (var c in G.chars) AddView(c);
+            props = new PropsView(); props.Build(G, world, null);
+            gore.world = world; gore.Clear(); WarmGore();
+            var me = G.player ?? G.chars[0];
+            if (G.player != null && !G.player.monster) { var m = G.chars.Find(c => c.monster); monName = m?.name; }
+            cam.yaw = me.yaw; cam.pitch = -0.22f; cam.dist = me.monster ? 5.6f : 4.6f; cam.spec = me.id; cam.init = false; cam.deathT = 0; cam.demoT = 0;
+            Controls.ClearPend();
+            ui.ResetHud(); ui.ForceList(G);
+            Sfx.Play("start");
+            role0 = G.player != null && G.player.monster ? "monster" : "monkey";
+            state = St.Reveal; revealT = 3.2f; cam.dist = 3.8f; cam.yaw = me.yaw + Mathf.PI * 0.85f;
+            ui.ShowReveal(G, monName); ui.Show("reveal");
+        }
+        public void OnSnap(JObj m) { if (online && RG != null) RG.OnSnapshot(m); }
+        public void OnEnd(JObj m)
+        {
+            if (!online || RG == null) return;
+            RG.end = m;
+            state = St.End; Controls.Lock(false); ui.CloseChat();
+            ui.ShowEndOnline(m);
+        }
+        // gửi phím lên máy chủ 30 lần mỗi giây
+        void SendInput(float dt, bool playing)
+        {
+            sendT -= dt; if (sendT > 0 || G?.player == null) return;
+            sendT = 1f / Proto.INPUT_HZ;
+            Controls.Feed(G, cam, playing);
+            Net.Send(Proto.PackInput(G.player.inp, Prefs.fp && playing));
+            G.player.inp.ClearEdges(); G.player.inp.aim = null;
+        }
         void BeginPlay()
         {
             state = St.Play; ui.Show("hud");
@@ -121,7 +201,7 @@ namespace TDM.Client
         {
             foreach (var v in views.Values) v.Destroy(); views.Clear();
             if (props != null) { props.Destroy(); props = null; }
-            gore?.Clear(); G = null; cam.deathT = 0;
+            gore?.Clear(); G = null; RG = null; cam.deathT = 0;
         }
         // chạy thử hiệu ứng xé xác một lần lúc vào ván (rồi xoá ngay) để máy dịch sẵn shader: nhát chém đầu tiên không giật
         void WarmGore()
@@ -221,8 +301,23 @@ namespace TDM.Client
             Keys();
             if (ui != null && ui.fps) { ui.fps.gameObject.SetActive(showFps); if (showFps) ui.fps.text = Mathf.RoundToInt(fpsAvg) + " FPS"; }
             if (state == St.Boot) return;
+            Net.Pump();
+            if (netWired)
+            {
+                ui.TickOnline(dt); SyncSave(dt);
+                bool canTalk = ui.room != null && Net.Adult && !ui.chatOpen && !TypingField();
+                Voice.Tick(canTalk, canTalk && Input.GetKey(KeyCode.B));
+            }
             if (ui.cur == "lobby") ui.TickLobby(dt);
-            if (G != null && (state == St.Play || state == St.End))
+            if (online && RG != null && G != null)
+            {
+                bool playing = state == St.Play && !ui.chatOpen;
+                if (playing) Controls.Poll(G, cam, dt, ToggleView, ToggleMusic);
+                if (state == St.Play || state == St.Pause || state == St.Reveal) SendInput(dt, playing);
+                RG.Tick();
+                Events();
+            }
+            else if (G != null && (state == St.Play || state == St.End))
             {
                 if (state == St.Play) Controls.Poll(G, cam, dt, ToggleView, ToggleMusic);
                 acc += dt; int n = 0;
@@ -238,6 +333,7 @@ namespace TDM.Client
             }
             if (G != null)
             {
+                if (online) acc = Game.DT; // ván online: vị trí đã nội suy sẵn
                 DrawChars(dt);
                 props?.Tick(G, dt, time);
                 if (state != St.Pause) gore.Tick(dt);
@@ -246,7 +342,7 @@ namespace TDM.Client
             }
             else if (state == St.Menu) TickShow(dt);
             level?.Tick(time);
-            if (G != null && state == St.Play) ui.TickHud(G, cam, dt, Danger(), Controls.Locked);
+            if (G != null && state == St.Play) ui.TickHud(G, cam, dt, Danger(), Controls.Locked || ui.chatOpen);
             if (G != null) ui.Tags(G, cam, state == St.Play);
             if (AudioMgr.I)
             {
@@ -297,8 +393,15 @@ namespace TDM.Client
         {
             if (Input.GetKeyDown(KeyCode.F3)) showFps = !showFps;
             if (Input.GetKeyDown(KeyCode.F11)) { Prefs.full = !Prefs.full; ApplyFull(); }
+            if (online && ui.chatOpen)
+            {
+                if (Input.GetKeyDown(KeyCode.Escape)) ui.CloseChat();
+                return;
+            }
+            if (online && (state == St.Play || state == St.End) && (Input.GetKeyDown(KeyCode.T) || Input.GetKeyDown(KeyCode.Return)) && !TypingField()) { ui.OpenChat(); return; }
             if (Input.GetKeyDown(KeyCode.Escape))
             {
+                if (ui.CloseModalIfOpen()) return;
                 if (state == St.Play) Pause();
                 else if (state == St.Pause && ui.cur == "pause") Resume();
                 else if (ui.cur == "settings" || ui.cur == "help") ui.Show(ui.from == "pause" && state == St.Pause ? "pause" : "menu");
@@ -306,6 +409,12 @@ namespace TDM.Client
             }
         }
         void OnApplicationFocus(bool f) { if (!f && state == St.Play) Pause(); }
+        void OnApplicationQuit() { Voice.StopAll(); Net.Close(); }
+        static bool TypingField()
+        {
+            var es = UnityEngine.EventSystems.EventSystem.current; var go = es ? es.currentSelectedGameObject : null;
+            var f = go ? go.GetComponent<UnityEngine.UI.InputField>() : null; return f && f.isFocused;
+        }
         void ToggleView()
         {
             Prefs.fp = !Prefs.fp;

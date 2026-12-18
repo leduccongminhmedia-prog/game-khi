@@ -1,0 +1,156 @@
+// Ván online ở máy người chơi: KHÔNG chạy luật chơi. Máy này dựng một "bản sao" ván đấu trên cùng bản đồ,
+// rồi mỗi ảnh chụp máy chủ gửi về (20 lần/giây) thì chép trạng thái vào bản sao để vẽ.
+// Nhân vật người khác được nội suy chậm 100 ms cho mượt; nhân vật của mình chậm 50 ms.
+using System.Collections.Generic;
+using TDM.Core;
+using UnityEngine;
+using V3 = TDM.Core.V3;
+using Char = TDM.Core.Char;
+
+namespace TDM.Client
+{
+    public class RemoteGame
+    {
+        const float DELAY = 0.1f, DELAY_ME = 0.05f;
+        class Snap { public double gt; public List<object> c; }
+        public readonly Game G; public readonly JObj init; public JObj end; public bool gotOver;
+        readonly List<Snap> snaps = new List<Snap>(); double? offset;
+        static double Now => Time.realtimeSinceStartupAsDouble;
+
+        public RemoteGame(World world, JObj init)
+        {
+            this.init = init;
+            int n = Json.I(init.GetValueOrDefault("n"), 10);
+            G = new Game(world, new GameOpts { mode = Json.S(init.GetValueOrDefault("mode")) ?? "song", diff = Json.S(init.GetValueOrDefault("diff")) ?? "vua", players = n, role = "monkey" });
+            G.ev.Clear();
+            int me = Json.I(init.GetValueOrDefault("me"), -1);
+            var chars = Json.A(init.GetValueOrDefault("chars"));
+            if (chars != null) foreach (var o in chars)
+                {
+                    var d = o as JObj; if (d == null) continue; int id = Json.I(d.GetValueOrDefault("id"), -1);
+                    if (id < 0 || id >= G.chars.Count) continue; var c = G.chars[id];
+                    c.name = Json.S(d.GetValueOrDefault("name")) ?? c.name;
+                    long uid = (long)Json.Num(d.GetValueOrDefault("uid")); c.uid = uid > 0 ? uid.ToString() : null;
+                    c.fur = Json.S(d.GetValueOrDefault("fur")) ?? c.fur; c.hat = Json.B(d.GetValueOrDefault("hat")); c.scarf = Json.B(d.GetValueOrDefault("scarf"));
+                    if (d.GetValueOrDefault("skin") is string sk) c.skin = sk; if (d.GetValueOrDefault("weap") is string wp) c.weap = wp;
+                    c.monster = Json.S(d.GetValueOrDefault("kind")) == "monster";
+                    c.isPlayer = id == me; c.bot = uid <= 0; c.netHide = false;
+                    c.prev = c.pos; c.pyaw = c.yaw; c.pgait = 0;
+                }
+            G.player = me >= 0 && me < G.chars.Count ? G.chars[me] : null;
+            G.role = G.player != null ? G.player.Kind : "monkey";
+            G.coins.Clear(); foreach (var p in Vs(init.GetValueOrDefault("coins"))) G.coins.Add(new Coin { p = p, on = true });
+            G.bins.Clear(); foreach (var p in Vs(init.GetValueOrDefault("bins"))) G.bins.Add(new Bin { p = p });
+            G.tasks.Clear(); foreach (var p in Vs(init.GetValueOrDefault("tasks"))) G.tasks.Add(new TaskStation { p = p });
+            G.pickups.Clear(); G.door = Json.I(init.GetValueOrDefault("door"), -1); G.t = Json.F(init.GetValueOrDefault("gameT"));
+        }
+        static IEnumerable<V3> Vs(object o) { var l = Json.A(o); if (l == null) yield break; foreach (var x in l) { var v = Proto.Vec(x); if (v.HasValue) yield return v.Value; } }
+
+        // nhận một ảnh chụp: phần chung áp ngay, vị trí nhân vật đợi nội suy
+        public void OnSnapshot(JObj m)
+        {
+            double gt = Json.Num(m.GetValueOrDefault("gt")), now = Now;
+            offset = offset == null ? gt - now : offset + (gt - now - offset.Value) * 0.1;
+            if (gt - now > offset.Value + 0.25) offset = gt - now; // gói tới sớm hẳn: bắt kịp
+            var cs = Json.A(m.GetValueOrDefault("c")) ?? new List<object>();
+            snaps.Add(new Snap { gt = gt, c = cs }); if (snaps.Count > 40) snaps.RemoveAt(0);
+            if (m.GetValueOrDefault("g") is JObj g)
+            {
+                G.left = Json.F(g.GetValueOrDefault("l")); G.releaseT = Json.F(g.GetValueOrDefault("rl")); G.revealT = Json.F(g.GetValueOrDefault("rv"));
+                bool eo = Json.B(g.GetValueOrDefault("eo"));
+                G.exitsOpen = eo; G.escaped = Json.I(g.GetValueOrDefault("esc"));
+                var oi = Json.A(g.GetValueOrDefault("oi")); G.openIdx.Clear(); if (oi != null) foreach (var x in oi) G.openIdx.Add(Json.I(x));
+                if (Json.IsInt(g.GetValueOrDefault("d"))) G.door = Json.I(g["d"]);
+                var tk = Json.A(g.GetValueOrDefault("tk"));
+                if (tk != null) for (int i = 0; i < tk.Count && i < G.tasks.Count; i++) { var t = Json.A(tk[i]); if (t == null || t.Count < 3) continue; G.tasks[i].prog = Json.F(t[0]); G.tasks[i].done = Json.B(t[1]); G.tasks[i].who = Json.I(t[2]); }
+                var bp = Json.A(g.GetValueOrDefault("bp"));
+                if (bp != null) for (int i = 0; i < bp.Count && i < G.bins.Count; i++) G.bins[i].pulse = Json.F(bp[i]);
+                if (g.GetValueOrDefault("co") is string co) for (int i = 0; i < G.coins.Count && i < co.Length; i++) G.coins[i].on = co[i] == '1';
+                var pk = Json.A(g.GetValueOrDefault("pk"));
+                if (pk != null)
+                {
+                    while (G.pickups.Count < pk.Count) G.pickups.Add(new Pickup());
+                    while (G.pickups.Count > pk.Count) G.pickups.RemoveAt(G.pickups.Count - 1);
+                    for (int i = 0; i < pk.Count; i++) { var a = Json.A(pk[i]); if (a == null || a.Count < 4) continue; G.pickups[i].on = Json.B(a[0]); G.pickups[i].p = new V3(Json.F(a[1]), Json.F(a[2]), Json.F(a[3])); }
+                }
+            }
+            var P = G.player; var me = Json.A(m.GetValueOrDefault("me"));
+            if (P != null && me != null && me.Count >= 9)
+            {
+                P.stamina = Json.F(me[0]); P.slashCd = Json.F(me[1]); P.dashCd = Json.F(me[2]); P.peels = Json.I(me[3]); P.peelRe = Json.F(me[4]);
+                P.lungeCd = Json.F(me[5]); P.roarCd = Json.F(me[6]); myAmmo = Json.I(me[7]); P.escapeBar = Json.F(me[8]);
+            }
+            var ev = Json.A(m.GetValueOrDefault("ev"));
+            if (ev != null) foreach (var e in ev) G.ev.Add(Proto.ReadEvent(e));
+            if (m.GetValueOrDefault("over") is JObj ov && !G.over)
+            {
+                G.over = true; G.overWin = Json.S(ov.GetValueOrDefault("win")); G.overWhy = Json.S(ov.GetValueOrDefault("why")); G.overAt = Json.F(ov.GetValueOrDefault("at")); gotOver = true;
+            }
+            // trạng thái rời rạc lấy ngay từ gói mới nhất
+            foreach (var a in cs) ApplyFlags(Json.A(a));
+        }
+        int myAmmo;
+        static float At(List<object> a, int i) => i < a.Count ? Json.F(a[i]) : 0;
+        void ApplyFlags(List<object> a)
+        {
+            if (a == null || a.Count < 2) return;
+            int id = Json.I(a[0], -1); if (id < 0 || id >= G.chars.Count) return; var c = G.chars[id];
+            int f = Json.I(a[1]);
+            c.alive = (f & Proto.F_ALIVE) != 0; c.escaped = (f & Proto.F_ESCAPED) != 0;
+            bool wasInf = c.infected; c.infected = (f & Proto.F_INFECTED) != 0;
+            c.monster = (f & Proto.F_MONSTER) != 0;
+            if (c.infected && !wasInf) { c.r = 0.42f; c.h = 0.75f; }
+            c.netHide = (f & Proto.F_HIDE) != 0;
+            if (a.Count <= 2) return;
+            c.climbing = (f & Proto.F_CLIMBING) != 0; c.ground = (f & Proto.F_GROUND) != 0; c.bot = (f & Proto.F_BOT) != 0;
+            if ((f & Proto.F_GUN) != 0) { c.gun = c.gun ?? new Gun(); if (c == G.player) c.gun.ammo = myAmmo; } else c.gun = null;
+            c.inp.sprint = (f & Proto.F_SPRINT) != 0;
+            int gr = (int)At(a, 11), ho = (int)At(a, 12);
+            c.grabbedBy = gr > 0 && gr - 1 < G.chars.Count ? G.chars[gr - 1] : null; c.holding = ho > 0 && ho - 1 < G.chars.Count ? G.chars[ho - 1] : null;
+            float wx = At(a, 13), wz = At(a, 14);
+            c.lastN = new V3(wx, 0, wz); c.hasWall = (f & Proto.F_WALL) != 0; if (c.hasWall) c.wallN = new V3(wx, 0, wz);
+            c.arms = 2 - (int)At(a, 15); c.carry = (int)At(a, 16);
+            c.stunT = At(a, 17); c.landT = At(a, 18); c.landV = At(a, 19); c.lungeT = At(a, 20); c.slashT = At(a, 21); c.ripT = At(a, 22); c.flipT = At(a, 23);
+            c.emoteT = At(a, 24); c.invulnT = At(a, 25); c.mantleT = At(a, 26); c.attackCd = At(a, 27);
+            c.hand2 = (f & Proto.F_HAND2) != 0; c.thrown = (f & Proto.F_THROWN) != 0;
+            c.killK = (int)At(a, 28); float ku = At(a, 29); c.killD = 1; c.killT = c.killK != 0 ? 1 - ku : 0; c.limb = (int)At(a, 30);
+            c.vel = new V3(At(a, 5), At(a, 6), At(a, 7));
+        }
+
+        static float Ang(float a, float b, float t) { float d = (b - a) % (Mathf.PI * 2); if (d > Mathf.PI) d -= Mathf.PI * 2; if (d < -Mathf.PI) d += Mathf.PI * 2; return a + d * t; }
+        // mỗi khung hình: đặt nhân vật theo giờ máy chủ trừ độ trễ, nội suy giữa hai gói
+        public void Tick()
+        {
+            if (snaps.Count == 0 || offset == null) return;
+            double now = Now + offset.Value;
+            G.t = Mathf.Max(G.t, (float)(now - DELAY_ME));
+            foreach (var c in G.chars)
+            {
+                double t = now - (c == G.player ? DELAY_ME : DELAY);
+                Snap s0 = null, s1 = null; List<object> a0 = null, a1 = null;
+                for (int i = snaps.Count - 1; i >= 0; i--)
+                {
+                    var a = Find(snaps[i].c, c.id); if (a == null || a.Count <= 2) continue;
+                    if (snaps[i].gt <= t) { s0 = snaps[i]; a0 = a; break; }
+                    s1 = snaps[i]; a1 = a;
+                }
+                if (a0 == null && a1 == null) continue;
+                float x, y, z, yaw, gait, stride;
+                if (a0 != null && a1 != null)
+                {
+                    float k = Mathf.Clamp01((float)((t - s0.gt) / System.Math.Max(1e-3, s1.gt - s0.gt)));
+                    bool far = Mathf.Sqrt(Sq(At(a1, 2) - At(a0, 2)) + Sq(At(a1, 4) - At(a0, 4))) > 6; // nhảy vọt (hồi sinh, bị kéo): không nội suy
+                    float kk = far ? 1 : k;
+                    x = Mathf.Lerp(At(a0, 2), At(a1, 2), kk); y = Mathf.Lerp(At(a0, 3), At(a1, 3), kk); z = Mathf.Lerp(At(a0, 4), At(a1, 4), kk);
+                    yaw = Ang(At(a0, 8), At(a1, 8), kk); gait = Mathf.Lerp(At(a0, 9), At(a1, 9), kk); stride = Mathf.Lerp(At(a0, 10), At(a1, 10), kk);
+                    if (Mathf.Abs(At(a1, 9) - At(a0, 9)) > 0.5f) gait = At(a1, 9);
+                }
+                else { var a = a0 ?? a1; x = At(a, 2); y = At(a, 3); z = At(a, 4); yaw = At(a, 8); gait = At(a, 9); stride = At(a, 10); }
+                c.pos = new V3(x, y, z); c.yaw = yaw; c.gait = gait; c.stride = stride;
+                c.prev = c.pos; c.pyaw = c.yaw; c.pgait = c.gait;
+            }
+        }
+        static float Sq(float v) => v * v;
+        static List<object> Find(List<object> cs, int id) { foreach (var o in cs) { var a = o as List<object>; if (a != null && a.Count > 0 && Json.I(a[0], -1) == id) return a; } return null; }
+    }
+}

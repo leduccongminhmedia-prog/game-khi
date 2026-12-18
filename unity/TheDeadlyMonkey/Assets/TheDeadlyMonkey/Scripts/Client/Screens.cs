@@ -16,7 +16,7 @@ namespace TDM.Client
         public Canvas canvas; public RectTransform root;
         readonly Dictionary<string, RectTransform> scr = new Dictionary<string, RectTransform>();
         public string cur; public string from = "menu";
-        public const string Version = "bản Unity 1";
+        public const string Version = "bản Unity 2";
 
         public Ui(GameRunner r)
         {
@@ -32,7 +32,7 @@ namespace TDM.Client
             if (root) Object.Destroy(root.gameObject);
             scr.Clear();
             root = Fill(New("root", canvas.transform));
-            BuildHud(); BuildMenu(); BuildLobby(); BuildShop(); BuildHelp(); BuildSettings(); BuildPause(); BuildEnd(); BuildReveal(); BuildLoad();
+            BuildHud(); BuildMenu(); BuildLobby(); BuildShop(); BuildHelp(); BuildSettings(); BuildPause(); BuildEnd(); BuildReveal(); BuildLoad(); BuildOnline();
             lockHint = Txt(root, "Bấm chuột vào màn hình để điều khiển", 26, Theme.Ink, TextAnchor.MiddleCenter, true, "lock");
             At(lockHint.rectTransform, 0.5f, 0.5f, 900, 60, 0, -120); Outline(lockHint, 2); lockHint.gameObject.SetActive(false);
             fps = Txt(root, "", 16, Color.white, TextAnchor.UpperLeft, false, "fps", false); At(fps.rectTransform, 0, 1, 300, 30, 10, -8); fps.gameObject.SetActive(false); Outline(fps);
@@ -48,6 +48,9 @@ namespace TDM.Client
             if (id == "menu") RefreshMenu();
             if (id == "shop") RenderShop();
             if (id == "settings") RefreshSettings();
+            if (id == "acct") RefreshAcct();
+            if (id == "onl") { RenderHub(); RenderFriends(); }
+            if (id == "room") { RenderRoom(); RenderChat(); }
         }
         RectTransform Scr(string id, bool dim = true)
         {
@@ -372,7 +375,7 @@ namespace TDM.Client
         }
 
         // ---------------- kết thúc ván
-        RectTransform eTitle, eStats, eTable; Text eWhy;
+        RectTransform eTitle, eStats, eTable; Text eWhy; Button eMenu, eAgain;
         void BuildEnd()
         {
             var s = Scr("end");
@@ -384,11 +387,12 @@ namespace TDM.Client
             var tv = New("table", cols); LE(tv, -1, -1, 1, 1);
             eTable = Scroll(tv, out _); Fill((RectTransform)eTable.parent); VList(eTable, 2); Fit(eTable);
             var row = New("btns", p.transform); HList(row, 14, 0, TextAnchor.MiddleCenter); LE(row, -1, 70);
-            Btn(row, "Về menu", () => R.ToMenu(), "sec", 22, 260, 60);
-            Btn(row, "Chơi lại", () => R.PlayAgain(), "main", 24, 300, 60);
+            eMenu = Btn(row, "Về menu", () => R.ToMenu(), "sec", 22, 260, 60);
+            eAgain = Btn(row, "Chơi lại", () => R.PlayAgain(), "main", 24, 300, 60);
         }
         public void ShowEnd(Game G, string role0)
         {
+            endOnline = false; Label(eMenu).text = T("Về menu"); Label(eAgain).text = T("Chơi lại");
             var p = G.player; var r = Rewards.Compute(G, p, role0, I18n.En);
             bool won = r.won;
             Clear(eTitle);

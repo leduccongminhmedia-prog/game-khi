@@ -35,6 +35,7 @@ namespace TDM.Core
         public string Kind => monster ? "monster" : "monkey";
         public V3 pos, vel, wallN, lastN, prev; public float yaw, pyaw, pgait; public float r, h;
         public bool ground, hasWall, climbing, alive = true, escaped;
+        public bool netHide; // chơi online: máy chủ không cho thấy nhân vật này (sau tường)
         public float climbCd, gait, stride, landT, landV, stamina = 100, health = 100, escapeBar, mashAcc;
         public int arms = 2, carry, peels, limb, killK, boostN;
         public Char grabbedBy, holding;

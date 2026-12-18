@@ -25,10 +25,33 @@ Không thấy cảnh hoặc màn hình xanh trống: menu **The Deadly Monkey �
 ## Model của bạn
 Bỏ `monkey.glb` hoặc `monster.glb` vào thư mục `models` cạnh file .exe (trong Unity: thư mục `models` cạnh `Assets`).
 
+## Chơi online
+Bấm **Chơi online** ở menu. Lần đầu tạo tài khoản (cần ngày sinh, dưới 13 tuổi không tạo được; 13–17 tuổi không voice, trong phòng chỉ chat nhanh).
+Máy chủ chạy luật chơi và quyết định mọi thứ; game chỉ gửi phím lên 30 lần mỗi giây và vẽ lại ảnh chụp máy chủ gửi về 20 lần mỗi giây.
+Máy không lưu gì xuống ổ đĩa: mã đăng nhập chỉ nằm trong bộ nhớ, mở game lại thì đăng nhập lại. Đồ đang mặc, cài đặt và danh sách tắt tiếng nằm trên máy chủ.
+
+- Sảnh online: Vào nhanh, Tạo phòng riêng, Vào phòng bằng mã, đổi tên hiển thị, đổi mật khẩu, bạn bè (kết bạn, nhắn tin, mời vào phòng, xoá).
+- Phòng chờ: bỏ phiếu chế độ, chủ phòng riêng bấm Bắt đầu, chat (câu nhanh và chữ), nút ⋯ cạnh tên để kết bạn, tắt tiếng, chặn, báo cáo.
+- Trong ván: **T** hoặc **Enter** mở chat, **giữ B** để nói (voice, từ 18 tuổi). Hết ván: Về phòng chờ hoặc Rời phòng.
+- Địa chỉ máy chủ: gõ ở màn hình đăng nhập, hoặc đặt tệp `server.txt` (một dòng, ví dụ `ws://192.168.1.10:8787` hay `wss://ten-mien`) cạnh `TheDeadlyMonkey.exe`.
+  Không có thì game dùng `ws://127.0.0.1:8787` (máy chủ chạy trên chính máy đó).
+
+## Máy chủ online (thư mục `Server` cạnh `TheDeadlyMonkey`)
+Máy chủ viết bằng C# (.NET 8) và dùng chung thư mục `Core` với game, nên luật chơi online và offline là một.
+- Cách nhanh trên Windows: chạy `MayChu_Windows/Chay_may_chu.bat` trong tệp zip (không cần cài gì). Windows hỏi tường lửa thì cho phép mạng riêng (Private).
+  Dữ liệu tài khoản nằm trong `MayChu_Windows/data`. Bạn bè cùng mạng nhà gõ `ws://<IP máy bạn>:8787` vào ô địa chỉ máy chủ.
+- Từ mã nguồn (cần .NET 8 SDK): trong thư mục `Server` gõ `dotnet run -c Release`.
+- Đóng gói lại: `dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true`
+  (thay `win-x64` bằng `linux-x64` cho VPS Linux).
+- Biến môi trường: `PORT` (mặc định 8787), `HOST` (0.0.0.0), `DATA_DIR` (./data), `TRUST_PROXY=1` khi chạy sau Caddy/nginx.
+- Quản trị: `TdmServer admin stats | reports | done <mã> | user <tên> | ban <tên> [lý do] | unban <tên> | clear-avatar <tên>`.
+- Cơ sở dữ liệu mới (SQLite, mật khẩu băm PBKDF2), không đọc được tài khoản của máy chủ Node cũ ở vòng 9–10. Giao thức giữ nguyên, nên bản web vòng 10 cũng vào được máy chủ này.
+- Tệp cài VPS `cai_vps.sh` cũ là cho máy chủ Node; khi thuê VPS sẽ làm bản cho máy chủ C#.
+
 ## Chưa có trong bản Unity này
-- Chơi online (tài khoản, máy chủ, chat, bạn bè): đang chuyển sang máy chủ C#, sẽ có ở bản sau.
 - Map riêng `map.glb` của bạn: bản này chỉ chạy map Tầng 0.
-- Không lưu tiến trình trên máy (đúng luật: dữ liệu sẽ nằm trên máy chủ). Cài đặt giữ trong lúc mở game.
+- Đổi ảnh đại diện ngay trong game (ảnh đổi ở bản web vẫn hiện cho người khác).
+- Mất mạng giữa ván: máy chủ cho máy tự chơi thay, game tự kết nối lại và nhận lại nhân vật. Phần này chưa chạy thử.
 
 ## Phím
 Shift chạy · Space nhảy, trên tường nhìn vào tường để leo, nhìn ra ngoài để bật đi · Chuột trái đánh/giết · Chuột phải tóm (quái) hoặc bắn ná (khỉ) ·

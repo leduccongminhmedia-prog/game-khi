@@ -215,7 +215,7 @@ namespace TDM.Client
         public void Draw(DrawCtx x, Dictionary<int, CharView> all)
         {
             var c = this.c; float dt = x.dt;
-            bool vis = c.alive && !c.escaped;
+            bool vis = c.alive && !c.escaped && !c.netHide;
             var P = x.player; string xm = "none"; float xa = 1;
             if (vis && P != null && c != P && P.alive && !P.escaped && !x.demo)
             {
