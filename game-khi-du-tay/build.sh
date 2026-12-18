@@ -14,6 +14,7 @@ cp package/HUONG_DAN.txt package/TheDeadlyMonkey/
 cp package/HUONG_DAN_MODEL.txt package/TheDeadlyMonkey/models/
 # máy chủ online gói thành một tệp, kèm hướng dẫn
 node server/build.mjs
+mkdir -p server/release && cp server/dist/tdm-server.mjs server/dist/tdm-admin.mjs server/release/
 mkdir -p package/TheDeadlyMonkey/MayChu
 cp server/dist/tdm-server.mjs package/TheDeadlyMonkey/MayChu/
 cp server/README.md package/TheDeadlyMonkey/MayChu/HUONG_DAN_MAY_CHU.md

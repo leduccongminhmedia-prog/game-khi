@@ -1,7 +1,7 @@
 # Máy chủ online – The Deadly Monkey
 
 Máy chủ quyết định mọi thứ trong ván (di chuyển, đòn đánh, bắt khỉ, chuối, đồ trong tủ, điểm lưu). Bản Windows chỉ gửi phím và hiển thị.
-Không có mật khẩu hay khoá bí mật nào nằm trong mã. Dữ liệu (tài khoản, mật khẩu đã băm, phiên, bạn bè, báo cáo, ảnh đại diện) nằm trong `data/tdm.db` (SQLite).
+Không có mật khẩu hay khoá bí mật nào nằm trong mã. Dữ liệu (tài khoản, mật khẩu đã băm, phiên, bạn bè, báo cáo, ảnh đại diện) nằm trong `data/tdm.sqlite` (SQLite).
 
 ## Chạy thử trên máy mình
 Cần Node.js 22.13 trở lên (bản LTS miễn phí trên nodejs.org).
@@ -25,7 +25,17 @@ Gói thành một tệp để chép đi: `npm run build:server` → `server/dist
 
 Mỗi phòng 10 người tốn khoảng 9 KB/giây mỗi người (chưa tính giọng nói, ~8 KB/giây mỗi người đang nói).
 
-### Ví dụ trên VPS
+### Cài tự động lên VPS (Ubuntu 22.04/24.04 hoặc Debian 12)
+Đăng nhập VPS bằng tài khoản root (SSH), rồi dán một dòng:
+```
+curl -fsSL https://raw.githubusercontent.com/leduccongminhmedia-prog/game-khi/khi-du-tay-vong9-online/game-khi-du-tay/server/deploy/cai_vps.sh -o cai_vps.sh && bash cai_vps.sh
+```
+Tệp này cài Node.js 22 và Caddy, chạy máy chủ game như một dịch vụ tự khởi động lại, lấy chứng chỉ `wss://` miễn phí
+cho tên `<ip>.sslip.io` (hoặc tên miền riêng nếu chạy kèm `DOMAIN=ten-mien.com`), mở tường lửa SSH/80/443,
+sao lưu dữ liệu mỗi ngày (giữ 14 bản trong /opt/tdm/backup) và in ra địa chỉ để ghi vào `server.txt`.
+Chạy lại cùng lệnh để cập nhật máy chủ, dữ liệu giữ nguyên. Quản trị trên VPS: `tdm-admin reports`, `tdm-admin ban <tên>`.
+
+### Tự cài bằng tay trên VPS
 `/etc/systemd/system/tdm.service`:
 ```
 [Unit]
@@ -47,7 +57,7 @@ game.ten-mien-cua-ban.com {
 }
 ```
 Rồi sửa `server.txt` cạnh game thành `wss://game.ten-mien-cua-ban.com`.
-Tường lửa chỉ cần mở 80 và 443. Sao lưu thư mục `data/` định kỳ (dừng máy chủ hoặc dùng `sqlite3 tdm.db ".backup bak.db"`).
+Tường lửa chỉ cần mở 80 và 443. Sao lưu thư mục `data/` định kỳ (dừng máy chủ hoặc dùng `sqlite3 tdm.sqlite ".backup bak.sqlite"`).
 
 ## Quản trị
 ```
