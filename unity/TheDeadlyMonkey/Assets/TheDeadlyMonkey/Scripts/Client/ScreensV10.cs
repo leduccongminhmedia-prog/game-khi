@@ -188,7 +188,7 @@ namespace TDM.Client
             im.gameObject.AddComponent<PressPop>();
             b.onClick.AddListener(() => { OnClickSfx?.Invoke(); click(); });
             lab = BoxTxt(im.transform, I18n.En ? en : vi, FHead, (int)(h * 0.42f), txt, 0.12f, 0.18f, 0.88f, 0.82f);
-            if (txt == Ink2) { lab.GetComponent<Shadow>().effectColor = new Color(1, 0.9f, 0.6f, 0.35f); }
+            if (txt == Ink2) { var sh = lab.GetComponent<Shadow>(); if (!sh) sh = lab.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(1, 0.9f, 0.6f, 0.35f); sh.effectDistance = new Vector2(2, -2); }
             lab.enabled = I18n.En || full == null; // ảnh tiếng Việt đã có chữ
             im.name = art; return b;
         }

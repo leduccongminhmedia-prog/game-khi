@@ -34,27 +34,34 @@ namespace TDM.Client
             scr.Clear();
             root = Fill(New("root", canvas.transform));
             root.gameObject.AddComponent<SafeArea>(); // điện thoại: tránh tai thỏ / thanh vuốt; PC không đổi gì
-            BuildHud(); BuildMenu(); BuildLobby(); BuildShop(); BuildHelp(); BuildSettings(); BuildPause(); BuildEnd(); BuildReveal(); BuildTopup(); BuildAdmin(); BuildLoad(); BuildOnline();
+            // mỗi màn dựng riêng: một màn lỗi thì ghi vào Console (tên màn) và các màn khác vẫn hiện
+            Safe("HUD", BuildHud); Safe("menu", BuildMenu); Safe("lobby", BuildLobby); Safe("shop", BuildShop); Safe("help", BuildHelp); Safe("settings", BuildSettings);
+            Safe("pause", BuildPause); Safe("end", BuildEnd); Safe("reveal", BuildReveal); Safe("topup", BuildTopup); Safe("admin", BuildAdmin); Safe("load", BuildLoad); Safe("online", BuildOnline);
             lockHint = Txt(root, "Bấm chuột vào màn hình để điều khiển", 26, Theme.Ink, TextAnchor.MiddleCenter, true, "lock");
             At(lockHint.rectTransform, 0.5f, 0.5f, 900, 60, 0, -120); Outline(lockHint, 2); lockHint.gameObject.SetActive(false);
             fps = Txt(root, "", 16, Color.white, TextAnchor.UpperLeft, false, "fps", false); At(fps.rectTransform, 0, 1, 300, 30, 10, -8); fps.gameObject.SetActive(false); Outline(fps);
             Show(cur ?? "menu");
         }
         public Text lockHint, fps;
+        static void Safe(string what, System.Action a)
+        {
+            try { a(); }
+            catch (System.Exception e) { Debug.LogError("[The Deadly Monkey] Lỗi khi dựng màn \"" + what + "\": " + e.Message); Debug.LogException(e); }
+        }
         static void Show(Component c, bool on) => UiKit.Show(c, on);
         public void Show(string id)
         {
             cur = id;
             foreach (var kv in scr) Show(kv.Value, kv.Key == id);
             if (lockHint) lockHint.gameObject.SetActive(false);
-            if (id == "menu") RefreshMenu();
-            if (id == "shop") RenderShop();
-            if (id == "topup") RenderTopup();
+            if (id == "menu") Safe("menu", RefreshMenu);
+            if (id == "shop") Safe("shop", RenderShop);
+            if (id == "topup") Safe("topup", RenderTopup);
             if (id == "admin" && adOut) adOut.text = "";
-            if (id == "settings") RefreshSettings();
-            if (id == "acct") RefreshAcct();
-            if (id == "onl") { RenderHub(); RenderFriends(); }
-            if (id == "room") { RenderRoom(); RenderChat(); }
+            if (id == "settings") Safe("settings", RefreshSettings);
+            if (id == "acct") Safe("acct", RefreshAcct);
+            if (id == "onl") { Safe("onl", RenderHub); Safe("onl", RenderFriends); }
+            if (id == "room") { Safe("room", RenderRoom); Safe("room", RenderChat); }
         }
         // canvas con: phần hay đổi (HUD, tên trên đầu) dựng lại lưới riêng, không kéo cả giao diện theo.
         // Thứ tự vẽ giữ nguyên theo cây; có GraphicRaycaster riêng để nút (kể cả nút cảm ứng sau này) bấm được.
