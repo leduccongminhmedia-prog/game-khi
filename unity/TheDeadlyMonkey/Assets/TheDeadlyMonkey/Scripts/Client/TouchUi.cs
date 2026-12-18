@@ -114,7 +114,7 @@ namespace TDM.Client
     public partial class Ui
     {
         RectTransform tLayer; TouchPad tPad;
-        TouchBtn tAttack, tJump, tPrim, tLunge, tDash, tRoar, tPeel, tRip, tRun, tUse, tWave, tView, tPause, tChat, tVoice, tSpec;
+        TouchBtn tAttack, tJump, tPrim, tLunge, tDash, tRoar, tPeel, tRip, tRelease, tRun, tUse, tWave, tView, tPause, tChat, tVoice, tSpec;
         public bool nearUse; // có thứ để nhặt / sửa ngay cạnh (HUD tính)
         static Sprite TS(string n)
         {
@@ -160,6 +160,7 @@ namespace TDM.Client
             tRoar = TBtn("roar", 140, -640, 120); tRoar.down = () => Controls.Press(Controls.Act.Roar);
             tPeel = TBtn("peel", 140, -640, 120); tPeel.down = () => Controls.Press(Controls.Act.Peel);
             tRip = TBtn("rip", 140, -620, 300); tRip.down = () => Controls.Press(Controls.Act.Drop);
+            tRelease = TBtn("release", 140, -800, 240); tRelease.down = () => Controls.Press(Controls.Act.Emote); // thả khỉ đang cầm
             tSpec = TBtn("spec", 200, -205, 205); tSpec.down = () => Controls.Press(Controls.Act.Attack);
             // bên trái, trên cần gạt: chạy (bấm bật / tắt để khỏi phải giữ thêm một ngón), nhặt / sửa (giữ)
             AddCd(tLunge); AddCd(tDash); AddCd(tRoar); AddCd(tPeel); AddCount(tPeel);
@@ -189,6 +190,7 @@ namespace TDM.Client
             if (prim) tPrim.SetSprite(TS(!mon ? "fire" : hold && G.mode != "nhiem" ? (p.hand2 ? "hand1" : "hand2") : "grab"));
             Show(tLunge, alive && mon); Show(tRoar, alive && mon && !p.infected);
             Show(tRip, alive && mon && ((hold && p.holding.arms > 0) || (!hold && p.limb > 0)));
+            Show(tRelease, alive && hold && p.killK == 0);
             Show(tDash, alive && !mon); Show(tPeel, alive && !mon);
             if (mon) { tLunge.Cd(p.lungeCd / 5); tRoar.Cd(p.roarCd / 12); }
             else
@@ -201,7 +203,7 @@ namespace TDM.Client
             if (!alive && Controls.sprintHeld) Controls.sprintHeld = false;
             tRun.SetOn(Controls.sprintHeld);
             Show(tUse, alive && !mon && (nearUse || tUse.held));
-            Show(tWave, alive && !held); Show(tView, alive);
+            Show(tWave, alive && !held && !hold); Show(tView, alive);
             Show(tChat, R.online); Show(tVoice, R.online && room != null && Net.Adult);
             tVoice.SetOn(tVoice.held);
         }

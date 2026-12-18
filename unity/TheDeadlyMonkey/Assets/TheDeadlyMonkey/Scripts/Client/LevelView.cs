@@ -142,7 +142,7 @@ namespace TDM.Client
                 var pos = new List<Vector3>(); var uv = new List<Vector2>(); var tris = new List<int>();
                 foreach (var cp in src.copies)
                 {
-                    T.Copy(M4.RotY(cp.rot)); T.SetPosition(cp.x, 0, cp.z);
+                    T.Copy(M4.RotY(cp.rot)); float k = src.copyK; T.e[0] *= k; T.e[4] *= k; T.e[8] *= k; T.e[2] *= k; T.e[6] *= k; T.e[10] *= k; T.SetPosition(cp.x, 0, cp.z);
                     foreach (var (p, mw) in b.list)
                     {
                         M4.Mul(T, mw, W);

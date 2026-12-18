@@ -44,7 +44,7 @@ namespace TDM.Core
         {
             var I = c.inp; var MV = Tuning.Move;
             float mx = I.x, mz = I.z; float ml = Hyp2(mx, mz); float mag = MathF.Min(1, ml); if (ml > 1e-3f) { mx /= ml; mz /= ml; }
-            float armsF = ArmsF(c, 0.55f, 0.8f);
+            float armsF = ArmsF(c, 0.55f, 0.75f);
             c.jumpBuf = MathF.Max(0, c.jumpBuf - dt); c.coyote = MathF.Max(0, c.coyote - dt); c.kickCd = MathF.Max(0, c.kickCd - dt);
             if (I.jump) c.jumpBuf = MV.buffer;
             if (c.ground) c.coyote = MV.coyote;
@@ -260,6 +260,7 @@ namespace TDM.Core
             {
                 if (I.grab && c.killK == 0) { c.hand2 = !c.hand2; Sfx("grab", c.holding.pos); }
                 if (I.drop && c.killK == 0) RipArm(c);
+                if (I.emote && c.killK == 0) LetGo(c); // Q / nút Thả: buông khỉ ra, không giết (khỉ giữ số tay còn lại)
                 if (I.slash) StartKill(c);
             }
             else

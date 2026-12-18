@@ -33,11 +33,11 @@ namespace TDM.Core
         public Markers markers = new Markers();
         public float climbMax = float.PositiveInfinity, ceil;
         public Box play, bounds;
-        public List<(float x, float z, float rot)> copies = new List<(float, float, float)>();
+        public List<(float x, float z, float rot)> copies = new List<(float, float, float)>(); public float copyK = 1; // giãn ngang mô hình map (x, z)
         public float wallH;
     }
 
-    public struct RayHitInfo { public float dist; public V3 n; public V3 point; }
+    public struct RayHitInfo { public float dist; public V3 n; public V3 point; public int box; }
 
     public class World
     {
@@ -122,7 +122,7 @@ namespace TDM.Core
             var l = Query(MathF.Min(o.x, e.x), MathF.Min(o.z, e.z), MathF.Max(o.x, e.x), MathF.Max(o.z, e.z));
             foreach (int k in l)
             {
-                if (RayBox(boxes[k], o, d, out float t, out V3 n) && t <= best) { best = t; hit.dist = t; hit.n = n; ok = true; }
+                if (RayBox(boxes[k], o, d, out float t, out V3 n) && t <= best) { best = t; hit.dist = t; hit.n = n; hit.box = k; ok = true; }
             }
             if (ok) hit.point = o + d * hit.dist;
             return ok;
@@ -151,14 +151,16 @@ namespace TDM.Core
             return r;
         }
         // như RayHit nhưng trả thêm pháp tuyến mặt chạm (để biết là tường, sàn hay trần)
-        public float RayHitN(V3 o, V3 d, float maxD, out V3 n)
+        public float RayHitN(V3 o, V3 d, float maxD, out V3 n) => RayHitN(o, d, maxD, out n, out _);
+        // top: độ cao đỉnh khối bị chạm (cửa đóng coi như tường cao vô hạn) — để phân biệt tường thật với thùng, kệ thấp
+        public float RayHitN(V3 o, V3 d, float maxD, out V3 n, out float top)
         {
-            n = V3.Zero; float r = maxD;
-            if (RayFirst(o, d, maxD, out var h) && h.dist < maxD) { r = h.dist; n = h.n; }
+            n = V3.Zero; float r = maxD; top = float.MaxValue;
+            if (RayFirst(o, d, maxD, out var h) && h.dist < maxD) { r = h.dist; n = h.n; top = boxes[h.box].max.y; }
             foreach (var g in blockers)
             {
                 if (!g.on) continue;
-                float t = g.box.RayEnter(o, d); if (t >= 0 && t < r) { r = t; n = MathF.Abs(d.x) > MathF.Abs(d.z) ? new V3(-MathF.Sign(d.x), 0, 0) : new V3(0, 0, -MathF.Sign(d.z)); }
+                float t = g.box.RayEnter(o, d); if (t >= 0 && t < r) { r = t; top = float.MaxValue; n = MathF.Abs(d.x) > MathF.Abs(d.z) ? new V3(-MathF.Sign(d.x), 0, 0) : new V3(0, 0, -MathF.Sign(d.z)); }
             }
             return r;
         }

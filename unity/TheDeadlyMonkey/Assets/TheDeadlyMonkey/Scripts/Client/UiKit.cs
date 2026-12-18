@@ -18,20 +18,23 @@ namespace TDM.Client
         public static string Dir => Path.Combine(Application.streamingAssetsPath, "ui");
         public static Sprite Get(string rel) => rel != null && S.TryGetValue(rel, out var s) ? s : null;
         static readonly string[] BTN = { "Choi_icon", "Tu_do", "Cach_choi", "Cai_dat", "Thoat", "Xong", "Thap", "Vua", "Cao", "blank", "en_Play", "en_Wardrobe", "en_Help", "en_Settings", "en_Quit", "en_Done", "en_Low", "en_Medium", "en_High" };
-        static readonly string[] TOUCH = { "attack", "jump", "pause", "roar", "run", "dash", "lunge", "grab", "fire", "peel", "use", "rip", "wave", "view", "spec", "chat", "voice", "hand2", "hand1" };
+        static readonly string[] TOUCH = { "attack", "jump", "pause", "roar", "run", "dash", "lunge", "grab", "fire", "peel", "use", "rip", "wave", "view", "spec", "chat", "voice", "hand2", "hand1", "release" };
+        static readonly string[] PLANK = { "menu_choi", "menu_choi_online", "menu_tu_do", "menu_cach_choi", "menu_cai_dat", "menu_thoat", "pause_choi_tiep", "pause_cai_dat", "pause_cach_choi", "pause_ve_menu" };
         static IEnumerable<string> All()
         {
             yield return "logo.png"; yield return "cover.png";
             foreach (var b in BTN) foreach (var st in new[] { "normal", "hover", "pressed" }) yield return "btn/" + b + "_" + st + ".png";
             foreach (var b in new[] { "check_0", "check_1", "knob", "slider_0", "slider_100" }) yield return "btn/" + b + ".png";
             foreach (var a in new[] { "chien_thang", "defeat", "icon_chay_tron", "icon_lay_nhiem", "icon_song_sot", "lobby", "paused", "sanh_cho", "tam_dung" }) yield return "art/" + a + ".png";
+            foreach (var b in PLANK) { yield return "plank/" + b + ".png"; yield return "plank/en_" + b + ".png"; }
+            yield return "plank/panel_tam_dung.png";
             foreach (var f in TDM.Core.Catalog.Fur) foreach (var g in new[] { "gear", "hat", "plain", "scarf" }) yield return "shop/fur_" + f.id + "_" + g + ".png";
             foreach (var k in TDM.Core.Catalog.Skin) yield return "shop/skin_" + k.id + ".png";
             foreach (var w in new[] { "saw", "cleaver", "talons" }) yield return "shop/weap_" + w + ".png";
             if (Platform.Touch) // nút cảm ứng: chỉ bản điện thoại mới tải
             {
                 yield return "touch/stick_base.png"; yield return "touch/stick_knob.png";
-                foreach (var b in TOUCH) { yield return "touch/" + b + ".png"; if (b != "attack" && b != "jump" && b != "pause" && b != "roar") yield return "touch/en_" + b + ".png"; }
+                foreach (var b in TOUCH) { yield return "touch/" + b + ".png"; if (b != "pause") yield return "touch/en_" + b + ".png"; }
             }
         }
         public static IEnumerator LoadAll()
@@ -190,6 +193,19 @@ namespace TDM.Client
             if (onClick != null) b.onClick.AddListener(() => { OnClickSfx?.Invoke(); onClick(); });
             LE(im, w, h); return b;
         }
+        // nút tấm kim loại theo ảnh của bạn (ui/plank/<tên>.png, bản tiếng Anh en_<tên>.png). Chưa có ảnh thì về nút cũ.
+        public static Button PlankBtn(Transform parent, string plank, string oldArt, string fallback, UnityAction onClick, float w = 470, float h = 82, string style = "main")
+        {
+            var sp = UiArt.Get("plank/" + (I18n.En ? "en_" : "") + plank + ".png") ?? UiArt.Get("plank/" + plank + ".png");
+            if (sp == null) return oldArt != null ? ImgBtn(parent, oldArt, fallback, onClick, w, h) : Btn(parent, fallback, onClick, style, 24, w, h);
+            var im = Img(parent, Color.white, sp, "plank:" + plank, true); im.preserveAspect = true;
+            var b = im.gameObject.AddComponent<Button>(); b.targetGraphic = im; b.transition = Selectable.Transition.ColorTint;
+            var cb = ColorBlock.defaultColorBlock; cb.normalColor = Color.white; cb.highlightedColor = new Color(1, 0.96f, 0.86f); cb.selectedColor = Color.white;
+            cb.pressedColor = new Color(0.72f, 0.66f, 0.6f); cb.fadeDuration = 0.06f; b.colors = cb;
+            im.gameObject.AddComponent<PressPop>();
+            if (onClick != null) b.onClick.AddListener(() => { OnClickSfx?.Invoke(); onClick(); });
+            LE(im, w, h); return b;
+        }
         public static void SetOn(Button b, bool on)
         {
             var im = b.targetGraphic as Image; if (!im) return;
@@ -244,5 +260,16 @@ namespace TDM.Client
             es.GetComponent<EventSystem>().pixelDragThreshold = Mathf.Max(5, Mathf.RoundToInt(dpi / 160f * 10));
             UnityEngine.Object.DontDestroyOnLoad(es);
         }
+    }
+    // nút phóng to nhẹ khi rê chuột, nhún xuống khi bấm
+    public class PressPop : MonoBehaviour, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IPointerUpHandler
+    {
+        float want = 1, cur = 1; bool over;
+        public void OnPointerEnter(UnityEngine.EventSystems.PointerEventData e) { over = true; want = 1.04f; }
+        public void OnPointerExit(UnityEngine.EventSystems.PointerEventData e) { over = false; want = 1; }
+        public void OnPointerDown(UnityEngine.EventSystems.PointerEventData e) { want = 0.95f; }
+        public void OnPointerUp(UnityEngine.EventSystems.PointerEventData e) { want = over ? 1.04f : 1; }
+        void OnDisable() { want = cur = 1; over = false; transform.localScale = Vector3.one; }
+        void Update() { if (Mathf.Abs(cur - want) < 0.001f) return; cur = Mathf.MoveTowards(cur, want, Time.unscaledDeltaTime * 1.2f); transform.localScale = new Vector3(cur, cur, 1); }
     }
 }

@@ -1,4 +1,4 @@
-// Map "Tầng 0": dựng từ mô hình Backrooms Level 0 của bạn (phòng 96 x 72 m), ghép hai bản quay lưng vào nhau.
+// Map "Tầng 0": dựng từ mô hình Backrooms Level 0 của bạn (phòng 96 x 72 m, giãn ngang x1.3 = 125 x 94 m), ghép hai bản quay lưng vào nhau.
 // Bản A giữ nguyên dời về phía bắc, bản B quay 180 độ dời về phía nam, nối bằng vách giữa có 4 cửa rộng 7 m.
 // Va chạm là các hộp theo khung bao của từng vách; phần nhìn của phòng lấy từ level0.glb (máy người chơi).
 using System;
@@ -9,6 +9,8 @@ namespace TDM.Core
     public static class Level0
     {
         public const float W = 96, D = 72, H = 11.6f, OFF = 37, T = 1, WALL = 5.5f, CEIL = 14.5f;
+        // giãn ngang cả map (va chạm lẫn mô hình) cho rộng, thoáng hơn; chiều cao giữ nguyên
+        public const float K = 1.3f;
         public static readonly float[][] WALLS = {
             new float[]{-48, 19.8f, -35, 21}, new float[]{-24, 18.5f, -22.8f, 36}, new float[]{-12, 22.8f, -1, 24}, new float[]{-4, 13.5f, -1.3f, 22.8f}, new float[]{10, 21, 11.3f, 36},
             new float[]{24, 22.75f, 36, 24}, new float[]{34.75f, 13.5f, 36, 22.75f}, new float[]{-36, 7.7f, -22, 9}, new float[]{-36, -7.5f, -34.65f, 7.7f}, new float[]{-23, 0.3f, -22, 7.7f},
@@ -18,8 +20,8 @@ namespace TDM.Core
             new float[]{-35.5f, -36, -34, -29.5f}, new float[]{2, -36, 3.25f, -25},
         };
         public struct Copy { public float x, z, rot; public Copy(float x, float z, float rot) { this.x = x; this.z = z; this.rot = rot; } }
-        public static readonly Copy[] COPIES = { new Copy(0, -OFF, 0), new Copy(0, OFF, MathF.PI) };
-        static (float, float) ToWorld(Copy cp, float x, float z) => cp.rot != 0 ? (cp.x - x, cp.z - z) : (cp.x + x, cp.z + z);
+        public static readonly Copy[] COPIES = { new Copy(0, -OFF * K, 0), new Copy(0, OFF * K, MathF.PI) };
+        static (float, float) ToWorld(Copy cp, float x, float z) { x *= K; z *= K; return cp.rot != 0 ? (cp.x - x, cp.z - z) : (cp.x + x, cp.z + z); }
 
         // đồ thêm (toạ độ bản gốc, đặt ở cả hai bản): pod bục cao có bậc thùng, loft gác 5 m, tower tháp 5 m, stack chồng thùng
         static readonly (string type, float x, float z, float h)[] PROPS = {
@@ -33,8 +35,8 @@ namespace TDM.Core
 
         public static MapSource Build()
         {
-            float HX = W / 2, HZ = OFF * 2, WH = WALL;
-            var S = new MapSource { name = "Tầng 0", ceil = CEIL, climbMax = 8, wallH = WH };
+            float HX = W / 2 * K, HZ = OFF * K * 2, WH = WALL, MW = 2 * K;
+            var S = new MapSource { name = "Tầng 0", ceil = CEIL, climbMax = 8, wallH = WH, copyK = K };
             foreach (var cp in COPIES) S.copies.Add((cp.x, cp.z, cp.rot));
             void box(float x, float y, float z, float w, float h, float d, string mat = "l0paper", bool collide = true, bool visual = true, bool noTop = false, string top = null, bool fallback = false)
             {
@@ -61,7 +63,7 @@ namespace TDM.Core
             // tường bao, hai lối ra ở hai đầu
             float EH = 4.8f, EW = 4.4f, O = T;
             wall(-HX - O / 2, 0, O, 2 * HZ + 2 * O); wall(HX + O / 2, 0, O, 2 * HZ + 2 * O);
-            foreach (var (side, c) in new[] { ("n", 20f), ("s", -20f) })
+            foreach (var (side, c) in new[] { ("n", 20f * K), ("s", -20f * K) })
             {
                 float sg = side == "n" ? -1 : 1, fz = sg * (HZ + O / 2);
                 void seg(float a, float b, float y = 0, float h = CEIL) => wall((a + b) / 2, fz, b - a, O, y, h);
@@ -75,13 +77,13 @@ namespace TDM.Core
                 S.ceilRects.Add(new[] { c - EW / 2 - 1, zz - 3.5f, c + EW / 2 + 1, zz + 3.5f, CEIL });
             }
             // vách giữa hai bản: dày 2 m, 4 cửa rộng 7 m
-            float[] DOORS = { -38, -17, 3, 30 }; float DW = 7;
-            void mid(float x, float w) { wall(x, 0, w, 2, 0, WH); box(x, WH - 0.12f, 0, w + 0.1f, 0.12f, 2.1f, "l0base", collide: false, top: "wallCap"); }
+            float[] DOORS = { -38 * K, -17 * K, 3 * K, 30 * K }; float DW = 7 * K;
+            void mid(float x, float w) { wall(x, 0, w, MW, 0, WH); box(x, WH - 0.12f, 0, w + 0.1f, 0.12f, MW + 0.1f, "l0base", collide: false, top: "wallCap"); }
             float s = -HX;
             foreach (var d in DOORS) { mid((s + d - DW / 2) / 2, d - DW / 2 - s); s = d + DW / 2; }
             mid((s + HX) / 2, HX - s);
-            box(0, -1, 0, 2 * HX, 1, 2, "carpet", collide: false);
-            S.ceilRects.Add(new[] { -HX, -1, HX, 1, CEIL });
+            box(0, -1, 0, 2 * HX, 1, MW, "carpet", collide: false);
+            S.ceilRects.Add(new[] { -HX, -MW / 2, HX, MW / 2, CEIL });
             box(0, CEIL, 0, 2 * HX + 2 * O, 0.5f, 2 * HZ + 2 * O, "carpet", visual: false);
             box(0, -1, 0, 2 * HX + 2 * O, 1, 2 * HZ + 2 * O, "carpet", visual: false);
             box(0, -1, 0, 2 * HX, 1, 2 * HZ, "carpet", collide: false, fallback: true);
@@ -89,7 +91,7 @@ namespace TDM.Core
             bool clear(float x, float z, float w, float d, float gap = 1)
             {
                 foreach (var q in solids) if (MathF.Max(MathF.Max(q[0] - (x + w / 2), (x - w / 2) - q[2]), MathF.Max(q[1] - (z + d / 2), (z - d / 2) - q[3])) < gap) return false;
-                return MathF.Abs(x) + w / 2 <= HX - gap && MathF.Abs(z) + d / 2 <= HZ - gap && MathF.Abs(z) - d / 2 >= 1 + gap;
+                return MathF.Abs(x) + w / 2 <= HX - gap && MathF.Abs(z) + d / 2 <= HZ - gap && MathF.Abs(z) - d / 2 >= MW / 2 + gap;
             }
             void put(float x, float y, float z, float w, float h, float d, string mat) { box(x, y, z, w, h, d, mat); if (y < 0.1f) solids.Add(new[] { x - w / 2, z - d / 2, x + w / 2, z + d / 2 }); }
             foreach (var cp in COPIES) foreach (var (type, lx, lz, hh) in PROPS)

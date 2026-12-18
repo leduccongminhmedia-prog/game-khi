@@ -132,12 +132,14 @@ namespace TDM.Core
         }
         // cầm 2 tay: xé đôi. Cầm 1 tay: tự chọn theo hướng đang quay mặt, không cần ngẩng hay cúi —
         // trước mặt có tường trong tầm ném thì ném nát vào tường, không có thì đập xuống sàn.
-        public const float THROW_RANGE = 14;
+        public const float THROW_RANGE = 14, WALL_ABOVE = 0.9f;
         public int KillChoice(Char c)
         {
             if (c.hand2) return Kill.Tear;
             if (c.bot) return c.ai.killPick == Kill.Throw ? Kill.Throw : Kill.Slam;
-            return WallAhead(c) < THROW_RANGE ? Kill.Throw : Kill.Slam;
+            // người chơi cầm một tay: luôn ném theo hướng đang quay mặt. Trước đây không có tường trong 14 m
+            // thì chuyển sang đập xuống đất ngay tại chỗ, nhìn như khỉ chết ngay khi vừa rời tay.
+            return Kill.Throw;
         }
         // khoảng cách tới tường theo hướng quay mặt (ngang ngực), dùng chung cho luật chơi và gợi ý trên màn hình
         public float WallAhead(Char c)
@@ -209,7 +211,7 @@ namespace TDM.Core
             {
                 float a = yw + i * MathF.PI / 8;
                 float d = world.RayHit(o, new V3(MathF.Sin(a), 0, MathF.Cos(a)), 16);
-                if (d < 2.5f || d >= 16) continue;
+                if (d < 4f || d >= 16) continue;
                 float sc = MathF.Abs(AngD(yw, a)) * 4 + d * 0.15f;
                 if (sc < bs) { bs = sc; best = a; }
             }
@@ -225,13 +227,21 @@ namespace TDM.Core
                 V3 a = Center(m);
                 float sp = m.vel.Length, st = sp * dt;
                 V3 dir = m.vel / (sp > 1e-6f ? sp : 1);
-                float d = world.RayHitN(a, dir, st + m.r, out V3 n);
+                float d = world.RayHitN(a, dir, st + m.r, out V3 n, out float top);
                 if (d < st + m.r)
                 {
                     float go = MathF.Max(0, d - m.r * 0.6f);
                     m.pos += dir * MathF.Min(go, st); m.thrownD += MathF.Min(go, st);
                     if (n.y > 0.6f) { Land(m, dir); continue; }                       // rơi xuống sàn / nóc tủ: sống
                     if (n.y < -0.6f) { m.vel.y = -MathF.Abs(m.vel.y) * 0.3f; continue; } // đụng trần: rơi xuống
+                    // chỉ tường thật (cao hơn hẳn người khỉ) mới làm khỉ nát; thùng, kệ thấp: nảy ra rồi rơi xuống sống
+                    if (top < Center(m).y + WALL_ABOVE)
+                    {
+                        float vn = m.vel.x * n.x + m.vel.z * n.z;
+                        m.vel = new V3((m.vel.x - 2 * vn * n.x) * 0.35f, MathF.Max(m.vel.y, 2.5f), (m.vel.z - 2 * vn * n.z) * 0.35f);
+                        m.pos += new V3(n.x, 0, n.z) * 0.05f;
+                        continue;
+                    }
                     var by = m.thrownBy >= 0 && m.thrownBy < chars.Count ? chars[m.thrownBy] : m; m.thrown = false;
                     var p = m.pos + dir * m.r; p.y = m.pos.y + m.r + m.h * 0.5f;
                     SplatKill(m, by, p, n.Length > 0.5f ? -n : dir);
@@ -279,6 +289,18 @@ namespace TDM.Core
             c.limb = 0;
             Push(new Ev("limbDrop") { by = c.id });
             Sfx("thump", c.pos);
+        }
+        // quái tự buông khỉ đang cầm. Khỉ đã bị nhổ tay thì sống tiếp với số tay còn lại (chạy, leo chậm hơn).
+        void LetGo(Char c)
+        {
+            var m = c.holding; if (m == null || m.grabbedBy != c) return;
+            Release(m, false);
+            c.grabCd = MathF.Max(c.grabCd, 1.2f);
+            Sfx("grab", m.pos);
+            Push(new Ev("armlost") { id = m.id });
+            string arms = m.arms == 2 ? "" : m.arms == 1 ? " (còn một tay)" : " (không còn tay)";
+            Feed(c.name + " thả " + m.name + " ra" + arms + ".", "good");
+            if (m.isPlayer) Banner(m.id, m.arms == 2 ? "ĐƯỢC THẢ RA! CHẠY NGAY" : m.arms == 1 ? "ĐƯỢC THẢ RA, CÒN MỘT TAY: CHẠY CHẬM HƠN" : "ĐƯỢC THẢ RA, HẾT TAY: CHẠY CHẬM, KHÔNG LEO ĐƯỢC");
         }
         void Release(Char m, bool escaped)
         {

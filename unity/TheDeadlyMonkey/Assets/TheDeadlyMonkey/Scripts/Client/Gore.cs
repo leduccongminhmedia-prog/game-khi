@@ -66,7 +66,14 @@ namespace TDM.Client
         }
         public void Clear()
         {
-            foreach (var h in halves) { Object.Destroy(h.g); if (h.pool) Object.Destroy(h.pool); }
+            // Destroy chỉ xoá ở cuối khung hình: trước đó vật lý vẫn có thể bước và mảnh xác va nhau,
+            // rắc máu xuống sàn (lỗi: vừa vào ván đã thấy máu dưới chân khỉ do lần làm nóng lúc tải).
+            // Nên tắt hẳn mảnh và cắt liên kết ngay lập tức.
+            foreach (var h in halves)
+            {
+                if (h.g) { var gb = h.g.GetComponent<GoreBody>(); if (gb) { gb.gore = null; gb.half = null; } h.g.SetActive(false); Object.Destroy(h.g); }
+                if (h.pool) { h.pool.SetActive(false); Object.Destroy(h.pool); }
+            }
             halves.Clear(); parts.Clear(); chunks.Clear(); drips.Clear(); for (int i = 0; i < MAXD; i++) decals[i] = null; dNext = 0; dCount = 0; decalDirty = true;
         }
         public static void Drip(Transform bone, float t, float rate = 0.9f) { if (I != null) I.drips.Add(new Drop { bone = bone, t = t, rate = rate }); }
@@ -402,7 +409,7 @@ namespace TDM.Client
         // mảnh va vào tường / sàn / mảnh khác: vệt máu tại chỗ chạm, bắn máu, tiếng
         void Impact(Half h, Vector3 p, Vector3 n, float v, bool other)
         {
-            if (h == null || t < h.hitCd) return; h.hitCd = t + 0.15f;
+            if (h == null || t < h.hitCd || !halves.Contains(h)) return; h.hitCd = t + 0.15f;
             bool floor = n.y > 0.6f;
             if (!other)
             {

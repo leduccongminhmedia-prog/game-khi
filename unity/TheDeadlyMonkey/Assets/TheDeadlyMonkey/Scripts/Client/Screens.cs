@@ -16,7 +16,7 @@ namespace TDM.Client
         public Canvas canvas; public RectTransform root;
         readonly Dictionary<string, RectTransform> scr = new Dictionary<string, RectTransform>();
         public string cur; public string from = "menu";
-        public const string Version = "bản Unity 5";
+        public const string Version = "bản Unity 6";
 
         public Ui(GameRunner r)
         {
@@ -88,12 +88,12 @@ namespace TDM.Client
             else { var t = Txt(col, "THE DEADLY MONKEY", 64, Theme.Gold, TextAnchor.MiddleLeft, true, "logo", false); Outline(t, 3); LE(t, 600, 90); }
             var sub = Txt(col, "Đu bằng hai tay, trốn khỏi Quái Khỉ, tìm cửa thoát.", 24, Theme.Mut, TextAnchor.MiddleLeft, false, "sub"); LE(sub, 600, 44);
             var gap = New("gap", col); LE(gap, 10, 10);
-            ImgBtn(col, "Choi_icon", "▶ Chơi", () => { from = "menu"; OpenLobby(); }, 450, 75);
-            if (R.onlineAvailable) Btn(col, "Chơi online", () => R.OpenOnline(), "sec", 24, 450, 56);
-            ImgBtn(col, "Tu_do", "Tủ đồ", () => { shTab = "khi"; Show("shop"); }, 450, 75);
-            ImgBtn(col, "Cach_choi", "Cách chơi", () => { from = "menu"; Show("help"); }, 450, 75);
-            ImgBtn(col, "Cai_dat", "Cài đặt", () => { from = "menu"; Show("settings"); }, 450, 75);
-            ImgBtn(col, "Thoat", "Thoát", () => R.Quit(), 450, 75);
+            PlankBtn(col, "menu_choi", "Choi_icon", "▶ Chơi", () => { from = "menu"; OpenLobby(); }, 470, 80);
+            if (R.onlineAvailable) PlankBtn(col, "menu_choi_online", null, "Chơi online", () => R.OpenOnline(), 470, 80, "sec");
+            PlankBtn(col, "menu_tu_do", "Tu_do", "Tủ đồ", () => { shTab = "khi"; Show("shop"); }, 470, 80);
+            PlankBtn(col, "menu_cach_choi", "Cach_choi", "Cách chơi", () => { from = "menu"; Show("help"); }, 470, 80);
+            PlankBtn(col, "menu_cai_dat", "Cai_dat", "Cài đặt", () => { from = "menu"; Show("settings"); }, 470, 80);
+            if (!Platform.Mobile) PlankBtn(col, "menu_thoat", "Thoat", "Thoát", () => R.Quit(), 470, 80, "red"); // điện thoại không có nút thoát (hệ điều hành tự đóng app)
             mFoot = Txt(s, "", 20, Theme.Mut, TextAnchor.LowerLeft, false, "foot"); At(mFoot.rectTransform, 0, 0, 900, 70, 110, 24);
             var ver = Txt(s, Version, 18, Theme.Mut, TextAnchor.LowerRight, false, "ver"); At(ver.rectTransform, 1, 0, 300, 30, -24, 16);
         }
@@ -131,7 +131,7 @@ namespace TDM.Client
             OptRow(opts.transform, "Độ khó máy", "diff", new[] { "de", "Dễ", "vua", "Vừa", "kho", "Khó" });
             OptRow(opts.transform, "Số người", "players", new[] { "6", "6", "8", "8", "10", "10" });
             OptRow(opts.transform, "Map", "map", new[] { "tam", "Tầng 0", "glb", "Map của bạn" });
-            var note = Txt(opts.transform, I18n.En ? "Tầng 0: your Backrooms map, doubled, about 97 × 148 m, 2 gates. A map.glb of your own is not supported in the Unity version yet." : "Tầng 0: map Backrooms của bạn, nhân đôi, khoảng 97 × 148 m, 2 cổng. Bản Unity chưa đọc được map.glb của riêng bạn.", 16, Theme.Mut, TextAnchor.UpperLeft, false, "note", false); LE(note, -1, 44);
+            var note = Txt(opts.transform, I18n.En ? "Tầng 0: your Backrooms map, doubled, about 126 × 193 m, 2 gates. A map.glb of your own is not supported in the Unity version yet." : "Tầng 0: map Backrooms của bạn, nhân đôi, khoảng 126 × 193 m, 2 cổng. Bản Unity chưa đọc được map.glb của riêng bạn.", 16, Theme.Mut, TextAnchor.UpperLeft, false, "note", false); LE(note, -1, 44);
             var row = New("btns", mid); HList(row, 14, 0, TextAnchor.MiddleRight); LE(row, -1, 64);
             var spc = New("sp", row); LE(spc, -1, -1, 1);
             Btn(row, "Rời sảnh", () => { LeaveLobby(); Show("menu"); }, "sec", 22, 220, 58);
@@ -361,12 +361,17 @@ namespace TDM.Client
         void BuildPause()
         {
             var s = Scr("pause");
-            var col = New("col", s); At(col, 0.5f, 0.5f, 560, 700); VList(col, 16, 0, TextAnchor.MiddleCenter, false, true);
-            TitleArt(col, "tam_dung", "paused", "TẠM DỪNG", 150);
-            Btn(col, "Chơi tiếp", () => R.Resume(), "main", 26, 400, 64);
-            Btn(col, "Cài đặt", () => { from = "pause"; Show("settings"); }, "sec", 24, 400, 60);
-            Btn(col, "Cách chơi", () => { from = "pause"; Show("help"); }, "sec", 24, 400, 60);
-            Btn(col, "Về menu", () => R.ToMenu(), "red", 24, 400, 60);
+            // tấm bảng vàng khung sắt của bạn làm nền; chưa có ảnh thì dùng khung tối như cũ
+            var pnl = UiArt.Get("plank/panel_tam_dung.png");
+            Graphic bgp = pnl != null ? Img(s, Color.white, pnl, "panel", true) : (Graphic)Panel(s, "panel");
+            At(bgp.rectTransform, 0.5f, 0.5f, 600, 830);
+            var col = New("col", bgp.transform); Fill(col, 50, 60, 50, 60); VList(col, 18, 0, TextAnchor.MiddleCenter, false, true);
+            TitleArt(col, "tam_dung", "paused", "TẠM DỪNG", 110);
+            var gap = New("gap", col); LE(gap, 10, 6);
+            PlankBtn(col, "pause_choi_tiep", null, "Chơi tiếp", () => R.Resume(), 470, 84);
+            PlankBtn(col, "pause_cai_dat", null, "Cài đặt", () => { from = "pause"; Show("settings"); }, 470, 84, "sec");
+            PlankBtn(col, "pause_cach_choi", null, "Cách chơi", () => { from = "pause"; Show("help"); }, 470, 84, "sec");
+            PlankBtn(col, "pause_ve_menu", null, "Về menu", () => R.ToMenu(), 470, 84, "red");
         }
 
         // ---------------- kết thúc ván
