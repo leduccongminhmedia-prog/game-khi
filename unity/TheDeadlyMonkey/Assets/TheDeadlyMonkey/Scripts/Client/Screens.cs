@@ -16,14 +16,14 @@ namespace TDM.Client
         public Canvas canvas; public RectTransform root;
         readonly Dictionary<string, RectTransform> scr = new Dictionary<string, RectTransform>();
         public string cur; public string from = "menu";
-        public const string Version = "bản Unity 2";
+        public const string Version = "bản Unity 3";
 
         public Ui(GameRunner r)
         {
             R = r;
             var go = new GameObject("UI", typeof(RectTransform)); go.layer = 5;
             canvas = go.AddComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 10;
-            var cs = go.AddComponent<CanvasScaler>(); cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; cs.referenceResolution = new Vector2(1920, 1080); cs.matchWidthOrHeight = 0.5f;
+            var cs = go.AddComponent<CanvasScaler>(); cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; cs.referenceResolution = new Vector2(1920, 1080); cs.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand; // khung 1920x1080 luôn nằm gọn trong cửa sổ, tỉ lệ nào cũng vậy
             go.AddComponent<GraphicRaycaster>();
             EnsureEventSystem();
         }
@@ -73,7 +73,7 @@ namespace TDM.Client
         {
             var s = Scr("menu", false);
             // nền mờ phía trái cho chữ dễ đọc, bên phải để lộ khỉ và Quái Khỉ đứng trong hành lang
-            var shade = Img(s, new Color(0, 0, 0, 0.55f), null, "shade"); shade.rectTransform.anchorMin = Vector2.zero; shade.rectTransform.anchorMax = new Vector2(0.42f, 1); shade.rectTransform.offsetMin = shade.rectTransform.offsetMax = Vector2.zero;
+            var shade = Img(s, new Color(0, 0, 0, 0.72f), FadeR, "shade"); shade.raycastTarget = false; shade.rectTransform.anchorMin = Vector2.zero; shade.rectTransform.anchorMax = new Vector2(0.6f, 1); shade.rectTransform.offsetMin = shade.rectTransform.offsetMax = Vector2.zero;
             var col = New("col", s); At(col, 0, 0.5f, 620, 1000, 110, 0, 0, 0.5f); VList(col, 14, 0, TextAnchor.MiddleLeft, false, true);
             var logo = UiArt.Get("logo.png");
             if (logo) { var im = Img(col, Color.white, logo, "logo"); im.preserveAspect = true; LE(im, 600, 600 * logo.rect.height / logo.rect.width); }
@@ -86,8 +86,8 @@ namespace TDM.Client
             ImgBtn(col, "Cach_choi", "Cách chơi", () => { from = "menu"; Show("help"); }, 450, 75);
             ImgBtn(col, "Cai_dat", "Cài đặt", () => { from = "menu"; Show("settings"); }, 450, 75);
             ImgBtn(col, "Thoat", "Thoát", () => R.Quit(), 450, 75);
-            mFoot = Txt(s, "", 18, Theme.Mut, TextAnchor.LowerLeft, false, "foot"); At(mFoot.rectTransform, 0, 0, 900, 70, 110, 24);
-            var ver = Txt(s, Version, 16, Theme.Mut, TextAnchor.LowerRight, false, "ver"); At(ver.rectTransform, 1, 0, 300, 30, -24, 16);
+            mFoot = Txt(s, "", 20, Theme.Mut, TextAnchor.LowerLeft, false, "foot"); At(mFoot.rectTransform, 0, 0, 900, 70, 110, 24);
+            var ver = Txt(s, Version, 18, Theme.Mut, TextAnchor.LowerRight, false, "ver"); At(ver.rectTransform, 1, 0, 300, 30, -24, 16);
             // thẻ "có gì mới"
             var news = Panel(s, "news"); At(news.rectTransform, 1, 0, 560, 10, -36, 60); VList(news, 8, 20, TextAnchor.UpperLeft); Fit(news);
             var nh = Txt(news.transform, "Bản Unity · có gì mới", 22, Theme.Gold, TextAnchor.MiddleLeft, true); LE(nh, -1, 34);

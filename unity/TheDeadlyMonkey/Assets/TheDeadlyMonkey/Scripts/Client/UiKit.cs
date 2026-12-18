@@ -64,6 +64,20 @@ namespace TDM.Client
         public static Font FB => fb ? fb : (fb = Resources.Load<Font>("fonts/DejaVuSans-Bold") ?? F);
         public static string T(string s) => I18n.T(s);
 
+        // dải tối mờ dần sang phải (để chữ dễ đọc mà không có mép cứng)
+        static Sprite fadeR;
+        public static Sprite FadeR
+        {
+            get
+            {
+                if (fadeR) return fadeR;
+                const int n = 256; var t = new Texture2D(n, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+                var px = new Color[n];
+                for (int x = 0; x < n; x++) { float u = x / (n - 1f); float a = u < 0.45f ? 1f : Mathf.SmoothStep(1f, 0f, (u - 0.45f) / 0.55f); px[x] = new Color(1, 1, 1, a); }
+                t.SetPixels(px); t.Apply();
+                return fadeR = Sprite.Create(t, new Rect(0, 0, n, 1), new Vector2(0.5f, 0.5f), 100);
+            }
+        }
         // ô bo góc (9 mảnh) vẽ bằng code
         static Sprite MakeRound(int r)
         {
@@ -123,13 +137,14 @@ namespace TDM.Client
         }
         public static LayoutElement LE(Component c, float pw = -1, float ph = -1, float fw = -1, float fh = -1, float mw = -1, float mh = -1)
         {
-            var le = c.GetComponent<LayoutElement>() ?? c.gameObject.AddComponent<LayoutElement>();
+            if (!c.TryGetComponent<LayoutElement>(out var le)) le = c.gameObject.AddComponent<LayoutElement>();
             le.preferredWidth = pw; le.preferredHeight = ph; le.flexibleWidth = fw; le.flexibleHeight = fh; le.minWidth = mw; le.minHeight = mh; return le;
         }
         public static VerticalLayoutGroup VList(Component c, float space = 8, int pad = 0, TextAnchor a = TextAnchor.UpperLeft, bool ctrlW = true, bool ctrlH = true)
         {
             var g = c.gameObject.AddComponent<VerticalLayoutGroup>(); g.spacing = space; g.padding = new RectOffset(pad, pad, pad, pad); g.childAlignment = a;
-            g.childControlWidth = ctrlW; g.childControlHeight = ctrlH; g.childForceExpandWidth = ctrlW; g.childForceExpandHeight = false; return g;
+            // luôn để nhóm điều khiển bề rộng: con dùng bề rộng LayoutElement, không giữ 100 px mặc định
+            g.childControlWidth = true; g.childControlHeight = ctrlH; g.childForceExpandWidth = ctrlW; g.childForceExpandHeight = false; return g;
         }
         public static HorizontalLayoutGroup HList(Component c, float space = 8, int pad = 0, TextAnchor a = TextAnchor.MiddleLeft, bool expandW = false)
         {
@@ -173,7 +188,7 @@ namespace TDM.Client
         {
             var im = b.targetGraphic as Image; if (!im) return;
             if (im.sprite == RoundS) im.color = on ? Theme.Blood : Theme.Card2;
-            var ol = b.GetComponent<Outline>() ?? b.gameObject.AddComponent<Outline>(); ol.effectColor = on ? Theme.Gold : new Color(0, 0, 0, 0); ol.effectDistance = new Vector2(2, -2);
+            if (!b.TryGetComponent<Outline>(out var ol)) ol = b.gameObject.AddComponent<Outline>(); ol.effectColor = on ? Theme.Gold : new Color(0, 0, 0, 0); ol.effectDistance = new Vector2(2, -2);
         }
         public static Slider Slider(Transform parent, float min, float max, float v, Action<float> on)
         {
