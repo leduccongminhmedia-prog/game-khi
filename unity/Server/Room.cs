@@ -111,7 +111,10 @@ public class Room
         // chọn quái: nhiều người thật thì một người ngẫu nhiên; một mình thì như "ngẫu nhiên" ở bản offline
         int mi = humans.Count >= 2 ? Random.Shared.Next(humans.Count) : (Random.Shared.NextDouble() < 0.25 ? 0 : -1);
         bool small = humans.Count >= SMALL_MIN && humans.Count <= SMALL_MAX;
-        var g = new Game(TakeWorld(small), new GameOpts { mode = mode, diff = DIFF, players = small ? SMALL_MAX : Math.Max(PLAYERS, humans.Count + 1), humans = humans, monsterIdx = mi });
+        // bản 13: bot giỏi theo trình người chơi: cấp trung bình 1–4 = Dễ, 5–11 = Vừa, từ 12 = Khó
+        double avgLv = ms.Average(m => Progress.Level(m.user.coins));
+        string diff = avgLv < 5 ? "de" : avgLv < 12 ? DIFF : "kho";
+        var g = new Game(TakeWorld(small), new GameOpts { mode = mode, diff = diff, players = small ? SMALL_MAX : Math.Max(PLAYERS, humans.Count + 1), humans = humans, monsterIdx = mi });
         byUid.Clear(); inputs.Clear(); role0.Clear(); afk.Clear(); seen.Clear(); last.Clear(); pendingEv.Clear();
         foreach (var c in g.chars) if (c.uid != null && long.TryParse(c.uid, out long id)) { byUid[id] = c; role0[id] = c.Kind; inputs[id] = new InBox(); }
         G = g; state = "play"; count = -1; acc = 0; snapK = 0; endT = 0; rewarded = false;

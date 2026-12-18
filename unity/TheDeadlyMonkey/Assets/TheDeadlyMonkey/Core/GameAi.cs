@@ -239,6 +239,14 @@ namespace TDM.Core
                 if (best != null) { ai.gunP = best; if (ai.mode == "gun" && ai.path != null) return; if (GoTo(c, nav.Nearest(best.p.WithY(best.p.y + 0.4f), 3), "gun")) return; }
             }
             if (ai.mode == "gun" && ai.path != null) return;
+            // bản 13: bot khỉ đi nhặt vật phẩm gần (đèn pin, bom khói; băng gạc khi mất tay)
+            if (c.item == 0 && th == null)
+            {
+                if (ai.mode == "item" && ai.path != null) return;
+                Pickup bi = null; float bd2 = 18;
+                foreach (var p in pickups) if (p.on && p.kind != 0 && (p.kind != ItemK.Band || c.arms < 2)) { float d = V3.Dist(p.p, c.pos); if (d < bd2 && !chars.Any(o => o != c && IsPrey(o) && o.ai.mode == "item" && o.ai.gunP == p)) { bd2 = d; bi = p; } }
+                if (bi != null && Rng.F() < 0.7f) { ai.gunP = bi; if (GoTo(c, nav.Nearest(bi.p.WithY(bi.p.y + 0.4f), 3), "item")) return; }
+            }
             if (ai.mode != "coin" || ai.path == null)
             {
                 Coin best = null; float bd = 13;
@@ -281,6 +289,8 @@ namespace TDM.Core
                 float cos = (mx * (th.pos.x - c.pos.x) + mz * (th.pos.z - c.pos.z)) / (ml * (dNow > 0 ? dNow : 1));
                 if (cos > 0.4f) s -= 15 * cos;
                 foreach (var o in others) if (Hyp2(o.ai.goalP.x - nav.X[k], o.ai.goalP.z - nav.Z[k]) < 3) s -= 5;
+                // bản 13: chạy về phía tủ trống còn xa quái thì có chỗ trốn
+                foreach (var l in lockers) if (l.who < 0 && l.cd <= 0) { var f = LockerFront(l); if (Hyp2(f.x - nav.X[k], f.z - nav.Z[k]) < 1.6f && dTh > 7) { s += 7; break; } }
                 s += Rng.F(2);
                 if (s > bs) { bs = s; best = k; }
             }
@@ -299,7 +309,7 @@ namespace TDM.Core
             if (c.stunT > 0) { ai.path = null; return; }
             if (c.holding != null)
             {
-                if (!ai.hasPlan) { ai.hasPlan = true; ai.planRip = Rng.F() < 0.3f; ai.planTwo = Rng.F() < 0.3f; ai.killPick = Rng.F() < 0.5f ? Kill.Throw : Kill.Slam; ai.atkT = Rng.F(0.9f, 1.9f); }
+                if (!ai.hasPlan) { ai.hasPlan = true; ai.planRip = Rng.F() < 0.3f; ai.planTwo = Rng.F() < 0.3f; float kr = Rng.F(); ai.killPick = kr < 0.4f ? Kill.Throw : kr < 0.75f ? Kill.Slam : Kill.Crush; ai.atkT = Rng.F(0.9f, 1.9f); }
                 ai.atkT -= dt;
                 if (ai.atkT <= 0)
                 {
@@ -334,6 +344,7 @@ namespace TDM.Core
                 foreach (var id in ai.mem.Keys.ToList())
                 {
                     var mm = ai.mem[id]; var m = mm.m;
+                    if (m.hideIn >= 0 && t - mm.t < 3 && IsPrey(m)) { ai.noiseP = mm.p; ai.hasNoise = true; } // bản 13: khỉ biến mất gần đây: tới chỗ đó lục tủ
                     if (!IsPrey(m) || m.grabbedBy != null || m.hideIn >= 0 || t - mm.t > 5) { ai.mem.Remove(id); continue; }
                     int k = nav.Nearest(mm.p.WithY(mm.p.y + 0.4f), 3);
                     bool reach = k >= 0 && ai.reach != null && ai.reach[k] != 0;
@@ -354,6 +365,8 @@ namespace TDM.Core
                     if (seen && d < 5.8f && d > 2.2f && MathF.Abs(dy) < 0.8f && c.lungeCd <= 0 && c.ground && Rng.F() < P.lungeP)
                     { c.yaw = MathF.Atan2(tgt.pos.x - c.pos.x, tgt.pos.z - c.pos.z); I.lunge = true; }
                     if (seen && d < 7 && (dy > 1.1f || tgt.climbing) && c.roarCd <= 0 && Rng.F() < 0.35f) I.roar = true;
+                    // bản 13: khỉ đang bỏ chạy trong tầm 6–12 m: gầm cho chúng hoảng, chạy chậm lại
+                    else if (seen && d > 6 && d < 12 && c.roarCd <= 0 && tgt.stunT <= 0 && Rng.F() < P.lungeP * 0.35f) I.roar = true;
                 }
                 else
                 {

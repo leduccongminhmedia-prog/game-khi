@@ -36,7 +36,7 @@ namespace TDM.Core
         public const float WallBounceH = 14;        // đạp tường bật sang tường bên (vòng 10: 13)
         public const int BinN = 3; public const float BinR = 1.7f;
         // cầu dao (Sống sót): số cái, giây giữ E, số giây cửa mở sớm hơn mỗi cái
-        public const int Breakers = 3; public const float BreakerHold = 3, BreakerGain = 25;
+        public const int Breakers = 3; public const float BreakerHold = 3, BreakerGain = 15; // bản 13: 25 làm cửa mở quá sớm, khỉ thắng gần như mọi ván
         // cứu bạn: số cú đấm vào quái đang cầm khỉ (trong RescueWin giây) để quái buông ra
         public const int RescueHits = 3; public const float RescueWin = 3.5f;
         public const float BellEvery = 30, BellShow = 5;
@@ -51,7 +51,7 @@ namespace TDM.Core
         public const int Lockers = 8; public const float HideMax = 15, HideCd = 6, LockerReach = 1.5f, OpenReach = 2.0f;
         public const float PingCd = 4, PingShow = 6;              // ping "Quái ở đây": hồi 4 giây, hiện 6 giây trên bản đồ của đồng đội
         // cửa thoát mở nhanh hơn khi còn ít khỉ: Sống sót cửa mở sớm hơn tới (1 + DoorLost) lần; Chạy trốn còn 3 khỉ chỉ cần 3 trạm, còn 1-2 khỉ chỉ cần 2 trạm
-        public const float DoorLost = 1.0f;
+        public const float DoorLost = 0.5f; // bản 13: bot thử cho thấy 1.0 làm khỉ thắng quá dễ ở Sống sót
         public const float AfkWarn = 30, AfkKick = 45;            // bản 12: đứng yên 30 giây bị nhắc, 45 giây thì máy chơi thay
 
         // ---- bản 12: mỗi thân quái một kỹ năng riêng

@@ -87,7 +87,10 @@ namespace TDM.Client
         static Text H2(Transform p, string s, int size = 40)
         {
             var box = New("h2box", p); LE(box, -1, size + 30);
-            var t = Txt(box, s.ToUpperInvariant() == s ? s : T(s).ToUpperInvariant(), size, Theme.Gold, TextAnchor.MiddleCenter, true, "h2", false); Fill(t.rectTransform, 0, 8, 0, 0); Outline(t, 3, 0.95f);
+            var t = Txt(box, s.ToUpperInvariant() == s ? s : T(s).ToUpperInvariant(), size, Theme.Gold, TextAnchor.MiddleCenter, true, "h2", false); Fill(t.rectTransform, 0, 8, 0, 0);
+            // tiêu đề kiểu kim loại: chữ khắc khuôn, đổ màu đồng từ trên xuống, viền tối và bóng đổ (thay cho vật liệu TextMeshPro)
+            t.font = FDisp; t.color = Color.white; var g = t.gameObject.AddComponent<VGrad>(); g.top = Cv.Hex(0xf7e3a1); g.bottom = Cv.Hex(0xa86b1e);
+            Outline(t, 3, 0.95f); var sh = t.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0, 0, 0, 0.7f); sh.effectDistance = new Vector2(3, -4);
             var ln = Img(box, Theme.Blood2, FadeC, "rule"); var r = ln.rectTransform; r.anchorMin = new Vector2(0.15f, 0); r.anchorMax = new Vector2(0.85f, 0); r.sizeDelta = new Vector2(0, 3); r.anchoredPosition = new Vector2(0, 4);
             return t;
         }
@@ -101,51 +104,44 @@ namespace TDM.Client
 
         // ---------------- menu
         Text mFoot, mPlayNote; Button mAdmin;
+        readonly List<Button> oFps = new List<Button>(); Text oQualNote; static readonly int[] FPSV = { 0, 30, 60, 90, 120, -1 };
         void BuildMenu()
         {
             var s = Scr("menu", false, 1300, 900);
             // nền mờ phía trái cho chữ dễ đọc, bên phải để lộ khỉ và Quái Khỉ đứng trong hành lang
             var shade = Img(s, new Color(0, 0, 0, 0.72f), FadeR, "shade"); shade.raycastTarget = false; shade.rectTransform.anchorMin = Vector2.zero; shade.rectTransform.anchorMax = new Vector2(0.6f, 1); shade.rectTransform.offsetMin = shade.rectTransform.offsetMax = Vector2.zero;
-            var col = New("col", s); At(col, 0, 0.5f, 620, 1000, 110, 0, 0, 0.5f); VList(col, 14, 0, TextAnchor.MiddleLeft, false, true);
+            // bản 13: cột menu tự co lại cho vừa mọi khung hình (điện thoại ngang, cửa sổ thấp), các nút cùng bề rộng
+            const float BW = 520;
+            var col = New("col", s); At(col, 0, 0.5f, BW + 20, 900, 110, 0, 0, 0.5f); VList(col, 12, 0, TextAnchor.MiddleLeft, false, true); Fit(col);
+            col.gameObject.AddComponent<FitScale>().margin = 40;
             var logo = UiArt.Get("logo.png");
-            if (logo) { var im = Img(col, Color.white, logo, "logo"); im.preserveAspect = true; LE(im, 600, 600 * logo.rect.height / logo.rect.width); }
-            else { var t = Txt(col, "THE DEADLY MONKEY", 64, Theme.Gold, TextAnchor.MiddleLeft, true, "logo", false); Outline(t, 3); LE(t, 600, 90); }
-            var sub = Txt(col, "Đu bằng hai tay, trốn khỏi Quái Khỉ, tìm cửa thoát.", 24, Theme.Mut, TextAnchor.MiddleLeft, false, "sub"); LE(sub, 600, 44);
-            var gap = New("gap", col); LE(gap, 10, 10);
-            // một nút chính thật to: bấm là vào ván (online nếu đã đăng nhập, không thì chơi với máy theo chế độ lần trước)
-            var play = PlankBtn(col, "menu_choi", "Choi_icon", "▶ CHƠI NGAY", () => QuickPlay(), 540, 104);
-            { var pt = play.GetComponentInChildren<Text>(); if (pt) { pt.fontSize = Mathf.Max(pt.fontSize, 40); } }
-            mPlayNote = Txt(col, "", 18, Theme.Mut, TextAnchor.MiddleLeft, false, "playnote", false); LE(mPlayNote, 540, 28);
-            var two = New("two", col); HList(two, 10, 0, TextAnchor.MiddleLeft); LE(two, 540, 70);
-            Btn(two, "Chọn chế độ", () => { from = "menu"; OpenLobby(); }, "sec", 22, 265, 66);
-            if (R.onlineAvailable) Btn(two, "Chơi online", () => R.OpenOnline(), "sec", 22, 265, 66);
-            PlankBtn(col, "menu_tu_do", "Tu_do", "Tủ đồ", () => { shTab = "khi"; Show("shop"); }, 470, 80);
-            PlankBtn(col, "menu_cach_choi", "Cach_choi", "Cách chơi", () => { from = "menu"; Show("help"); }, 470, 80);
-            PlankBtn(col, "menu_cai_dat", "Cai_dat", "Cài đặt", () => { from = "menu"; Show("settings"); }, 470, 80);
-            if (!Platform.Mobile) PlankBtn(col, "menu_thoat", "Thoat", "Thoát", () => R.Quit(), 470, 80, "red"); // điện thoại không có nút thoát (hệ điều hành tự đóng app)
-            mAdmin = PlankBtn(col, "menu_admin", null, "Quản trị", () => Show("admin"), 470, 70, "sec");
+            if (logo) { var im = Img(col, Color.white, logo, "logo"); im.preserveAspect = true; LE(im, BW, BW * logo.rect.height / logo.rect.width); }
+            else { var t = Txt(col, "THE DEADLY MONKEY", 60, Theme.Gold, TextAnchor.MiddleLeft, true, "logo", false); Outline(t, 3); LE(t, BW, 84); }
+            var sub = Txt(col, "Đu bằng hai tay, trốn khỏi Quái Khỉ, tìm cửa thoát.", 22, Theme.Mut, TextAnchor.MiddleLeft, false, "sub"); LE(sub, BW, 36);
+            // chỉ chơi online. Một nút chính: chưa đăng nhập thì mở màn đăng nhập, đã đăng nhập thì vào sảnh phòng
+            var play = PlankBtn(col, "menu_choi_online", "Choi_icon", "Chơi online", () => { from = "menu"; R.OpenOnline(); }, BW, 100);
+            { var pt = play.GetComponentInChildren<Text>(); if (pt) { pt.fontSize = Mathf.Max(pt.fontSize, 38); } }
+            mPlayNote = Txt(col, "", 18, Theme.Mut, TextAnchor.MiddleLeft, false, "playnote", false); LE(mPlayNote, BW, 26);
+            PlankBtn(col, "menu_tu_do", "Tu_do", "Tủ đồ", () => { shTab = "khi"; Show("shop"); }, BW, 76);
+            PlankBtn(col, "menu_cach_choi", "Cach_choi", "Cách chơi", () => { from = "menu"; Show("help"); }, BW, 76);
+            PlankBtn(col, "menu_cai_dat", "Cai_dat", "Cài đặt", () => { from = "menu"; Show("settings"); }, BW, 76);
+            mAdmin = PlankBtn(col, "menu_admin", null, "Quản trị", () => Show("admin"), BW, 70, "sec");
+            if (!Platform.Mobile) PlankBtn(col, "menu_thoat", "Thoat", "Thoát", () => R.Quit(), BW, 76, "red"); // điện thoại không có nút thoát (hệ điều hành tự đóng app)
+            mFoot = Txt(col, "", 17, Theme.Mut, TextAnchor.UpperLeft, false, "foot", false); LE(mFoot, BW, 48);
             // góc trên phải: cấp, ví chuối, nút Nạp
             var tb = TopBar(s, false); tb.anchorMin = tb.anchorMax = tb.pivot = new Vector2(1, 1); tb.anchoredPosition = new Vector2(-30, -26); tb.sizeDelta = new Vector2(560, 68);
-            mFoot = Txt(s, "", 20, Theme.Mut, TextAnchor.LowerLeft, false, "foot"); At(mFoot.rectTransform, 0, 0, 900, 70, 110, 24);
             var ver = Txt(s, Version, 18, Theme.Mut, TextAnchor.LowerRight, false, "ver"); At(ver.rectTransform, 1, 0, 300, 30, -24, 16);
         }
         public void RefreshMenu()
         {
             if (!mFoot) return;
-            mFoot.text = ModelLib.note.Count > 0 ? T("Đã nạp model của bạn: " + string.Join(", ", ModelLib.note) + ".")
-                : Platform.Touch ? T("Chơi một mình với máy, không cần mạng.") : T("Chơi một mình với máy, không cần mạng. Bấm M để bật hoặc tắt nhạc. Bỏ model của bạn vào thư mục models để thay hình.");
+            mFoot.text = (ModelLib.note.Count > 0 ? T("Đã nạp model của bạn: " + string.Join(", ", ModelLib.note) + ".") + "\n" : "")
+                + L("Máy chủ: ", "Server: ") + Net.url + (Platform.Touch ? "" : L(" · Bấm M để bật hoặc tắt nhạc", " · Press M to toggle music"));
             if (mAdmin) mAdmin.gameObject.SetActive(Prefs.admin && Net.LoggedIn);
-            if (mPlayNote) mPlayNote.text = Net.LoggedIn && Net.ready ? L("Vào phòng online còn chỗ, tự ghép người", "Joins an open online room for you")
-                : L("Chơi với máy · chế độ " + T(Catalog.Mode(Prefs.mode).name), "Vs bots · " + T(Catalog.Mode(Prefs.mode).name) + " mode");
+            if (mPlayNote) mPlayNote.text = Net.LoggedIn ? L("Thiếu người thì máy chủ cho bot vào chỗ trống", "Empty slots are filled with bots")
+                : L("Đăng nhập hoặc tạo tài khoản để chơi", "Log in or create an account to play");
             RefreshWallet();
             R.SetFocus("menu");
-        }
-        // CHƠI NGAY: đã đăng nhập và có mạng thì máy chủ ghép phòng; không thì vào ván với máy luôn, không chờ bỏ phiếu
-        public void QuickPlay()
-        {
-            from = "menu";
-            if (R.onlineAvailable && Net.LoggedIn && Net.ready) { R.OpenOnline(); if (room == null) JoinRoom("room.quick", null); return; }
-            OpenLobby(); lbMe = Catalog.Mode(Prefs.mode) != null ? Prefs.mode : "song"; FinishLobby();
         }
 
         // ---------------- sảnh chờ: cả sảnh bỏ phiếu chọn chế độ
@@ -352,8 +348,12 @@ namespace TDM.Client
             oInv = Check(SetRow(c, "Đảo chiều nhìn lên xuống"), Prefs.inv, v => Prefs.inv = v);
             oFp = Check(SetRow(c, tch ? "Góc nhìn thứ nhất" : "Góc nhìn thứ nhất (V)"), Prefs.fp, v => Prefs.fp = v);
             var q = SetRow(c, "Chất lượng hình"); oQual.Clear();
-            string[] qa = { "Thap", "Thấp", "Vua", "Vừa", "Cao", "Cao" };
-            for (int i = 0; i < 3; i++) { int v = i; var b = ImgBtn(q, qa[i * 2], qa[i * 2 + 1], () => { Prefs.qual = v; R.ApplyQuality(); RefreshSettings(); }, 160, 60); oQual.Add(b); }
+            string[] qa = { "Thap", "Thấp", "Vua", "Vừa", "Cao", "Cao", null, "Rất cao" };
+            for (int i = 0; i < 4; i++) { int v = i; var b = qa[i * 2] != null ? ImgBtn(q, qa[i * 2], qa[i * 2 + 1], () => { Prefs.qual = v; R.ApplyQuality(); RefreshSettings(); }, 140, 56) : Btn(q, qa[i * 2 + 1], () => { Prefs.qual = v; R.ApplyQuality(); RefreshSettings(); }, "opt", 19, 140, 52); oQual.Add(b); }
+            // bản 13: giới hạn khung hình
+            var fr = SetRow(c, "Khung hình (FPS)"); oFps.Clear();
+            foreach (var fv in FPSV) { int v = fv; oFps.Add(Btn(fr, v == 0 ? "Tự động" : v < 0 ? "Tối đa" : v.ToString(), () => { Prefs.fps = v; R.ApplyQuality(); RefreshSettings(); }, "opt", 18, v == 0 ? 120 : v < 0 ? 100 : 70, 48)); }
+            oQualNote = Txt(c, "", 16, Theme.Mut, TextAnchor.MiddleLeft); LE(oQualNote, -1, 26);
             if (!Platform.Mobile) oFull = Check(SetRow(c, "Toàn màn hình (F11)"), Prefs.full, v => { Prefs.full = v; R.ApplyFull(); });
             // bản 12: giảm máu me (khỉ vỡ thành bông trắng, không vết máu). Dưới 18 tuổi: luôn bật, không tắt được.
             oGore = Check(SetRow(c, "Giảm máu me"), Prefs.LowGore, v => { if (Prefs.GoreForced) { oGore.SetIsOnWithoutNotify(true); return; } Prefs.lowGore = v; Gore.I?.SetLow(Prefs.LowGore); });
@@ -383,7 +383,10 @@ namespace TDM.Client
             foreach (var sl in new[] { oVol, oMus, oSens, oTs }) { if (!sl) continue; var f = sl.transform.Find("fill area/fill"); if (f) f.GetComponent<Image>().fillAmount = Mathf.InverseLerp(sl.minValue, sl.maxValue, sl.value); }
             oInv.SetIsOnWithoutNotify(Prefs.inv); oFp.SetIsOnWithoutNotify(Prefs.fp); if (oFull) oFull.SetIsOnWithoutNotify(Prefs.full); if (oVib) oVib.SetIsOnWithoutNotify(Prefs.vib); if (oAim) oAim.SetIsOnWithoutNotify(Prefs.aim);
             if (oGore) { oGore.SetIsOnWithoutNotify(Prefs.LowGore); oGore.interactable = !Prefs.GoreForced; oGoreNote.text = Prefs.GoreForced ? L("Tài khoản dưới 18 tuổi luôn bật giảm máu me.", "Under-18 accounts always have reduced gore on.") : L("Khỉ vỡ ra thành bông trắng, không có vết máu.", "Cubs burst into white stuffing, no blood stains."); }
-            for (int i = 0; i < oQual.Count; i++) SetOn(oQual[i], Prefs.qual == i);
+            int qe = Prefs.qual < 0 ? Platform.AutoQuality() : Prefs.qual;
+            for (int i = 0; i < oQual.Count; i++) SetOn(oQual[i], qe == i);
+            for (int i = 0; i < oFps.Count; i++) SetOn(oFps[i], Prefs.fps == FPSV[i]);
+            if (oQualNote) oQualNote.text = (Prefs.qual < 0 ? L("Mức hình đang tự chọn theo máy. ", "Graphics level picked for your device. ") : "") + L("Máy yếu hoặc nóng: chọn Thấp và 30 khung hình.", "Weak or hot device: pick Low and 30 FPS.");
             SetOn(oLang[0], !I18n.En); SetOn(oLang[1], I18n.En);
         }
 

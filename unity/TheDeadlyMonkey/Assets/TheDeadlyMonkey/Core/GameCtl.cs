@@ -50,7 +50,7 @@ namespace TDM.Core
             if (c.ground) c.coyote = MV.coyote;
             if (c.stunT > 0) { if (c.ground) { float f = MathF.Exp(-5 * dt); c.vel.x *= f; c.vel.z *= f; } c.climbing = false; return; }
             // lướt: phóng nhanh một đoạn ngắn, trong lúc lướt quái không tóm, không chém trúng
-            if (I.lunge && c.dashCd <= 0 && !c.climbing && c.fearT <= 0)
+            if (I.lunge && c.dashCd <= 0 && !c.climbing && c.fearT <= 0 && (c.ground || c.coyote > 0) && c.vel.y < 1.5f) // bản 13: chỉ lướt khi đứng trên mặt đất
             {
                 float dx = mx, dz = mz; if (mag < 0.1f) { var fw = Fwd(c); dx = fw.x; dz = fw.z; }
                 var D = Tuning.Dash;
@@ -249,7 +249,7 @@ namespace TDM.Core
                 c.vel.y = Tuning.MonJump; c.ground = false;
                 float b = mag > 0.1f ? 4.2f * Tuning.SpeedK : 0; c.vel.x += mx * b; c.vel.z += mz * b; c.airCap = Hyp2(c.vel.x, c.vel.z) + 0.5f; Sfx("leap", c.pos);
             }
-            if (I.lunge && c.lungeCd <= 0 && c.ground && c.holding == null)
+            if (I.lunge && c.lungeCd <= 0 && c.ground && c.vel.y < 1.0f && c.holding == null) // vừa nhảy lên (đang bay lên) thì không vồ được
             {
                 var fw = Fwd(c); float lv = LungeV(c); c.lungeT = LungeT(c); c.lungeCd = LungeCd(c); c.vel.x = fw.x * lv; c.vel.z = fw.z * lv; c.vel.y = 2.4f; Sfx("lunge", c.pos); Push(new Ev("dash") { id = c.id }); OnLunge(c);
             }

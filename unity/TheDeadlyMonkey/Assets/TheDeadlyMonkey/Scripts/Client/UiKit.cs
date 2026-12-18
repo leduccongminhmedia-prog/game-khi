@@ -78,9 +78,12 @@ namespace TDM.Client
 
     public static class UiKit
     {
-        static Font f, fb; static Sprite round, roundS, circle;
-        public static Font F => f ? f : (f = Resources.Load<Font>("fonts/DejaVuSans") ?? Font.CreateDynamicFontFromOSFont("Arial", 16));
-        public static Font FB => fb ? fb : (fb = Resources.Load<Font>("fonts/DejaVuSans-Bold") ?? F);
+        static Font f, fb, fd; static Sprite round, roundS, circle;
+        // bản 13: chữ thường Barlow (dễ đọc, đủ dấu tiếng Việt), tiêu đề và nút Saira Stencil One (kiểu chữ khắc khuôn công nghiệp). Đều giấy phép OFL.
+        static Font Load(params string[] names) { foreach (var n in names) { var x = Resources.Load<Font>("fonts/" + n); if (x) return x; } return null; }
+        public static Font F => f ? f : (f = Load("Barlow-Medium", "DejaVuSans") ?? Font.CreateDynamicFontFromOSFont("Arial", 16));
+        public static Font FB => fb ? fb : (fb = Load("Barlow-Bold", "DejaVuSans-Bold") ?? F);
+        public static Font FDisp => fd ? fd : (fd = Load("SairaStencilOne-Regular") ?? FB);
         public static string T(string s) => I18n.T(s);
         public static string L(string vi, string en) => I18n.En ? en : vi; // chữ có số ghép vào, không qua từ điển
 
@@ -219,6 +222,7 @@ namespace TDM.Client
             if (ps != null) { cs.highlightedColor = new Color(1, 0.95f, 0.82f); cs.pressedColor = new Color(0.72f, 0.66f, 0.6f); cs.colorMultiplier = 1; cs.fadeDuration = 0.06f; }
             b.colors = cs;
             var t = Txt(bg.transform, label, size, Theme.Ink, TextAnchor.MiddleCenter, true, "label", translate); Fill(t.rectTransform, ps != null ? 34 : 14, 4, ps != null ? 34 : 14, 4);
+            if (kind != "opt") t.font = FDisp; // nút: chữ khắc khuôn; ô chọn giữ chữ thường cho gọn
             if (ps != null) { Outline(t, 2, 0.9f); t.resizeTextForBestFit = true; t.resizeTextMinSize = Mathf.Max(12, size - 8); t.resizeTextMaxSize = size; }
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             if (onClick != null) b.onClick.AddListener(() => { OnClickSfx?.Invoke(); onClick(); });
@@ -311,6 +315,19 @@ namespace TDM.Client
             float dpi = Screen.dpi > 0 ? Screen.dpi : 96;
             es.GetComponent<EventSystem>().pixelDragThreshold = Mathf.Max(5, Mathf.RoundToInt(dpi / 160f * 10));
             UnityEngine.Object.DontDestroyOnLoad(es);
+        }
+    }
+    // bản 13: thu nhỏ một khối giao diện (cột menu…) cho vừa chiều cao khung cha, chừa lề trên dưới
+    public class FitScale : MonoBehaviour
+    {
+        public float margin = 30; float lastH = -1, lastP = -1;
+        void LateUpdate()
+        {
+            var rt = (RectTransform)transform; var p = rt.parent as RectTransform; if (!p) return;
+            float need = rt.rect.height, have = p.rect.height - margin * 2;
+            if (Mathf.Approximately(need, lastH) && Mathf.Approximately(have, lastP)) return; lastH = need; lastP = have;
+            float k = need > 1 && have > 1 ? Mathf.Min(1, have / need) : 1;
+            rt.localScale = new Vector3(k, k, 1);
         }
     }
     // điện thoại: phóng to cả màn hình giao diện (tối đa max lần) mà vẫn vừa khung need trong vùng an toàn

@@ -11,7 +11,7 @@ namespace TDM.Core
     {
         public List<Smoke> smokes = new List<Smoke>();
         public List<Locker> lockers = new List<Locker>();
-        public int startCubs; float balT, lastDoorAt = -1; int lastNeed = 4;
+        public int startCubs; float lastBotPing = -99, balT, lastDoorAt = -1; int lastNeed = 4;
 
         // ---------------- dựng ván: rải vật phẩm và tủ trốn
         void Init11(Nav nav, byte[] monkeyReach)
@@ -264,9 +264,9 @@ namespace TDM.Core
             if (c.item == ItemK.Band && c.arms < 2) c.inp.item = true;
             else if (c.item == ItemK.Light && hd < 6.5f && h.blindImm <= 0 && h.holding == null && sees) { c.yaw = MathF.Atan2(h.pos.x - c.pos.x, h.pos.z - c.pos.z); c.inp.item = true; }
             else if (c.item == ItemK.Smoke && hd < 9 && sees && Rng.F() < 0.5f) c.inp.item = true;
-            if (sees && c.pingCd <= 0 && hd < 25 && Rng.F() < 0.15f) c.inp.ping = true;
+            if (sees && c.pingCd <= 0 && hd < 25 && t - lastBotPing > 8 && Rng.F() < 0.08f) { c.inp.ping = true; lastBotPing = t; } // bản 13: bot báo hiệu thưa thôi, không làm rối màn hình người chơi
             // đang bị đuổi gần mà có tủ trống ngay cạnh: chui vào
-            if (hd < 12 && c.holding == null && c.grabbedBy == null && keyBy != c && (frame + c.id) % 10 == 0 && NearLocker(c, 3.2f, true) is int li && li >= 0 && Rng.F() < 0.45f)
+            if (hd < 12 && c.holding == null && c.grabbedBy == null && keyBy != c && (frame + c.id) % 10 == 0 && NearLocker(c, 3.2f, true) is int li && li >= 0 && Rng.F() < (sees || hd < 7 ? 0.8f : 0.3f))
             {
                 var f = LockerFront(lockers[li]); if (Hyp2(c.pos.x - f.x, c.pos.z - f.z) < Tuning.LockerReach) TryHide(c);
                 else { c.inp.x = f.x - c.pos.x; c.inp.z = f.z - c.pos.z; float l = Hyp2(c.inp.x, c.inp.z); if (l > 1e-3f) { c.inp.x /= l; c.inp.z /= l; } }

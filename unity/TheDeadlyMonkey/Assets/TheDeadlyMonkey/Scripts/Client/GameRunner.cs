@@ -73,13 +73,13 @@ namespace TDM.Client
         public JObj SaveJ()
         {
             var mu = new List<object>(); foreach (var m in ui.mutes) mu.Add((double)m);
-            return new JObj { ["fur"] = Prefs.fur, ["skin"] = Prefs.skin, ["weap"] = Prefs.weap, ["fx"] = Prefs.fx, ["hat"] = Prefs.hat, ["scarf"] = Prefs.scarf, ["vol"] = (double)Prefs.vol, ["mus"] = (double)Prefs.mus, ["sens"] = (double)Prefs.sens, ["inv"] = Prefs.inv, ["qual"] = (double)Prefs.qual, ["fp"] = Prefs.fp, ["lang"] = Prefs.lang, ["mutes"] = mu, ["vib"] = Prefs.vib, ["tut"] = Prefs.tut, ["aim"] = Prefs.aim, ["gore"] = Prefs.lowGore, ["tsens"] = (double)Prefs.tsens, ["lay"] = Prefs.lay };
+            return new JObj { ["fur"] = Prefs.fur, ["skin"] = Prefs.skin, ["weap"] = Prefs.weap, ["fx"] = Prefs.fx, ["hat"] = Prefs.hat, ["scarf"] = Prefs.scarf, ["vol"] = (double)Prefs.vol, ["mus"] = (double)Prefs.mus, ["sens"] = (double)Prefs.sens, ["inv"] = Prefs.inv, ["qual"] = (double)Prefs.qual, ["fps"] = (double)Prefs.fps, ["fp"] = Prefs.fp, ["lang"] = Prefs.lang, ["mutes"] = mu, ["vib"] = Prefs.vib, ["tut"] = Prefs.tut, ["aim"] = Prefs.aim, ["gore"] = Prefs.lowGore, ["tsens"] = (double)Prefs.tsens, ["lay"] = Prefs.lay };
         }
         public void ApplySave(JObj sv)
         {
             var d = Proto.CleanSave(sv);
             Prefs.fur = d.fur; Prefs.skin = d.skin; Prefs.weap = d.weap; Prefs.fx = d.fx; Prefs.hat = d.hat; Prefs.scarf = d.scarf;
-            Prefs.vol = (float)d.vol; Prefs.mus = (float)d.mus; Prefs.sens = (float)d.sens; Prefs.inv = d.inv; Prefs.qual = d.qual; Prefs.fp = d.fp;
+            Prefs.vol = (float)d.vol; Prefs.mus = (float)d.mus; Prefs.sens = (float)d.sens; Prefs.inv = d.inv; Prefs.qual = d.qual; Prefs.fps = d.fps; Prefs.fp = d.fp;
             Prefs.vib = d.vib; Prefs.aim = d.aim; Prefs.lowGore = d.gore; Prefs.tut = d.tut; Prefs.tsens = (float)d.tsens; Prefs.lay = d.lay; ui.ApplyLayout();
             ui.mutes.Clear(); foreach (var m in d.mutes) ui.mutes.Add(m);
             Prefs.Fix(); ApplyAudio(); ApplyQuality();
@@ -98,7 +98,7 @@ namespace TDM.Client
         }
         public void Quit() { Application.Quit(); }
         public void ApplyAudio() { if (AudioMgr.I) { AudioMgr.I.SetVol(Prefs.vol); AudioMgr.I.SetMusic(Prefs.mus); } }
-        public void ApplyQuality() { Platform.ApplyQuality(Prefs.qual, camera); }
+        public void ApplyQuality() { Platform.ApplyQuality(Prefs.qual, camera, Prefs.fps); }
         public void ApplyFull()
         {
             if (Application.isEditor || Platform.Mobile) return; // điện thoại luôn toàn màn hình
@@ -118,7 +118,7 @@ namespace TDM.Client
             state = St.Pause; ui.from = "pause"; ui.Show("pause"); Controls.Lock(false); Controls.ClearPend();
         }
         public void ToMenu() { Controls.Lock(false); if (online || ui.room != null) { online = false; ui.LeaveRoomNow(); Voice.StopAll(); } EnterMenu(); show.focus = "menu"; ui.Show("menu"); }
-        public void PlayAgain() { if (online) { BackToRoom(); return; } ToMenu(); ui.from = "menu"; ui.OpenLobby(); }
+        public void PlayAgain() { if (online) { BackToRoom(); return; } ToMenu(); }
         // hết ván online: về lại phòng chờ (máy chủ giữ phòng, có thể bỏ phiếu ván mới)
         public void BackToRoom()
         {
@@ -307,6 +307,11 @@ namespace TDM.Client
             else { T = P - d * (show.back * 0.35f); T.y = P.y + 0.9f; C = P + d * 3.5f + sd * (-1.4f + Mathf.Sin(time * 0.17f) * 0.9f); C.y = P.y + 1.25f + Mathf.Sin(time * 0.23f) * 0.15f; }
             if (src.ceil > 0) C.y = Mathf.Min(C.y, src.ceil - 0.3f);
             Vector3 Cu = Cv.P(C), Tu = Cv.P(T);
+            // bản 13: ở cửa hàng, đẩy nhân vật sang nửa phải màn hình (bảng đồ nằm nửa trái)
+            if (ui.cur == "shop" || ui.cur == "topup")
+            {
+                var fw = Tu - Cu; float dist = fw.magnitude; if (dist > 0.01f) { fw /= dist; var right = Vector3.Cross(Vector3.up, fw).normalized; Tu -= right * dist * Mathf.Tan(35 * Mathf.Deg2Rad) * camera.aspect * 0.42f; }
+            }
             if (!show.init) { show.camP = Cu; show.camT = Tu; show.init = true; }
             float k = 1 - Mathf.Exp(-dt * 2.6f);
             show.camP = Vector3.Lerp(show.camP, Cu, k); show.camT = Vector3.Lerp(show.camT, Tu, k);

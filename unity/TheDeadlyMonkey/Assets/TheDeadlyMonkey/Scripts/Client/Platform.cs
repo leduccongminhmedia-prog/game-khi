@@ -40,32 +40,45 @@ namespace TDM.Client
             }
         }
 
-        // q: 0 Thấp, 1 Vừa, 2 Cao
-        public static void ApplyQuality(int q, Camera cam)
+        // bản 13: mức hình tự chọn theo máy khi người chơi chưa chọn (-1)
+        public static int AutoQuality()
         {
-            q = Mathf.Clamp(q, 0, 2);
+            int mem = SystemInfo.systemMemorySize, gmem = SystemInfo.graphicsMemorySize, cores = SystemInfo.processorCount;
+            if (Mobile) return mem < 3500 || cores < 6 ? 0 : mem < 6500 ? 1 : 2;
+            return gmem < 1500 ? 1 : gmem < 4000 ? 2 : 3;
+        }
+        // q: 0 Thấp, 1 Vừa, 2 Cao, 3 Rất cao (-1 = tự chọn). fps: 0 tự động, -1 không giới hạn, hoặc 30/60/90/120
+        public static void ApplyQuality(int q, Camera cam, int fps = 0)
+        {
+            if (q < 0) q = AutoQuality();
+            q = Mathf.Clamp(q, 0, 3);
             QualitySettings.shadows = ShadowQuality.Disable;
             QualitySettings.pixelLightCount = 0;
             QualitySettings.realtimeReflectionProbes = false;
             QualitySettings.softParticles = false;
+            QualitySettings.lodBias = q == 0 ? 0.6f : q == 1 ? 0.9f : q == 2 ? 1.2f : 1.6f;
+            QualitySettings.maximumLODLevel = 0;
             if (Mobile)
             {
                 // điện thoại: không có vSync điều khiển được, đặt khung hình cố định để đỡ nóng máy và tốn pin
                 QualitySettings.vSyncCount = 0;
-                Application.targetFrameRate = q == 0 ? 30 : 60;
-                QualitySettings.antiAliasing = q == 2 ? 2 : 0;
-                QualitySettings.anisotropicFiltering = AnisotropicFiltering.Disable;
+                int maxHz = Mathf.Max(30, Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value));
+                Application.targetFrameRate = fps > 0 ? Mathf.Min(fps, maxHz) : fps < 0 ? maxHz : (q == 0 ? 30 : 60);
+                QualitySettings.antiAliasing = q >= 3 ? 4 : q == 2 ? 2 : 0;
+                QualitySettings.anisotropicFiltering = q >= 3 ? AnisotropicFiltering.Enable : AnisotropicFiltering.Disable;
                 QualitySettings.globalTextureMipmapLimit = q == 0 ? 1 : 0; // Thấp: ảnh nửa độ phân giải, đỡ bộ nhớ
-                QualitySettings.skinWeights = q == 2 ? SkinWeights.FourBones : SkinWeights.TwoBones;
+                QualitySettings.skinWeights = q >= 2 ? SkinWeights.FourBones : SkinWeights.TwoBones;
                 // vẽ ở độ phân giải thấp hơn màn hình (màn điện thoại rất dày điểm ảnh, giảm tải GPU nhiều nhất)
-                float k = q == 0 ? 0.6f : q == 1 ? 0.75f : 0.9f;
+                float k = q == 0 ? 0.6f : q == 1 ? 0.75f : q == 2 ? 0.9f : 1f;
                 if (nativeW > 0) Screen.SetResolution(Mathf.RoundToInt(nativeW * k), Mathf.RoundToInt(nativeH * k), FullScreenMode.FullScreenWindow);
             }
             else
             {
-                QualitySettings.vSyncCount = 1; Application.targetFrameRate = -1; // PC: theo tần số màn hình
-                QualitySettings.antiAliasing = q == 0 ? 0 : q == 1 ? 2 : 4;
-                QualitySettings.anisotropicFiltering = q == 0 ? AnisotropicFiltering.Disable : AnisotropicFiltering.Enable;
+                // PC: tự động = theo tần số màn hình (vSync); chọn số cụ thể hoặc không giới hạn thì tắt vSync
+                if (fps == 0) { QualitySettings.vSyncCount = 1; Application.targetFrameRate = -1; }
+                else { QualitySettings.vSyncCount = 0; Application.targetFrameRate = fps; }
+                QualitySettings.antiAliasing = q == 0 ? 0 : q == 1 ? 2 : q == 2 ? 4 : 8;
+                QualitySettings.anisotropicFiltering = q == 0 ? AnisotropicFiltering.Disable : q == 3 ? AnisotropicFiltering.ForceEnable : AnisotropicFiltering.Enable;
                 QualitySettings.globalTextureMipmapLimit = 0;
                 QualitySettings.skinWeights = q == 0 ? SkinWeights.TwoBones : SkinWeights.FourBones;
             }
@@ -74,6 +87,7 @@ namespace TDM.Client
                 cam.allowHDR = false; // shader tự nén màu rồi xuất LDR: bộ đệm HDR chỉ tốn băng thông
                 cam.allowMSAA = QualitySettings.antiAliasing > 0;
                 cam.useOcclusionCulling = false; // không có dữ liệu che khuất nướng sẵn
+                cam.farClipPlane = q == 0 ? 70 : q == 1 ? 92 : q == 2 ? 110 : 130; // tầm nhìn xa theo mức hình
             }
         }
     }

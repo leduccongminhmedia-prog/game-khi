@@ -19,6 +19,20 @@ Các bản mới **xoá và đổi tên nhiều file**, nên đừng chép đè 
 3. Mở lại bằng Unity Hub. Unity tự nạp lại.
 Máy chủ: thay cả thư mục `MayChu_Windows` (giữ lại thư mục `data` cũ nếu muốn giữ tài khoản; máy chủ tự thêm cột mới vào cơ sở dữ liệu).
 
+## Bản 13: chỉ chơi online
+Game giờ **chỉ chơi online**: mọi ván chạy trên máy chủ, thiếu người thì máy chủ cho bot vào chỗ trống. Chưa thuê VPS thì chạy máy chủ ngay trên máy mình:
+1. Mở thư mục `MayChu_Windows` trong zip, bấm đúp `Chay_may_chu.bat` (để cửa sổ đen đó chạy).
+2. Mở Unity, bấm **Play** → **Chơi online** → tạo tài khoản (lần đầu) → vào sảnh.
+3. Chơi một mình: **Tạo phòng riêng** → **Bắt đầu**: bot lấp đủ chỗ. Hoặc **Vào phòng công khai**: đợi đếm ngược (bỏ phiếu xong thì 5 giây).
+Địa chỉ máy chủ mặc định `ws://127.0.0.1:8787` (chính máy đó); đổi ở màn đăng nhập hoặc tệp `server.txt` cạnh `.exe`.
+- Bot theo trình người chơi: cấp trung bình 1–4 thì bot Dễ, 5–11 Vừa, từ 12 Khó. Bot nhặt vật phẩm, chạy về phía tủ trống để trốn, quái gầm khi khỉ bỏ chạy, tới chỗ khỉ vừa biến mất để lục tủ, dùng cả ba đòn đập, bóp, ném.
+- Menu gọn: Chơi online, Tủ đồ, Cách chơi, Cài đặt (và Quản trị nếu là admin). Cột menu tự co cho vừa màn hình điện thoại.
+- Font mới: Saira Stencil One cho tiêu đề và nút, Barlow cho chữ thường (đều OFL, đủ dấu tiếng Việt).
+- Cài đặt: chất lượng hình Thấp / Vừa / Cao / Rất cao (lần đầu tự chọn theo máy) và khung hình Tự động / 30 / 60 / 90 / 120 / Tối đa.
+- Cửa hàng: bảng nằm nửa trái, nhân vật mặc thử hiện ở nửa phải.
+- Quái và khỉ chỉ lướt / vồ được khi đang đứng trên mặt đất.
+- Cân bằng Sống sót: mỗi cầu dao làm cửa mở sớm 15 giây (trước 25), ít khỉ còn sống thì cửa mở sớm tới 1,5 lần (trước 2 lần).
+
 ## Có gì mới (bản Unity 10, 11, 12)
 **Bản 10**
 - Khỉ không còn thấy quái xuyên tường. Quái vẫn thấy khỉ xuyên tường lúc chuông kêu.

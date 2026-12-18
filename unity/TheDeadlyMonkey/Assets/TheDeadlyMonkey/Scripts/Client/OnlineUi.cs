@@ -101,12 +101,15 @@ namespace TDM.Client
             H2(left.transform, "Chơi online", 38);
             oWho = Txt(left.transform, "", 24, Theme.Gold, TextAnchor.MiddleLeft, true, "who", false); LE(oWho, -1, 34);
             oCoins = Note(left.transform, "", 18, null, 28);
-            Btn(left.transform, "▶ CHƠI NGAY", () => JoinRoom("room.quick", null), "main", 32, -1, 84);
+            // bản 13: hai cách vào ván. Phòng công khai: ghép với người khác, đếm ngược rồi bot lấp chỗ trống.
+            // Phòng riêng: chủ phòng bấm Bắt đầu lúc nào cũng được (một mình cũng chơi được với bot).
+            var qr = Row(left.transform, 74);
+            Btn(qr, "Vào phòng công khai", () => JoinRoom("room.quick", null), "main", 26, 340, 70);
+            Btn(qr, "Tạo phòng riêng", () => JoinRoom("room.create", null), "sec", 24, 300, 70);
             var cr = Row(left.transform, 56);
-            Btn(cr, "Tạo phòng riêng", () => JoinRoom("room.create", null), "sec", 20, 260, 54);
             oCode = Field(cr, I18n.En ? "Room code" : "Mã phòng", 200, 54, false, 5); oCode.characterValidation = InputField.CharacterValidation.Alphanumeric;
             Btn(cr, "Vào phòng", () => { var c = oCode.text.Trim(); if (c.Length > 0) JoinRoom("room.join", c); }, "sec", 20, 200, 54);
-            Note(left.transform, "Mỗi phòng tối đa 10 người, thiếu thì máy tự thêm khỉ bot. Máy chủ chạy luật chơi và tính chuối, nên chuối kiếm được ở đây được cộng vào tài khoản của bạn.", 17, null, 56);
+            Note(left.transform, I18n.En ? "Up to 10 per room; the server fills empty slots with bots. Playing alone: create a private room and press Start." : "Mỗi phòng tối đa 10 người, thiếu thì máy chủ cho bot vào chỗ trống. Muốn chơi một mình: tạo phòng riêng rồi bấm Bắt đầu.", 17, null, 56);
             Gap(left.transform, 6);
             var hs = Txt(left.transform, "Hồ sơ", 22, Theme.Gold, TextAnchor.MiddleLeft, true); LE(hs, -1, 32);
             // bản 12: thống kê hồ sơ (số kiểu công nghiệp)
@@ -127,7 +130,6 @@ namespace TDM.Client
             var pr = Row(left.transform, 50);
             mOld = Field(pr, I18n.En ? "Old password" : "Mật khẩu cũ", 230, 48, true, 128); mNew = Field(pr, I18n.En ? "New password" : "Mật khẩu mới", 230, 48, true, 128);
             Btn(pr, "Đổi mật khẩu", () => Net.Req("password", new JObj { ["oldPassword"] = mOld.text, ["newPassword"] = mNew.text }, r => { Net.token = r.GetValueOrDefault("token") as string ?? Net.token; mOld.text = mNew.text = ""; Msg(oMsg, "Đã đổi mật khẩu. Các máy khác đã bị đăng xuất."); }, e => Msg(oMsg, e, true)), "sec", 16, 190, 48);
-            Note(left.transform, I18n.En ? "Avatars set in the web version still show for others. Changing the picture from the Unity version comes later." : "Ảnh đại diện đổi ở bản web vẫn hiện cho người khác. Đổi ảnh ngay trong bản Unity sẽ có sau.", 15, null, 40);
             oMsg = Note(left.transform, "", 18, null, 30);
             var br = Row(left.transform, 56);
             Btn(br, "Đăng xuất", () => { LeaveRoomNow(); Net.Logout(() => OpenAcct()); }, "red", 18, 180, 50);

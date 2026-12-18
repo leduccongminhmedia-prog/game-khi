@@ -501,7 +501,7 @@ namespace TDM.Client
         public static readonly int[] HelpCounts = { 3, 8, 4, 6, 2, 3 };
         // dòng bắt đầu bằng PC| chỉ hiện trên máy tính, TOUCH| chỉ hiện trên điện thoại
         public static readonly string[] HelpVi = {
-            "Sống sót: trốn Quái Khỉ tới hết giờ. Cửa thoát mở khi còn 75 giây; càng nhiều khỉ bị bắt thì cửa mở càng sớm (tới gấp đôi). Có 3 cầu dao (chấm xanh dương trên bản đồ): giữ [E] bật mỗi cái, cửa mở sớm thêm 25 giây. Chạy ra cửa hoặc sống tới hết giờ là thắng.",
+            "Sống sót: trốn Quái Khỉ tới hết giờ. Cửa thoát mở khi còn 75 giây; càng nhiều khỉ bị bắt thì cửa mở càng sớm (tới 1,5 lần). Có 3 cầu dao (chấm xanh dương trên bản đồ): giữ [E] bật mỗi cái, cửa mở sớm thêm 15 giây. Chạy ra cửa hoặc sống tới hết giờ là thắng.",
             "Lây nhiễm: khỉ bị bắt hoá thành quái và đi săn cùng. Còn một con sống tới hết giờ là phe khỉ thắng.",
             "Chạy trốn: đứng cạnh trạm điện, giữ [E] để sửa. Cần 4 trạm; còn 3 khỉ thì chỉ cần 3, còn 1–2 khỉ thì chỉ cần 2. Có điện rồi thì tìm chìa khoá (chấm vàng, đi qua là nhặt) mang tới một cổng để mở cả 2 cổng. Người cầm chìa bị tóm thì chìa rơi xuống đất.",
             "Khỉ không có chân, đi bằng hai tay: [W A S D] chống tay đẩy người, [Shift] phi nhanh. Quái Khỉ luôn chạy nhanh hơn bạn, nên phải leo trèo, cắt góc và trốn để cắt đuôi.",
@@ -529,7 +529,7 @@ namespace TDM.Client
             "Online: đứng yên 30 giây sẽ bị nhắc, 45 giây thì máy chơi thay và bạn về phòng chờ (không nhận chuối ván đó). Mất mạng thì game tự nối lại vào đúng ván. Phòng có 3–5 người thật thì chơi map nhỏ Tầng 0 nhỏ. Hồ sơ ghi số ván, tỉ lệ thắng, số lần cứu bạn, thoát, làm quái và bắt khỉ. Cài đặt có nút Giảm máu me (tài khoản dưới 18 tuổi luôn bật).",
         };
         public static readonly string[] HelpEn = {
-            "Survival: hide from the Deadly Monkey until time runs out. The exit opens with 75 seconds left; the more monkeys get caught, the sooner it opens (up to twice as early). There are 3 breakers (blue dots on the map): hold [E] to flip each one and the exit opens 25 seconds sooner. Run out the exit or survive to the end to win.",
+            "Survival: hide from the Deadly Monkey until time runs out. The exit opens with 75 seconds left; the more monkeys get caught, the sooner it opens (up to 1.5 times as early). There are 3 breakers (blue dots on the map): hold [E] to flip each one and the exit opens 15 seconds sooner. Run out the exit or survive to the end to win.",
             "Infection: caught monkeys turn into monsters and join the hunt. If one monkey lives until time runs out, the monkeys win.",
             "Escape: stand next to a power station and hold [E] to fix it. 4 are needed; with 3 monkeys left only 3, with 1–2 left only 2. Once there is power, find the key (yellow dot, walk over it) and bring it to a gate to open both gates. If the key carrier is grabbed, the key drops.",
             "Monkeys have no legs and walk on their hands: [W A S D] pushes you along, [Shift] sprints. The Deadly Monkey is always faster, so climb, cut corners and hide to shake it off.",

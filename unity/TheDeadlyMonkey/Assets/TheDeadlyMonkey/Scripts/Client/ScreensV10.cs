@@ -390,7 +390,8 @@ namespace TDM.Client
         void BuildShop()
         {
             var s = Scr("shop", false, 1300, 1000);
-            var p = Panel(s, "panel"); var rt = p.rectTransform; rt.anchorMin = new Vector2(0, 0); rt.anchorMax = new Vector2(0, 1); rt.pivot = new Vector2(0, 0.5f); rt.sizeDelta = new Vector2(1040, -100); rt.anchoredPosition = new Vector2(50, 0);
+            // bản 13: bảng chiếm hơn nửa trái màn hình, nửa phải để nhìn khỉ / quái đang mặc thử
+            var p = Panel(s, "panel"); var rt = p.rectTransform; rt.anchorMin = new Vector2(0, 0); rt.anchorMax = new Vector2(0.57f, 1); rt.pivot = new Vector2(0, 0.5f); rt.offsetMin = new Vector2(40, 40); rt.offsetMax = new Vector2(0, -40);
             VList(p, 12, 22);
             var hr = New("head", p.transform); HList(hr, 10, 0, TextAnchor.MiddleLeft); LE(hr, -1, 70);
             var h = HeadTxt(hr, L("CỬA HÀNG", "SHOP"), 52, Theme.Gold, TextAnchor.MiddleLeft); LE(h, 260, 66);
@@ -399,10 +400,10 @@ namespace TDM.Client
             var bar = Img(p.transform, new Color(0, 0, 0, 0.45f), Round, "lvbar"); LE(bar, -1, 10);
             shBar = Img(bar.transform, Theme.Gold, Round, "fill"); Fill(shBar.rectTransform);
             var tabs = New("tabs", p.transform); HList(tabs, 8, 0); LE(tabs, -1, 52); shTabs.Clear();
-            for (int i = 0; i < TABS.Length; i += 2) { string id = TABS[i]; shTabs.Add(Btn(tabs, TABS[i + 1], () => { shTab = id; RenderShop(); }, "opt", 20, 184, 50)); }
+            for (int i = 0; i < TABS.Length; i += 2) { string id = TABS[i]; shTabs.Add(Btn(tabs, TABS[i + 1], () => { shTab = id; RenderShop(); }, "opt", 18, 128, 48)); }
             var sv = New("scroll", p.transform); LE(sv, -1, -1, -1, 1);
             shList = Scroll(sv, out _); Fill((RectTransform)shList.parent);
-            var g = shList.gameObject.AddComponent<GridLayoutGroup>(); g.cellSize = new Vector2(220, 286); g.spacing = new Vector2(12, 12); g.padding = new RectOffset(4, 4, 4, 4);
+            var g = shList.gameObject.AddComponent<GridLayoutGroup>(); g.cellSize = new Vector2(196, 262); g.spacing = new Vector2(12, 12); g.padding = new RectOffset(4, 4, 4, 4);
             Fit(shList);
             var row = New("btns", p.transform); HList(row, 10, 0, TextAnchor.MiddleRight); LE(row, -1, 70);
             var sp = New("sp", row); LE(sp, -1, -1, 1);

@@ -79,7 +79,7 @@ namespace TDM.Core
         public Game(World w, GameOpts opts)
         {
             world = w; var nav = w.nav; var M = w.markers;
-            mode = opts.mode ?? "song"; diff = opts.diff ?? "vua"; D = Tuning.DiffOf(diff); ND = Tuning.Vua;
+            mode = opts.mode ?? "song"; diff = opts.diff ?? "vua"; D = Tuning.DiffOf(diff); ND = opts.humans != null ? D : Tuning.Vua; // online: mọi bot cùng một độ khó
             var H = opts.humans; int mi = H != null ? opts.monsterIdx : -1;
             role = H != null ? "monkey" : opts.role == "random" ? (Rng.F() < 1f / Math.Max(2, opts.players) * 2 ? "monster" : "monkey") : (opts.role ?? "monkey");
             left = Catalog.Mode(mode).time;

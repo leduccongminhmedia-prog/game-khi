@@ -120,11 +120,11 @@ namespace TDM.Core
         public class SaveData
         {
             public string fur = "cocoa", skin = "maw", weap = "saw", fx = "base", lang = "vi"; public bool hat = true, scarf = true, inv, fp;
-            public double vol = 0.8, mus = 0.5, sens = 1; public int qual = 1; public List<int> mutes = new List<int>();
+            public double vol = 0.8, mus = 0.5, sens = 1; public int qual = -1, fps = 0; public List<int> mutes = new List<int>();
             // bản 7: rung máy, độ nhạy xoay cảm ứng, vị trí/cỡ nút cảm ứng ("tên:x:y:cỡ;..."), đã xem hướng dẫn lần đầu
             public bool vib = true, tut, aim = true, gore; public double tsens = 1; public string lay = "";
             public SaveData Clone() { var s = (SaveData)MemberwiseClone(); s.mutes = new List<int>(mutes); return s; }
-            public JObj ToJ() => new JObj { ["fur"] = fur, ["skin"] = skin, ["weap"] = weap, ["fx"] = fx, ["hat"] = hat, ["scarf"] = scarf, ["vol"] = vol, ["mus"] = mus, ["sens"] = sens, ["inv"] = inv, ["qual"] = qual, ["fp"] = fp, ["lang"] = lang, ["mutes"] = mutes.ToList(), ["vib"] = vib, ["tut"] = tut, ["aim"] = aim, ["gore"] = gore, ["tsens"] = tsens, ["lay"] = lay };
+            public JObj ToJ() => new JObj { ["fur"] = fur, ["skin"] = skin, ["weap"] = weap, ["fx"] = fx, ["hat"] = hat, ["scarf"] = scarf, ["vol"] = vol, ["mus"] = mus, ["sens"] = sens, ["inv"] = inv, ["qual"] = qual, ["fps"] = fps, ["fp"] = fp, ["lang"] = lang, ["mutes"] = mutes.ToList(), ["vib"] = vib, ["tut"] = tut, ["aim"] = aim, ["gore"] = gore, ["tsens"] = tsens, ["lay"] = lay };
         }
         static readonly Regex LayRe = new Regex(@"^([a-z0-9_]{1,12}:-?\d{1,4}:-?\d{1,4}:\d{2,3};){0,40}$");
         static double Clamp(object v, double a, double b, double d) => Json.IsNum(v) ? Math.Min(b, Math.Max(a, Json.Num(v))) : d;
@@ -139,7 +139,8 @@ namespace TDM.Core
                 hat = Json.Get(o, "hat") is bool h ? h : b.hat, scarf = Json.Get(o, "scarf") is bool sc ? sc : b.scarf,
                 vol = Clamp(Json.Get(o, "vol"), 0, 1, b.vol), mus = Clamp(Json.Get(o, "mus"), 0, 1, b.mus), sens = Clamp(Json.Get(o, "sens"), 0.2, 3, b.sens),
                 inv = Json.Get(o, "inv") is bool iv ? iv : b.inv,
-                qual = Json.IsInt(Json.Get(o, "qual")) && Json.I(Json.Get(o, "qual"), -1) is int q && q >= 0 && q <= 2 ? q : b.qual,
+                qual = Json.IsInt(Json.Get(o, "qual")) && Json.I(Json.Get(o, "qual"), -1) is int q && q >= -1 && q <= 3 ? q : b.qual,
+                fps = Json.IsInt(Json.Get(o, "fps")) && Json.I(Json.Get(o, "fps"), 0) is int fp0 && (fp0 == 0 || fp0 == -1 || fp0 == 30 || fp0 == 60 || fp0 == 90 || fp0 == 120) ? fp0 : b.fps,
                 fp = Json.Get(o, "fp") is bool f ? f : b.fp,
                 lang = Json.Get(o, "lang") as string == "en" ? "en" : Json.Get(o, "lang") as string == "vi" ? "vi" : b.lang,
                 vib = Json.Get(o, "vib") is bool vb ? vb : b.vib, aim = Json.Get(o, "aim") is bool am ? am : b.aim, gore = Json.Get(o, "gore") is bool gr ? gr : b.gore, tut = Json.Get(o, "tut") is bool tu ? tu : b.tut,
