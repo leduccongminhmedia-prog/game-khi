@@ -112,7 +112,13 @@ namespace TDM.Client
             mapT -= dt; if (mapT > 0) return; mapT = 1 / 15f;
             mapN = 0;
             var me = G.player;
-            if (G.mode == "thoat") foreach (var s in G.tasks) if (!s.done) MapDot(Theme.Gold, MapPos(w, s.p.x, s.p.z), 12);
+            if (G.mode == "thoat" || (G.mode == "song" && !G.exitsOpen)) foreach (var s in G.tasks) if (!s.done) MapDot(G.mode == "song" ? Cv.Hex(0x58c8ff) : Theme.Gold, MapPos(w, s.p.x, s.p.z), 12);
+            // chìa khoá: hiện khi cổng đã có điện (nằm đất hoặc trên tay ai đó)
+            if (G.mode == "thoat" && G.powered && !G.exitsOpen)
+            {
+                var kp = G.keyBy != null ? G.keyBy.pos : G.keyP;
+                if (G.keyOn || G.keyBy != null) MapDot(Cv.Hex(0xffe14a), MapPos(w, kp.x, kp.z), 18);
+            }
             var ex = w.markers.exit;
             for (int i = 0; i < ex.Count; i++)
             {

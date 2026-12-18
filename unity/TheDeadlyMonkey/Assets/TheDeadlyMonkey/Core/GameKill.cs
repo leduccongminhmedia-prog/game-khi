@@ -44,6 +44,39 @@ namespace TDM.Core
             bool blade = mon && (c.weap == "saw" || c.weap == "cleaver");
             Sfx(blade ? "slash" : "swipe", c.pos);
             Push(new Ev("swing") { id = c.id });
+            if (!mon) CubPunch(c);
+        }
+        // khỉ đấm trúng quái đang cầm bạn mình: đủ số cú trong ít giây thì quái buông ra
+        void CubPunch(Char c)
+        {
+            V3 a = Center(c), fw = Fwd(c);
+            foreach (var h in chars)
+            {
+                if (!IsHunter(h) || h.holding == null || h.holding.grabbedBy != h) continue;
+                V3 hc = Center(h); float dx = hc.x - a.x, dz = hc.z - a.z, dy = hc.y - a.y, d = Hyp2(dx, dz);
+                if (d > c.r + h.r + 0.9f || dy > 1.8f || dy < -1.6f) continue;
+                if (d > 0.5f && (dx * fw.x + dz * fw.z) / d < 0.2f) continue;
+                if (h.rescueT <= 0) h.rescueN = 0;
+                h.rescueN++; h.rescueT = Tuning.RescueWin;
+                Sfx("hit", hc); Push(new Ev("hit") { id = h.id });
+                if (h.rescueN >= Tuning.RescueHits) Rescue(h, c);
+                else if (c.isPlayer) Banner(c.id, "ĐẤM TIẾP! " + h.rescueN + "/" + Tuning.RescueHits);
+                return;
+            }
+        }
+        void Rescue(Char h, Char by)
+        {
+            var m = h.holding; if (m == null || m.grabbedBy != h) return;
+            Release(m, false);
+            h.rescueN = 0; h.rescueT = 0;
+            h.stunT = MathF.Max(h.stunT, 0.9f); h.grabCd = MathF.Max(h.grabCd, 2.5f); h.lungeT = 0;
+            m.invulnT = MathF.Max(m.invulnT, 2.2f);
+            by.st.rescues++; m.st.rescued++;
+            Sfx("free", m.pos); Sfx("stun", h.pos); Push(new Ev("stun") { id = h.id });
+            Feed(by.name + " cứu " + m.name + " khỏi tay " + h.name + "!", "good");
+            if (m.isPlayer) Banner(m.id, "ĐƯỢC " + by.name.ToUpperInvariant() + " CỨU! CHẠY NGAY");
+            if (by.isPlayer) Banner(by.id, "BẠN ĐÃ CỨU " + m.name.ToUpperInvariant() + "!");
+            if (h.isPlayer) Banner(h.id, "BỊ KHỈ ĐÁNH, TUỘT MẤT " + m.name.ToUpperInvariant());
         }
         void SlashHit(Char c)
         {

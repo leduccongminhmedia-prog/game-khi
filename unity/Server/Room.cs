@@ -243,6 +243,7 @@ public class Room
             sb.Append(",\"g\":{\"l\":"); Json.Num(sb, Proto.R2(G.left)); sb.Append(",\"rl\":"); Json.Num(sb, Proto.R2(G.releaseT)); sb.Append(",\"rv\":"); Json.Num(sb, Proto.R2(G.revealT));
             sb.Append(",\"eo\":").Append(G.exitsOpen ? 1 : 0).Append(",\"oi\":"); Json.W(sb, G.openIdx);
             sb.Append(",\"tk\":").Append(tasks).Append(",\"bp\":").Append(bins).Append(",\"esc\":").Append(G.escaped);
+            if (G.mode == "thoat") { sb.Append(",\"ky\":[").Append(G.keyOn ? 1 : 0).Append(','); Json.Num(sb, Proto.R2(G.keyP.x)); sb.Append(','); Json.Num(sb, Proto.R2(G.keyP.y)); sb.Append(','); Json.Num(sb, Proto.R2(G.keyP.z)); sb.Append(',').Append(G.keyBy != null ? G.keyBy.id : -1).Append(',').Append(G.powered ? 1 : 0).Append(']'); }
             if (v.monster || G.exitsOpen) sb.Append(",\"d\":").Append(G.door);
             if (L.coins != coins) { sb.Append(",\"co\":"); Json.Q(sb, coins); L.coins = coins; }
             if (L.picks != picks) { sb.Append(",\"pk\":").Append(picks); L.picks = picks; }
@@ -277,7 +278,7 @@ public class Room
             var r = Rewards.Compute(G, c, role0[uid]);
             var row = hub.AddCoins(uid, r.earn, r.won);
             if (members.TryGetValue(uid, out var m) && !m.Dead)
-                m.conn.Send(new JObj("end") { ["won"] = r.won, ["lines"] = r.lines, ["earn"] = r.earn, ["coins"] = row?.coins, ["why"] = G.overWhy, ["table"] = table });
+                m.conn.Send(new JObj("end") { ["won"] = r.won, ["lines"] = r.lines, ["earn"] = r.earn, ["coins"] = row?.coins, ["why"] = G.overWhy, ["table"] = table, ["sum"] = Rewards.Summary(G).Select(x => (object)(double)x).ToList() });
         }
     }
     void ToLobby()

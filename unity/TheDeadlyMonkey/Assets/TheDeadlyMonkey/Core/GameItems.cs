@@ -66,7 +66,8 @@ namespace TDM.Core
             if (hit != null)
             {
                 c.st.hits++;
-                if (hit.stunImm > 0 || hit.holding != null) { Sfx("hit", hit.pos); if (c.isPlayer) Banner(c.id, hit.holding != null ? "QUÁI ĐANG CẦM KHỈ, BẮN KHÔNG ĂN THUA" : "QUÁI CÒN ĐANG LỲ ĐÒN"); }
+                if (hit.holding != null && hit.holding.grabbedBy == hit) Rescue(hit, c); // bắn trúng quái đang cầm khỉ: quái buông bạn ra
+                else if (hit.stunImm > 0) { Sfx("hit", hit.pos); if (c.isPlayer) Banner(c.id, "QUÁI CÒN ĐANG LỲ ĐÒN"); }
                 else
                 {
                     hit.stunT = SL.stun; hit.stunImm = SL.imm; Feed(c.name + " bắn trúng " + hit.name + ", quái khựng lại!", "good");
@@ -181,26 +182,39 @@ namespace TDM.Core
                     }
                 }
             }
-            if (mode == "thoat")
+            if (mode == "thoat" || mode == "song")
             {
+                bool brk = mode == "song";
                 foreach (var s in tasks)
                 {
                     if (s.done) continue; s.who = 0;
+                    if (brk && exitsOpen) continue;
                     foreach (var c in chars)
                     {
                         if (!IsPrey(c) || c.grabbedBy != null || !c.inp.use) continue;
-                        if (Hyp2(c.pos.x - s.p.x, c.pos.z - s.p.z) < 1.9f && MathF.Abs(c.pos.y - s.p.y) < 1.5f) { s.prog += dt / 9; s.who++; c.st.tasks += dt; }
+                        if (Hyp2(c.pos.x - s.p.x, c.pos.z - s.p.z) < 1.9f && MathF.Abs(c.pos.y - s.p.y) < 1.5f) { s.prog += dt / (brk ? Tuning.BreakerHold : 9); s.who++; c.st.tasks += dt; }
                     }
                     if (s.who > 0 && Rng.F() < dt * 3) Sfx("work", s.p);
                     if (s.prog >= 1)
                     {
                         s.done = true; s.prog = 1; Sfx("task", s.p);
                         int left = tasks.Count(x => !x.done);
-                        Feed("Sửa xong một trạm điện. Còn " + left + " trạm.", "good");
-                        if (left == 0) OpenExits(null);
+                        if (brk)
+                        {
+                            float doorAt = Catalog.Mode("song").door;
+                            if (this.left > doorAt) this.left = MathF.Max(doorAt, this.left - Tuning.BreakerGain);
+                            Feed("Bật một cầu dao: cửa thoát mở sớm hơn " + (int)Tuning.BreakerGain + " giây. Còn " + left + " cầu dao.", "good");
+                            Banner(-1, "CẦU DAO ĐÃ BẬT! CỬA MỞ SỚM HƠN");
+                        }
+                        else
+                        {
+                            Feed("Sửa xong một trạm điện. Còn " + left + " trạm.", "good");
+                            if (left == 0) PowerOn();
+                        }
                     }
                 }
             }
+            if (mode == "thoat") KeyTick();
             if (exitsOpen)
             {
                 foreach (var c in chars)
@@ -219,6 +233,50 @@ namespace TDM.Core
                 }
             }
             noise.RemoveAll(n => t - n.t >= 6);
+        }
+        // ---------------- chìa khoá cổng (Chạy trốn)
+        void PowerOn()
+        {
+            powered = true; Sfx("gate", null);
+            if (keyOn || keyBy != null) { Banner(-1, "CỔNG CÓ ĐIỆN! MANG CHÌA KHOÁ TỚI CỔNG"); Feed("Đủ 4 trạm điện. Tìm chìa khoá rồi mang tới một cổng để mở.", "good"); }
+            else OpenExits(null);
+        }
+        void DropKey(V3 at)
+        {
+            var o = new V3(at.x, at.y + 0.6f, at.z); float dd = world.RayHit(o, V3.Down, 20);
+            keyP = new V3(at.x, dd < 20 ? o.y - dd : at.y, at.z); keyOn = true;
+            if (keyBy != null) Feed(keyBy.name + " đánh rơi chìa khoá!", "bad");
+            keyBy = null; Push(new Ev("key") { s = 0, p = keyP });
+        }
+        void KeyTick()
+        {
+            if (exitsOpen) { keyBy = null; keyOn = false; return; }
+            if (keyBy != null && (!IsPrey(keyBy) || keyBy.grabbedBy != null)) DropKey(keyBy.pos);
+            if (keyOn)
+            {
+                foreach (var c in chars)
+                {
+                    if (!IsPrey(c) || c.grabbedBy != null) continue;
+                    if (Hyp2(c.pos.x - keyP.x, c.pos.z - keyP.z) < 1.3f && MathF.Abs(c.pos.y - keyP.y) < 1.4f)
+                    {
+                        keyOn = false; keyBy = c; Sfx("pick", c.pos); Push(new Ev("key") { s = 1, id = c.id });
+                        Feed(c.name + " nhặt được chìa khoá cổng!", "good");
+                        if (c.isPlayer) Banner(c.id, powered ? "CÓ CHÌA KHOÁ! CHẠY TỚI CỔNG" : "CÓ CHÌA KHOÁ! SỬA ĐỦ TRẠM ĐIỆN RỒI MỞ CỔNG");
+                        break;
+                    }
+                }
+            }
+            if (keyBy != null && powered)
+            {
+                foreach (var e in world.markers.exit)
+                {
+                    if (Hyp2(keyBy.pos.x - e.p.x, keyBy.pos.z - e.p.z) < 3.6f && MathF.Abs(keyBy.pos.y - e.p.y) < 2.2f)
+                    {
+                        Feed(keyBy.name + " tra chìa khoá, mở cổng!", "good"); keyBy.st.coins += 3;
+                        keyBy = null; keyOn = false; OpenExits(null); break;
+                    }
+                }
+            }
         }
         public List<ExitMarker> OpenExitList()
         {

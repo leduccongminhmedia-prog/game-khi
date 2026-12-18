@@ -18,6 +18,7 @@ namespace TDM.Client
         readonly List<Gate> gates = new List<Gate>(); readonly List<Station> stations = new List<Station>(); readonly List<Pick> picks = new List<Pick>();
         readonly List<BinV> bins = new List<BinV>(); readonly List<GameObject> coins = new List<GameObject>(); readonly Dictionary<int, GameObject> peels = new Dictionary<int, GameObject>();
         readonly List<Fx> fx = new List<Fx>();
+        GameObject keyGo, keyBeamGo; Transform keySpin; Material keyBeam;
         static Material metal, red, green, gray, stripe, barMat, wood, band, banana, peelMat, standMat;
         static Mesh peelMesh, bananaMesh, sphere, puffMesh;
 
@@ -113,11 +114,26 @@ namespace TDM.Client
                 Part("box", g.transform, boxM, gray, new Vector3(0, 0.8f, 0)); Part("stripe", g.transform, strM, stripe, new Vector3(0, 1.45f, 0));
                 var li = Part("light", g.transform, sphere, Object.Instantiate(red), Cv.P(0, 1.25f, 0.32f)); li.transform.localScale = Vector3.one * 0.1f;
                 var bar = Part("bar", g.transform, barM2, barMat, Cv.P(0, 1.0f, 0.31f)); bar.transform.localScale = new Vector3(0.001f, 1, 1);
-                var ic = Label("⚡ TRẠM ĐIỆN", Cv.Hex(0xffd23a), g.transform, new Vector3(0, 2.2f, 0), 1.6f, 0.4f);
+                bool brk = G.mode == "song"; // chế độ Sống sót: cầu dao (bật để cửa thoát mở sớm hơn)
+                if (brk) { var lv = Part("lever", g.transform, BoxM(0.12f, 0.5f, 0.12f, Color.white), stripe, Cv.P(0.3f, 1.2f, 0.35f)); lv.transform.localRotation = Quaternion.Euler(-30, 0, 0); }
+                var ic = Label(brk ? UiKit.L("CẦU DAO", "BREAKER") : UiKit.L("⚡ TRẠM ĐIỆN", "⚡ POWER"), Cv.Hex(brk ? 0x58c8ff : 0xffd23a), g.transform, new Vector3(0, 2.2f, 0), 1.6f, 0.4f);
                 ic.AddComponent<Billboard>();
                 stations.Add(new Station { bar = bar.transform, light = li.GetComponent<Renderer>(), icon = ic });
             }
             if (!bananaMesh) bananaMesh = BananaMesh();
+            // chìa khoá (chế độ Chạy trốn): vàng, xoay, có cột sáng khi cổng đã có điện
+            if (G.mode == "thoat")
+            {
+                keyGo = new GameObject("key"); keyGo.transform.SetParent(root.transform, false);
+                var km = Mats.Lit(Cv.Hex(0xffd23a)); km.SetColor("_EmissionColor", Cv.Hex(0x8a6a00)); km.SetFloat("_Metallic", 0.6f);
+                keySpin = new GameObject("spin").transform; keySpin.SetParent(keyGo.transform, false); keySpin.localScale = Vector3.one * 1.5f;
+                var bow = Part("bow", keySpin, Ring(0.1f, 0.2f, 20), km); bow.transform.localRotation = Quaternion.Euler(90, 0, 0);
+                Part("shaft", keySpin, BoxM(0.06f, 0.5f, 0.06f, Color.white), km, new Vector3(0, -0.45f, 0));
+                Part("t1", keySpin, BoxM(0.13f, 0.06f, 0.06f, Color.white), km, new Vector3(0.08f, -0.6f, 0));
+                Part("t2", keySpin, BoxM(0.1f, 0.06f, 0.06f, Color.white), km, new Vector3(0.07f, -0.7f, 0));
+                keyBeam = Glow(0xffd23a, 0.2f); keyBeamGo = Part("beam", keyGo.transform, Tube(0.35f, 0.35f, 8, 16), keyBeam, new Vector3(0, 4, 0));
+                keyGo.SetActive(false);
+            }
             foreach (var k in G.coins) { var b = Part("banana", root.transform, bananaMesh, banana, Cv.P(k.p)); coins.Add(b); }
             var binBox = BoxM(1, 0.8f, 1, Color.white); var bandM = BoxM(1.04f, 0.07f, 1.04f, Color.white); var fun = Tube(0.55f, 0.3f, 0.3f, 12); var beamM = Tube(0.5f, 0.5f, 6, 16); var ringM = Ring(1.2f, 1.45f, 28);
             foreach (var b in G.bins)
@@ -229,6 +245,19 @@ namespace TDM.Client
             {
                 var k = G.coins[i]; var b = coins[i]; if (b.activeSelf != k.on) b.SetActive(k.on); if (!k.on) continue;
                 b.transform.Rotate(0, -dt * 2 * Mathf.Rad2Deg, 0, Space.World); b.transform.localPosition = Cv.P(k.p.x, k.p.y + Mathf.Sin(t * 3 + i) * 0.08f, k.p.z);
+            }
+            if (keyGo)
+            {
+                bool show = !G.exitsOpen && (G.keyOn || (G.keyBy != null && G.keyBy.alive && !G.keyBy.escaped));
+                if (keyGo.activeSelf != show) keyGo.SetActive(show);
+                if (show)
+                {
+                    var kb = G.keyBy;
+                    keyGo.transform.localPosition = kb != null ? Cv.P(kb.pos.x, kb.pos.y + kb.h + 0.7f, kb.pos.z) : Cv.P(G.keyP.x, G.keyP.y + 0.9f + Mathf.Sin(t * 2.5f) * 0.12f, G.keyP.z);
+                    keySpin.Rotate(0, dt * 120, 0, Space.Self);
+                    bool beam = kb == null && G.powered; if (keyBeamGo.activeSelf != beam) keyBeamGo.SetActive(beam);
+                    if (beam) keyBeam.SetColor("_Color", Cv.Hex(0xffd23a, 0.16f + 0.08f * Mathf.Sin(t * 3)));
+                }
             }
             foreach (var g in gates) if (g.opening && g.open < 1) { g.open = Mathf.Min(1, g.open + dt * 0.6f); g.gate.localPosition = new Vector3(-g.open * g.w, 0, 0); }
             for (int i = fx.Count - 1; i >= 0; i--)

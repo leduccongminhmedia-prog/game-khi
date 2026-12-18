@@ -441,8 +441,8 @@ namespace TDM.Client
             Net.onStatus = () => { RefreshAcct(); if (!Net.ready && !Net.connecting && (cur == "onl" || cur == "room")) Msg(cur == "onl" ? oMsg : rMsg, "Mất kết nối tới máy chủ, đang thử lại…", true); };
             Net.On("me", m =>
             {
+                if (Net.user != null) Prefs.coins = (int)Json.Num(Net.user.GetValueOrDefault("coins")); // trước ApplySave: cấp tính từ số chuối này
                 if (m.GetValueOrDefault("save") is JObj sv) R.ApplySave(sv);
-                if (Net.user != null) Prefs.coins = (int)Json.Num(Net.user.GetValueOrDefault("coins"));
                 RenderHub();
                 // mất mạng rồi vào lại: đang dở ván thì máy chủ tự đưa vào lại phòng (gửi "room" và "init" trước câu trả lời hello);
                 // không thấy "room" mới nghĩa là phòng đã mất
@@ -466,7 +466,7 @@ namespace TDM.Client
             Net.On("chat", ChatLine);
             Net.On("init", m => { CloseModal(); CloseChat(); R.StartOnline(m); });
             Net.On("s", m => R.OnSnap(m));
-            Net.On("end", m => { if (Net.user != null && Json.IsNum(m.GetValueOrDefault("coins"))) { Net.user["coins"] = m["coins"]; Prefs.coins = Json.I(m["coins"]); } R.OnEnd(m); });
+            Net.On("end", m => { lvBefore = Prefs.Lv; if (Net.user != null && Json.IsNum(m.GetValueOrDefault("coins"))) { Net.user["coins"] = m["coins"]; Prefs.coins = Json.I(m["coins"]); } R.OnEnd(m); });
             Net.On("friends", TakeFriends);
             Net.On("friendReq", m => { long id = (long)Json.Num(m.GetValueOrDefault("from")); Toast(Json.S(m.GetValueOrDefault("name")) + " " + T("muốn kết bạn với bạn") + ".", 10, "Đồng ý", () => Net.Req("friend.accept", new JObj { ["id"] = id }, TakeFriends)); });
             Net.On("invite", m => { var code = Json.S(m.GetValueOrDefault("code")); Toast(Json.S(m.GetValueOrDefault("name")) + (I18n.En ? " invites you to room " : " mời bạn vào phòng ") + code + ".", 15, "Vào", () => { if (!R.online) JoinRoom("room.join", code); }); });
@@ -490,6 +490,10 @@ namespace TDM.Client
             if (art) { var im = Img(eTitle, Color.white, art, "t"); im.preserveAspect = true; LE(im, 150 * art.rect.width / art.rect.height, 150); }
             else { var t = Txt(eTitle, won ? "VICTORY" : "THẤT BẠI", 96, won ? Theme.Gold : Theme.Blood2, TextAnchor.MiddleCenter, true, "t", false); Outline(t, 4); LE(t, 900, 150); }
             eWhy.text = T((Json.S(m.GetValueOrDefault("why")) ?? "") + ".");
+            var sm = Json.A(m.GetValueOrDefault("sum")); int[] sum = null;
+            if (sm != null && sm.Count >= 5) { sum = new int[5]; for (int i = 0; i < 5; i++) sum[i] = Json.I(sm[i]); }
+            if (sum != null) EndSum(sum); else Clear(eSum);
+            if (Net.user != null && Json.IsNum(m.GetValueOrDefault("coins"))) EndLevel(lvBefore, Json.I(m["coins"])); else Show(eLv, false);
             Clear(eStats);
             var lines = new List<string>(); foreach (var l in Json.A(m.GetValueOrDefault("lines")) ?? new List<object>()) if (l is string s) lines.Add(s);
             if (Json.IsNum(m.GetValueOrDefault("coins"))) lines.Add((I18n.En ? "Bananas in your account: " : "Chuối trong tài khoản: ") + Json.I(m["coins"]));

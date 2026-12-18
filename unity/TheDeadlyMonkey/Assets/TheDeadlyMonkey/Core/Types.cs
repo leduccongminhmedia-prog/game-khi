@@ -24,8 +24,9 @@ namespace TDM.Core
         public Char target; public byte[] reach;
         public TaskStation task; public Pickup gunP;
         public bool hasPlan, planRip, planTwo, slashPick;
+        public float rescueT, noRescueT; // khỉ bot đang lao vào đấm quái để cứu bạn
     }
-    public class Stats { public float alive, tasks; public int coins, freed, catches, hits, slips; }
+    public class Stats { public float alive, tasks; public int coins, freed, catches, hits, slips, rescues, rescued; }
     public class Gun { public int ammo; }
 
     public class Char
@@ -44,6 +45,7 @@ namespace TDM.Core
         public bool hand2, autoGrip, hasBounce; public float bounceX, bounceZ;
         public Gun gun;
         public bool thrown; public int thrownBy = -1; public float thrownT, thrownD;
+        public int rescueN; public float rescueT; // quái đang cầm khỉ: số cú đấm cứu bạn của các khỉ khác, tắt dần
         public Inp inp = new Inp(); public AiState ai = new AiState(); public Stats st = new Stats();
     }
 

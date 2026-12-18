@@ -125,6 +125,7 @@ namespace TDM.Client
         {
             var im = Img(tLayer, Color.white, TS(art), "t-" + art, true); im.preserveAspect = true;
             At(im.rectTransform, ax, ay, size, size, x, y, 0.5f, 0.5f);
+            tDef[art] = new TDef { rt = im.rectTransform, pos = new Vector2(x, y), size = size, ax = ax, ay = ay, art = art };
             if (!im.sprite) { im.sprite = Circle; im.color = new Color(0.25f, 0.2f, 0.12f, 0.85f); var t = Txt(im.transform, art, 18, Theme.Ink, TextAnchor.MiddleCenter, true, "l", false); Fill(t.rectTransform); }
             return im.gameObject.AddComponent<TouchBtn>();
         }
@@ -150,6 +151,7 @@ namespace TDM.Client
             tPad.stickBase = sb.rectTransform; At(tPad.stickBase, 0, 0, 300, 300, 0, 0, 0.5f, 0.5f); tPad.stickBase.anchoredPosition = tPad.home = new Vector2(260, 250);
             var kn = Img(sb.transform, Color.white, UiArt.Get("touch/stick_knob.png") ?? Circle, "knob"); kn.preserveAspect = true;
             tPad.knob = kn.rectTransform; At(tPad.knob, 0.5f, 0.5f, 140, 140, 0, 0, 0.5f, 0.5f); tPad.radius = 115;
+            tDef.Clear(); tDef["stick"] = new TDef { rt = tPad.stickBase, pos = tPad.home, size = 300, ax = 0, ay = 0, art = "stick_base" };
 
             // cụm nút góc phải dưới (toạ độ là tâm nút tính từ góc phải dưới)
             tAttack = TBtn("attack", 235, -205, 205); tAttack.down = () => Controls.Press(Controls.Act.Attack);
@@ -172,6 +174,48 @@ namespace TDM.Client
             tWave = TBtn("wave", 100, -300, -75, 1, 1); tWave.down = () => Controls.Press(Controls.Act.Emote);
             tChat = TBtn("chat", 100, -410, -75, 1, 1); tChat.down = () => { if (R.online) OpenChat(); };
             tVoice = TBtn("voice", 100, -520, -75, 1, 1); tVoice.down = () => Controls.voiceHeld = true; tVoice.up = () => Controls.voiceHeld = false;
+            ApplyLayout();
+        }
+
+        // ---------------- vị trí / cỡ nút do người chơi chỉnh (Prefs.lay = "tên:dx:dy:phần trăm cỡ;")
+        public class TDef { public RectTransform rt; public Vector2 pos; public float size, ax, ay; public string art; }
+        readonly Dictionary<string, TDef> tDef = new Dictionary<string, TDef>();
+        // tên nút hiện trong màn chỉnh (nút chỉ thấy khi trực tuyến vẫn chỉnh được)
+        static readonly string[] LayNames = { "stick", "attack", "jump", "grab", "lunge", "roar", "rip", "release", "run", "use", "pause", "view", "wave", "chat", "voice" };
+        public static Dictionary<string, Vector3> ParseLay(string s)
+        {
+            var d = new Dictionary<string, Vector3>();
+            if (string.IsNullOrEmpty(s)) return d;
+            foreach (var part in s.Split(';'))
+            {
+                var f = part.Split(':'); if (f.Length != 4) continue;
+                if (int.TryParse(f[1], out int x) && int.TryParse(f[2], out int y) && int.TryParse(f[3], out int k)) d[f[0]] = new Vector3(x, y, Mathf.Clamp(k, 50, 200));
+            }
+            return d;
+        }
+        public static string WriteLay(Dictionary<string, Vector3> d)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var kv in d)
+            {
+                var v = kv.Value; int x = Mathf.Clamp(Mathf.RoundToInt(v.x), -1900, 1900), y = Mathf.Clamp(Mathf.RoundToInt(v.y), -1000, 1000), k = Mathf.Clamp(Mathf.RoundToInt(v.z), 50, 200);
+                if (x == 0 && y == 0 && k == 100) continue;
+                sb.Append(kv.Key).Append(':').Append(x).Append(':').Append(y).Append(':').Append(k).Append(';');
+            }
+            return sb.ToString();
+        }
+        // dời / đổi cỡ các nút theo Prefs.lay; nút "dash" và "peel" đi theo "lunge" và "roar" (cùng chỗ, khác vai)
+        public void ApplyLayout()
+        {
+            if (!tLayer) return;
+            var d = ParseLay(Prefs.lay);
+            foreach (var kv in tDef)
+            {
+                string key = kv.Key == "dash" ? "lunge" : kv.Key == "peel" ? "roar" : kv.Key == "spec" ? "attack" : kv.Key;
+                var v = d.TryGetValue(key, out var o) ? o : new Vector3(0, 0, 100);
+                var t = kv.Value; t.rt.anchoredPosition = t.pos + new Vector2(v.x, v.y); t.rt.sizeDelta = Vector2.one * t.size * v.z / 100f;
+                if (kv.Key == "stick") { tPad.home = t.pos + new Vector2(v.x, v.y); tPad.radius = 115 * v.z / 100f; tPad.knob.sizeDelta = Vector2.one * 140 * v.z / 100f; }
+            }
         }
         // hiện / ẩn từng nút theo vai và tình huống (gọi mỗi khung lúc đang chơi)
         void TickTouch(Game G)

@@ -82,6 +82,19 @@ namespace TDM.Core
             if (c.grabbedBy != null) return;
             ai.t -= dt;
             if (ai.t <= 0 && thinks < 2) { thinks++; ai.t = P.think * Rng.F(0.8f, 1.2f); ThinkMonkey(c, P); }
+            if (ai.mode == "rescue")
+            {
+                var h = ai.target; ai.rescueT -= dt;
+                if (h == null || !IsHunter(h) || h.holding == null || ai.rescueT <= 0) { ai.mode = "idle"; ai.idleT = 0; ai.target = null; ai.noRescueT = t + 8; }
+                else
+                {
+                    float dx = h.pos.x - c.pos.x, dz = h.pos.z - c.pos.z, d = Hyp2(dx, dz);
+                    c.yaw += AngD(c.yaw, MathF.Atan2(dx, dz)) * MathF.Min(1, 12 * dt);
+                    if (d < h.r + c.r + 0.75f) { if (c.slashCd <= 0) I.slash = true; }
+                    else if (d > 1e-4f) { I.x = dx / d; I.z = dz / d; I.sprint = c.stamina > 10; I.climb = h.pos.y - c.pos.y > 0.6f; }
+                    return;
+                }
+            }
             if (ai.mode == "shoot" && ai.target != null)
             {
                 var h = ai.target;
@@ -150,7 +163,12 @@ namespace TDM.Core
             var ai = c.ai; var nav = world.nav;
             var (th, td, vis) = ThreatInfo(c, P);
             int node = nav.Nearest(c.pos.WithY(c.pos.y + 0.4f), 4);
-            if (c.gun != null && th != null && vis && td < 9 && th.stunT <= 0 && th.stunImm <= 0 && th.holding == null && td < 7.5f && th.lungeT <= 0) { ai.mode = "shoot"; ai.target = th; ai.path = null; return; }
+            if (c.gun != null && th != null && vis && td < 9 && th.stunT <= 0 && (th.stunImm <= 0 || th.holding != null) && td < 7.5f && th.lungeT <= 0) { ai.mode = "shoot"; ai.target = th; ai.path = null; return; }
+            if (ai.mode == "rescue" && ai.target != null && ai.target.holding != null) return;
+            // cứu bạn: quái đang cầm khỉ ở gần, không có quái khác sát bên thì lao vào đấm (khoảng một nửa số khỉ dám làm)
+            if (th != null && th.holding != null && th.holding.grabbedBy == th && td < 12 && c.arms > 0 && t > ai.noRescueT && MathF.Abs(th.pos.y - c.pos.y) < 1.8f
+                && ((c.id + (int)(t / 10)) % 2 == 0 || P.react < 0.2f) && !chars.Any(o => o != th && IsHunter(o) && o.holding == null && V3.Dist(o.pos, th.pos) < 6))
+            { ai.mode = "rescue"; ai.target = th; ai.path = null; ai.rescueT = 7; return; }
             if (ai.mode == "shoot") ai.mode = "idle";
             bool safeHere = node >= 0 && reachUnion[node] == 0 && nav.Y[node] > 1;
             bool danger = th != null && th.stunT <= 0 && (td < 5.5f || (vis && td < P.flee));
@@ -174,11 +192,35 @@ namespace TDM.Core
                 return;
             }
             if (ai.mode == "flee" && ai.path != null) return;
+            if (mode == "thoat" && powered && !exitsOpen)
+            {
+                if (keyBy == c)
+                {
+                    if (ai.mode == "keygo" && ai.path != null) return;
+                    int best = -1; float bd = 1e9f;
+                    foreach (var e in world.markers.exit)
+                    {
+                        int k = nav.Nearest(new V3(e.p.x - e.outDir.x * 1.5f, e.p.y + 0.4f, e.p.z - e.outDir.z * 1.5f), 3); if (k < 0) continue;
+                        float d = Hyp2(nav.X[k] - c.pos.x, nav.Z[k] - c.pos.z); if (d < bd) { bd = d; best = k; }
+                    }
+                    if (best >= 0 && GoTo(c, best, "keygo")) return;
+                }
+                else if (keyOn)
+                {
+                    // hai khỉ gần chìa nhất đi nhặt
+                    int closer = chars.Count(o => o != c && IsPrey(o) && o.grabbedBy == null && Hyp2(o.pos.x - keyP.x, o.pos.z - keyP.z) < Hyp2(c.pos.x - keyP.x, c.pos.z - keyP.z));
+                    if (closer < 2)
+                    {
+                        if (ai.mode == "key" && ai.path != null) return;
+                        if (GoTo(c, nav.Nearest(keyP.WithY(keyP.y + 0.4f), 3), "key")) return;
+                    }
+                }
+            }
             if (ai.mode == "idle" && ai.idleT > 0) { ai.idleT -= P.think; if (safeHere && Rng.F() < 0.9f) return; if (ai.idleT > 0) return; }
-            if (mode == "thoat")
+            if (mode == "thoat" || (mode == "song" && !exitsOpen))
             {
                 var open = tasks.Where(s => !s.done).ToList();
-                if (open.Count > 0)
+                if (open.Count > 0 && (mode == "thoat" || (c.id % 3 == 1 && th == null)))
                 {
                     if (ai.mode == "task" && ai.task != null && !ai.task.done && (ai.path != null || Hyp2(c.pos.x - ai.task.p.x, c.pos.z - ai.task.p.z) < 2)) return;
                     TaskStation best = null; float bs = 1e9f;
@@ -258,7 +300,7 @@ namespace TDM.Core
             if (c.stunT > 0) { ai.path = null; return; }
             if (c.holding != null)
             {
-                if (!ai.hasPlan) { ai.hasPlan = true; ai.planRip = Rng.F() < 0.3f; ai.planTwo = Rng.F() < 0.3f; ai.killPick = Rng.F() < 0.5f ? Kill.Throw : Kill.Slam; }
+                if (!ai.hasPlan) { ai.hasPlan = true; ai.planRip = Rng.F() < 0.3f; ai.planTwo = Rng.F() < 0.3f; ai.killPick = Rng.F() < 0.5f ? Kill.Throw : Kill.Slam; ai.atkT = Rng.F(0.9f, 1.9f); }
                 ai.atkT -= dt;
                 if (ai.atkT <= 0)
                 {

@@ -16,6 +16,13 @@ namespace TDM.Client
         public static bool Touch => forceTouch || Mobile; // nút cảm ứng chỉ có ở bản điện thoại (Android, iOS); máy tính màn cảm ứng vẫn dùng phím chuột
 
         static int nativeW, nativeH;
+        // rung ngắn (chỉ điện thoại thật)
+        public static void Vibrate()
+        {
+#if UNITY_ANDROID || UNITY_IOS
+            if (Mobile) Handheld.Vibrate();
+#endif
+        }
         // Unity 6 đổi tên velocity → linearVelocity, drag → linearDamping (gom ở đây cho dễ sửa khi Unity đổi tiếp)
         public static void SetVel(Rigidbody rb, Vector3 v) => rb.linearVelocity = v;
         public static Vector3 Vel(Rigidbody rb) => rb.linearVelocity;

@@ -35,6 +35,10 @@ namespace TDM.Core
         public const float LeapCub = 22.5f, LeapMon = 24.5f; // phóng theo hướng nhìn khỏi tường (vòng 10: 21 / 23)
         public const float WallBounceH = 14;        // đạp tường bật sang tường bên (vòng 10: 13)
         public const int BinN = 3; public const float BinR = 1.7f;
+        // cầu dao (Sống sót): số cái, giây giữ E, số giây cửa mở sớm hơn mỗi cái
+        public const int Breakers = 3; public const float BreakerHold = 3, BreakerGain = 25;
+        // cứu bạn: số cú đấm vào quái đang cầm khỉ (trong RescueWin giây) để quái buông ra
+        public const int RescueHits = 3; public const float RescueWin = 3.5f;
         public const float BellEvery = 30, BellShow = 5;
         public const float IdleWarn = 15, IdleEnd = 25;
         public const float Gravity = 22;

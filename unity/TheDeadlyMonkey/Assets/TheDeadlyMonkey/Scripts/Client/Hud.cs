@@ -91,6 +91,7 @@ namespace TDM.Client
             cDash = MkChip(">>", "lướt né", "C", 110, true); cPeel = MkChip("", "vỏ chuối", "Z", 120, true); cCoins = MkChip("", "chuối", null, 130);
             hBanner.color = new Color(Theme.Gold.r, Theme.Gold.g, Theme.Gold.b, 0);
             if (touch) BuildTouch(hud); else tLayer = null;
+            BuildTut(hud, touch);
         }
         Text arrowTxt;
         Chip MkChip(string main, string sub, string key, float w, bool cd = false)
@@ -188,13 +189,21 @@ namespace TDM.Client
             // cảnh báo màu đỏ
             flash = Mathf.Max(0, flash - dt);
             float dg = !p.monster && alive ? danger : 0;
-            SetA(hVig, Mathf.Clamp01(Mathf.Max(flash, dg > 0.6f ? (dg - 0.6f) * 0.8f : 0) * 1.6f));
+            // báo nguy hiểm bằng hình, không bằng chữ: viền đỏ đập theo nhịp tim, quái càng gần càng đỏ và đập nhanh
+            beatT += dt * Mathf.Lerp(1.0f, 2.6f, dg); float ph = beatT % 1f;
+            float beat = Mathf.Exp(-ph * 8f) + (ph > 0.2f ? 0.55f * Mathf.Exp(-(ph - 0.2f) * 9f) : 0);
+            float near = dg > 0.35f ? (dg - 0.35f) / 0.65f : 0;
+            SetA(hVig, Mathf.Clamp01(Mathf.Max(flash * 1.6f, near * (0.45f + 0.5f * beat))));
+            // điện thoại: rung theo nhịp khi quái sát bên (tắt được trong Cài đặt)
+            vibT -= dt;
+            if (dg > 0.8f && vibT <= 0 && Prefs.vib) { Platform.Vibrate(); vibT = Mathf.Lerp(1.6f, 0.75f, (dg - 0.8f) / 0.2f); }
             lockHint.gameObject.SetActive(!locked && alive && !Platform.Touch);
             TickMinimap(G, cam, dt);
             TickTouch(G);
+            TickTut(G, cam, dt);
             if (alive) Show(hSpec, false);
         }
-        float hudTxtT;
+        float hudTxtT, beatT, vibT;
         // phần chữ của HUD (gọi 10 lần mỗi giây)
         void HudTexts(Game G, CamRig cam, Char p, bool meMon, bool alive)
         {
@@ -208,11 +217,23 @@ namespace TDM.Client
             else if (G.mode == "thoat")
             {
                 int done = 0; foreach (var t in G.tasks) if (t.done) done++;
-                obj = meMon ? (G.exitsOpen ? "Cổng đã mở! Chặn khỉ ở lối ra." : "Canh trạm điện, bắt khỉ trước khi cổng mở. Đã sửa " + done + "/4.") : (G.exitsOpen ? "Cổng đã mở! Chạy ra lối ra có đèn xanh." : "Sửa trạm điện: " + done + "/4 xong. Còn " + live + " khỉ.");
+                if (G.exitsOpen) obj = meMon ? "Cổng đã mở! Chặn khỉ ở lối ra." : "Cổng đã mở! Chạy ra lối ra có đèn xanh.";
+                else if (!G.powered) obj = meMon ? "Canh trạm điện, bắt khỉ trước khi cổng mở. Đã sửa " + done + "/4." : "Sửa trạm điện: " + done + "/4 xong. Còn " + live + " khỉ.";
+                else if (meMon) obj = G.keyBy != null ? L(G.keyBy.name + " đang cầm chìa khoá! Bắt nó trước khi tới cổng.", G.keyBy.name + " has the key! Catch them before they reach a gate.") : L("Cổng đã có điện. Canh chìa khoá, đừng để khỉ mang tới cổng.", "The gates have power. Guard the key, don’t let the cubs bring it to a gate.");
+                else if (G.keyBy == p) obj = L("Bạn đang cầm chìa khoá! Mang tới cổng theo mũi tên vàng.", "You have the key! Bring it to a gate, follow the yellow arrow.");
+                else if (G.keyBy != null) obj = L(G.keyBy.name + " đang cầm chìa khoá. Che chở bạn ấy tới cổng.", G.keyBy.name + " has the key. Cover them on the way to a gate.");
+                else obj = L("Cổng đã có điện! Tìm chìa khoá (chấm vàng trên bản đồ) rồi mang tới cổng.", "The gates have power! Find the key (yellow dot on the map) and bring it to a gate.");
             }
             else if (G.mode == "nhiem") obj = meMon ? "Bắt khỉ để lây nhiễm. Còn " + live + " khỉ." : "Đừng để bị bắt. " + live + " khỉ, " + hunters + " quái.";
-            else if (meMon) obj = G.exitsOpen ? "Cửa thoát đã mở! Chặn khỉ ở cửa. Còn " + live + " khỉ." : "Bắt khỉ trước khi cửa thoát mở. Còn " + live + " khỉ.";
-            else obj = G.exitsOpen ? "Cửa thoát đã mở! Chạy theo mũi tên xanh." : "Trốn đi. Cửa thoát mở sau " + Mmss(Mathf.Max(0, G.left - Catalog.Mode("song").door)) + ". Còn " + live + " khỉ.";
+            else if (meMon) obj = G.exitsOpen ? "Cửa thoát đã mở! Chặn khỉ ở cửa. Còn " + live + " khỉ." : L("Bắt khỉ trước khi cửa thoát mở. Canh cầu dao. Còn " + live + " khỉ.", "Catch cubs before the exit opens. Guard the breakers. " + live + " cubs left.");
+            else if (G.exitsOpen) obj = "Cửa thoát đã mở! Chạy theo mũi tên xanh.";
+            else
+            {
+                int bd = 0, bn = G.tasks.Count; foreach (var t in G.tasks) if (t.done) bd++;
+                string tm = Mmss(Mathf.Max(0, G.left - Catalog.Mode("song").door));
+                obj = bn > 0 && bd < bn ? L("Trốn đi. Cửa thoát mở sau " + tm + ". Bật cầu dao để mở sớm: " + bd + "/" + bn + ".", "Hide. The exit opens in " + tm + ". Flip breakers to open it sooner: " + bd + "/" + bn + ".")
+                    : "Trốn đi. Cửa thoát mở sau " + tm + ". Còn " + live + " khỉ.";
+            }
             Set(hObj, T(obj));
             Set(cArms.main, p.arms == 2 ? "II" : p.arms == 1 ? "I" : "X");
             Set(cStam.main, T(meMon ? "Quái" : "Sức"));
@@ -226,6 +247,7 @@ namespace TDM.Client
                 bool tch = Platform.Touch;
                 if (p.gun == null) foreach (var k in G.pickups) if (k.on && Near(p, k.p, 1.6f, 1.3f)) { use = true; pr = tch ? (I18n.En ? "Hold Pick up for the slingshot" : "Giữ nút Nhặt để lấy súng cao su") : "Giữ E để nhặt súng cao su"; break; }
                 if (G.mode == "thoat") foreach (var s in G.tasks) if (!s.done && Near(p, s.p, 1.9f)) { use = true; pr = (p.inp.use ? (I18n.En ? "Repairing… " : "Đang sửa… ") : tch ? (I18n.En ? "Hold Repair " : "Giữ nút Sửa ") : (I18n.En ? "Hold E to repair " : "Giữ E để sửa trạm điện ")) + Mathf.FloorToInt(s.prog * 100) + "%"; break; }
+                if (G.mode == "song" && !G.exitsOpen) foreach (var s in G.tasks) if (!s.done && Near(p, s.p, 1.9f)) { use = true; pr = (p.inp.use ? L("Đang bật cầu dao… ", "Flipping the breaker… ") : tch ? L("Giữ nút Sửa để bật cầu dao ", "Hold Repair to flip the breaker ") : L("Giữ E để bật cầu dao ", "Hold E to flip the breaker ")) + Mathf.FloorToInt(s.prog * 100) + "%"; break; }
                 if (p.arms == 0 && pr == "" && p.hasWall) pr = "Hết tay nên không leo được";
                 if (pr == "" && p.carry >= 3 && G.bins.Count > 0) pr = I18n.En ? "Carrying " + p.carry + " bananas: bring them to the green bin to keep them" : "Đang mang " + p.carry + " chuối: đem tới thùng gom xanh lá để giữ";
             }
@@ -239,19 +261,25 @@ namespace TDM.Client
         // mũi tên chỉ cửa thoát: khỉ thấy khi cửa đã mở, Quái Khỉ (chế độ Sống sót) thấy từ đầu ván
         void ExitArrow(Game G, CamRig cam, bool txt)
         {
-            var p = G.player; ExitMarker tgt = null; Color col = Theme.Green;
+            var p = G.player; ExitMarker tgt = null; Color col = Theme.Green; V3? key = null; string what = null;
             if (p.alive && !p.escaped)
             {
                 var ex = G.world.markers.exit;
                 if (p.monster && !p.infected && G.mode == "song" && G.door >= 0 && G.door < ex.Count) { tgt = ex[G.door]; col = Cv.Hex(0xff5a3c); }
                 else if (!p.monster && G.exitsOpen) { float bd = 1e9f; foreach (var e in G.OpenExitList()) { float d = MathX.Hyp2(e.p.x - p.pos.x, e.p.z - p.pos.z); if (d < bd) { bd = d; tgt = e; } } }
+                else if (!p.monster && G.mode == "thoat" && G.powered)
+                {
+                    col = Theme.Gold;
+                    if (G.keyBy == p) { float bd = 1e9f; foreach (var e in ex) { float d = MathX.Hyp2(e.p.x - p.pos.x, e.p.z - p.pos.z); if (d < bd) { bd = d; tgt = e; } } what = L("Cổng ", "Gate "); }
+                    else if (G.keyOn) { key = G.keyP; what = L("Chìa khoá ", "Key "); }
+                }
             }
-            Show(hArrow, tgt != null); if (tgt == null) return;
-            float tx = tgt.p.x + tgt.outDir.x * 2.4f - p.pos.x, tz = tgt.p.z + tgt.outDir.z * 2.4f - p.pos.z, y = cam.yaw;
+            Show(hArrow, tgt != null || key != null); if (tgt == null && key == null) return;
+            float tx = (key.HasValue ? key.Value.x : tgt.p.x + tgt.outDir.x * 2.4f) - p.pos.x, tz = (key.HasValue ? key.Value.z : tgt.p.z + tgt.outDir.z * 2.4f) - p.pos.z, y = cam.yaw;
             float f = tx * Mathf.Sin(y) + tz * Mathf.Cos(y), r = -tx * Mathf.Cos(y) + tz * Mathf.Sin(y);
             arrowTxt.rectTransform.localRotation = Quaternion.Euler(0, 0, -Mathf.Atan2(r, f) * Mathf.Rad2Deg);
             arrowTxt.color = col; hArrowT.color = col;
-            if (txt) Set(hArrowT, T((p.monster ? "Cửa thoát " : "Cửa ra ") + Mathf.RoundToInt(MathX.Hyp2(tx, tz)) + " m"));
+            if (txt) Set(hArrowT, what != null ? what + Mathf.RoundToInt(MathX.Hyp2(tx, tz)) + " m" : T((p.monster ? "Cửa thoát " : "Cửa ra ") + Mathf.RoundToInt(MathX.Hyp2(tx, tz)) + " m"));
         }
         readonly Dictionary<int, (bool grab, string s)> tagName = new Dictionary<int, (bool, string)>();
         string TagText(Char c)

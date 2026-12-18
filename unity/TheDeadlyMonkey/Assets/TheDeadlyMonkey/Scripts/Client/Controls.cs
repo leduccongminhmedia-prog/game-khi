@@ -78,7 +78,7 @@ namespace TDM.Client
             if (lookDelta != Vector2.zero)
             {
                 float dpi = Screen.dpi > 0 ? Screen.dpi : 160;
-                float k = 0.006f * Prefs.sens * (160f / dpi); // cùng một quãng kéo bằng ngón tay xoay như nhau trên mọi màn
+                float k = 0.006f * Prefs.tsens * (160f / dpi); // cùng một quãng kéo bằng ngón tay xoay như nhau trên mọi màn
                 Look(cam, lookDelta.x * k, lookDelta.y * k); lookDelta = Vector2.zero;
             }
             if (Took(Act.Attack)) Attack(G, cam);

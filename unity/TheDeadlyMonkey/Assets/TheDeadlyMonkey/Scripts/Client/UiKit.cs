@@ -72,6 +72,7 @@ namespace TDM.Client
         public static Font F => f ? f : (f = Resources.Load<Font>("fonts/DejaVuSans") ?? Font.CreateDynamicFontFromOSFont("Arial", 16));
         public static Font FB => fb ? fb : (fb = Resources.Load<Font>("fonts/DejaVuSans-Bold") ?? F);
         public static string T(string s) => I18n.T(s);
+        public static string L(string vi, string en) => I18n.En ? en : vi; // chữ có số ghép vào, không qua từ điển
 
         // dải tối mờ dần sang phải (để chữ dễ đọc mà không có mép cứng)
         static Sprite fadeR;

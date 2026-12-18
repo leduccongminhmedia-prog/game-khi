@@ -70,13 +70,14 @@ namespace TDM.Client
         public JObj SaveJ()
         {
             var mu = new List<object>(); foreach (var m in ui.mutes) mu.Add((double)m);
-            return new JObj { ["fur"] = Prefs.fur, ["skin"] = Prefs.skin, ["weap"] = Prefs.weap, ["hat"] = Prefs.hat, ["scarf"] = Prefs.scarf, ["vol"] = (double)Prefs.vol, ["mus"] = (double)Prefs.mus, ["sens"] = (double)Prefs.sens, ["inv"] = Prefs.inv, ["qual"] = (double)Prefs.qual, ["fp"] = Prefs.fp, ["lang"] = Prefs.lang, ["mutes"] = mu };
+            return new JObj { ["fur"] = Prefs.fur, ["skin"] = Prefs.skin, ["weap"] = Prefs.weap, ["hat"] = Prefs.hat, ["scarf"] = Prefs.scarf, ["vol"] = (double)Prefs.vol, ["mus"] = (double)Prefs.mus, ["sens"] = (double)Prefs.sens, ["inv"] = Prefs.inv, ["qual"] = (double)Prefs.qual, ["fp"] = Prefs.fp, ["lang"] = Prefs.lang, ["mutes"] = mu, ["vib"] = Prefs.vib, ["tut"] = Prefs.tut, ["tsens"] = (double)Prefs.tsens, ["lay"] = Prefs.lay };
         }
         public void ApplySave(JObj sv)
         {
             var d = Proto.CleanSave(sv);
             Prefs.fur = d.fur; Prefs.skin = d.skin; Prefs.weap = d.weap; Prefs.hat = d.hat; Prefs.scarf = d.scarf;
             Prefs.vol = (float)d.vol; Prefs.mus = (float)d.mus; Prefs.sens = (float)d.sens; Prefs.inv = d.inv; Prefs.qual = d.qual; Prefs.fp = d.fp;
+            Prefs.vib = d.vib; Prefs.tut = d.tut; Prefs.tsens = (float)d.tsens; Prefs.lay = d.lay; ui.ApplyLayout();
             ui.mutes.Clear(); foreach (var m in d.mutes) ui.mutes.Add(m);
             Prefs.Fix(); ApplyAudio(); ApplyQuality();
             saveSig = Json.Write(SaveJ());
@@ -190,6 +191,7 @@ namespace TDM.Client
             cam.dist = G.player.monster ? 5.6f : 4.6f; cam.yaw = G.player.yaw;
             ui.Banner(G.role == "monster" ? "KHỈ ĐANG TRỐN… ĐI SĂN THÔI!" : "TRỐN ĐI, " + Catalog.MonsterName.ToUpperInvariant() + " SẮP ĐƯỢC THẢ", 2.8f);
             Controls.Lock(true);
+            ui.StartTut(G, cam);
         }
         void AddView(Char c)
         {
@@ -452,7 +454,8 @@ namespace TDM.Client
                 case "feed": ui.Feed(e.text, e.cls); break;
                 case "sfx": if (e.p.HasValue) Sfx.Play(e.n, e.p.Value); else Sfx.Play(e.n); break;
                 case "banner": ui.Banner(e.text); break;
-                case "hit": if (P != null && e.id == P.id) ui.flash = 0.5f; else if (P != null && P.holding != null && P.holding.id == e.id) cam.shake = Mathf.Max(cam.shake, 0.12f); break;
+                case "key": if (e.s == 0 && e.p.HasValue) Sfx.Play("thud", e.p.Value); break;
+                case "hit": if (P != null && e.id == P.id) { ui.flash = 0.5f; if (Prefs.vib) Platform.Vibrate(); } else if (P != null && P.holding != null && P.holding.id == e.id) cam.shake = Mathf.Max(cam.shake, 0.12f); break;
                 case "kill": KillFx(e, P); break;
                 case "shred": ShredFx(e, P); break;
                 case "crush": case "slam": case "splat": SmashFx(e, P); break;

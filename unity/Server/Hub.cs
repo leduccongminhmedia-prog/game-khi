@@ -12,7 +12,7 @@ public class User
     public long id, coins, games, wins; public string username, display, agegrp; public int avatarVer; public Proto.SaveData save;
     public static User From(UserRow r) => new() { id = r.id, username = r.username, display = r.display, agegrp = r.agegrp, coins = r.coins, avatarVer = r.avatarVer, games = r.games, wins = r.wins, save = Proto.CleanSave(Json.TryParse(r.save, out var o) ? o : null) };
     // thông tin gửi cho chính chủ (không có ngày sinh)
-    public JObj MeInfo() => new() { ["id"] = id, ["username"] = username, ["display"] = display, ["group"] = agegrp, ["coins"] = coins, ["av"] = avatarVer, ["games"] = games, ["wins"] = wins };
+    public JObj MeInfo() => new() { ["id"] = id, ["username"] = username, ["display"] = display, ["group"] = agegrp, ["coins"] = coins, ["lv"] = Progress.Level(coins), ["av"] = avatarVer, ["games"] = games, ["wins"] = wins };
 }
 public record ChatRec(long from, long to, string text, long at);
 public class UserErr : Exception { public UserErr(string m) : base(m) { } }
@@ -90,7 +90,7 @@ public partial class Hub
 
     User Attach(Conn conn, UserRow row)
     {
-        var u = User.From(row);
+        var u = User.From(row); Progress.Lock(ref u.save.fur, ref u.save.skin, ref u.save.weap, Progress.Level(u.coins));
         if (online.TryGetValue(u.id, out var old) && old != conn)
         {
             old.Send(new JObj("kicked") { ["reason"] = "Tài khoản vừa đăng nhập ở nơi khác." }); old.replaced = true; old.Close(4001, "replaced");
@@ -157,7 +157,7 @@ public partial class Hub
             },
             ["save"] = (c, m) =>
             {
-                var u = Need(c); u.save = Proto.CleanSave(m.GetValueOrDefault("save"), u.save);
+                var u = Need(c); u.save = Proto.CleanSave(m.GetValueOrDefault("save"), u.save); Progress.Lock(ref u.save.fur, ref u.save.skin, ref u.save.weap, Progress.Level(u.coins)); // đồ chưa đủ cấp thì không cho mặc
                 db.SetSave(u.id, Json.Write(u.save.ToJ())); return new JObj { ["save"] = u.save.ToJ() };
             },
             ["profile"] = (c, m) =>

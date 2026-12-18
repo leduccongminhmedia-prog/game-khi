@@ -9,6 +9,18 @@ namespace TDM.Core
 
     public static class Rewards
     {
+        // tóm tắt cả ván cho màn kết thúc: [thoát, còn sống (chưa thoát), bị bắt, quái bắt được, lần cứu bạn]
+        public static int[] Summary(Game g)
+        {
+            int esc = 0, live = 0, dead = 0, kills = 0, resc = 0;
+            foreach (var c in g.chars)
+            {
+                resc += c.st.rescues;
+                if (c.monster && !c.infected) { kills += c.st.catches; continue; }
+                if (c.escaped) esc++; else if (c.alive && !c.monster) live++; else dead++;
+            }
+            return new[] { esc, live, dead, kills, resc };
+        }
         public static bool SideWon(Game g, Char p) => p != null && g.over && g.overWin == (p.monster ? "monster" : "monkey");
 
         // role0: vai lúc đầu ván ("monkey" hoặc "monster"). Cộng chuối đang mang vào p.st.coins.
@@ -25,6 +37,7 @@ namespace TDM.Core
                 if (p.escaped) { earn += 15; L.Add(en ? "Escaped outside: +15 🍌" : "Chạy thoát ra ngoài: +15 🍌"); }
                 else if (p.alive && !p.monster) { earn += 10; L.Add(en ? "Alive at the end: +10 🍌" : "Sống sót đến cuối: +10 🍌"); }
                 if (st.freed > 0) { earn += st.freed * 2; L.Add(en ? $"Wriggled free from {mon}: {st.freed}x, +{st.freed * 2} 🍌" : $"Giãy thoát khỏi {mon}: {st.freed} lần, +{st.freed * 2} 🍌"); }
+                if (st.rescues > 0) { earn += st.rescues * 4; L.Add(en ? $"Saved a teammate: {st.rescues}x, +{st.rescues * 4} 🍌" : $"Cứu bạn khỏi tay quái: {st.rescues} lần, +{st.rescues * 4} 🍌"); }
                 if (st.hits > 0) { earn += st.hits; L.Add(en ? $"Hit {mon}: {st.hits}x, +{st.hits} 🍌" : $"Bắn trúng {mon}: {st.hits} lần, +{st.hits} 🍌"); }
                 var mk = g.chars.Where(c => !c.monster || c.infected).ToList();
                 if (g.chars.Any(c => !c.alive || c.infected) && mk.All(c => c == p || c.st.alive <= st.alive + 0.01f)) { earn += 3; L.Add(en ? "LONGEST ALIVE! +3 🍌" : "SỐNG LÂU NHẤT! +3 🍌"); }

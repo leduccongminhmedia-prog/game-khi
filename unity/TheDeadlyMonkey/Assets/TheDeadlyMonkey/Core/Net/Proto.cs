@@ -118,9 +118,12 @@ namespace TDM.Core
         {
             public string fur = "cocoa", skin = "maw", weap = "saw", lang = "vi"; public bool hat = true, scarf = true, inv, fp;
             public double vol = 0.8, mus = 0.5, sens = 1; public int qual = 1; public List<int> mutes = new List<int>();
+            // bản 7: rung máy, độ nhạy xoay cảm ứng, vị trí/cỡ nút cảm ứng ("tên:x:y:cỡ;..."), đã xem hướng dẫn lần đầu
+            public bool vib = true, tut; public double tsens = 1; public string lay = "";
             public SaveData Clone() { var s = (SaveData)MemberwiseClone(); s.mutes = new List<int>(mutes); return s; }
-            public JObj ToJ() => new JObj { ["fur"] = fur, ["skin"] = skin, ["weap"] = weap, ["hat"] = hat, ["scarf"] = scarf, ["vol"] = vol, ["mus"] = mus, ["sens"] = sens, ["inv"] = inv, ["qual"] = qual, ["fp"] = fp, ["lang"] = lang, ["mutes"] = mutes.ToList() };
+            public JObj ToJ() => new JObj { ["fur"] = fur, ["skin"] = skin, ["weap"] = weap, ["hat"] = hat, ["scarf"] = scarf, ["vol"] = vol, ["mus"] = mus, ["sens"] = sens, ["inv"] = inv, ["qual"] = qual, ["fp"] = fp, ["lang"] = lang, ["mutes"] = mutes.ToList(), ["vib"] = vib, ["tut"] = tut, ["tsens"] = tsens, ["lay"] = lay };
         }
+        static readonly Regex LayRe = new Regex(@"^([a-z0-9_]{1,12}:-?\d{1,4}:-?\d{1,4}:\d{2,3};){0,40}$");
         static double Clamp(object v, double a, double b, double d) => Json.IsNum(v) ? Math.Min(b, Math.Max(a, Json.Num(v))) : d;
         static string Pick(object v, string[] list, string d) => v is string s && list.Contains(s) ? s : d;
         // chỉ nhận các trường biết, đúng kiểu, đúng danh sách
@@ -136,6 +139,9 @@ namespace TDM.Core
                 qual = Json.IsInt(Json.Get(o, "qual")) && Json.I(Json.Get(o, "qual"), -1) is int q && q >= 0 && q <= 2 ? q : b.qual,
                 fp = Json.Get(o, "fp") is bool f ? f : b.fp,
                 lang = Json.Get(o, "lang") as string == "en" ? "en" : Json.Get(o, "lang") as string == "vi" ? "vi" : b.lang,
+                vib = Json.Get(o, "vib") is bool vb ? vb : b.vib, tut = Json.Get(o, "tut") is bool tu ? tu : b.tut,
+                tsens = Clamp(Json.Get(o, "tsens"), 0.3, 3, b.tsens),
+                lay = Json.Get(o, "lay") is string ly && ly.Length <= 900 && LayRe.IsMatch(ly) ? ly : b.lay,
             };
             var mu = Json.A(Json.Get(o, "mutes"));
             s.mutes = mu != null ? mu.Where(x => Json.IsInt(x) && Json.Num(x) > 0 && Json.Num(x) < int.MaxValue).Select(x => Json.I(x)).Distinct().Take(200).ToList() : new List<int>(b.mutes);

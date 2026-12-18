@@ -22,6 +22,8 @@ namespace TDM.Core
         public List<TaskStation> tasks = new List<TaskStation>();
         public List<Bin> bins = new List<Bin>();
         public bool exitsOpen; public List<int> openIdx = new List<int>(); public int door = -1, escaped;
+        // Chạy trốn: sửa đủ trạm thì cổng có điện, rồi phải mang chìa khoá tới cổng mới mở
+        public bool powered, keyOn; public V3 keyP; public Char keyBy;
         public List<Noise> noise = new List<Noise>();
         public byte[] reachUnion; float reachT;
         public Char player;
@@ -131,6 +133,17 @@ namespace TDM.Core
                 var tp = M.task.Take(4).ToList();
                 if (tp.Count < 4) tp.AddRange(Spread(nav, mReach, 4 - tp.Count, 14, k => monkeyReach[k] != 0));
                 foreach (var p in tp) tasks.Add(new TaskStation { p = p });
+                // chìa khoá: nằm dưới sàn, xa các trạm và xa chỗ khỉ xuất phát
+                var st0 = M.monkey.Count > 0 ? M.monkey[0] : V3.Zero;
+                var kp = Spread(nav, monkeyReach, 1, 1, k => nav.Y[k] < 0.5f && tp.All(q => Hyp2(nav.X[k] - q.x, nav.Z[k] - q.z) > 16) && Hyp2(nav.X[k] - st0.x, nav.Z[k] - st0.z) > 25);
+                if (kp.Count == 0) kp = Spread(nav, monkeyReach, 1, 1, k => nav.Y[k] < 0.5f);
+                if (kp.Count > 0) { keyP = kp[0]; keyOn = true; }
+            }
+            else if (mode == "song")
+            {
+                // Sống sót: 3 cầu dao, bật mỗi cái thì cửa thoát mở sớm hơn
+                var mReach = nav.ReachSet(nav.Nearest(mSpawn.WithY(0.5f), 8), Agent.Monster);
+                foreach (var p in Spread(nav, mReach, Tuning.Breakers, 22, k => monkeyReach[k] != 0 && nav.Y[k] < 0.5f)) tasks.Add(new TaskStation { p = p });
             }
             foreach (var c in chars) { int k = nav.Nearest(c.pos.WithY(c.pos.y + 0.5f), 6); if (k >= 0) c.pos.y = MathF.Max(c.pos.y, nav.Y[k] + 0.02f); }
             var md = Catalog.Mode(mode);
@@ -211,7 +224,7 @@ namespace TDM.Core
                 Tick(ref c.stunT, dt); Tick(ref c.stunImm, dt); Tick(ref c.lungeT, dt); Tick(ref c.lungeCd, dt); Tick(ref c.grabCd, dt); Tick(ref c.attackCd, dt);
                 Tick(ref c.roarCd, dt); Tick(ref c.fireCd, dt); Tick(ref c.invulnT, dt); Tick(ref c.climbCd, dt); Tick(ref c.leapT, dt); Tick(ref c.mantleT, dt);
                 Tick(ref c.emoteT, dt); Tick(ref c.ripT, dt); Tick(ref c.slashT, dt); Tick(ref c.slashCd, dt); Tick(ref c.wallJumpT, dt); Tick(ref c.vaultT, dt);
-                Tick(ref c.dashT, dt); Tick(ref c.dashCd, dt); Tick(ref c.flipT, dt); Tick(ref c.tauntCd, dt); Tick(ref c.climbBoostT, dt); Tick(ref c.glideT, dt); Tick(ref c.ripCd, dt);
+                Tick(ref c.dashT, dt); Tick(ref c.dashCd, dt); Tick(ref c.flipT, dt); Tick(ref c.tauntCd, dt); Tick(ref c.climbBoostT, dt); Tick(ref c.glideT, dt); Tick(ref c.ripCd, dt); Tick(ref c.rescueT, dt);
                 if (c.grabbedBy != null || c.thrown) continue;
                 if (!c.monster) CtlMonkey(c, dt); else CtlHunter(c, dt);
                 // chuột trái: quái chém (trúng khỉ là nát xác), khỉ đấm vào không khí

@@ -63,6 +63,12 @@ namespace TDM.Client
                 if (Json.IsInt(g.GetValueOrDefault("d"))) G.door = Json.I(g["d"]);
                 var tk = Json.A(g.GetValueOrDefault("tk"));
                 if (tk != null) for (int i = 0; i < tk.Count && i < G.tasks.Count; i++) { var t = Json.A(tk[i]); if (t == null || t.Count < 3) continue; G.tasks[i].prog = Json.F(t[0]); G.tasks[i].done = Json.B(t[1]); G.tasks[i].who = Json.I(t[2]); }
+                var ky = Json.A(g.GetValueOrDefault("ky"));
+                if (ky != null && ky.Count >= 6)
+                {
+                    G.keyOn = Json.I(ky[0]) == 1; G.keyP = new V3(Json.F(ky[1]), Json.F(ky[2]), Json.F(ky[3]));
+                    int kb = Json.I(ky[4], -1); G.keyBy = kb >= 0 && kb < G.chars.Count ? G.chars[kb] : null; G.powered = Json.I(ky[5]) == 1;
+                }
                 var bp = Json.A(g.GetValueOrDefault("bp"));
                 if (bp != null) for (int i = 0; i < bp.Count && i < G.bins.Count; i++) G.bins[i].pulse = Json.F(bp[i]);
                 if (g.GetValueOrDefault("co") is string co) for (int i = 0; i < G.coins.Count && i < co.Length; i++) G.coins[i].on = co[i] == '1';
