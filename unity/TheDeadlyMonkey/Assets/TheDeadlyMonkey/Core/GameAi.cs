@@ -114,7 +114,8 @@ namespace TDM.Core
                 return;
             }
             bool sprint = ai.mode == "flee" || ai.mode == "exit" || (ai.mode == "gun" && c.stamina > 60);
-            bool moving = Follow(c, dt, sprint && c.stamina > 8);
+            bool moving = Follow(c, dt, sprint && c.stamina > 8 && !c.tired);
+            if (moving) BotSwingJump(c);
             // lướt né khi quái sát nút
             if (c.ground && !c.climbing && c.dashCd <= 0)
             {
@@ -219,7 +220,7 @@ namespace TDM.Core
             if (mode == "thoat" || (mode == "song" && !exitsOpen))
             {
                 var open = tasks.Where(s => !s.done).ToList();
-                if (open.Count > 0 && (mode == "thoat" || (c.id % 3 == 1 && th == null)))
+                if (open.Count > 0 && (mode == "thoat" || (c.id % 3 != 0 && th == null))) // bản 14: cầu dao là mục tiêu chính của Sống sót
                 {
                     if (ai.mode == "task" && ai.task != null && !ai.task.done && (ai.path != null || Hyp2(c.pos.x - ai.task.p.x, c.pos.z - ai.task.p.z) < 2)) return;
                     TaskStation best = null; float bs = 1e9f;
@@ -314,8 +315,7 @@ namespace TDM.Core
                 if (ai.atkT <= 0)
                 {
                     ai.atkT = 0.35f;
-                    if (ai.planRip && c.holding.arms > 0) { I.drop = true; ai.planRip = false; }
-                    else if (ai.planTwo && !c.hand2) { I.grab = true; ai.planTwo = false; }
+                    if (ai.planRip && mode != "nhiem") { I.drop = true; ai.planRip = false; } // đòn kết liễu đặc biệt
                     else I.slash = true;
                 }
                 return;
@@ -374,7 +374,7 @@ namespace TDM.Core
                     else if (ai.path == null || ai.mode == "chase")
                     {
                         int goal = -1;
-                        if (mode == "thoat")
+                        if (mode == "thoat" || mode == "song")
                         {
                             var pts = exitsOpen ? OpenExitList().Select(e => e.p).ToList() : tasks.Where(s => !s.done && s.prog > 0.05f).Select(s => s.p).ToList();
                             if (pts.Count > 0 && Rng.F() < 0.6f) goal = nav.NearReachable(ai.reach, Rng.Pick(pts));

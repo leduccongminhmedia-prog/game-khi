@@ -23,7 +23,7 @@ namespace TDM.Core
             return s;
         }
         public static string Join(HashSet<string> s) => string.Join(",", s);
-        public static bool Owns(HashSet<string> owned, string kind, Item it) => it != null && (it.price <= 0 || (owned != null && owned.Contains(Key(kind, it.id))));
+        public static bool Owns(HashSet<string> owned, string kind, Item it) => it != null && ((it.price <= 0 && it.award == null) || (owned != null && owned.Contains(Key(kind, it.id))));
         // đồ mặc được: có sẵn hoặc đã mua. Cấp chỉ là điều kiện để MUA (đã mua thì luôn mặc được).
         public static bool CanWear(HashSet<string> owned, string kind, Item it) => Owns(owned, kind, it);
         public static string Default(string kind) => kind == "fur" ? "cocoa" : kind == "skin" ? "maw" : kind == "weap" ? "saw" : "base";
@@ -41,7 +41,8 @@ namespace TDM.Core
             var it = Get(kind, id);
             if (it == null) return en ? "No such item." : "Không có món này.";
             if (Owns(owned, kind, it)) return en ? "You already own it." : "Bạn đã có món này rồi.";
-            if (lv < it.lv) return en ? "Reach level " + it.lv + " first." : "Cần đạt cấp " + it.lv + " mới mua được.";
+            // bản 14: không khoá đồ theo cấp nữa, chỉ cần đủ chuối (cấp để khoe và xếp hạng)
+            if (it.award != null) return en ? "Season reward only: reach " + Ranks.Name(it.award, true) + " this season." : "Chỉ là quà cuối mùa: đạt hạng " + Ranks.Name(it.award, false) + " trong mùa này.";
             if (bal < it.price) return en ? "Not enough bananas." : "Không đủ chuối.";
             return null;
         }

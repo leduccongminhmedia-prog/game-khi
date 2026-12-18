@@ -254,13 +254,13 @@ namespace TDM.Client
             if (alive) TSet(tAttack, mon ? "attack" : "punch");
             Show(tJump, alive);
             // nút phụ: quái tóm / đổi cầm 1-2 tay; khỉ có súng cao su thì bắn
-            bool prim = alive && !held && (mon || p.gun != null);
+            bool prim = alive && !held && ((mon && p.holding == null) || p.gun != null); // bản 14: đang cầm khỉ thì không còn đổi 1-2 tay
             Show(tPrim, prim);
-            if (prim) TSet(tPrim, !mon ? "fire" : hold && G.mode != "nhiem" ? (p.hand2 ? "hand1" : "hand2") : "grab");
+            if (prim) TSet(tPrim, !mon ? "fire" : "grab");
             Show(tLunge, alive && mon); Show(tRoar, alive && mon && !p.infected && !hold);
             // cầm 1 tay: nút này nhổ tay khỉ; cầm 2 tay: nút này xé đôi (chữ XÉ hiện trên nút)
-            Show(tRip, alive && mon && ((hold && (p.holding.arms > 0 || (p.hand2 && G.mode != "nhiem"))) || (!hold && p.limb > 0)));
-            tRip.Count(hold && p.hand2 && G.mode != "nhiem" ? (I18n.En ? "TEAR" : "XÉ") : "");
+            Show(tRip, alive && mon && ((hold && G.mode != "nhiem") || (!hold && p.limb > 0)));
+            tRip.Count(hold && G.mode != "nhiem" ? (I18n.En ? "TEAR" : "XÉ") : "");
             Show(tRelease, alive && ((hold && p.killK == 0) || (!mon && !held && p.gun != null))); // khỉ chỉ thấy nút Thả khi đang cầm ná
             TSet(tRelease, "release", mon ? "release" : "drop");
             Show(tDash, alive && !mon);

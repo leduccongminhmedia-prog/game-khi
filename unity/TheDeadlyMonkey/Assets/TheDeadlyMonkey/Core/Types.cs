@@ -26,7 +26,7 @@ namespace TDM.Core
         public bool hasPlan, planRip, planTwo, slashPick;
         public float rescueT, noRescueT; // khỉ bot đang lao vào đấm quái để cứu bạn
     }
-    public class Stats { public float alive, tasks; public int coins, freed, catches, hits, rescues, rescued, items, hides; }
+    public class Stats { public float alive, tasks; public int coins, freed, catches, hits, rescues, rescued, items, hides, doors, swings; }
     public class Gun { public int ammo; }
 
     public class Char
@@ -39,7 +39,7 @@ namespace TDM.Core
         public float netFoe = -1; // chơi online: máy chủ gửi khoảng cách tới đối thủ gần nhất (để tim đập, không lộ vị trí)
         public bool netHide; // chơi online: máy chủ không cho thấy nhân vật này (sau tường)
         public float climbCd, gait, stride, landT, landV, stamina = 100, health = 100, escapeBar, mashAcc;
-        public int arms = 2, carry, limb, killK, boostN;
+        public int arms = 2, carry, limb, killK, boostN, lv = 99; // lv: cấp người chơi (bản 14 mở dần tính năng); bot = 99
         public Char grabbedBy, holding;
         public float stunT, stunImm, emoteT, slashT, slashCd, slashPend, ripT, wallJumpT, dashT, dashCd, lungeT, lungeCd = 2, grabCd, attackCd, roarCd = 6, fireCd, invulnT, leapT;
         // gầm: fearT khỉ con hoảng sợ (chạy chậm, không lướt), spotT khỉ con bị lộ vị trí cho quái, roarT quái đang gầm (đi chậm)
@@ -52,6 +52,8 @@ namespace TDM.Core
         // bản 11: vật phẩm đang cầm (Item.*), quái bị đèn pin làm loá, khỉ trốn trong tủ (chỉ số tủ, -1 là không), hồi chiêu ping
         // bản 12: quái Quỷ Rỗng tàng hình một lúc sau cú vồ
         public int item, hideIn = -1; public float blindT, blindImm, invisT, pingCd, hideT, openCd; public bool usePrev;
+        // bản 14: đu xà (swing: số xà, -1 là không đu), tiếng động, mệt (hết thể lực: đi chậm tới khi hồi 30)
+        public int swing = -1; public float swingS, swingTh, swingW, swingCd, noiseCd, noiseR; public bool tired, useEaten;
         public Inp inp = new Inp(); public AiState ai = new AiState(); public Stats st = new Stats();
     }
 
@@ -74,13 +76,14 @@ namespace TDM.Core
     public class TaskStation { public V3 p; public float prog; public bool done; public int who; }
     public class Noise { public V3 p; public float t; }
 
-    public class HumanSlot { public string uid, name, fur = "cocoa", skin = "maw", weap = "saw", fx = "base"; public bool hat = true, scarf = true; }
+    public class HumanSlot { public string uid, name, fur = "cocoa", skin = "maw", weap = "saw", fx = "base"; public bool hat = true, scarf = true; public int lv = 99; }
     public class BotLook { public string name, fur; }
     public class GameOpts
     {
         public string mode = "song", diff = "vua", role = "monkey";
         public int players = 10;
-        public List<HumanSlot> humans; public int monsterIdx = -1;
+        public List<HumanSlot> humans; public int monsterIdx = -1, monsterIdx2 = -1, monsters = 1; // bản 14: phòng 8–10 người có 2 quái
+        public int time; // bản 14: chủ phòng riêng đặt thời gian ván (giây), 0 = mặc định của chế độ
         public List<BotLook> bots;
         public string fur = "cocoa", skin = "maw", weap = "saw", fx = "base"; public bool hat = true, scarf = true;
         public bool allBots;

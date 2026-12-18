@@ -21,6 +21,7 @@ Shader "TDM/Lit"
         _ZTest ("ZTest", Float) = 4
         _OffsetF ("Offset factor", Float) = 0
         _OffsetU ("Offset units", Float) = 0
+        _Pools ("Light pools", Float) = 1
     }
     SubShader
     {
@@ -36,11 +37,14 @@ Shader "TDM/Lit"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_instancing
+            #pragma target 3.0
             #include "UnityCG.cginc"
             sampler2D _MainTex; float4 _MainTex_ST;
             float4 _Color, _EmissionColor;
             float _Metallic, _Lit, _VCol, _ToneMap, _Fog, _Cutoff, _BaseBand;
             float4 _TDM_Sky, _TDM_Ground, _TDM_FogColor, _TDM_FogParams; // fog: near, far, bật(1/0)
+            // bản 14: vũng sáng dưới các đèn trần gần máy quay (xyz vị trí, w cường độ; số đèn theo mức hình)
+            float4 _TDM_Lights[16]; float _TDM_LightN, _Pools; float4 _TDM_Pool; // x nền tối, y độ sáng thêm, z 1/R²
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 wn : TEXCOORD1; float3 wp : TEXCOORD2; float4 col : COLOR; };
             v2f vert (appdata v)
@@ -69,6 +73,18 @@ Shader "TDM/Lit"
                     float3 n = normalize(i.wn) * (facing > 0 ? 1 : -1);
                     float3 irr = lerp(_TDM_Ground.rgb, _TDM_Sky.rgb, 0.5 * n.y + 0.5);
                     c = c * (1 - _Metallic) * irr + c * _Metallic * irr * 0.3;
+                }
+                if (_TDM_LightN > 0.5 && _Pools > 0.5)
+                {
+                    float3 pn = normalize(i.wn) * (facing > 0 ? 1 : -1); float acc = 0;
+                    for (int k = 0; k < 16; k++)
+                    {
+                        if (k >= (int)_TDM_LightN) break;
+                        float3 L = _TDM_Lights[k].xyz - i.wp; float d2 = max(dot(L, L), 0.01);
+                        float ndl = saturate(dot(pn, L * rsqrt(d2)) * 0.6 + 0.4);
+                        acc += _TDM_Lights[k].w * ndl / (1 + d2 * _TDM_Pool.z);
+                    }
+                    c *= _TDM_Pool.x + _TDM_Pool.y * acc * float3(1, 0.95, 0.82);
                 }
                 c += _EmissionColor.rgb;
                 if (_ToneMap > 0.5) c = neutral(c);

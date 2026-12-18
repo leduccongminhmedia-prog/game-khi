@@ -48,10 +48,14 @@ namespace TDM.Core
             c.jumpBuf = MathF.Max(0, c.jumpBuf - dt); c.coyote = MathF.Max(0, c.coyote - dt); c.kickCd = MathF.Max(0, c.kickCd - dt);
             if (I.jump) c.jumpBuf = MV.buffer;
             if (c.ground) c.coyote = MV.coyote;
-            if (c.stunT > 0) { if (c.ground) { float f = MathF.Exp(-5 * dt); c.vel.x *= f; c.vel.z *= f; } c.climbing = false; return; }
+            if (c.stunT > 0) { if (c.swing >= 0) { c.swing = -1; c.swingCd = 0.8f; } if (c.ground) { float f = MathF.Exp(-5 * dt); c.vel.x *= f; c.vel.z *= f; } c.climbing = false; return; }
+            // bản 14: đang đu xà / vừa bay tới gần xà thì bám
+            if (c.swing >= 0) { SwingStep(c, dt, mx, mz, mag); return; }
+            if (TryGrabBar(c)) { c.st.swings++; SwingStep(c, dt, mx, mz, mag); return; }
             // lướt: phóng nhanh một đoạn ngắn, trong lúc lướt quái không tóm, không chém trúng
-            if (I.lunge && c.dashCd <= 0 && !c.climbing && c.fearT <= 0 && (c.ground || c.coyote > 0) && c.vel.y < 1.5f) // bản 13: chỉ lướt khi đứng trên mặt đất
+            if (I.lunge && c.dashCd <= 0 && !c.climbing && c.fearT <= 0 && (c.ground || c.coyote > 0) && c.vel.y < 1.5f && c.stamina >= Tuning.DashCost && !c.tired) // bản 13: chỉ lướt khi đứng trên mặt đất; bản 14: tốn thể lực
             {
+                c.stamina -= Tuning.DashCost;
                 float dx = mx, dz = mz; if (mag < 0.1f) { var fw = Fwd(c); dx = fw.x; dz = fw.z; }
                 var D = Tuning.Dash;
                 c.dashT = D.t; c.dashCd = D.cd; c.invulnT = MathF.Max(c.invulnT, D.safe);
@@ -59,8 +63,7 @@ namespace TDM.Core
                 c.emoteT = 0; Sfx("leap", c.pos); Push(new Ev("dash") { id = c.id });
             }
             if (c.dashT > 0) { c.stamina = MathF.Min(100, c.stamina + 10 * dt); return; }
-            bool spr = I.sprint && c.stamina > 4 && mag > 0.1f;
-            if (spr) c.stamina = MathF.Max(0, c.stamina - 22 * dt); else c.stamina = MathF.Min(100, c.stamina + (I.sprint ? 6 : 16) * dt);
+            bool spr = Stamina(c, I.sprint, mag, dt);
             if (mag > 0.1f && !(c.isPlayer && I.face.HasValue && (c.gun != null || I.fp))) c.yaw += AngD(c.yaw, MathF.Atan2(mx, mz)) * MathF.Min(1, 12 * dt);
             if (c.isPlayer && (c.gun != null || I.fp) && I.face.HasValue) c.yaw += AngD(c.yaw, I.face.Value) * MathF.Min(1, 16 * dt);
             bool hasN = c.hasWall; V3 n = c.wallN;
@@ -97,13 +100,14 @@ namespace TDM.Core
                     float along = -mx * n.z + mz * n.x;
                     if (stick) { along = -ks; if (kf < -0.1f) sp = -3.2f; }
                     if (c.climbBoostT > 0) sp = Tuning.ClimbBoost.cub * armsF;
+                    if (c.stamina <= 0.01f) sp = MathF.Min(sp, -1.4f); // bản 14: hết sức thì tuột dần xuống
                     float k = MathF.Min(1, 14 * dt);
                     c.vel.x += (-n.x * 1.2f - n.z * along * 1.8f - c.vel.x) * k; c.vel.z += (-n.z * 1.2f + n.x * along * 1.8f - c.vel.z) * k; c.vel.y += (sp - c.vel.y) * k;
                     if (c.jumpBuf > 0) { if (!LookLeap(c, n, I)) WallBounce(c, n, mx, mz, mag); return; }
                     return;
                 }
             }
-            float top = (spr ? MV.sprint : MV.walk) * armsF * (c.fearT > 0 ? Tuning.RoarSlow : 1);
+            float top = (spr ? MV.sprint : MV.walk) * armsF * (c.fearT > 0 ? Tuning.RoarSlow : 1) * (c.tired ? Tuning.TiredSlow : 1);
             float sp0 = Hyp2(c.vel.x, c.vel.z);
             if (c.ground)
             {
@@ -192,7 +196,7 @@ namespace TDM.Core
             var P = DiffFor(c); var HU = Tuning.Hunt;
             float mx = I.x, mz = I.z; float ml = Hyp2(mx, mz); float mag = MathF.Min(1, ml); if (ml > 1e-3f) { mx /= ml; mz /= ml; }
             float run = c.isPlayer ? HU.run : P.run, walk = c.isPlayer ? HU.walk : P.walk;
-            float spd = (I.sprint ? run : walk) * (c.infected ? 0.94f : 1) * (c.holding != null ? (c.killK != 0 ? 0.15f : c.hand2 ? 0.55f : 0.7f) : 1) * (c.roarT > 0 ? 0.45f : 1) * (c.blindT > 0 ? Tuning.BlindSlow : 1) * mag;
+            float spd = (I.sprint ? run : walk) * HunterTenseK * (c.infected ? 0.94f : 1) * (c.holding != null ? (c.killK != 0 ? 0.15f : c.hand2 ? 0.55f : 0.7f) : 1) * (c.roarT > 0 ? 0.45f : 1) * (c.blindT > 0 ? Tuning.BlindSlow : 1) * mag;
             bool hasN = c.hasWall; V3 n = c.wallN;
             float into = hasN ? -(mx * n.x + mz * n.z) : 0;
             float kf = I.kf ?? 0, ks = I.ks ?? 0;
@@ -258,8 +262,8 @@ namespace TDM.Core
             // rồi chuột trái thành xé đôi: khỉ tan xác ngay khi vừa bấm thay vì bay vào tường.
             if (c.holding != null)
             {
-                if (I.grab && c.killK == 0 && c.grabT <= 0) { c.hand2 = !c.hand2; Sfx("grab", c.holding.pos); }
-                if (I.drop && c.killK == 0) { if (c.hand2 && !c.bot) StartKill(c, Kill.Tear); else RipArm(c); }
+                // bản 14: đơn giản hoá: chuột trái = đập / bóp / ném theo góc nhìn; G (nút XÉ) = đòn kết liễu đặc biệt: xé đôi
+                if (I.drop && c.killK == 0 && mode != "nhiem") { c.hand2 = true; StartKill(c, Kill.Tear); }
                 if (I.emote && c.killK == 0) LetGo(c); // Q / nút Thả: buông khỉ ra, không giết (khỉ giữ số tay còn lại)
                 if (I.slash) StartKill(c);
             }

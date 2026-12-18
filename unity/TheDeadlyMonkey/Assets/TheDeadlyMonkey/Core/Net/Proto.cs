@@ -11,7 +11,7 @@ namespace TDM.Core
 {
     public static class Proto
     {
-        public const int PROTO = 1, TICK = 60, SNAP_HZ = 20, INPUT_HZ = 30, ROOM_MAX = 10, MAX_CHAT = 200, MIN_AGE = 13, ADULT_AGE = 18;
+        public const int PROTO = 14, TICK = 60, SNAP_HZ = 20, INPUT_HZ = 30, ROOM_MAX = 10, MAX_CHAT = 200, MIN_AGE = 13, ADULT_AGE = 18;
         public const float VOICE_RANGE = 35;
         public static readonly string[] FUR_IDS = { "cocoa", "black", "honey", "ivory", "lagoon" };
         public static readonly string[] SKIN_IDS = { "maw", "hollow", "black", "umber", "sulfur", "ivory" };
@@ -154,7 +154,7 @@ namespace TDM.Core
 
         // ---------------- ảnh chụp trạng thái
         // cờ (bit) của mỗi nhân vật
-        public const int F_ALIVE = 1, F_ESCAPED = 2, F_INFECTED = 4, F_CLIMBING = 8, F_GROUND = 16, F_GUN = 32, F_MONSTER = 64, F_HIDE = 128, F_FLIP = 256, F_EMOTE = 512, F_BOT = 1024, F_WALL = 2048, F_SPRINT = 4096, F_HAND2 = 8192, F_THROWN = 16384;
+        public const int F_ALIVE = 1, F_ESCAPED = 2, F_INFECTED = 4, F_CLIMBING = 8, F_GROUND = 16, F_GUN = 32, F_MONSTER = 64, F_HIDE = 128, F_FLIP = 256, F_EMOTE = 512, F_BOT = 1024, F_WALL = 2048, F_SPRINT = 4096, F_HAND2 = 8192, F_THROWN = 16384, F_SWING = 32768, F_TIRED = 65536; // bản 14: đang đu xà, đang mệt
         // thứ tự trường: id, flags, x, y, z, vx, vy, vz, yaw, gait, stride, grab, hold, wx, wz, armsLost, carry, stunT, landT, landV, lungeT, slashT, ripT, flipT, emoteT, invulnT, mantleT, attackCd, killK, killU, limb, fearT, spotT, dashT, roarT, workT,
         // bản 11-12: hideIn + 1 (tủ đang trốn), blindT, invisT, item (vật phẩm đang cầm)
         // grab/hold: id + 1 (0 là không có). Số 0 ở cuối mảng được cắt bớt.
@@ -165,7 +165,7 @@ namespace TDM.Core
             int f = 0;
             if (c.alive) f |= F_ALIVE; if (c.escaped) f |= F_ESCAPED; if (c.infected) f |= F_INFECTED; if (c.climbing) f |= F_CLIMBING; if (c.ground) f |= F_GROUND;
             if (c.gun != null) f |= F_GUN; if (c.monster) f |= F_MONSTER; if (c.bot) f |= F_BOT; if (c.hasWall) f |= F_WALL; if (c.inp != null && c.inp.sprint) f |= F_SPRINT;
-            if (c.hand2) f |= F_HAND2; if (c.thrown) f |= F_THROWN;
+            if (c.hand2) f |= F_HAND2; if (c.thrown) f |= F_THROWN; if (c.swing >= 0) f |= F_SWING; if (c.tired) f |= F_TIRED;
             return f;
         }
         static readonly float[] tmp = new float[40];

@@ -17,7 +17,7 @@ namespace TDM.Client
         public static readonly Dictionary<string, GltfModel> M = new Dictionary<string, GltfModel>();
         static readonly Dictionary<GltfModel, ModelGfx> gfx = new Dictionary<GltfModel, ModelGfx>();
         public static GltfModel userMonkey, userMonster, level0;
-        public static Texture2D l0Paper;
+        public static Texture2D l0Paper; public static bool newPaper;
         public static readonly List<string> note = new List<string>();
         public static bool ready;
 
@@ -68,16 +68,18 @@ namespace TDM.Client
             foreach (var f in Catalog.Fur) list.Add("cub-" + f.id);
             foreach (var k in Catalog.Skin) list.Add("monster-" + k.id);
             foreach (var w in new[] { "saw", "talons", "cleaver" }) list.Add("weap-" + w);
+            list.AddRange(GlbProp.Names); // bản 14: đồ vật từ Sketchfab (đèn pin, bom khói, tủ, cầu dao, thùng, cửa, đèn trần, chìa khoá, ná)
             int total = list.Count + 4, done = 0;
             foreach (var n in list)
             {
                 byte[] b = null; yield return Read(Path.Combine(BuiltIn, n + ".glb"), x => b = x);
-                var m = Parse(b, n); if (m != null && (n.StartsWith("weap-") || Rigged.IsRig(m))) M[n] = m;
+                var m = Parse(b, n); if (m != null && (n.StartsWith("weap-") || n.StartsWith("prop-") || Rigged.IsRig(m))) M[n] = m;
                 prog?.Invoke(++done / (float)total); yield return null;
             }
             { byte[] b = null; yield return Read(Path.Combine(BuiltIn, "level0.glb"), x => b = x); level0 = Parse(b, "level0"); prog?.Invoke(++done / (float)total); yield return null; }
             {
-                byte[] b = null; yield return Read(Path.Combine(BuiltIn, "l0-wallpaper.jpg"), x => b = x);
+                byte[] b = null; yield return Read(Path.Combine(BuiltIn, "l0-wallpaper2.jpg"), x => b = x); // bản 14: giấy dán tường mới (xoá tệp này để dùng lại giấy cũ)
+                if (b == null) yield return Read(Path.Combine(BuiltIn, "l0-wallpaper.jpg"), x => b = x); else newPaper = true;
                 if (b != null) { var t = new Texture2D(2, 2, TextureFormat.RGBA32, true); if (t.LoadImage(b)) { t.wrapMode = TextureWrapMode.Repeat; t.anisoLevel = 4; t.name = "l0-wallpaper"; l0Paper = t; } }
                 prog?.Invoke(++done / (float)total);
             }

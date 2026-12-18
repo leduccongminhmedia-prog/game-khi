@@ -154,7 +154,8 @@ namespace TDM.Client
             {
                 if (r.GetValueOrDefault("banned") is string b) { token = null; status = b; }
                 else status = "ok";
-                user = r.GetValueOrDefault("user") as JObj; save = r.GetValueOrDefault("save") as JObj;
+                user = r.GetValueOrDefault("user") as JObj; save = r.GetValueOrDefault("save") as JObj; news = r.GetValueOrDefault("news") as JObj ?? news;
+                if (r.GetValueOrDefault("content") is JObj ct) Content.ApplyObj(ct); // bản 14: giá, đồ, thời gian chế độ theo máy chủ
                 if (user == null) token = null;
                 onStatus?.Invoke();
                 var me = new JObj { ["user"] = user, ["save"] = save, ["hello"] = true }; Emit("me", me);
@@ -172,6 +173,7 @@ namespace TDM.Client
             }
             if (t == "pong") { rtt = Time.unscaledTime * 1000 - Json.F(m.GetValueOrDefault("c")); return; }
             if (t == "me") user = m.GetValueOrDefault("user") as JObj ?? user;
+            if (t == "news") news = m.GetValueOrDefault("news") as JObj ?? news;
             if (t == "kicked") { want = false; token = null; }
             if (t != null) Emit(t, m);
         }
@@ -185,6 +187,10 @@ namespace TDM.Client
         }
 
         // câu trả lời có "user"/"save" mới (vd. mua đồ ở cửa hàng): cập nhật và báo cho giao diện
+        // bản 14: thông báo của quản trị và sự kiện chuối (máy chủ gửi khi vào và khi đổi)
+        public static JObj news;
+        public static string NewsText => news != null ? news.GetValueOrDefault("text") as string : null;
+        public static double EventMult => news != null && news.GetValueOrDefault("mult") is double d ? d : 1;
         public static void TakeMe(JObj r)
         {
             if (r.GetValueOrDefault("user") is JObj u) user = u; if (r.GetValueOrDefault("save") is JObj s) save = s;
@@ -193,7 +199,7 @@ namespace TDM.Client
         // ---------------- tài khoản
         static void TakeAuth(JObj r)
         {
-            token = r.GetValueOrDefault("token") as string ?? token; user = r.GetValueOrDefault("user") as JObj; save = r.GetValueOrDefault("save") as JObj;
+            token = r.GetValueOrDefault("token") as string ?? token; user = r.GetValueOrDefault("user") as JObj; save = r.GetValueOrDefault("save") as JObj; news = r.GetValueOrDefault("news") as JObj ?? news;
             Emit("me", new JObj { ["user"] = user, ["save"] = save });
         }
         public static void Login(string username, string password, Action<JObj> ok, Action<string> no) =>

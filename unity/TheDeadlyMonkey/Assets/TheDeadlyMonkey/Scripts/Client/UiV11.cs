@@ -76,7 +76,7 @@ namespace TDM.Client
                     pr = (tch ? L("Đang trốn trong tủ · Bấm Ra ngoài · ", "Hiding in a locker · Tap Get out · ") : L("Đang trốn trong tủ · E để ra · ", "Hiding in a locker · E to get out · ")) + L("tự ra sau ", "out in ") + s + " s";
                     use = true; return;
                 }
-                if (pr == "" && p.item == 0) foreach (var k in G.pickups) if (k.on && k.kind != 0 && Near(p, k.p, 1.5f, 1.3f)) { use = true; pr = (tch ? L("Giữ nút Nhặt: ", "Hold Pick up: ") : L("Giữ E để nhặt: ", "Hold E to pick up: ")) + ItemName(k.kind); break; }
+                if (pr == "" && p.item == 0) foreach (var k in G.pickups) if (k.on && k.kind != 0 && Near(p, k.p, 1.5f, 1.3f)) { if (Prefs.Lv < Tuning.UnlockItems) { pr = L("Vật phẩm mở từ cấp " + Tuning.UnlockItems, "Items unlock at level " + Tuning.UnlockItems); break; } use = true; pr = (tch ? L("Giữ nút Nhặt: ", "Hold Pick up: ") : L("Giữ E để nhặt: ", "Hold E to pick up: ")) + ItemName(k.kind); break; }
                 if (pr == "" && p.ground && G.NearLocker(p, Tuning.LockerReach, false) >= 0) { use = true; pr = tch ? L("Bấm Trốn để chui vào tủ", "Tap Hide to get in the locker") : L("E: chui vào tủ trốn", "E: hide in the locker"); }
             }
             else if (pr == "" && G.mode != "nhiem" && p.holding == null && G.NearLocker(p, Tuning.OpenReach, false) >= 0)

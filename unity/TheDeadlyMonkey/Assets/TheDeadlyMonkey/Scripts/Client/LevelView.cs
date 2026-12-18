@@ -13,7 +13,9 @@ namespace TDM.Client
     public class LevelView
     {
         public GameObject root;
-        class Flick { public Material m; public Vector4 baseC; public float ph, sp; }
+        class Flick { public Material m; public Vector4 baseC; public float ph, sp, k = 1; }
+        // bản 14: vị trí các đèn trần (gom từ mặt tán đèn của level0.glb), f = số đèn hỏng chập chờn (-1 là đèn thường)
+        public readonly List<(Vector3 p, int f)> lights = new List<(Vector3, int)>();
         readonly List<Flick> flick = new List<Flick>();
         const float L0_H = 11.6f, P = 4.8f;
         static readonly Regex CEIL_MAT = new Regex("^(Bezel|Diffuser.*|Louvre|Rim|Shadow|Trim|Unlit|tile)$");
@@ -85,7 +87,18 @@ namespace TDM.Client
             var L = new LevelView { paperTex = paper, root = new GameObject("map") };
             if (parent) L.root.transform.SetParent(parent, false);
             var bag = new Dictionary<string, MeshB>();
-            foreach (var v in src.vis) if (!v.fallback || glb == null) L.AddBox(bag, v);
+            // bản 14: thùng gỗ từ mô hình Sketchfab thay cho hộp các-tông tự vẽ (giữ nguyên kích thước va chạm)
+            bool crates = ModelLib.Get("prop-crate") != null; int ci = 0;
+            foreach (var v in src.vis)
+            {
+                if (v.fallback && glb != null) continue;
+                if (crates && v.mat == "cardboard")
+                {
+                    var cg = GlbProp.Make("prop-crate", L.root.transform, new Vector3(v.w, v.h, v.d), -1, (ci++ % 4) * 90 * (Mathf.Abs(v.w - v.d) < 0.05f ? 1 : 0), true);
+                    if (cg) { cg.transform.localPosition = Cv.P(v.x, v.y, v.z); cg.isStatic = true; continue; }
+                }
+                L.AddBox(bag, v);
+            }
             foreach (var kv in bag) L.Add("map-" + kv.Key, kv.Value.Build(kv.Key), L.Mat(kv.Key));
             if (glb != null) L.AddGlb(src, glb, gfx);
             else if (src.bounds.max.x > src.bounds.min.x)
@@ -153,9 +166,33 @@ namespace TDM.Client
                 var me = new Mesh { name = "l0-" + mname }; if (pos.Count > 65000) me.indexFormat = IndexFormat.UInt32;
                 me.SetVertices(pos); me.SetUVs(0, uv); me.SetTriangles(tris, 0); me.RecalculateNormals(); me.RecalculateBounds();
                 var m = gfx.Mat(b.mat, false);
+                if (ModelLib.newPaper && paperTex && (mname == "paper0" || mname == "paper1")) { m = new Material(m); m.SetTexture("_MainTex", paperTex); } // bản 14: giấy dán tường mới
                 if (b.fail) { m = new Material(m); flick.Add(new Flick { m = m, baseC = m.GetVector("_Color"), ph = (float)rnd.NextDouble() * 10, sp = 0.6f + (float)rnd.NextDouble() }); }
+                if (mname.StartsWith("Diffuser")) GatherLights(pos, tris, b.fail ? flick.Count - 1 : -1);
                 Add("l0-" + key, me, m);
             }
+        }
+        void GatherLights(List<Vector3> pos, List<int> tris, int f)
+        {
+            var cells = new Dictionary<(int, int), (Vector3 s, int n)>();
+            for (int i = 0; i + 2 < tris.Count; i += 3)
+            {
+                var c = (pos[tris[i]] + pos[tris[i + 1]] + pos[tris[i + 2]]) / 3f;
+                var key = (Mathf.RoundToInt(c.x / 1.6f), Mathf.RoundToInt(c.z / 1.6f));
+                cells.TryGetValue(key, out var a); cells[key] = (a.s + c, a.n + 1);
+            }
+            foreach (var kv in cells) if (kv.Value.n >= 2) lights.Add((kv.Value.s / kv.Value.n - new Vector3(0, 0.4f, 0), f));
+        }
+        // độ sáng hiện tại của đèn số i (đèn hỏng chập chờn theo vật liệu; 60 giây cuối có khu mất điện từng lúc)
+        public float LightK(int i, float t, float tense)
+        {
+            var (p, f) = lights[i]; float k = f >= 0 && f < flick.Count ? flick[f].k : 1;
+            if (tense > 0)
+            {
+                int zx = Mathf.FloorToInt(p.x / 24), zz = Mathf.FloorToInt(p.z / 24); float h = Mathf.Abs(Mathf.Sin(zx * 12.9898f + zz * 78.233f) * 43758.5453f) % 1;
+                if (h < tense * 0.55f && Mathf.Sin(t * (0.8f + h) + h * 30) > 0.2f) k *= 0.08f;
+            }
+            return k;
         }
         // như cutL0: tam giác dưới chỗ cắt giữ nguyên; đồ trần chỉ giữ khi nằm hẳn trên và nâng lên dy;
         // tam giác vắt qua chỗ cắt hạ đỉnh trên xuống, tính lại toạ độ ảnh trong mặt phẳng tam giác
@@ -202,12 +239,13 @@ namespace TDM.Client
         }
 
         // đèn chập chờn (gọi mỗi khung hình)
-        public void Tick(float t)
+        // tense: bản 14, 60 giây cuối ván đèn hỏng chập chờn dày hơn, có lúc tắt hẳn
+        public void Tick(float t, float tense = 0)
         {
             foreach (var f in flick)
             {
-                float x = Mathf.Sin(t * 13 * f.sp + f.ph) + Mathf.Sin(t * 7.3f + f.ph * 2) + (Mathf.Sin(t * 0.7f + f.ph) > 0.6f ? -2 : 0);
-                float k = x > -0.6f ? 1 : 0.12f;
+                float x = Mathf.Sin(t * 13 * f.sp * (1 + tense) + f.ph) + Mathf.Sin(t * 7.3f + f.ph * 2) + (Mathf.Sin(t * 0.7f * (1 + 2 * tense) + f.ph) > 0.6f - tense * 0.9f ? -2 : 0);
+                float k = x > -0.6f ? 1 : 0.12f; f.k = k;
                 f.m.SetVector("_Color", new Vector4(f.baseC.x * k, f.baseC.y * k, f.baseC.z * k, f.baseC.w));
             }
         }

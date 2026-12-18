@@ -34,7 +34,17 @@ public static class Admin
                 }
             case "make-admin": { var r = User(arg); db.SetRole(r.id, "admin"); Console.WriteLine(r.username + " giờ là admin"); break; }
             case "remove-admin": { var r = User(arg); db.SetRole(r.id, ""); db.DelSessionsOf(r.id); Console.WriteLine(r.username + " không còn là admin"); break; }
-            default: Console.WriteLine("Lệnh: admin reports | done <mã> | user <tên> | ban <tên> [lý do] | unban <tên> | clear-avatar <tên> | stats | give <tên> <chuối> | set-pass <tên> <mật khẩu> | make-admin <tên> | remove-admin <tên>"); break;
+            // bản 14: thông báo, sự kiện, mùa giải (máy chủ đang chạy sẽ thấy khi người chơi vào lại hoặc gọi lệnh trong game)
+            case "announce": db.SetMeta("announce", a.Length > 1 ? string.Join(" ", a.Skip(1)) : null); Console.WriteLine(a.Length > 1 ? "Đã đặt thông báo." : "Đã gỡ thông báo."); break;
+            case "event":
+                {
+                    double mu = a.Length > 1 ? double.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture) : 1, h = a.Length > 2 ? double.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture) : 0;
+                    if (mu <= 1 || h <= 0) { db.SetMeta("event_mult", null); db.SetMeta("event_until", null); Console.WriteLine("Đã tắt sự kiện."); break; }
+                    db.SetMeta("event_mult", Math.Min(mu, 3).ToString(System.Globalization.CultureInfo.InvariantCulture)); db.SetMeta("event_until", (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + (long)(Math.Min(h, 168) * 3_600_000)).ToString());
+                    Console.WriteLine($"Sự kiện chuối x{Math.Min(mu, 3)} trong {Math.Min(h, 168)} giờ."); break;
+                }
+            case "season": { var hub = new Hub(db); Console.WriteLine($"Đã kết thúc mùa, {hub.EndSeason()} người nhận quà."); break; }
+            default: Console.WriteLine("Lệnh: admin reports | done <mã> | user <tên> | ban <tên> [lý do] | unban <tên> | clear-avatar <tên> | stats | give <tên> <chuối> | set-pass <tên> <mật khẩu> | make-admin <tên> | remove-admin <tên> | announce [nội dung] | event <hệ số 1-3> <giờ> | season"); break;
         }
         db.Dispose();
     }

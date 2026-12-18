@@ -50,6 +50,7 @@ namespace TDM.Core
         void CubPunch(Char c)
         {
             V3 a = Center(c), fw = Fwd(c);
+            if (c.lv < Tuning.UnlockRescue) return; // bản 14: cứu bạn mở từ cấp 4
             foreach (var h in chars)
             {
                 if (!IsHunter(h) || h.holding == null || h.holding.grabbedBy != h) continue;

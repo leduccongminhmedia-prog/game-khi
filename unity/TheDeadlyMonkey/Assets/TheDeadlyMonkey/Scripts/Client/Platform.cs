@@ -48,10 +48,11 @@ namespace TDM.Client
             return gmem < 1500 ? 1 : gmem < 4000 ? 2 : 3;
         }
         // q: 0 Thấp, 1 Vừa, 2 Cao, 3 Rất cao (-1 = tự chọn). fps: 0 tự động, -1 không giới hạn, hoặc 30/60/90/120
+        public static int CurQ = 2; // bản 14: mức hình đang dùng (để LookFx bật / tắt hiệu ứng)
         public static void ApplyQuality(int q, Camera cam, int fps = 0)
         {
             if (q < 0) q = AutoQuality();
-            q = Mathf.Clamp(q, 0, 3);
+            q = Mathf.Clamp(q, 0, 3); CurQ = q;
             QualitySettings.shadows = ShadowQuality.Disable;
             QualitySettings.pixelLightCount = 0;
             QualitySettings.realtimeReflectionProbes = false;

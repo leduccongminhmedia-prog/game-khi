@@ -150,6 +150,7 @@ namespace TDM.Core
                 {
                     if (!IsPrey(c) || c.grabbedBy != null || c.hideIn >= 0) continue;
                     if (!(c.inp.use || c.bot)) continue;
+                    if (c.lv < Tuning.UnlockItems) continue; // bản 14: vật phẩm và ná mở từ cấp 3
                     if (p.kind != 0) { if (Hyp2(c.pos.x - p.p.x, c.pos.z - p.p.z) < 1.5f && MathF.Abs(c.pos.y - p.p.y) < 1.3f && PickItem(c, p)) break; continue; }
                     if (c.gun != null) continue;
                     if (Hyp2(c.pos.x - p.p.x, c.pos.z - p.p.z) < 1.5f && MathF.Abs(c.pos.y - p.p.y) < 1.3f)
@@ -204,9 +205,14 @@ namespace TDM.Core
                         if (brk)
                         {
                             float doorAt = DoorAt();
-                            if (this.left > doorAt) this.left = MathF.Max(doorAt, this.left - Tuning.BreakerGain);
-                            Feed("Bật một cầu dao: cửa thoát mở sớm hơn " + (int)Tuning.BreakerGain + " giây. Còn " + left + " cầu dao.", "good");
-                            Banner(-1, "CẦU DAO ĐÃ BẬT! CỬA MỞ SỚM HƠN");
+                            // bản 14: chế độ chính: bật đủ cầu dao là cửa thoát mở ngay; chưa đủ thì mỗi cái làm cửa mở sớm hơn
+                            if (left == 0) { if (this.left > doorAt) this.left = doorAt; Feed("Đủ cầu dao! Cửa thoát đã có điện.", "good"); Banner(-1, "ĐỦ CẦU DAO! CỬA THOÁT MỞ"); }
+                            else
+                            {
+                                if (this.left > doorAt) this.left = MathF.Max(doorAt, this.left - Tuning.BreakerGain);
+                                Feed("Bật một cầu dao: cửa thoát mở sớm hơn " + (int)Tuning.BreakerGain + " giây. Còn " + left + " cầu dao.", "good");
+                                Banner(-1, "CẦU DAO ĐÃ BẬT! CỬA MỞ SỚM HƠN");
+                            }
                         }
                         else
                         {
@@ -291,7 +297,7 @@ namespace TDM.Core
             exitsOpen = true;
             var ex = world.markers.exit;
             openIdx = idx ?? Enumerable.Range(0, ex.Count).ToList();
-            foreach (var b in world.blockers) if (openIdx.Contains(ex.IndexOf(b.exit))) b.on = false;
+            foreach (var b in world.blockers) if (b.exit != null && openIdx.Contains(ex.IndexOf(b.exit))) b.on = false;
             MarkGates(world);
             Banner(-1, openIdx.Count > 1 ? "CỔNG ĐÃ MỞ! CHẠY RA NGOÀI!" : "CỬA THOÁT ĐÃ MỞ! CHẠY RA CỬA!");
             Push(new Ev("gates") { idx = openIdx.ToArray() }); Sfx("gate", null);

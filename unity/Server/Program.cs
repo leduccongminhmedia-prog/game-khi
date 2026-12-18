@@ -4,7 +4,7 @@
 //   PORT (mặc định 8787), HOST (mặc định 0.0.0.0), DATA_DIR (mặc định ./data),
 //   TRUST_PROXY=1 khi chạy sau Caddy/nginx (lấy IP thật từ X-Forwarded-For).
 //   ADMIN_USER / ADMIN_PASS: tài khoản admin tạo ở lần chạy đầu (không đặt ADMIN_PASS thì mật khẩu tự sinh, in ra một lần).
-// Công cụ quản trị (chạy trên chính máy chủ, cùng DATA_DIR):  TdmServer admin reports | done <mã> | user <tên> | ban <tên> [lý do] | unban <tên> | clear-avatar <tên> | stats | give <tên> <chuối> | set-pass <tên> <mk> | make-admin <tên> | remove-admin <tên>
+// Công cụ quản trị (chạy trên chính máy chủ, cùng DATA_DIR):  TdmServer admin reports | done <mã> | user <tên> | ban <tên> [lý do] | unban <tên> | clear-avatar <tên> | stats | give <tên> <chuối> | set-pass <tên> <mk> | make-admin <tên> | remove-admin <tên> | announce [nội dung] | event <hệ số> <giờ> | season
 using System.Diagnostics;
 using TDM.Core;
 using TDM.Server;
@@ -18,6 +18,14 @@ void Log(params object[] a) => Console.WriteLine(DateTime.UtcNow.ToString("yyyy-
 if (args.Length > 0 && args[0] == "admin") { Admin.Run(new Db(dataDir), args.Skip(1).ToArray()); return; }
 
 var db = new Db(dataDir);
+// bản 14: nội dung chỉnh bằng tệp (giá, đồ mới, thời gian chế độ...): data/content.json, chưa có thì ghi bản mẫu
+{
+    var cf = Path.Combine(dataDir, "content.json");
+    if (!File.Exists(cf)) { File.WriteAllText(cf, TDM.Core.Content.Export()); Log("Đã ghi bản mẫu", cf, "(sửa rồi khởi động lại máy chủ)"); }
+    var cerr = TDM.Core.Content.Apply(File.ReadAllText(cf));
+    if (cerr != null) { Log("LỖI:", cerr, "Dùng nội dung mặc định."); TDM.Core.Content.Apply(TDM.Core.Content.Export()); }
+    else Log("Nội dung:", cf);
+}
 // Tài khoản admin cho bản thử nghiệm online: tạo khi máy chủ chạy lần đầu (chưa có admin nào).
 // Mật khẩu KHÔNG nằm trong mã hay trên GitHub: lấy từ biến môi trường ADMIN_PASS, nếu không có thì máy chủ tự sinh ngẫu nhiên,
 // in ra màn hình MỘT lần và ghi vào data/admin_lan_dau.txt (đọc xong nên xoá tệp này). Tên đăng nhập: ADMIN_USER, mặc định "admin".

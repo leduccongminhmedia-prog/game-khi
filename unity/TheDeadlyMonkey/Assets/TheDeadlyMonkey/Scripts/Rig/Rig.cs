@@ -248,6 +248,7 @@ namespace TDM.Rig
             }
             if (c.climbing) { pi = -0.12f; bY = 0; hP = -0.35f; tw = 0.12f * MathF.Sin(TAU * gait); ro = 0.06f * MathF.Sin(TAU * gait); }
             if (air) { pi = c.vel.y > 0 ? 0.3f : 0.12f; hP = -0.25f; }
+            if (c.swing >= 0) { pi = clamp(vf * 0.05f, -0.55f, 0.55f); hP = -0.45f; ro = MathF.Sin(time * 2.4f) * 0.05f; bY = 0; } // bản 14: đu xà, thân lắc theo đà
             if (c.landT > 0) bY -= (c.landT / 0.22f) * (c.landV > 0 ? c.landV : 0.5f) * 0.1f * H;
             if (stun) { pi = 0.5f + MathF.Sin(time * 3) * 0.05f; hP = 0.35f; hY = MathF.Sin(time * 4) * 0.4f; ro = MathF.Sin(time * 3.3f) * 0.08f; bY = -0.06f * H; }
             bool flail = c.grabbedBy != null || c.thrown;
@@ -371,6 +372,11 @@ namespace TDM.Rig
                     float f = time * (14 + i * 3) * (hurtT > 0 ? 1.7f : 1) + i * 1.7f;
                     tx = sgn * (0.6f + 0.15f * MathF.Sin(f * 0.7f)) * L; ty = shd.y + (0.35f + 0.25f * MathF.Sin(f)) * L; tz = (0.15f + 0.3f * MathF.Cos(f * 1.1f)) * L;
                     plant = 0; curl = 0.5f + 0.5f * MathF.Sin(f * 2); poleUp = 1;
+                }
+                else if (c.swing >= 0)
+                {
+                    // hai tay giơ thẳng lên nắm xà
+                    tx = sgn * 0.16f * L; ty = shd.y + 0.98f * L; tz = 0.02f * L; plant = 0; curl = 1; poleUp = 1;
                 }
                 else if (c.climbing)
                 {

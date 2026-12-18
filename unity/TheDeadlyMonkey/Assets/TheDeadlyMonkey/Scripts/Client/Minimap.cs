@@ -151,7 +151,7 @@ namespace TDM.Client
                 else continue; // quái không thấy khỉ trên bản đồ trừ lúc chuông reo
                 MapDot(col, MapPos(w, c.pos.x, c.pos.z), sz);
             }
-            MapPings(w);
+            MapPings(w); MapNoises(w);
             for (int i = mapN; i < mapPool.Count; i++) if (mapPool[i].gameObject.activeSelf) mapPool[i].gameObject.SetActive(false);
             mapMe.color = p.monster ? Theme.Red : Theme.Gold;
         }

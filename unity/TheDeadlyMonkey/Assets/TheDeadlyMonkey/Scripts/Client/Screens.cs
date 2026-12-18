@@ -138,7 +138,7 @@ namespace TDM.Client
             mFoot.text = (ModelLib.note.Count > 0 ? T("Đã nạp model của bạn: " + string.Join(", ", ModelLib.note) + ".") + "\n" : "")
                 + L("Máy chủ: ", "Server: ") + Net.url + (Platform.Touch ? "" : L(" · Bấm M để bật hoặc tắt nhạc", " · Press M to toggle music"));
             if (mAdmin) mAdmin.gameObject.SetActive(Prefs.admin && Net.LoggedIn);
-            if (mPlayNote) mPlayNote.text = Net.LoggedIn ? L("Thiếu người thì máy chủ cho bot vào chỗ trống", "Empty slots are filled with bots")
+            if (mPlayNote) mPlayNote.text = Net.LoggedIn ? (Net.EventMult > 1 ? L("SỰ KIỆN: chuối x" + Net.EventMult.ToString("0.#") + " đang diễn ra", "EVENT: bananas x" + Net.EventMult.ToString("0.#") + " is on") : L("Thiếu người thì máy chủ cho bot vào chỗ trống", "Empty slots are filled with bots"))
                 : L("Đăng nhập hoặc tạo tài khoản để chơi", "Log in or create an account to play");
             RefreshWallet();
             R.SetFocus("menu");
@@ -363,11 +363,34 @@ namespace TDM.Client
             oLang.Add(Btn(l, "English", () => R.SetLang("en"), "opt", 19, 170, 46, false));
             var tu = SetRow(c, "Hướng dẫn");
             Btn(tu, "Chơi lại hướng dẫn", () => { Prefs.tut = false; R.PushSaveSoon(); Toast(T("Hướng dẫn sẽ hiện ở ván tới.")); }, "sec", 19, 300, 50);
+            // bản 14: giấy phép CC BY bắt buộc ghi tên tác giả: chỉ để ở đây, không hiện ở menu hay trong trận
+            var cr = SetRow(c, "Giấy phép mô hình");
+            Btn(cr, "Xem", CreditsModal, "sec", 19, 160, 50);
             var note = Txt(c, "Đã đăng nhập thì cài đặt lưu vào tài khoản. Chưa đăng nhập thì chỉ giữ tới khi tắt game.", 16, Theme.Mut, TextAnchor.MiddleLeft); LE(note, -1, 30);
             var row = New("btns", p.transform); HList(row, 10, 0, TextAnchor.MiddleRight); LE(row, -1, 70);
             var sp = New("sp", row); LE(sp, -1, -1, 1);
             ImgBtn(row, "Xong", "Xong", () => { R.PushSaveSoon(); Show(from == "pause" ? "pause" : "menu"); }, 186, 70);
             RefreshSettings();
+        }
+        static readonly string[] CREDITS = {
+            "\"Flashlight\" by shortpaca",
+            "\"Smoke Grenade\" by MeeyoMee",
+            "\"Game Locker\" by amanpatel9725",
+            "\"Distribution_Box\" by ESs_3D",
+            "\"Fluorescent Light Fixtures - 4x 4096px²\" by Mark Peters",
+            "\"Backrooms Wallpapers\" by Huuxloc",
+            "\"Slingshot with grip\" by Kuruzeus",
+            "\"Victorian Key\" by cnseto",
+        };
+        void CreditsModal()
+        {
+            Modal(p =>
+            {
+                var h = HeadTxt(p, L("Giấy phép mô hình 3D", "3D model licenses"), 28, Theme.Gold, TextAnchor.MiddleLeft); LE(h, -1, 40);
+                Note(p, "Sketchfab, CC BY 4.0 (creativecommons.org/licenses/by/4.0), resized textures:", 15, null, 26);
+                foreach (var c in CREDITS) { var t = Txt(p, c, 16, Theme.Ink, TextAnchor.MiddleLeft, false, "c", false); LE(t, -1, 24); }
+                var cl = Row(p, 56); var sp = New("sp", cl); LE(sp, -1, -1, 1); Btn(cl, "Đóng", CloseModal, "sec", 20, 160, 52);
+            });
         }
         static RectTransform SetRow(Transform p, string label)
         {

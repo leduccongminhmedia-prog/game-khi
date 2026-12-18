@@ -19,6 +19,15 @@ Các bản mới **xoá và đổi tên nhiều file**, nên đừng chép đè 
 3. Mở lại bằng Unity Hub. Unity tự nạp lại.
 Máy chủ: thay cả thư mục `MayChu_Windows` (giữ lại thư mục `data` cũ nếu muốn giữ tài khoản; máy chủ tự thêm cột mới vào cơ sở dữ liệu).
 
+## Bản 14: gọn hơn, nhiều tính năng online, lối chơi mới, đẹp hơn
+Cách chép vào: **xoá thư mục `Assets` cũ** rồi chép `Assets` mới (không gộp đè). Chạy `MayChu_Windows\Chay_may_chu.bat` bản mới trước (máy chủ và game phải cùng bản 14), rồi bấm Play.
+- **Gọn lại:** Tủ đồ gộp với cửa hàng (có rồi thì Mặc, chưa có thì hiện giá); không khoá đồ theo cấp nữa; một chế độ chính Sống sót cho phòng công khai (bật đủ 3 cầu dao là cửa mở ngay); đang cầm khỉ: chuột trái đòn theo góc nhìn, G xé đôi; tính năng mở dần theo cấp (vật phẩm cấp 3, cứu bạn cấp 4, đu xà cấp 5).
+- **Online:** hạng mùa giải Đồng → Kim cương, ghép trận theo điểm hạng, lông thưởng cuối mùa; phòng riêng có mật khẩu và luật của chủ phòng (thời gian, bản đồ, 1–2 quái, chế độ); bảng xếp hạng tuần (bắt khỉ, cứu bạn, điểm hạng); quản trị đăng thông báo và sự kiện chuối x2; 2 quái khi phòng có 8–10 người thật; máy chủ chống bơm phím và ghi nhật ký chuyển động bất thường.
+- **Lối chơi:** đu xà giữ đà, thể lực cho chạy / leo / lướt / bám xà (hết thì Mệt), tiếng động hiện chấm trên bản đồ của quái, 60 giây cuối đèn chập chờn và quái nhanh dần, cửa sập khỉ đóng được còn quái phải phá 3 giây. Bot cũng dùng những thứ này.
+- **Đồ hoạ:** vũng sáng dưới đèn trần, khu mất điện cuối ván, hậu kỳ tự viết cho Built-in (chỉnh màu ấm kiểu Backrooms, bloom, viền tối, hạt phim), bụi lơ lửng. Tất cả theo mức hình: Thấp tắt hết cho điện thoại yếu, Vừa chỉnh màu + viền tối, Cao thêm bloom và bụi, Rất cao bloom kỹ hơn và nhiều đèn hơn.
+- **Mô hình Sketchfab bạn gửi:** đèn pin, bom khói, ná cao su (đồ nhặt), tủ sắt (chỗ trốn), tủ điện (cầu dao / trạm điện), cửa gỗ hai cánh (cửa sập), thùng gỗ (thay thùng các-tông), đèn huỳnh quang (treo ở đèn trần gần bạn, mức Cao / Rất cao), chìa khoá cổ (chế độ Chạy trốn), giấy dán tường mới (xoá `StreamingAssets/models/l0-wallpaper2.jpg` để dùng lại giấy cũ). Ảnh texture đã thu nhỏ (512–1024 px). Danh sách tác giả và giấy phép: `MO_HINH_SKETCHFAB.txt`.
+- **Mở rộng:** giá, đồ mới, thời gian chế độ sửa trong `data/content.json` của máy chủ (không cần sửa mã). Xem `HUONG_DAN_MO_RONG.md`.
+
 ## Bản 13: chỉ chơi online
 Game giờ **chỉ chơi online**: mọi ván chạy trên máy chủ, thiếu người thì máy chủ cho bot vào chỗ trống. Chưa thuê VPS thì chạy máy chủ ngay trên máy mình:
 1. Mở thư mục `MayChu_Windows` trong zip, bấm đúp `Chay_may_chu.bat` (để cửa sổ đen đó chạy).

@@ -12,16 +12,21 @@ namespace TDM.Core
     {
         public List<V3> monkey = new List<V3>(), monster = new List<V3>(), gun = new List<V3>(), coin = new List<V3>(), task = new List<V3>();
         public List<ExitMarker> exit = new List<ExitMarker>();
+        public List<Bar> bars = new List<Bar>(); public List<DoorMarker> doors = new List<DoorMarker>();
     }
 
-    public class Blocker { public Box box; public bool on = true; public ExitMarker exit; }
+    public class Blocker { public Box box; public bool on = true; public ExitMarker exit; public Door door; }
+    // bản 14: xà để đu (đoạn thẳng nằm ngang a-b) và khung cửa khỉ đóng sập được (p: tâm sàn, tan: hướng bề ngang cửa)
+    public class Bar { public V3 a, b; }
+    public class DoorMarker { public V3 p, tan; public float w, h = 4f; }
+    public class Door { public int i; public V3 p, tan; public float w, h, hp, t, cd; public int st; public Blocker b; } // st: 0 mở, 1 đóng, 2 bị phá
 
     // vật thể chỉ để nhìn (máy người chơi vẽ), lõi luật chơi không dùng
     public class VisBox
     {
         public float x, y, z, w, h, d; public string mat; public string top; public bool noTop; public bool fallback;
     }
-    public class Deco { public string type; public V3 p; }
+    public class Deco { public string type; public V3 p, q; }
 
     public class MapSource
     {
@@ -44,6 +49,7 @@ namespace TDM.Core
         public MapSource src;
         public Box[] boxes;
         public List<Blocker> blockers = new List<Blocker>();
+        public List<Door> doors = new List<Door>();
         public Markers markers;
         public float climbMax;
         public Box play;

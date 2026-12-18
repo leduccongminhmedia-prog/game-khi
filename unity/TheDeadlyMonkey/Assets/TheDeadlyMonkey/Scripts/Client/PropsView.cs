@@ -13,7 +13,9 @@ namespace TDM.Client
         class Gate { public Transform gate; public Renderer lamp; public float open, w; public bool opening; }
         class Station { public Transform bar; public Renderer light; public GameObject icon; }
         class Pick { public GameObject go; public Transform s; public Material ring; public int kind; }
-        class LockV { public Transform door; public float ang; }
+        class LockV { public Transform door; public float ang; public bool model; }
+        class DoorV { public Transform hinge, hinge2, leaf; public float ang, shake; public int st; }
+        readonly List<DoorV> doorV = new List<DoorV>();
         class SmokeV { public GameObject go; public Material m; public Transform[] balls; }
         class BinV { public Material beam; public Transform ring; }
         class Fx { public GameObject go; public Material m; public float t, d, a; public bool puff; public Vector3 s0; }
@@ -96,6 +98,7 @@ namespace TDM.Client
             var barM = CylM(0.05f, 0.05f, 4.8f, 6, Color.white);
             foreach (var b in w.blockers)
             {
+                if (b.exit == null) continue; // bản 14: cửa sập vẽ riêng
                 var e = b.exit; var tan = new V3(-e.outDir.z, 0, e.outDir.x);
                 var holder = new GameObject("gate"); holder.transform.SetParent(root.transform, false); holder.transform.localPosition = Cv.P(e.p);
                 holder.transform.localRotation = Cv.Yaw(Mathf.Atan2(-tan.z, tan.x));
@@ -108,6 +111,46 @@ namespace TDM.Client
                 var lb = Label("LỐI RA", Cv.Hex(0xffdf6b), holder.transform, Cv.P(0, 5.75f, 0.62f), 2.2f, 0.55f); lb.transform.localRotation = Quaternion.Euler(0, 180, 0);
                 gates.Add(new Gate { gate = gate.transform, lamp = lamp.GetComponent<Renderer>(), w = e.w });
             }
+            // bản 14: cửa sập (cánh gỗ quay quanh bản lề) và giàn xà để đu
+            doorV.Clear();
+            foreach (var d in w.doors)
+            {
+                var hold = new GameObject("door"); hold.transform.SetParent(root.transform, false);
+                hold.transform.localPosition = Cv.P(d.p - d.tan * (d.w / 2)); hold.transform.localRotation = Cv.Yaw(Mathf.Atan2(-d.tan.z, d.tan.x));
+                var hinge = new GameObject("hinge").transform; hinge.SetParent(hold.transform, false);
+                // bản 14: cửa hai cánh từ mô hình Sketchfab (Wooden Door), thiếu tệp thì một tấm gỗ tự vẽ
+                float hw = (d.w - 0.06f) / 2;
+                var l1 = GlbProp.Make("prop-door", hinge, new Vector3(hw, d.h - 0.05f, 0.14f), 0, 0, true);
+                Transform hinge2 = null, leaf;
+                if (l1)
+                {
+                    l1.transform.localPosition = new Vector3(hw / 2, 0, 0); leaf = l1.transform;
+                    hinge2 = new GameObject("hinge2").transform; hinge2.SetParent(hold.transform, false); hinge2.localPosition = new Vector3(d.w, 0, 0);
+                    var l2 = GlbProp.Make("prop-door", hinge2, new Vector3(hw, d.h - 0.05f, 0.14f), 0, 180, true); if (l2) l2.transform.localPosition = new Vector3(-hw / 2, 0, 0);
+                }
+                else
+                {
+                    var lf = Part("leaf", hinge, BoxM(d.w - 0.06f, d.h - 0.05f, 0.14f, Color.white), wood, new Vector3((d.w - 0.06f) / 2, (d.h - 0.05f) / 2, 0));
+                    Part("bar", lf.transform, BoxM(d.w * 0.8f, 0.12f, 0.2f, Color.white), metal, new Vector3(0, -d.h * 0.3f, 0));
+                    Part("bar", lf.transform, BoxM(d.w * 0.8f, 0.12f, 0.2f, Color.white), metal, new Vector3(0, d.h * 0.2f, 0));
+                    leaf = lf.transform;
+                }
+                doorV.Add(new DoorV { hinge = hinge, hinge2 = hinge2, leaf = leaf, ang = 95, st = 0 });
+            }
+            if (w.markers.bars.Count > 0)
+            {
+                var pipe = new MeshB();
+                foreach (var bar in w.markers.bars)
+                {
+                    var a = bar.a; var b2 = bar.b; float L = V3.Dist(a, b2); bool ax = Mathf.Abs(b2.x - a.x) > Mathf.Abs(b2.z - a.z);
+                    var c = (a + b2) * 0.5f;
+                    pipe.Box(c.x, c.y - 0.07f, c.z, ax ? L + 0.3f : 0.14f, 0.14f, ax ? 0.14f : L + 0.3f, Color.white, true, true);
+                    // tay nắm quấn băng vàng đen ở hai đầu cho dễ thấy
+                    pipe.Box(a.x, a.y - 0.09f, a.z, 0.36f, 0.18f, 0.36f, new Color(0.9f, 0.75f, 0.2f), true, true); pipe.Box(b2.x, b2.y - 0.09f, b2.z, 0.36f, 0.18f, 0.36f, new Color(0.9f, 0.75f, 0.2f), true, true);
+                }
+                var pg = new GameObject("bars"); pg.transform.SetParent(root.transform, false);
+                pg.AddComponent<MeshFilter>().sharedMesh = pipe.Build("bars"); var pr = pg.AddComponent<MeshRenderer>(); pr.sharedMaterial = metal; pr.shadowCastingMode = ShadowCastingMode.Off;
+            }
             // trạm điện
             var ctr = (w.play.min + w.play.max) * 0.5f;
             var boxM = BoxM(1.1f, 1.6f, 0.6f, Color.white); var strM = BoxM(1.12f, 0.14f, 0.62f, Color.white); var barM2 = BoxM(0.8f, 0.08f, 0.02f, Color.white);
@@ -115,7 +158,9 @@ namespace TDM.Client
             {
                 var g = new GameObject("station"); g.transform.SetParent(root.transform, false); g.transform.localPosition = Cv.P(s.p);
                 g.transform.localRotation = Cv.Yaw(Mathf.Atan2(ctr.x - s.p.x, ctr.z - s.p.z));
-                Part("box", g.transform, boxM, gray, new Vector3(0, 0.8f, 0)); Part("stripe", g.transform, strM, stripe, new Vector3(0, 1.45f, 0));
+                // bản 14: tủ điện từ mô hình Sketchfab (Distribution_Box), thiếu tệp thì vẽ hộp như cũ
+                var dbox = GlbProp.Make("prop-breaker", g.transform, new Vector3(0, 2.1f, 0), 19, 90);
+                if (!dbox) { Part("box", g.transform, boxM, gray, new Vector3(0, 0.8f, 0)); Part("stripe", g.transform, strM, stripe, new Vector3(0, 1.45f, 0)); }
                 var li = Part("light", g.transform, sphere, Object.Instantiate(red), Cv.P(0, 1.25f, 0.32f)); li.transform.localScale = Vector3.one * 0.1f;
                 var bar = Part("bar", g.transform, barM2, barMat, Cv.P(0, 1.0f, 0.31f)); bar.transform.localScale = new Vector3(0.001f, 1, 1);
                 bool brk = G.mode == "song"; // chế độ Sống sót: cầu dao (bật để cửa thoát mở sớm hơn)
@@ -131,10 +176,13 @@ namespace TDM.Client
                 keyGo = new GameObject("key"); keyGo.transform.SetParent(root.transform, false);
                 var km = Mats.Lit(Cv.Hex(0xffd23a)); km.SetColor("_EmissionColor", Cv.Hex(0x8a6a00)); km.SetFloat("_Metallic", 0.6f);
                 keySpin = new GameObject("spin").transform; keySpin.SetParent(keyGo.transform, false); keySpin.localScale = Vector3.one * 1.5f;
+                var kmod = GlbProp.Make("prop-key", keySpin, new Vector3(0, 0.62f, 0));
+                if (kmod) kmod.transform.localPosition = new Vector3(0, -0.75f, 0);
+                if (!kmod) {
                 var bow = Part("bow", keySpin, Ring(0.1f, 0.2f, 20), km); bow.transform.localRotation = Quaternion.Euler(90, 0, 0);
                 Part("shaft", keySpin, BoxM(0.06f, 0.5f, 0.06f, Color.white), km, new Vector3(0, -0.45f, 0));
                 Part("t1", keySpin, BoxM(0.13f, 0.06f, 0.06f, Color.white), km, new Vector3(0.08f, -0.6f, 0));
-                Part("t2", keySpin, BoxM(0.1f, 0.06f, 0.06f, Color.white), km, new Vector3(0.07f, -0.7f, 0));
+                Part("t2", keySpin, BoxM(0.1f, 0.06f, 0.06f, Color.white), km, new Vector3(0.07f, -0.7f, 0)); }
                 keyBeam = Glow(0xffd23a, 0.2f); keyBeamGo = Part("beam", keyGo.transform, Tube(0.35f, 0.35f, 8, 16), keyBeam, new Vector3(0, 4, 0));
                 keyGo.SetActive(false);
             }
@@ -157,6 +205,9 @@ namespace TDM.Client
             {
                 var g = new GameObject("locker"); g.transform.SetParent(root.transform, false);
                 g.transform.localPosition = Cv.P(l.p); g.transform.localRotation = Cv.Yaw(l.yaw);
+                // bản 14: tủ sắt từ mô hình Sketchfab (Game Locker), mặt tủ quay ra trước; mở tủ thì cả tủ rung lên
+                var lm = GlbProp.Make("prop-locker", g.transform, new Vector3(0, 2.15f, 0.75f), -1, 90);
+                if (lm) { lockV.Add(new LockV { door = lm.transform, model = true }); continue; }
                 Part("body", g.transform, bodyM, lockMat, new Vector3(0, 1.05f, 0));
                 Part("inner", g.transform, innerM, lockDark, new Vector3(0, 1.05f, 0.32f));
                 var hinge = new GameObject("hinge").transform; hinge.SetParent(g.transform, false); hinge.localPosition = new Vector3(0.46f, 0, 0.34f); // x lật: +x Unity = bên trái nhìn từ trước
@@ -172,7 +223,14 @@ namespace TDM.Client
             var g = new GameObject("pickup"); g.transform.SetParent(root.transform, false);
             Part("stand", g.transform, CylM(0.3f, 0.36f, 0.5f, 10, Color.white), standMat, new Vector3(0, 0.25f, 0));
             GameObject s;
-            if (kind == ItemK.Light)
+            var pm = kind == ItemK.Light ? GlbProp.Make("prop-flashlight", g.transform, new Vector3(0.44f, 0, 0)) : kind == ItemK.Smoke ? GlbProp.Make("prop-smoke", g.transform, new Vector3(0, 0.34f, 0)) : kind == 0 ? GlbProp.Make("prop-sling", g.transform, new Vector3(0, 0.5f, 0)) : null;
+            if (pm)
+            {
+                // bản 14: mô hình Sketchfab cho đèn pin, bom khói, ná cao su
+                s = new GameObject("model"); s.transform.SetParent(g.transform, false); s.transform.localPosition = new Vector3(0, 0.72f, 0); pm.transform.SetParent(s.transform, false);
+                if (kind == ItemK.Light) pm.transform.localPosition = new Vector3(0, 0.04f, 0);
+            }
+            else if (kind == ItemK.Light)
             {
                 // đèn pin: thân vàng, đầu đen, mặt kính sáng
                 s = new GameObject("light"); s.transform.SetParent(g.transform, false); s.transform.localPosition = new Vector3(0, 0.85f, 0);
@@ -214,6 +272,15 @@ namespace TDM.Client
             return b.Build("banana");
         }
         // ---- sự kiện
+        // st: trạng thái mới của cửa (0 mở, 1 đóng, 2 vỡ), -1 là bị quái đập (rung cánh cửa)
+        public void DoorAnim(int i, int st)
+        {
+            if (i < 0 || i >= doorV.Count) return; var v = doorV[i];
+            if (st < 0) { v.shake = 1; return; }
+            if (st == v.st) return;
+            if (st == 2) Puff(Cv.V(v.leaf.position), 0x8a6a44, 1.4f, 1, 0.9f, 0.9f, 0.4f);
+            v.st = st;
+        }
         public void OpenGates(int[] idx) { for (int i = 0; i < gates.Count; i++) if (idx == null || System.Array.IndexOf(idx, i) >= 0) { gates[i].opening = true; gates[i].lamp.sharedMaterial = green; } }
         public void Puff(V3 p, int color, float r = 0.5f, float sy = 1, float d = 0.6f, float a = 0.7f, float dy = 0.6f)
         {
@@ -298,7 +365,9 @@ namespace TDM.Client
             for (int i = 0; i < lockV.Count && i < G.lockers.Count; i++)
             {
                 float ot = G.lockers[i].openT, want = ot > 0 ? 105 * Mathf.Clamp01((0.7f - ot) / 0.12f) * Mathf.Clamp01(ot / 0.3f) : 0;
-                var v = lockV[i]; v.ang = Mathf.Lerp(v.ang, want, 1 - Mathf.Exp(-dt * 22)); v.door.localRotation = Quaternion.Euler(0, v.ang, 0);
+                var v = lockV[i]; v.ang = Mathf.Lerp(v.ang, want, 1 - Mathf.Exp(-dt * 22));
+                if (v.model) v.door.localRotation = Quaternion.Euler(Mathf.Sin(t * 47) * v.ang * 0.03f, Mathf.Sin(t * 31) * v.ang * 0.02f, Mathf.Sin(t * 53) * v.ang * 0.03f);
+                else v.door.localRotation = Quaternion.Euler(0, v.ang, 0);
             }
             // đám khói: phình ra trong 1 s, nhạt dần ở 1,5 s cuối
             while (smokeV.Count < G.smokes.Count) smokeV.Add(MakeSmoke());
@@ -315,6 +384,17 @@ namespace TDM.Client
                     v.balls[k].localScale = Vector3.one * Tuning.SmokeR * (0.55f + 0.1f * (k % 3)) * (0.3f + 0.7f * grow);
                 }
                 v.m.SetColor("_Color", Cv.Hex(0xb8bcc0, 0.82f * fade));
+            }
+            // cửa sập: đóng thì đập nhanh, mở thì quay từ từ; bị phá thì tung mất
+            for (int i = 0; i < doorV.Count && i < G.world.doors.Count; i++)
+            {
+                var v = doorV[i]; int st = G.world.doors[i].st; if (st != v.st) DoorAnim(i, st);
+                float target = v.st == 1 ? 0 : 95; v.ang = Mathf.MoveTowards(v.ang, target, dt * (v.st == 1 ? 900 : 220));
+                v.shake = Mathf.Max(0, v.shake - dt * 4);
+                v.hinge.localRotation = Quaternion.Euler(0, -v.ang + Mathf.Sin(t * 60) * 4 * v.shake, 0);
+                if (v.hinge2) v.hinge2.localRotation = Quaternion.Euler(0, v.ang - Mathf.Sin(t * 60) * 4 * v.shake, 0);
+                bool show = v.st != 2;
+                if (v.hinge.gameObject.activeSelf != show) { v.hinge.gameObject.SetActive(show); if (v.hinge2) v.hinge2.gameObject.SetActive(show); }
             }
             foreach (var g in gates) if (g.opening && g.open < 1) { g.open = Mathf.Min(1, g.open + dt * 0.6f); g.gate.localPosition = new Vector3(-g.open * g.w, 0, 0); }
             for (int i = fx.Count - 1; i >= 0; i--)

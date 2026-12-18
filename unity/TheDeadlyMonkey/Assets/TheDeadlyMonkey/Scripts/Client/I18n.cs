@@ -139,7 +139,7 @@ namespace TDM.Client
             ["Dao phay"] = "Cleaver",
             ["Găng ba móng"] = "Claw gauntlet",
             ["Tay không"] = "Bare hands",
-            ["Ba chế độ (cả sảnh bỏ phiếu trước mỗi ván)"] = "Three modes (the lobby votes before each round)",
+            ["Chế độ (phòng riêng: chủ phòng chọn)"] = "Modes (private rooms: the host picks)",
             ["Làm khỉ"] = "Playing a monkey",
             ["Làm Quái Khỉ"] = "Playing the Deadly Monkey",
             ["Tiếng chuông"] = "The bell",
@@ -180,7 +180,7 @@ namespace TDM.Client
             ["Hết giờ mà chưa con khỉ nào thoát được"] = "Time ran out and no monkey escaped",
             ["tay"] = "hands",
             ["Sức"] = "Stamina",
-            ["Quái"] = "Monster",
+            ["Quái"] = "Monster", ["Mệt"] = "Tired",
             ["đạn"] = "ammo",
             ["lao"] = "lunge",
             ["gầm"] = "roar",
@@ -483,25 +483,27 @@ namespace TDM.Client
             (new Regex("^ĐÃ CẤT (\\d+) CHUỐI VÀO THÙNG$"), "BANKED {1} BANANAS"),
         };
         public static readonly string[] HelpTitles = {
-            "Ba chế độ (cả sảnh bỏ phiếu trước mỗi ván)",
+            "Chế độ (phòng riêng: chủ phòng chọn)",
             "Làm khỉ",
             "Vật phẩm, tủ trốn, báo hiệu",
             "Làm Quái Khỉ",
             "Tầm nhìn và âm thanh",
             "Online và cài đặt",
+            "Mới ở bản 14: đu xà, thể lực, cửa sập, xếp hạng",
         };
         public static readonly string[] HelpTitlesEn = {
-            "Three modes (the lobby votes before each round)",
+            "Modes (private rooms: the host picks)",
             "Playing a monkey",
             "Items, lockers, pings",
             "Playing the Deadly Monkey",
             "Sight and sound",
             "Online and settings",
+            "New in version 14: bars, stamina, doors, ranks",
         };
-        public static readonly int[] HelpCounts = { 3, 8, 4, 6, 2, 3 };
+        public static readonly int[] HelpCounts = { 3, 8, 4, 6, 2, 3, 6 };
         // dòng bắt đầu bằng PC| chỉ hiện trên máy tính, TOUCH| chỉ hiện trên điện thoại
         public static readonly string[] HelpVi = {
-            "Sống sót: trốn Quái Khỉ tới hết giờ. Cửa thoát mở khi còn 75 giây; càng nhiều khỉ bị bắt thì cửa mở càng sớm (tới 1,5 lần). Có 3 cầu dao (chấm xanh dương trên bản đồ): giữ [E] bật mỗi cái, cửa mở sớm thêm 15 giây. Chạy ra cửa hoặc sống tới hết giờ là thắng.",
+            "Sống sót (chế độ chính, phòng công khai luôn chơi chế độ này): có 3 cầu dao (chấm xanh dương trên bản đồ), giữ [E] để bật. Bật đủ 3 cái là cửa thoát mở ngay; chưa đủ thì mỗi cái làm cửa mở sớm 15 giây, và cửa tự mở khi còn 75 giây. Chạy ra cửa hoặc sống tới hết giờ là thắng.",
             "Lây nhiễm: khỉ bị bắt hoá thành quái và đi săn cùng. Còn một con sống tới hết giờ là phe khỉ thắng.",
             "Chạy trốn: đứng cạnh trạm điện, giữ [E] để sửa. Cần 4 trạm; còn 3 khỉ thì chỉ cần 3, còn 1–2 khỉ thì chỉ cần 2. Có điện rồi thì tìm chìa khoá (chấm vàng, đi qua là nhặt) mang tới một cổng để mở cả 2 cổng. Người cầm chìa bị tóm thì chìa rơi xuống đất.",
             "Khỉ không có chân, đi bằng hai tay: [W A S D] chống tay đẩy người, [Shift] phi nhanh. Quái Khỉ luôn chạy nhanh hơn bạn, nên phải leo trèo, cắt góc và trốn để cắt đuôi.",
@@ -517,8 +519,8 @@ namespace TDM.Client
             "[H] (hoặc bấm nút giữa chuột) báo hiệu \"Quái ở đây\": đánh dấu chỗ quái bạn đang thấy lên màn hình và bản đồ của đồng đội trong 6 giây.",
             "Trong đám khói hay trong tủ, quái không nhìn thấy bạn trên màn hình lẫn bản đồ.",
             "[W A S D] đi, [Shift] chạy, luôn nhanh hơn khỉ. Đi vào tường là trèo như khỉ (đang cầm khỉ thì không trèo được). Đứng cạnh tủ bấm [E] để mở tủ lôi khỉ ra.",
-            "[chuột phải] hoặc [F] tóm khỉ trước mặt. Đang cầm khỉ, bấm [chuột trái] thì đòn tuỳ góc nhìn: cúi hẳn xuống là đập khỉ xuống sàn, ngẩng hẳn lên là bóp nát trên tay, nhìn ngang là ném (khỉ chỉ nát khi đập thẳng vào tường cao). Cầm 2 tay ([chuột phải] lần nữa) rồi bấm [G] là xé đôi.",
-            "[G] lúc cầm 1 tay: nhổ một cánh tay khỉ, rồi chém bằng chính cánh tay đó. [Q]: thả khỉ ra.",
+            "[chuột phải] hoặc [F] tóm khỉ trước mặt. Đang cầm khỉ, bấm [chuột trái] thì đòn tuỳ góc nhìn: cúi hẳn xuống là đập khỉ xuống sàn, ngẩng hẳn lên là bóp nát trên tay, nhìn ngang là ném (khỉ chỉ nát khi đập thẳng vào tường cao). Bấm [G] là đòn kết liễu: xé đôi.",
+            "[Q]: thả khỉ ra (không giết). Đang cầm khỉ thì không gầm được.",
             "[chuột trái] hoặc [X] chém bằng vũ khí. [C] vồ tới trước (nghỉ 5 giây). [R] gầm: khỉ gần đó sợ hãi chạy chậm, lộ vị trí, khỉ đang leo thì rơi xuống (nghỉ 12 giây; không gầm được khi đang cầm khỉ).",
             "Quái được thả sau 7 giây đầu ván. Đứng yên quá 25 giây thì ngủ gật và khỉ thắng. Đang cầm khỉ mà bị đấm 3 phát hoặc bắn ná trúng thì phải thả, nên giết cho nhanh. Bị đèn pin chiếu thì loá mắt một chút.",
             "Mỗi mặt quái có một kỹ năng riêng (ghi trên thẻ trong cửa hàng): Mõm Quỷ vồ xa hơn, Quỷ Rỗng tàng hình 1,6 giây sau cú vồ, các Thợ Mỏ thì gầm hồi nhanh, leo nhanh, ít bị ná choáng hoặc tóm xa hơn.",
@@ -527,9 +529,15 @@ namespace TDM.Client
             "PC|[V] đổi góc nhìn thứ nhất và thứ ba. [M] bật tắt nhạc. [Esc] tạm dừng. [F3] hiện số khung hình. Bị loại thì bấm chuột để đổi người xem.",
             "TOUCH|[nút góc nhìn] đổi góc nhìn thứ nhất và thứ ba, nút tạm dừng ở góc trên. Có thể kéo đổi chỗ, đổi cỡ các nút trong Cài đặt. Bị loại thì chạm màn hình để đổi người xem.",
             "Online: đứng yên 30 giây sẽ bị nhắc, 45 giây thì máy chơi thay và bạn về phòng chờ (không nhận chuối ván đó). Mất mạng thì game tự nối lại vào đúng ván. Phòng có 3–5 người thật thì chơi map nhỏ Tầng 0 nhỏ. Hồ sơ ghi số ván, tỉ lệ thắng, số lần cứu bạn, thoát, làm quái và bắt khỉ. Cài đặt có nút Giảm máu me (tài khoản dưới 18 tuổi luôn bật).",
+            "Đu xà (mở từ cấp 5): giàn xà sắt có hai đầu quấn băng vàng. Nhảy lên gần xà là tự bám, [W]/[S] để lấy đà, [Space] để buông và phóng theo đà. Bám lâu tốn sức.",
+            "Thể lực (thanh Sức): chạy, leo, lướt và bám xà đều tốn. Lướt cần 25 sức. Hết sạch thì Mệt: đi chậm, không chạy được tới khi hồi lại 30; đang leo mà hết sức thì tuột dần xuống.",
+            "Tiếng động: chạy trên sàn, tiếp đất mạnh, lướt và đóng sập cửa đều gây tiếng. Quái nghe được trong tầm và thấy chấm vàng trên bản đồ. Đi bộ chậm thì im lặng.",
+            "Cửa sập: hai lối giữa map có khung cửa. Khỉ đứng cạnh bấm [E] để đóng sập hoặc mở lại. Quái phải đẩy hoặc chém 3 giây mới phá được; cửa đóng tự mở sau 25 giây, cửa vỡ 30 giây sau mới lắp lại.",
+            "60 giây cuối: đèn chập chờn, có khu mất điện từng lúc, màu nhạt đi và Quái Khỉ nhanh dần thêm tới 6%.",
+            "Xếp hạng: phòng công khai tính điểm hạng (thắng +20, thua −12, cứu bạn / bắt khỉ thêm tới +8), ghép trận với người cùng trình. Hạng Đồng, Bạc, Vàng, Bạch kim, Kim cương; hết mùa nhận lông thưởng. Phòng riêng: chủ phòng đặt mật khẩu, thời gian, bản đồ, số quái, không tính điểm hạng. Bảng xếp hạng tuần ở sảnh online.",
         };
         public static readonly string[] HelpEn = {
-            "Survival: hide from the Deadly Monkey until time runs out. The exit opens with 75 seconds left; the more monkeys get caught, the sooner it opens (up to 1.5 times as early). There are 3 breakers (blue dots on the map): hold [E] to flip each one and the exit opens 15 seconds sooner. Run out the exit or survive to the end to win.",
+            "Survival (the main mode, public rooms always play it): there are 3 breakers (blue dots on the map), hold [E] to flip them. Flip all 3 and the exit opens at once; otherwise each one opens it 15 seconds sooner, and it opens by itself with 75 seconds left. Run out the exit or survive to the end to win.",
             "Infection: caught monkeys turn into monsters and join the hunt. If one monkey lives until time runs out, the monkeys win.",
             "Escape: stand next to a power station and hold [E] to fix it. 4 are needed; with 3 monkeys left only 3, with 1–2 left only 2. Once there is power, find the key (yellow dot, walk over it) and bring it to a gate to open both gates. If the key carrier is grabbed, the key drops.",
             "Monkeys have no legs and walk on their hands: [W A S D] pushes you along, [Shift] sprints. The Deadly Monkey is always faster, so climb, cut corners and hide to shake it off.",
@@ -545,8 +553,8 @@ namespace TDM.Client
             "[H] (or the middle mouse button) pings \"Monster here\": it marks the monster you can see on your teammates’ screens and maps for 6 seconds.",
             "Inside smoke or a locker, the monster can’t see you on screen or on the map.",
             "[W A S D] to walk, [Shift] to run, always faster than monkeys. Walk into a wall to climb it (not while holding a monkey). Next to a locker press [E] to open it and drag a monkey out.",
-            "[Right click] or [F] grabs the monkey in front of you. While holding it, [left click] depends on where you look: look right down to slam it into the floor, look right up to crush it in your hand, look ahead to throw it (it only splatters head-on into a tall wall). Hold it with two hands ([right click] again) and press [G] to tear it in half.",
-            "[G] with a one-hand hold: rip off one of its arms and slash with it. [Q]: let the monkey go.",
+            "[Right click] or [F] grabs the monkey in front of you. While holding it, [left click] depends on where you look: look right down to slam it into the floor, look right up to crush it in your hand, look ahead to throw it (it only splatters head-on into a tall wall). Press [G] for the finisher: tear it in half.",
+            "[Q]: let the monkey go (no kill). You can't roar while holding a monkey.",
             "[Left click] or [X] slashes with your weapon. [C] lunges forward (5 second cooldown). [R] roars: nearby monkeys panic and slow down, get revealed, and climbers fall (12 second cooldown; no roaring while holding a monkey).",
             "The Deadly Monkey is released 7 seconds into the round. Stand still for 25 seconds and you fall asleep, and the monkeys win. Punched 3 times or hit by a slingshot while holding a monkey, you have to let go, so kill fast. A flashlight in your face blinds you briefly.",
             "Each monster face has its own perk (shown on its card in the shop): Maw lunges further, Hollow turns invisible for 1.6 seconds after a lunge, and the Miners roar sooner, climb faster, shrug off slingshot stuns or grab from further away.",
@@ -555,6 +563,12 @@ namespace TDM.Client
             "PC|[V] switches first and third person. [M] toggles music. [Esc] pauses. [F3] shows the frame rate. After you are out, click to switch which player you watch.",
             "TOUCH|The [view] button switches first and third person; pause is in the top corner. You can move and resize the buttons in Settings. After you are out, tap the screen to switch which player you watch.",
             "Online: stand still for 30 seconds and you get a warning; at 45 seconds a bot takes over and you go back to the room (no bananas that round). If your connection drops, the game rejoins the same round. Rooms with 3–5 real players play the small map, Tầng 0 nhỏ. Your profile shows rounds, win rate, rescues, escapes, rounds as the monster and catches. Settings has Less gore (always on for under-18 accounts).",
+            "Bars (from level 5): steel bars with yellow-taped ends. Jump up near a bar to grab it, [W]/[S] to pump, [Space] to let go and fly with the swing. Hanging on uses stamina.",
+            "Stamina: running, climbing, dashing and hanging all use it. A dash needs 25. Run out and you are Tired: slow, no running until it recovers to 30; out of stamina on a wall, you slowly slide down.",
+            "Noise: running on the floor, hard landings, dashes and slammed doors make noise. The monster hears it in range and sees a yellow ping on its map. Walking slowly is silent.",
+            "Doors: the two middle passages have door frames. As a monkey press [E] next to one to slam it shut or open it. The monster must push or slash for 3 seconds to break it; a shut door opens by itself after 25 seconds, a broken one is fixed after 30.",
+            "Last 60 seconds: lights flicker, some areas black out at times, colors drain and the Deadly Monkey speeds up by up to 6%.",
+            "Ranks: public rooms give rank points (win +20, loss −12, up to +8 more for rescues or catches) and match you with similar players. Bronze, Silver, Gold, Platinum, Diamond; season rewards at the end. Private rooms: the host sets a password, time, map and monster count, no rank points. Weekly leaderboards are in the online lobby.",
         };
         // bản 10–12: chữ mới
         static readonly Dictionary<string, string> D2 = new Dictionary<string, string>

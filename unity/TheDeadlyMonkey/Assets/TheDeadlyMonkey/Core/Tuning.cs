@@ -52,7 +52,15 @@ namespace TDM.Core
         public const float PingCd = 4, PingShow = 6;              // ping "Quái ở đây": hồi 4 giây, hiện 6 giây trên bản đồ của đồng đội
         // cửa thoát mở nhanh hơn khi còn ít khỉ: Sống sót cửa mở sớm hơn tới (1 + DoorLost) lần; Chạy trốn còn 3 khỉ chỉ cần 3 trạm, còn 1-2 khỉ chỉ cần 2 trạm
         public const float DoorLost = 0.5f; // bản 13: bot thử cho thấy 1.0 làm khỉ thắng quá dễ ở Sống sót
-        public const float AfkWarn = 30, AfkKick = 45;            // bản 12: đứng yên 30 giây bị nhắc, 45 giây thì máy chơi thay
+        public const float AfkWarn = 30, AfkKick = 45;
+        // bản 14: mở dần tính năng cho người mới theo cấp (vài ván đầu chỉ chạy, trốn tủ, bật cầu dao)
+        public const int UnlockItems = 3, UnlockRescue = 4, UnlockSwing = 5;
+        // ---- bản 14: thể lực cho chạy, leo, lướt; đu xà; tiếng động; căng thẳng cuối ván; cửa sập
+        public const float DashCost = 25, ClimbDrain = 7, ClimbRunDrain = 14, TiredSlow = 0.8f, TiredUntil = 30, SwingDrain = 5;
+        public const float SwingR = 1.85f, SwingL = 1.4f, SwingReach = 0.8f, SwingMax = 12, SwingPump = 5.5f; // khỉ thả xà không nhanh hơn 12 m/s (quái 13,2)
+        public const float NoiseRun = 22, NoiseLand = 16, NoiseDash = 18, NoiseWalk = 6, NoiseDoor = 26, NoiseEvery = 1.1f;
+        public const float TenseAt = 60, TenseSpeed = 0.06f;     // còn 60 giây: đèn chập chờn, quái nhanh dần thêm tới 6%
+        public const float DoorBreak = 3, DoorShut = 25, DoorFix = 30, DoorReach = 2.2f; // quái phá cửa 3 giây; cửa tự mở sau 25 giây; cửa vỡ 30 giây sau mới lắp lại            // bản 12: đứng yên 30 giây bị nhắc, 45 giây thì máy chơi thay
 
         // ---- bản 12: mỗi thân quái một kỹ năng riêng
         public const float MawLunge = 1.18f, MawLungeT = 0.46f;   // Mõm Quỷ: cú vồ xa hơn

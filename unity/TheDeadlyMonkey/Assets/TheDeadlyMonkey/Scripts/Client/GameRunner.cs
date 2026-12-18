@@ -38,6 +38,7 @@ namespace TDM.Client
             camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = Cv.Hex(0xb3a55f);
             camera.nearClipPlane = 0.08f; camera.farClipPlane = 92; camera.fieldOfView = 70;
             cam = new CamRig(camera);
+            if (!camera.GetComponent<LookFx>()) camera.gameObject.AddComponent<LookFx>(); // bản 14: ánh đèn trần + hậu kỳ theo mức hình
             AudioMgr.Create(); ApplyAudio(); ApplyQuality(); ApplyFull();
             charRoot = new GameObject("chars").transform;
             ui = new Ui(this); ui.Build(); ui.Show("load");
@@ -371,7 +372,8 @@ namespace TDM.Client
                 cam.Place(G, dt, time, demo, fpWanted, world, src.ceil > 0 ? src.ceil : (float?)null, View, gore.LastCenter());
             }
             else if (state == St.Menu) TickShow(dt);
-            level?.Tick(time);
+            level?.Tick(time, G != null ? G.Tension : 0);
+            LookFx.level = level; LookFx.inGame = G != null; LookFx.tense = G != null ? G.Tension : 0;
             if (G != null && state == St.Play) ui.TickHud(G, cam, dt, Danger(), Controls.Locked || ui.chatOpen);
             if (G != null) ui.Tags(G, cam, state == St.Play);
             if (AudioMgr.I)
@@ -552,6 +554,10 @@ namespace TDM.Client
                 case "smoke": if (e.p.HasValue) props?.Puff(e.p.Value, 0xc8ccd0, 1.2f, 1, 0.8f, 0.6f, -0.4f); break;
                 case "item": { var c = Ch(e.id); if (c != null && e.s == ItemK.Band) props?.Puff(c.pos, 0xffffff, 0.5f, 1, 0.5f, 0.5f, 1.1f); break; }
                 case "ping": if (e.p.HasValue) { ui.Ping(e.p.Value, e.hit); Sfx.Play("ping"); } break;
+                // ---- bản 14
+                case "noise": if (e.p.HasValue && P != null && P.monster) ui.Noise(e.p.Value, e.s); break;
+                case "door": props?.DoorAnim(e.id, e.s); break;
+                case "doorhit": props?.DoorAnim(e.id, -1); if (P != null && e.p.HasValue && V3.Dist(P.pos, e.p.Value) < 8) cam.shake = Mathf.Max(cam.shake, 0.12f); break;
                 case "locker":
                     {
                         if (e.s == 3 && e.hit && P != null && e.id == P.id) { cam.shake = Mathf.Max(cam.shake, 0.4f); ui.flash = Mathf.Max(ui.flash, 0.4f); }

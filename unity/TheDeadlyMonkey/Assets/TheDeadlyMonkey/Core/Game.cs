@@ -44,6 +44,16 @@ namespace TDM.Core
                 var c = e.p; c.y += 2.4f;
                 w.blockers.Add(new Blocker { box = new Box(c - half, c + half), on = true, exit = e });
             }
+            // bản 14: cửa sập (tấm cửa dày 0,3 m; nav không tính cửa, bot gặp cửa đóng thì mở / phá)
+            foreach (var dm in src.markers.doors)
+            {
+                var nrm = new V3(-dm.tan.z, 0, dm.tan.x);
+                var half = new V3(MathF.Abs(dm.tan.x) * dm.w / 2 + MathF.Abs(nrm.x) * 0.15f, dm.h / 2, MathF.Abs(dm.tan.z) * dm.w / 2 + MathF.Abs(nrm.z) * 0.15f);
+                var c = dm.p; c.y += dm.h / 2;
+                var d = new Door { i = w.doors.Count, p = dm.p, tan = dm.tan, w = dm.w, h = dm.h };
+                d.b = new Blocker { box = new Box(c - half, c + half), on = false, door = d };
+                w.blockers.Add(d.b); w.doors.Add(d);
+            }
             MarkGates(w);
             return w;
         }
@@ -52,7 +62,7 @@ namespace TDM.Core
             var nav = w.nav; Array.Clear(nav.blocked, 0, nav.blocked.Length); nav.blockVer++;
             foreach (var g in w.blockers)
             {
-                if (!g.on) continue; var b = g.box.Expand(0.35f);
+                if (!g.on || g.door != null) continue; var b = g.box.Expand(0.35f);
                 for (int k = 0; k < nav.N; k++)
                 {
                     float x = nav.X[k], z = nav.Z[k], y = nav.Y[k];
@@ -82,29 +92,43 @@ namespace TDM.Core
             mode = opts.mode ?? "song"; diff = opts.diff ?? "vua"; D = Tuning.DiffOf(diff); ND = opts.humans != null ? D : Tuning.Vua; // online: mọi bot cùng một độ khó
             var H = opts.humans; int mi = H != null ? opts.monsterIdx : -1;
             role = H != null ? "monkey" : opts.role == "random" ? (Rng.F() < 1f / Math.Max(2, opts.players) * 2 ? "monster" : "monkey") : (opts.role ?? "monkey");
-            left = Catalog.Mode(mode).time;
+            left = opts.time >= 120 ? Math.Min(opts.time, 420) : Catalog.Mode(mode).time;
             reachUnion = new byte[nav.N];
-            foreach (var b in w.blockers) b.on = true; MarkGates(w);
+            foreach (var b in w.blockers) b.on = b.door == null; foreach (var d in w.doors) { d.st = 0; d.hp = 0; d.t = 0; d.cd = 0; } MarkGates(w);
             int n = Clamp(opts.players, 4, 12);
             if (mode == "song" && M.exit.Count > 0) door = Rng.I(M.exit.Count);
             V3 mSpawn = M.monster.Count > 0 ? M.monster[0] : M.monkey.Count > 0 ? M.monkey[0] : V3.Zero;
             var monster = MkChar(true, H != null ? mi >= 0 : role == "monster", Catalog.MonsterName);
             if (H != null && mi >= 0) { monster.uid = H[mi].uid; monster.name = H[mi].name; monster.skin = H[mi].skin ?? "maw"; monster.weap = H[mi].weap ?? "saw"; monster.fx = H[mi].fx ?? "base"; }
-            var hm = H?.Where((_, i) => i != mi).ToList();
+            int mi2 = H != null && opts.monsters >= 2 && (opts.mode ?? "song") == "song" ? opts.monsterIdx2 : -1;
+            var hm = H?.Where((_, i) => i != mi && i != mi2).ToList();
             monster.pos = mSpawn; monster.yaw = MathF.Atan2(-mSpawn.x, -mSpawn.z);
+            // bản 14: quái thứ hai (phòng đông): xuất phát cạnh quái thứ nhất, cùng được thả sau 7 giây
+            Char monster2 = null;
+            if (opts.monsters >= 2 && mode == "song") // chỉ chế độ chính (Lây nhiễm tự nhân quái, Chạy trốn đã khó cho khỉ)
+            {
+                monster2 = MkChar(true, H != null && mi2 >= 0, Catalog.MonsterName + " 2");
+                if (H != null && mi2 >= 0) { monster2.uid = H[mi2].uid; monster2.name = H[mi2].name; monster2.skin = H[mi2].skin ?? "maw"; monster2.weap = H[mi2].weap ?? "saw"; monster2.fx = H[mi2].fx ?? "base"; }
+                else { monster2.skin = Rng.Pick(Catalog.BotSkins); monster2.weap = Rng.Pick(Catalog.BotWeaps); }
+                var p2 = M.monster.Count > 1 ? M.monster[1] : mSpawn;
+                int k2 = nav.Nearest(mSpawn.WithY(0.5f), 8);
+                if (M.monster.Count <= 1) { var near = nav.Flood(k2, Agent.Monster, 6, 400).list; var far = near.Where(k => Hyp2(nav.X[k] - mSpawn.x, nav.Z[k] - mSpawn.z) > 2.5f && nav.Y[k] < 0.5f).ToList(); if (far.Count > 0) { int kk = far[0]; p2 = new V3(nav.X[kk], nav.Y[kk] + 0.1f, nav.Z[kk]); } }
+                monster2.pos = p2; monster2.yaw = monster.yaw;
+            }
             int startNode = nav.Nearest((M.monkey.Count > 0 ? M.monkey[0] : V3.Zero).WithY(0.5f), 8);
             var monkeyReach = nav.ReachSet(startNode, Agent.Monkey);
             var spawns = M.monkey.Count >= n - 1 ? M.monkey : M.monkey.Concat(Spread(nav, monkeyReach, n, 2, k => nav.Y[k] < 0.5f)).ToList();
             var names = Catalog.Names.ToList(); Rng.Shuffle(names);
             int bi = 0;
-            for (int i = 0; i < n - 1; i++)
+            int nCubs = n - (monster2 != null ? 2 : 1);
+            for (int i = 0; i < nCubs; i++)
             {
                 var hu = hm != null && i < hm.Count ? hm[i] : null; bool isP = hm != null ? hu != null : role == "monkey" && i == 0;
                 var lb = !isP && opts.bots != null && bi < opts.bots.Count ? opts.bots[bi++] : null;
                 var c = MkChar(false, isP, hu != null ? hu.name : isP ? "Bạn" : lb != null ? lb.name : names[i % names.Count]);
                 if (isP) { c.fx = hu != null ? hu.fx ?? "base" : opts.fx ?? "base"; c.fur = hu != null ? hu.fur : opts.fur; c.hat = hu != null ? hu.hat : opts.hat; c.scarf = hu != null ? hu.scarf : opts.scarf; }
                 else { c.fur = lb != null ? lb.fur : Catalog.BotFur[(i + Rng.I(5)) % Catalog.BotFur.Length]; c.hat = Rng.F() < 0.7f; c.scarf = Rng.F() < 0.7f; }
-                if (hu != null) c.uid = hu.uid;
+                if (hu != null) { c.uid = hu.uid; c.lv = hu.lv; }
                 c.pos = spawns.Count > 0 ? spawns[i % spawns.Count] : V3.Zero; c.pos.x += i >= spawns.Count ? Rng.F(-1, 1) : 0;
                 c.yaw = Rng.F(TAU);
             }
@@ -218,7 +242,7 @@ namespace TDM.Core
                 if (!c.alive || c.escaped || c.thrown || c.hideIn >= 0) continue;
                 if (c.bot) { if (c.monster) AiHunter(c, dt); else AiMonkey(c, dt); }
             }
-            Step11(dt);
+            Step11(dt); Step14(dt);
             foreach (var c in chars)
             {
                 if (!c.alive || c.escaped) continue;
@@ -242,7 +266,7 @@ namespace TDM.Core
             foreach (var c in chars)
             {
                 if (!c.alive || c.escaped || c.grabbedBy != null || c.thrown || c.hideIn >= 0) continue;
-                if (!c.climbing) c.vel.y -= Tuning.Gravity * dt * (c.glideT > 0 ? 0.35f : 1);
+                if (!c.climbing && c.swing < 0) c.vel.y -= Tuning.Gravity * dt * (c.glideT > 0 ? 0.35f : 1);
                 if (c.vel.y < -20) c.vel.y = -20;
                 int sub = Math.Min(4, (int)MathF.Ceiling(c.vel.Length * dt / (c.r * 0.7f)));
                 if (sub > 1) for (int i = 1; i < sub; i++) { c.pos += c.vel * (dt / sub); world.Collide(c); }

@@ -201,6 +201,15 @@ namespace TDM.Client
             if (plain != null && im != null) im.sprite = std && !I18n.En && full != null ? full : plain;
             lab.text = text; lab.enabled = !(std && !I18n.En && full != null) || plain == null;
         }
+        // bản 14: một dòng giới thiệu tính năng vừa mở
+        static string UnlockLine(int a, int b)
+        {
+            var o = "";
+            if (a < Tuning.UnlockItems && b >= Tuning.UnlockItems) o += L(" Mở: nhặt vật phẩm và ná (giữ E).", " New: pick up items and slingshots (hold E).");
+            if (a < Tuning.UnlockRescue && b >= Tuning.UnlockRescue) o += L(" Mở: đấm quái 3 phát để cứu bạn.", " New: punch the monster 3 times to save a friend.");
+            if (a < Tuning.UnlockSwing && b >= Tuning.UnlockSwing) o += L(" Mở: đu xà và ống trên trần.", " New: swing on bars and pipes.");
+            return o;
+        }
         void EndTitle(bool won)
         {
             Clear(eTitle);
@@ -249,7 +258,7 @@ namespace TDM.Client
             int lv = Progress.Level(coins);
             eLvT.text = lv >= Progress.MaxLevel ? L("Cấp " + lv + " (tối đa)", "Level " + lv + " (max)") : L("Cấp " + lv + " · " + coins + "/" + Progress.Need(lv + 1), "Level " + lv + " · " + coins + "/" + Progress.Need(lv + 1));
             var r = eLvBar.rectTransform; r.anchorMin = Vector2.zero; r.anchorMax = new Vector2(Mathf.Clamp01(Progress.Frac(coins)), 1); r.offsetMin = r.offsetMax = Vector2.zero;
-            if (lv > lv0) { eLvUp.text = L("LÊN CẤP " + lv + "! Có đồ mới trong cửa hàng", "LEVEL " + lv + "! New items in the shop"); Sfx.Play("win"); }
+            if (lv > lv0) { eLvUp.text = L("LÊN CẤP " + lv + "!", "LEVEL " + lv + "!"); var ul = UnlockLine(lv0, lv); if (ul.Length > 0) Toast(ul.Trim(), 12); Sfx.Play("win"); }
             else eLvUp.text = "";
         }
         void EndLines(List<string> lines)
@@ -371,7 +380,7 @@ namespace TDM.Client
             var ic = Img(bar.transform, Theme.Gold, Circle, "coin"); LE(ic, 30, 30, -1, -1, 30, 30);
             var w = StatNum(bar.transform, Theme.Gold, 38); w.GetComponent<CountUp>().enabled = false; w.alignment = TextAnchor.MiddleLeft; LE(w, 150, 52, -1, -1, 120); w.name = "wallet"; walletTexts.Add(w);
             Btn(bar.transform, "+ Nạp", () => Show("topup"), "main", 22, 130, 52);
-            if (shopBtn) Btn(bar.transform, "Cửa hàng", () => { shTab = "khi"; Show("shop"); }, "sec", 22, 170, 52);
+            if (shopBtn) Btn(bar.transform, "Tủ đồ", () => { shTab = "khi"; Show("shop"); }, "sec", 22, 170, 52);
             return bar.rectTransform;
         }
         void RefreshWallet()
@@ -394,7 +403,7 @@ namespace TDM.Client
             var p = Panel(s, "panel"); var rt = p.rectTransform; rt.anchorMin = new Vector2(0, 0); rt.anchorMax = new Vector2(0.57f, 1); rt.pivot = new Vector2(0, 0.5f); rt.offsetMin = new Vector2(40, 40); rt.offsetMax = new Vector2(0, -40);
             VList(p, 12, 22);
             var hr = New("head", p.transform); HList(hr, 10, 0, TextAnchor.MiddleLeft); LE(hr, -1, 70);
-            var h = HeadTxt(hr, L("CỬA HÀNG", "SHOP"), 52, Theme.Gold, TextAnchor.MiddleLeft); LE(h, 260, 66);
+            var h = HeadTxt(hr, L("TỦ ĐỒ", "WARDROBE"), 52, Theme.Gold, TextAnchor.MiddleLeft); LE(h, 260, 66);
             var tb = TopBar(hr, false); LE(tb, 0, 66, 1);
             shLv = Txt(p.transform, "", 18, Theme.Mut, TextAnchor.MiddleLeft, false, "lv", false); LE(shLv, -1, 26);
             var bar = Img(p.transform, new Color(0, 0, 0, 0.45f), Round, "lvbar"); LE(bar, -1, 10);
@@ -417,9 +426,10 @@ namespace TDM.Client
             R.SetFocus(shTab == "vk" || shTab == "quai" || shTab == "fx" ? "quai" : "khi"); R.RefreshShow();
             Clear(shList);
             int lv = Prefs.Lv;
-            if (!Prefs.Ranked) shLv.text = L("Chơi offline: mặc thử mọi thứ. Đăng nhập online để có ví chuối, mua đồ và giữ đồ đã mua.", "Offline: try everything on. Log in online for a banana wallet, to buy items and keep them.");
-            else if (lv >= Progress.MaxLevel) shLv.text = L("Cấp " + lv + " (tối đa). Chuối mỗi ván vừa lên cấp vừa vào ví để tiêu.", "Level " + lv + " (max). Bananas from each match count toward levels and go into your wallet.");
-            else shLv.text = L("Cấp " + lv + " · " + Prefs.coins + "/" + Progress.Need(lv + 1) + " tới cấp " + (lv + 1) + ". Cấp mở quyền mua, ví chuối để trả tiền.", "Level " + lv + " · " + Prefs.coins + "/" + Progress.Need(lv + 1) + " to level " + (lv + 1) + ". Levels unlock items; your wallet pays for them.");
+            // bản 14: tủ đồ và cửa hàng là một: đồ đã có thì bấm để mặc, chưa có thì hiện giá. Không khoá theo cấp.
+            if (!Net.LoggedIn) shLv.text = L("Đăng nhập để mua đồ bằng chuối kiếm được khi chơi.", "Log in to buy items with bananas you earn by playing.");
+            else if (lv >= Progress.MaxLevel) shLv.text = L("Cấp " + lv + " (tối đa). Mua đồ bằng chuối trong ví.", "Level " + lv + " (max). Buy items with bananas from your wallet.");
+            else shLv.text = L("Cấp " + lv + " · " + Prefs.coins + "/" + Progress.Need(lv + 1) + " tới cấp " + (lv + 1) + ". Mua đồ bằng chuối trong ví.", "Level " + lv + " · " + Prefs.coins + "/" + Progress.Need(lv + 1) + " to level " + (lv + 1) + ". Buy items with bananas from your wallet.");
             float k = Prefs.Ranked ? Progress.Frac(Prefs.coins) : 1;
             var r = shBar.rectTransform; r.anchorMin = Vector2.zero; r.anchorMax = new Vector2(Mathf.Clamp01(k), 1); r.offsetMin = r.offsetMax = Vector2.zero;
             if (shTab == "tp")
@@ -434,10 +444,9 @@ namespace TDM.Client
                 if (f.id == "none") continue;
                 string id = f.id; string curId = kind == "fur" ? Prefs.fur : kind == "weap" ? Prefs.weap : kind == "fx" ? Prefs.fx : Prefs.skin; bool on = curId == id;
                 string pic = kind == "fur" ? "shop/fur_" + id + "_" + Prefs.GearPic + ".png" : kind == "weap" ? "shop/weap_" + id + ".png" : kind == "skin" ? "shop/skin_" + id + ".png" : null;
-                bool have = Prefs.Wear(kind, f); bool lvOk = !Prefs.Ranked || lv >= f.lv;
+                bool have = Prefs.Wear(kind, f); bool lvOk = true;
                 string nm = I18n.En && f.nameEn != null ? f.nameEn : f.name;
-                string sub = on ? T("Đang dùng") : have ? (f.price > 0 && Prefs.Ranked ? L("Đã mua · bấm để dùng", "Owned · tap to use") : T("Bấm để dùng"))
-                    : !lvOk ? L("Cấp " + f.lv + " · " + f.price + " chuối", "Level " + f.lv + " · " + f.price + " bananas") : L("Mua · " + f.price + " chuối", "Buy · " + f.price + " bananas");
+                string sub = on ? L("Đang mặc", "Wearing") : have ? L("Mặc", "Wear") : f.award != null ? L("Quà mùa: hạng " + TierName(f.award), "Season reward: " + TierName(f.award)) : L(f.price + " chuối", f.price + " bananas");
                 ShopCard(Pic(pic), nm, sub, on, Cv.Hex((int)f.c), () =>
                 {
                     if (have) { SetWear(kind, id); R.PushSaveSoon(); RenderShop(); return; }
@@ -445,7 +454,7 @@ namespace TDM.Client
                     if (why != null) { Toast(why + (why.Contains("chuối") || why.Contains("bananas") ? L(" Chơi online để kiếm thêm.", " Play online to earn more.") : "")); return; }
                     Toast(L("Mua " + nm + " với " + f.price + " chuối? Ví còn " + (Prefs.bal - f.price) + ".", "Buy " + nm + " for " + f.price + " bananas? Wallet left: " + (Prefs.bal - f.price) + "."), 8, L("Mua", "Buy"),
                         () => Net.Req("shop.buy", new JObj { ["kind"] = kind, ["id"] = id, ["en"] = I18n.En }, res => { Net.TakeMe(res); Sfx.Play("win"); Toast(L("Đã mua và mặc " + nm + ".", "Bought and equipped " + nm + ".")); }, e => Toast(T(e))));
-                }, !have && !lvOk, f.price > 0 && !have ? f.price : 0, kind == "skin" ? Catalog.Perk(id, I18n.En) : null);
+                }, !have && (!lvOk || f.award != null), f.price > 0 && !have ? f.price : 0, kind == "skin" ? Catalog.Perk(id, I18n.En) : null);
             }
         }
         static void SetWear(string kind, string id) { if (kind == "fur") Prefs.fur = id; else if (kind == "weap") Prefs.weap = id; else if (kind == "fx") Prefs.fx = id; else Prefs.skin = id; }
@@ -529,8 +538,24 @@ namespace TDM.Client
             Btn(r2, "Mời ra", () => Do("admin.kick", U()), "sec", 20, 150, 52);
             Btn(r2, "Khoá", () => { var o = U(); o["on"] = true; o["reason"] = adWhy.text.Trim(); Do("admin.ban", o); }, "red", 20, 140, 52);
             Btn(r2, "Mở khoá", () => { var o = U(); o["on"] = false; Do("admin.ban", o); }, "sec", 20, 160, 52);
-            Btn(r2, "Thống kê", () => Net.Req("admin.stats", new JObj(), res => { adOut.color = Theme.Ink; adOut.text = L("Tài khoản: " + Json.I(res["users"]) + " · online: " + Json.I(res["online"]) + " · phòng: " + Json.I(res["rooms"]) + " · báo cáo chưa xử lý: " + Json.I(res["reports"]), "Accounts: " + Json.I(res["users"]) + " · online: " + Json.I(res["online"]) + " · rooms: " + Json.I(res["rooms"]) + " · open reports: " + Json.I(res["reports"])); }, e => adOut.text = T(e)), "sec", 20, 170, 52);
+            Btn(r2, "Thống kê", () => Net.Req("admin.stats", new JObj(), res => { adOut.color = Theme.Ink; adOut.text = L("Tài khoản: " + Json.I(res["users"]) + " · online: " + Json.I(res["online"]) + " · phòng: " + Json.I(res["rooms"]) + " · báo cáo chưa xử lý: " + Json.I(res["reports"]) + " · bất thường: " + Json.I(res.GetValueOrDefault("anomalies")), "Accounts: " + Json.I(res["users"]) + " · online: " + Json.I(res["online"]) + " · rooms: " + Json.I(res["rooms"]) + " · open reports: " + Json.I(res["reports"])); }, e => adOut.text = T(e)), "sec", 20, 170, 52);
             Btn(r2, "Báo cáo", () => LoadReports(), "sec", 20, 160, 52);
+            // bản 14: thông báo ở sảnh, sự kiện chuối, kết thúc mùa xếp hạng
+            var r3 = New("r3", p.transform); HList(r3, 10, 0, TextAnchor.MiddleLeft); LE(r3, -1, 56);
+            var adNews = Field(r3, L("thông báo ở sảnh (vd. Cuối tuần chuối x2!)", "lobby announcement"), 620, 52, false, 200);
+            Btn(r3, L("Đăng thông báo", "Post"), () => Do("admin.announce", new JObj { ["text"] = adNews.text.Trim() }), "main", 20, 220, 52);
+            Btn(r3, L("Gỡ", "Remove"), () => Do("admin.announce", new JObj { ["text"] = "" }), "sec", 20, 120, 52);
+            var r4 = New("r4", p.transform); HList(r4, 10, 0, TextAnchor.MiddleLeft); LE(r4, -1, 56);
+            Btn(r4, L("Chuối x2 · 48 giờ", "Bananas x2 · 48 h"), () => Do("admin.event", new JObj { ["mult"] = 2.0, ["hours"] = 48.0 }), "main", 18, 230, 52);
+            Btn(r4, L("Chuối x1,5 · 24 giờ", "Bananas x1.5 · 24 h"), () => Do("admin.event", new JObj { ["mult"] = 1.5, ["hours"] = 24.0 }), "sec", 18, 240, 52);
+            Btn(r4, L("Tắt sự kiện", "End event"), () => Do("admin.event", new JObj { ["mult"] = 1.0, ["hours"] = 0.0 }), "sec", 18, 180, 52);
+            float seasonAsk = -100; Button seasonBtn = null;
+            seasonBtn = Btn(r4, L("Kết thúc mùa", "End season"), () =>
+            {
+                // bấm hai lần trong 5 giây mới chạy: trao quà theo hạng cao nhất và hạ điểm mọi người về gần 1000
+                if (Time.unscaledTime - seasonAsk > 5) { seasonAsk = Time.unscaledTime; adOut.color = Theme.Gold; adOut.text = L("Bấm Kết thúc mùa lần nữa trong 5 giây để xác nhận: trao quà theo hạng, hạ điểm mọi người về gần 1000.", "Press End season again within 5 s to confirm."); return; }
+                seasonAsk = -100; Do("admin.season", new JObj { ["confirm"] = true });
+            }, "red", 18, 200, 52);
             adOut = HeadTxt(p.transform, "", 22, Theme.Ink, TextAnchor.MiddleLeft); LE(adOut, -1, 34);
             var sv = New("scroll", p.transform); LE(sv, -1, -1, -1, 1);
             adList = Scroll(sv, out _); Fill((RectTransform)adList.parent); VList(adList, 6, 4); Fit(adList);

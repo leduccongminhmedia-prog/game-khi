@@ -30,6 +30,10 @@ namespace TDM.Core
             ("stack", -30, 14, 0), ("stack", -42, 8, 0), ("tower", -14, -30, 0), ("stack", 42, 30, 0), ("pod", -42, -6, 2.9f),
         };
         static readonly float[] SPAWN = { -0.7f, 2.2f };
+        // bản 14: chỗ thử dựng giàn xà (toạ độ bản gốc, true = xà nằm dọc trục x)
+        static readonly (float x, float z, bool alongX)[] BARS = {
+            (-30, -14, true), (28, 8, false), (-16, 8, true), (8, -20, true), (-40, 2, false), (40, -4, false), (0, 32, true), (-30, 30, true), (30, -28, true), (14, 6, false), (-2, -30, false), (16, 30, false),
+        };
         static readonly float[][] TASKS = { new float[] { -44, 30 }, new float[] { 44, -32 } };
         // bản 12: map nhỏ cho 3–5 người = chỉ một bản phòng (125 x 94 m), 4 trạm điện ở 4 góc, quái xuất phát ở góc xa
         static readonly float[][] TASKS_SMALL = { new float[] { -44, 30 }, new float[] { 44, -32 }, new float[] { 44, 32 }, new float[] { -44, -32 } };
@@ -88,7 +92,18 @@ namespace TDM.Core
             if (!small)
             {
                 float s = -HX;
-                foreach (var d in DOORS) { mid((s + d - DW / 2) / 2, d - DW / 2 - s); s = d + DW / 2; }
+                foreach (var d in DOORS)
+                {
+                    mid((s + d - DW / 2) / 2, d - DW / 2 - s); s = d + DW / 2;
+                    // bản 14: hai lối giữa có khung cửa sập rộng 3,6 m (hai lối ngoài cùng vẫn để trống cho thoáng)
+                    if (d == DOORS[1] || d == DOORS[2])
+                    {
+                        float DWn = 3.6f, side = (DW - DWn) / 2, DH = 4f;
+                        mid(d - DWn / 2 - side / 2, side); mid(d + DWn / 2 + side / 2, side);
+                        box(d, DH, 0, DWn, WH - DH, MW, "l0paper", noTop: true);
+                        S.markers.doors.Add(new DoorMarker { p = new V3(d, 0, 0), tan = new V3(1, 0, 0), w = DWn, h = DH });
+                    }
+                }
                 mid((s + HX) / 2, HX - s);
                 box(0, -1, 0, 2 * HX, 1, MW, "carpet", collide: false);
                 S.ceilRects.Add(new[] { -HX, -MW / 2, HX, MW / 2, CEIL });
@@ -133,6 +148,18 @@ namespace TDM.Core
                         put(x, 0, z, 1.4f, 1.1f, 1.4f, "cardboard"); box(x + 0.08f, 1.1f, z - 0.06f, 1.1f, 0.9f, 1.1f, "cardboard");
                         put(x + sg * 1.1f, 0, z, 0.8f, 0.8f, 0.8f, "cardboard");
                     }
+                }
+            // bản 14: giàn xà để đu (hai cột 3,6 m, xà cao 3,4 m dài 7 m); thử từng chỗ, chỗ nào thoáng mới dựng
+            foreach (var cp in COPIES) foreach (var (lx, lz, alongX) in BARS)
+                {
+                    var (x, z) = ToWorld(cp, lx, lz); float len = 7f, BY = 3.4f;
+                    float w = alongX ? len + 0.6f : 1.6f, d = alongX ? 1.6f : len + 0.6f;
+                    if (!clear(x, z, w + 2.4f, d + 2.4f, 0.6f)) continue;
+                    var dir = alongX ? new V3(1, 0, 0) : new V3(0, 0, 1);
+                    var a = new V3(x, BY, z) - dir * (len / 2); var b = new V3(x, BY, z) + dir * (len / 2);
+                    put(a.x, 0, a.z, 0.3f, BY + 0.2f, 0.3f, "partition"); put(b.x, 0, b.z, 0.3f, BY + 0.2f, 0.3f, "partition");
+                    S.markers.bars.Add(new Bar { a = a, b = b });
+                    S.deco.Add(new Deco { type = "bar", p = a, q = b });
                 }
             var (sx, sz) = ToWorld(COPIES[0], SPAWN[0], SPAWN[1]);
             for (int k = 0; k < 10; k++) { float a = k / 10f * MathX.TAU; S.markers.monkey.Add(new V3(sx + MathF.Cos(a) * 2.6f, 0.1f, sz + MathF.Sin(a) * 2.6f)); }

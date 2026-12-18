@@ -6,7 +6,7 @@ namespace TDM.Server;
 public class UserRow
 {
     public long id; public string username, pass, display, dob, agegrp, save, banReason, avatarType;
-    public long coins, created, lastSeen, games, wins, bal, rescues, catches, escapes, monGames; public int avatarVer; public bool banned;
+    public long coins, created, lastSeen, games, wins, bal, rescues, catches, escapes, monGames, rp = 1000, rpPeak = 1000; public int avatarVer; public bool banned;
     public string owned = "", role = ""; public bool IsAdmin => role == "admin";
 }
 public record FriendRow(long a, long b, bool ok, long id, string display, int avatarVer);
@@ -72,6 +72,48 @@ CREATE TABLE IF NOT EXISTS reports (
         foreach (var col in new[] { "rescues", "catches", "escapes", "mon_games" })
             if (!cols.Contains(col)) Exec("ALTER TABLE users ADD COLUMN " + col + " INTEGER NOT NULL DEFAULT 0");
         if (!cols.Contains("bal")) Exec("UPDATE users SET bal = coins"); // người cũ: điểm đã kiếm thành chuối tiêu được
+        // bản 14: điểm hạng theo mùa (rp), hạng cao nhất trong mùa (rp_peak)
+        if (!cols.Contains("rp")) Exec("ALTER TABLE users ADD COLUMN rp INTEGER NOT NULL DEFAULT 1000");
+        if (!cols.Contains("rp_peak")) Exec("ALTER TABLE users ADD COLUMN rp_peak INTEGER NOT NULL DEFAULT 1000");
+        // bản 14: bảng cài đặt chung (thông báo, sự kiện, mùa, phiên bản cơ sở dữ liệu) và bảng xếp hạng tuần
+        Exec(@"CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS weekly (week TEXT NOT NULL, uid INTEGER NOT NULL, catches INTEGER NOT NULL DEFAULT 0, rescues INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (week, uid));");
+        SetMeta("schema", SCHEMA.ToString());
+    }
+    // phiên bản cấu trúc cơ sở dữ liệu: tăng mỗi lần thêm cột / bảng (các bước nâng cấp ở trên chạy lại được nhiều lần không hỏng)
+    public const int SCHEMA = 14;
+    public string GetMeta(string key) { using var k = Cmd("SELECT value FROM meta WHERE key = $1", key); var v = k.ExecuteScalar(); return v as string; }
+    public void SetMeta(string key, string value) { if (value == null) Exec("DELETE FROM meta WHERE key = $1", key); else Exec("INSERT INTO meta (key, value) VALUES ($1, $2) ON CONFLICT(key) DO UPDATE SET value = $2", key, value); }
+    public void AddRp(long id, int d) => Exec("UPDATE users SET rp = MAX(0, rp + $1), rp_peak = MAX(rp_peak, MAX(0, rp + $1)) WHERE id = $2", d, id);
+    public void AddWeekly(string week, long uid, int catches, int rescues)
+    {
+        if (catches <= 0 && rescues <= 0) return;
+        Exec("INSERT INTO weekly (week, uid, catches, rescues) VALUES ($1, $2, $3, $4) ON CONFLICT(week, uid) DO UPDATE SET catches = catches + $3, rescues = rescues + $4", week, uid, catches, rescues);
+    }
+    public List<(string name, long n)> TopWeekly(string week, string col, int n)
+    {
+        var o = new List<(string, long)>(); if (col != "catches" && col != "rescues") return o;
+        using var k = Cmd($"SELECT u.display, w.{col} FROM weekly w JOIN users u ON u.id = w.uid WHERE w.week = $1 AND w.{col} > 0 AND u.banned = 0 ORDER BY w.{col} DESC, w.uid LIMIT $2", week, n);
+        using var r = k.ExecuteReader(); while (r.Read()) o.Add((r.GetString(0), r.GetInt64(1))); return o;
+    }
+    public List<(string name, long rp)> TopRp(int n)
+    {
+        var o = new List<(string, long)>();
+        using var k = Cmd("SELECT display, rp FROM users WHERE banned = 0 AND games > 0 ORDER BY rp DESC, id LIMIT $1", n);
+        using var r = k.ExecuteReader(); while (r.Read()) o.Add((r.GetString(0), r.GetInt64(1))); return o;
+    }
+    // hết mùa: trả danh sách (id, hạng cao nhất), rồi hạ điểm mềm về gần 1000 cho mùa mới
+    public List<(long id, long peak)> EndSeason()
+    {
+        var o = new List<(long, long)>();
+        using (var k = Cmd("SELECT id, rp_peak FROM users WHERE games > 0")) using (var r = k.ExecuteReader()) while (r.Read()) o.Add((r.GetInt64(0), r.GetInt64(1)));
+        Exec("UPDATE users SET rp = 1000 + (rp - 1000) / 2, rp_peak = 1000 + (rp - 1000) / 2");
+        return o;
+    }
+    public void AddOwned(long id, string key)
+    {
+        var row = UserById(id); if (row == null) return; var set = TDM.Core.Shop.Parse(row.owned); if (!set.Add(key)) return;
+        Exec("UPDATE users SET owned = $1 WHERE id = $2", TDM.Core.Shop.Join(set), id);
     }
     public void Dispose() => c.Dispose();
 
@@ -84,12 +126,12 @@ CREATE TABLE IF NOT EXISTS reports (
     public int Exec(string sql, params object[] args) { using var k = Cmd(sql, args); return k.ExecuteNonQuery(); }
     public long Scalar(string sql, params object[] args) { using var k = Cmd(sql, args); var v = k.ExecuteScalar(); return v == null || v is DBNull ? 0 : Convert.ToInt64(v); }
 
-    const string UCOLS = "id, username, pass, display, dob, agegrp, coins, save, avatar_type, avatar_ver, banned, ban_reason, created, last_seen, games, wins, bal, owned, role, rescues, catches, escapes, mon_games";
+    const string UCOLS = "id, username, pass, display, dob, agegrp, coins, save, avatar_type, avatar_ver, banned, ban_reason, created, last_seen, games, wins, bal, owned, role, rescues, catches, escapes, mon_games, rp, rp_peak";
     static UserRow ReadUser(SqliteDataReader r) => new()
     {
         id = r.GetInt64(0), username = r.GetString(1), pass = r.GetString(2), display = r.GetString(3), dob = r.GetString(4), agegrp = r.GetString(5),
         coins = r.GetInt64(6), save = r.GetString(7), avatarType = r.IsDBNull(8) ? null : r.GetString(8), avatarVer = r.GetInt32(9),
-        banned = r.GetInt64(10) != 0, banReason = r.IsDBNull(11) ? null : r.GetString(11), created = r.GetInt64(12), lastSeen = r.GetInt64(13), games = r.GetInt64(14), wins = r.GetInt64(15), bal = r.GetInt64(16), owned = r.GetString(17), role = r.GetString(18), rescues = r.GetInt64(19), catches = r.GetInt64(20), escapes = r.GetInt64(21), monGames = r.GetInt64(22),
+        banned = r.GetInt64(10) != 0, banReason = r.IsDBNull(11) ? null : r.GetString(11), created = r.GetInt64(12), lastSeen = r.GetInt64(13), games = r.GetInt64(14), wins = r.GetInt64(15), bal = r.GetInt64(16), owned = r.GetString(17), role = r.GetString(18), rescues = r.GetInt64(19), catches = r.GetInt64(20), escapes = r.GetInt64(21), monGames = r.GetInt64(22), rp = r.GetInt64(23), rpPeak = r.GetInt64(24),
     };
     UserRow OneUser(string where, object arg)
     {

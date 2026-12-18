@@ -2,34 +2,38 @@
 namespace TDM.Core
 {
     public class ModeDef { public string id, name, nameEn, desc, descEn; public float time, door; }
-    public class Item { public string id, name, nameEn; public uint c; public string[] parts; public int lv = 1, price; } // lv: cấp tối thiểu để mua; price: giá bằng chuối (0 = có sẵn)
+    public class Item { public string id, name, nameEn; public uint c; public string[] parts; public int lv = 1, price; public string award; } // lv: cấp tối thiểu để mua; price: giá bằng chuối (0 = có sẵn)
 
     public static class Catalog
     {
         public const string MonsterName = "Quái Khỉ";
-        public static readonly ModeDef[] Modes =
+        public static ModeDef[] Modes =
         {
-            new ModeDef { id = "song", name = "Sống sót", nameEn = "Survival", time = 210, door = 75, desc = "Trốn Quái Khỉ cho tới khi cửa thoát mở, rồi chạy ra cửa. Bật cầu dao để cửa mở sớm hơn.", descEn = "Hide from the Monkey Monster until the exit opens, then run for it. Flip breakers to open it sooner." },
+            new ModeDef { id = "song", name = "Sống sót", nameEn = "Survival", time = 210, door = 75, desc = "Bật đủ 3 cầu dao là cửa thoát mở ngay, rồi chạy ra. Không kịp thì cửa tự mở khi còn 75 giây.", descEn = "Flip all 3 breakers and the exit opens at once, then run out. Otherwise it opens by itself with 75 seconds left." },
             new ModeDef { id = "nhiem", name = "Lây nhiễm", nameEn = "Infection", time = 180, desc = "Khỉ bị bắt hoá thành quái và đi săn cùng. Còn một con sống đến hết giờ là thắng.", descEn = "Caught cubs turn into monsters and hunt too. One cub alive at the end wins." },
             new ModeDef { id = "thoat", name = "Chạy trốn", nameEn = "Escape", time = 270, desc = "Sửa 4 trạm điện, tìm chìa khoá mang tới cổng, rồi chạy ra ngoài.", descEn = "Fix 4 power stations, bring the key to a gate, then run out." },
         };
         public static ModeDef Mode(string id) { foreach (var m in Modes) if (m.id == id) return m; return Modes[0]; }
 
-        public static readonly string[] Names = { "Mít", "Ổi", "Na", "Sấu", "Bưởi", "Chôm", "Vải", "Nhãn", "Dừa", "Khế", "Mận", "Xoài", "Cóc", "Lựu" };
-        public static readonly Item[] Fur =
+        public static string[] Names = { "Mít", "Ổi", "Na", "Sấu", "Bưởi", "Chôm", "Vải", "Nhãn", "Dừa", "Khế", "Mận", "Xoài", "Cóc", "Lựu" };
+        public static Item[] Fur =
         {
             new Item { id = "cocoa", name = "Nâu ca cao", nameEn = "Cocoa", c = 0x6b4a2e }, new Item { id = "black", name = "Đen than", nameEn = "Charcoal", c = 0x2b2725, lv = 2, price = 150 },
             new Item { id = "honey", name = "Vàng mật ong", nameEn = "Honey", c = 0xd9a23a, lv = 3, price = 300 }, new Item { id = "ivory", name = "Trắng ngà", nameEn = "Ivory", c = 0xe9e0cc, lv = 5, price = 500 },
             new Item { id = "lagoon", name = "Xanh đầm", nameEn = "Lagoon", c = 0x3f8f8a, lv = 7, price = 800 },
+            // bản 14: lông thưởng cuối mùa xếp hạng (không bán, award = hạng thấp nhất được nhận)
+            new Item { id = "s_bac", name = "Bạc mùa giải", nameEn = "Season Silver", c = 0xb8bcc4, award = "bac" },
+            new Item { id = "s_vang", name = "Vàng mùa giải", nameEn = "Season Gold", c = 0xe2b23c, award = "vang" },
+            new Item { id = "s_kc", name = "Kim cương mùa giải", nameEn = "Season Diamond", c = 0x6fe3ff, award = "kc" },
         };
-        public static readonly Item[] Skin =
+        public static Item[] Skin =
         {
             new Item { id = "maw", name = "Mõm Quỷ", nameEn = "Maw", c = 0x5a2a20 },
             new Item { id = "hollow", name = "Quỷ Rỗng", nameEn = "Hollow", c = 0x1c1a1e, lv = 3, price = 400 },
             new Item { id = "black", name = "Thợ Mỏ đen", nameEn = "Black Miner", c = 0x2b2725, lv = 2, price = 200 }, new Item { id = "umber", name = "Thợ Mỏ nâu", nameEn = "Umber Miner", c = 0x6b3f22, lv = 4, price = 400 },
             new Item { id = "sulfur", name = "Thợ Mỏ lưu huỳnh", nameEn = "Sulfur Miner", c = 0xc9b03a, lv = 6, price = 700 }, new Item { id = "ivory", name = "Thợ Mỏ bạc", nameEn = "Silver Miner", c = 0xddd4c0, lv = 8, price = 1000 },
         };
-        public static readonly Item[] Weap =
+        public static Item[] Weap =
         {
             new Item { id = "saw", name = "Cưa đĩa", nameEn = "Buzzsaw", parts = new[] { "saw", "talons" }, c = 0x9a9a9a },
             new Item { id = "cleaver", name = "Dao phay", nameEn = "Cleaver", parts = new[] { "cleaver", "talons" }, c = 0x7d6a5a, lv = 2, price = 250 },
@@ -37,7 +41,7 @@ namespace TDM.Core
             new Item { id = "none", name = "Tay không", nameEn = "Bare hands", parts = new string[0], c = 0x6b4a2e },
         };
         // hiệu ứng: màu vệt lướt / vồ và bóng mờ phía sau (khỉ và quái đều thấy của nhau)
-        public static readonly Item[] Fx =
+        public static Item[] Fx =
         {
             new Item { id = "base", name = "Mặc định", nameEn = "Default", c = 0xc01410 },
             new Item { id = "ember", name = "Than hồng", nameEn = "Ember", c = 0xff7a1a, lv = 2, price = 300 },
@@ -47,8 +51,11 @@ namespace TDM.Core
             new Item { id = "gold", name = "Vàng ròng", nameEn = "Pure gold", c = 0xffd23a, lv = 8, price = 1200 },
         };
         // bản 12: kỹ năng riêng của từng thân quái (hiện ở cửa hàng và tủ đồ)
+        // bản 14: chữ mô tả kỹ năng có thể đổi trong content.json (hiệu ứng thật vẫn nằm trong mã theo id thân quái)
+        public static readonly System.Collections.Generic.Dictionary<string, string[]> PerkText = new System.Collections.Generic.Dictionary<string, string[]>();
         public static string Perk(string skin, bool en)
         {
+            if (skin != null && PerkText.TryGetValue(skin, out var pt) && pt.Length >= 2) return en ? pt[1] : pt[0];
             switch (skin)
             {
                 case "maw": return en ? "Lunge goes further" : "Cú vồ xa hơn";

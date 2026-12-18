@@ -106,7 +106,8 @@ namespace TDM.Core
                     if (c.bot) BotCub11(c);
                     if (c.inp.item && c.item != 0) UseItem(c);
                     if (c.inp.ping && c.pingCd <= 0) Ping(c);
-                    if (edge && c.holding == null && !c.climbing && !NearPickup(c)) TryHide(c);
+                    // bản 14: cạnh tủ thì trốn tủ, không thì đóng / mở cửa sập
+                    if (edge && c.holding == null && !c.climbing && !NearPickup(c)) { if (NearLocker(c, Tuning.LockerReach, true) >= 0 || !UseDoor(c)) TryHide(c); }
                 }
                 else
                 {

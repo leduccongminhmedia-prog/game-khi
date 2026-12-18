@@ -15,7 +15,7 @@ public class Room
     static void GiveWorld(World w) { var p = w.src.name == Level0.SmallName ? poolS : pool; if (p.Count < 2) p.Push(w); }
     public static void WarmWorlds() { GiveWorld(TakeWorld()); GiveWorld(TakeWorld(true)); }
 
-    const int PLAYERS = 10, SMALL_MIN = 3, SMALL_MAX = 5; const string DIFF = "vua"; const float LOBBY_WAIT = 25, LOBBY_FAST = 5, END_WAIT = 9;
+    const int PLAYERS = 10, SMALL_MIN = 3, SMALL_MAX = 5; const string DIFF = "vua"; const float LOBBY_WAIT = 15, LOBBY_FAST = 5, END_WAIT = 9;
     const float SEE_NEAR = 18, SEE_FAR = 95, SEE_KEEP = 0.75f; // quái chỉ nhận vị trí khỉ nó có thể nhìn thấy
     const string CODE_CH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -23,10 +23,13 @@ public class Room
     public readonly bool priv; public readonly string code;
     public readonly Dictionary<long, Member> members = new();
     public long? host; public string state = "lobby"; public float count = -1;
+    // bản 14: phòng riêng có mật khẩu và luật của chủ phòng (0 / "" = mặc định)
+    public string pass; public readonly HashSet<long> invited = new(); public int rTime, rMons = 1; public string rMap = "";
+    public double AvgRp() => members.Count == 0 ? 1000 : members.Values.Average(m => (double)m.user.rp);
     public readonly List<ChatRec> chat = new();
     // ván đang chơi
     public Game G; public Dictionary<long, Char> byUid = new();
-    class InBox { public Proto.NetIn cur = Proto.SanitizeInput(null); public Inp one = new(); public bool any; public int mash; public float mashT; public float actT, yaw; public bool warned; }
+    class InBox { public V3 lastPos; public bool hasPos; public int burst; public float burstT; public Proto.NetIn cur = Proto.SanitizeInput(null); public Inp one = new(); public bool any; public int mash; public float mashT; public float actT, yaw; public bool warned; }
     readonly Dictionary<long, InBox> inputs = new(); readonly Dictionary<long, string> role0 = new();
     readonly Dictionary<int, float> seen = new(); readonly Dictionary<long, (string coins, string picks)> last = new();
     readonly List<Ev> pendingEv = new(); readonly HashSet<long> afk = new();
@@ -41,7 +44,7 @@ public class Room
     public JObj Info()
     {
         var pl = members.Values.Select(m => (object)new JObj { ["id"] = m.user.id, ["name"] = m.user.display, ["av"] = m.user.avatarVer, ["vote"] = m.vote, ["voice"] = m.user.agegrp == "adult", ["inGame"] = G != null && byUid.ContainsKey(m.user.id) }).ToList();
-        return new JObj("room") { ["code"] = code, ["priv"] = priv, ["host"] = host, ["state"] = state, ["count"] = count < 0 ? null : (object)(int)MathF.Ceiling(count), ["players"] = pl, ["max"] = Proto.ROOM_MAX };
+        return new JObj("room") { ["code"] = code, ["priv"] = priv, ["host"] = host, ["state"] = state, ["count"] = count < 0 ? null : (object)(int)MathF.Ceiling(count), ["players"] = pl, ["max"] = Proto.ROOM_MAX, ["locked"] = pass != null, ["rules"] = priv ? new JObj { ["time"] = rTime, ["map"] = rMap, ["monsters"] = rMons } : null };
     }
     public void Broadcast(JObj msg, Func<Member, bool> filter = null)
     {
@@ -87,8 +90,10 @@ public class Room
     public void Vote(long uid, string mode)
     {
         if (!members.TryGetValue(uid, out var m) || state != "lobby" || !Proto.MODE_IDS.Contains(mode)) return;
+        // bản 14: chỉ phòng riêng mới chọn chế độ, và chủ phòng chọn; phòng công khai luôn chơi Sống sót
+        if (!priv || uid != host) return;
+        foreach (var x in members.Values) x.vote = null;
         m.vote = mode;
-        if (!priv && members.Values.All(x => x.vote != null) && count > LOBBY_FAST) count = LOBBY_FAST;
         Sync();
     }
     public string Start(long uid)
@@ -103,18 +108,20 @@ public class Room
     {
         var ms = members.Values.Where(m => !m.Dead).ToList();
         if (ms.Count == 0) { count = -1; return; }
-        var tally = Proto.MODE_IDS.ToDictionary(k => k, k => 0);
-        foreach (var m in ms) if (m.vote != null) tally[m.vote]++;
-        int top = tally.Values.Max(); var win = Proto.MODE_IDS.Where(k => tally[k] == top).ToList();
-        var mode = win[Random.Shared.Next(win.Count)];
-        var humans = ms.Select(m => { var s = m.user.save; return new HumanSlot { uid = m.user.id.ToString(), name = m.user.display, fur = s.fur, hat = s.hat, scarf = s.scarf, skin = s.skin, weap = s.weap, fx = s.fx }; }).ToList();
+        string mode = "song";
+        if (priv && host != null && members.TryGetValue(host.Value, out var hm) && hm.vote != null) mode = hm.vote;
+        var humans = ms.Select(m => { var s = m.user.save; return new HumanSlot { uid = m.user.id.ToString(), name = m.user.display, fur = s.fur, hat = s.hat, scarf = s.scarf, skin = s.skin, weap = s.weap, fx = s.fx, lv = Progress.Level(m.user.coins) }; }).ToList();
         // chọn quái: nhiều người thật thì một người ngẫu nhiên; một mình thì như "ngẫu nhiên" ở bản offline
         int mi = humans.Count >= 2 ? Random.Shared.Next(humans.Count) : (Random.Shared.NextDouble() < 0.25 ? 0 : -1);
-        bool small = humans.Count >= SMALL_MIN && humans.Count <= SMALL_MAX;
+        // bản 14: phòng có 8–10 người thật thì chế độ chính có 2 quái (quái thứ hai cũng là người thật)
+        // phòng riêng: chủ phòng chọn 1 hay 2 quái (chỉ chế độ Sống sót); quái thứ hai là người thật khi phòng có từ 3 người, không thì máy chơi
+        int mons = mode != "song" ? 1 : priv ? rMons : humans.Count >= 8 ? 2 : 1, mi2 = -1;
+        if (mons == 2 && humans.Count >= 3 && mi >= 0) { do mi2 = Random.Shared.Next(humans.Count); while (mi2 == mi); }
+        bool small = priv && rMap == "nho" ? humans.Count <= SMALL_MAX : priv && rMap == "tam" ? false : humans.Count >= SMALL_MIN && humans.Count <= SMALL_MAX;
         // bản 13: bot giỏi theo trình người chơi: cấp trung bình 1–4 = Dễ, 5–11 = Vừa, từ 12 = Khó
         double avgLv = ms.Average(m => Progress.Level(m.user.coins));
         string diff = avgLv < 5 ? "de" : avgLv < 12 ? DIFF : "kho";
-        var g = new Game(TakeWorld(small), new GameOpts { mode = mode, diff = diff, players = small ? SMALL_MAX : Math.Max(PLAYERS, humans.Count + 1), humans = humans, monsterIdx = mi });
+        var g = new Game(TakeWorld(small), new GameOpts { mode = mode, diff = diff, players = small ? SMALL_MAX : Math.Max(PLAYERS, humans.Count + 1), humans = humans, monsterIdx = mi, monsterIdx2 = mi2, monsters = mons, time = priv ? rTime : 0 });
         byUid.Clear(); inputs.Clear(); role0.Clear(); afk.Clear(); seen.Clear(); last.Clear(); pendingEv.Clear();
         foreach (var c in g.chars) if (c.uid != null && long.TryParse(c.uid, out long id)) { byUid[id] = c; role0[id] = c.Kind; inputs[id] = new InBox(); }
         G = g; state = "play"; count = -1; acc = 0; snapK = 0; endT = 0; rewarded = false;
@@ -153,6 +160,9 @@ public class Room
     public void Input(long uid, object msg)
     {
         if (G == null || !inputs.TryGetValue(uid, out var box)) return;
+        // bản 14 chống gian lận: máy thường gửi khoảng 30 gói phím mỗi giây. Quá 70 gói/giây là dùng phần mềm bơm phím: bỏ qua và phạt.
+        if (G.t - box.burstT > 1) { box.burstT = G.t; box.burst = 0; }
+        if (++box.burst > 70) { if (members.TryGetValue(uid, out var fm) && !fm.Dead) fm.conn.Strike(2); if (box.burst == 71) Anomaly(uid, "gửi phím quá dày"); return; }
         var I = Proto.SanitizeInput(msg);
         // bản 12: có bấm gì, đi lại hoặc xoay góc nhìn thì không tính là treo máy
         if (I.x != 0 || I.z != 0 || I.jump || I.lunge || I.roar || I.drop || I.emote || I.grab || I.slash || I.fire || I.item || I.ping || I.use || I.mash > 0 || MathF.Abs(I.lookYaw - box.yaw) > 0.03f)
@@ -198,7 +208,7 @@ public class Room
         acc += dt; int n = 0;
         while (acc >= 1f / Proto.TICK && n < 4)
         {
-            ApplyInputs(); G.Step(1f / Proto.TICK); acc -= 1f / Proto.TICK; n++;
+            ApplyInputs(); G.Step(1f / Proto.TICK); acc -= 1f / Proto.TICK; n++; SanityCheck();
             pendingEv.AddRange(G.ev); G.ev.Clear();
             if (++snapK >= Proto.TICK / Proto.SNAP_HZ) { snapK = 0; Snapshot(); }
         }
@@ -211,6 +221,29 @@ public class Room
     // ---------------- bản 12: treo máy. 30 giây nhắc, 45 giây thì máy chơi thay và người đó về phòng chờ (không nhận chuối ván này)
     // biến môi trường TDM_AFK="giây nhắc,giây đuổi" chỉ để thử máy chủ (mặc định 30,45)
     static readonly float[] AFK = Environment.GetEnvironmentVariable("TDM_AFK") is string ev && ev.Split(',') is { Length: 2 } sp && float.TryParse(sp[0], out var w0) && float.TryParse(sp[1], out var k0) && w0 > 0 && k0 > w0 ? new[] { w0, k0 } : new[] { Tuning.AfkWarn, Tuning.AfkKick };
+    // ---------------- bản 14 chống gian lận. Máy chủ tự chạy luật chơi nên máy người chơi không thể tự đặt vị trí hay tốc độ
+    // (hack tốc độ / dịch chuyển không có tác dụng). Bước này canh lỗi lạ: nhân vật người thật di chuyển quá nhanh trong một bước
+    // thì ghi nhật ký để xem lại. Không đuổi người vì lý do này, vì nếu có thì đó là lỗi của máy chủ chứ không phải của người chơi.
+    public static int Anomalies;
+    void Anomaly(long uid, string what)
+    {
+        Anomalies++;
+        Console.WriteLine(DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ") + " anticheat room " + code + " uid " + uid + ": " + what);
+    }
+    void SanityCheck()
+    {
+        const float MAXV = 45; // nhanh nhất hợp lệ: bị ném 24 m/s + rơi; 45 m/s là chắc chắn bất thường
+        foreach (var (uid, box) in inputs)
+        {
+            if (!byUid.TryGetValue(uid, out var c)) continue;
+            if (box.hasPos && c.alive && !c.escaped && c.hideIn < 0 && c.grabbedBy == null)
+            {
+                float d = V3.Dist(c.pos, box.lastPos);
+                if (d > MAXV / Proto.TICK && d < 50) Anomaly(uid, $"di chuyển {d * Proto.TICK:0} m/giây");
+            }
+            box.lastPos = c.pos; box.hasPos = true;
+        }
+    }
     void CheckAfk()
     {
         List<long> kick = null;
@@ -296,6 +329,7 @@ public class Room
             sb.Append(",\"tk\":").Append(tasks).Append(",\"bp\":").Append(bins).Append(",\"esc\":").Append(G.escaped);
             if (G.mode == "thoat") { sb.Append(",\"ky\":[").Append(G.keyOn ? 1 : 0).Append(','); Json.Num(sb, Proto.R2(G.keyP.x)); sb.Append(','); Json.Num(sb, Proto.R2(G.keyP.y)); sb.Append(','); Json.Num(sb, Proto.R2(G.keyP.z)); sb.Append(',').Append(G.keyBy != null ? G.keyBy.id : -1).Append(',').Append(G.powered ? 1 : 0).Append(']'); }
             if (v.monster || G.exitsOpen) sb.Append(",\"d\":").Append(G.door);
+            if (G.world.doors.Count > 0) { sb.Append(",\"dr\":\""); foreach (var dd in G.world.doors) sb.Append(dd.st); sb.Append('"'); } // bản 14: cửa sập (0 mở, 1 đóng, 2 vỡ)
             if (L.coins != coins) { sb.Append(",\"co\":"); Json.Q(sb, coins); L.coins = coins; }
             if (L.picks != picks) { sb.Append(",\"pk\":").Append(picks); L.picks = picks; }
             last[m.user.id] = L;
@@ -324,12 +358,17 @@ public class Room
             var res = c.escaped ? ("Đã thoát", "g") : big ? ("Bắt " + c.st.catches + " con", "y") : c.infected ? ("Bị nhiễm", "b") : !c.alive ? ("Bị bắt", "b") : ("Còn sống", "g");
             return (object)new JObj { ["id"] = c.id, ["uid"] = c.uid != null ? long.Parse(c.uid) : 0, ["name"] = c.name, ["role"] = big ? Catalog.MonsterName : c.infected ? "Khỉ nhiễm" : "Khỉ", ["res"] = res.Item1, ["cls"] = res.Item2, ["alive"] = big ? "" : MathX.MMSS(c.st.alive) };
         }).ToList();
+        // bản 14: sự kiện của quản trị nhân chuối; điểm hạng và bảng tuần chỉ tính ở phòng công khai (phòng riêng tự đặt luật nên không tính)
+        double mult = hub.EventMult(); string wk = Hub.Week();
         foreach (var (uid, c) in byUid)
         {
             var r = Rewards.Compute(G, c, role0[uid]);
-            var row = hub.AddCoins(uid, r.earn, r.won, c.st.rescues, c.monster ? c.st.catches : 0, c.escaped, role0[uid] == "monster");
+            int earn = (int)Math.Round(r.earn * mult); if (mult > 1) r.lines.Add($"Sự kiện chuối x{mult:0.#}: tổng thành {earn} 🍌");
+            int catches = c.monster ? c.st.catches : 0, rpd = priv ? 0 : Ranks.Delta(r.won, c.st.rescues, catches);
+            if (!priv) hub.db.AddWeekly(wk, uid, catches, c.st.rescues);
+            var row = hub.AddCoins(uid, earn, r.won, c.st.rescues, catches, c.escaped, role0[uid] == "monster", rpd);
             if (members.TryGetValue(uid, out var m) && !m.Dead)
-                m.conn.Send(new JObj("end") { ["won"] = r.won, ["lines"] = r.lines, ["earn"] = r.earn, ["coins"] = row?.coins, ["bal"] = row?.bal, ["user"] = members.TryGetValue(uid, out var mu) ? mu.user.MeInfo() : null, ["why"] = G.overWhy, ["table"] = table, ["sum"] = Rewards.Summary(G).Select(x => (object)(double)x).ToList() });
+                m.conn.Send(new JObj("end") { ["rpd"] = rpd, ["rp"] = row?.rp, ["mult"] = mult, ["won"] = r.won, ["lines"] = r.lines, ["earn"] = earn, ["coins"] = row?.coins, ["bal"] = row?.bal, ["user"] = members.TryGetValue(uid, out var mu) ? mu.user.MeInfo() : null, ["why"] = G.overWhy, ["table"] = table, ["sum"] = Rewards.Summary(G).Select(x => (object)(double)x).ToList() });
         }
     }
     void ToLobby()

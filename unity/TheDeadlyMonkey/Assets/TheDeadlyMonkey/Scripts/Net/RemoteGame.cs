@@ -76,6 +76,7 @@ namespace TDM.Client
                 }
                 var bp = Json.A(g.GetValueOrDefault("bp"));
                 if (bp != null) for (int i = 0; i < bp.Count && i < G.bins.Count; i++) G.bins[i].pulse = Json.F(bp[i]);
+                if (g.GetValueOrDefault("dr") is string dr) for (int i = 0; i < G.world.doors.Count && i < dr.Length; i++) { var dd = G.world.doors[i]; dd.st = dr[i] - '0'; dd.b.on = dd.st == 1; }
                 if (g.GetValueOrDefault("co") is string co) for (int i = 0; i < G.coins.Count && i < co.Length; i++) G.coins[i].on = co[i] == '1';
                 var pk = Json.A(g.GetValueOrDefault("pk"));
                 if (pk != null)
@@ -131,7 +132,7 @@ namespace TDM.Client
             c.arms = 2 - (int)At(a, 15); c.carry = (int)At(a, 16);
             c.stunT = At(a, 17); c.landT = At(a, 18); c.landV = At(a, 19); c.lungeT = At(a, 20); c.slashT = At(a, 21); c.ripT = At(a, 22); c.flipT = At(a, 23);
             c.emoteT = At(a, 24); c.invulnT = At(a, 25); c.mantleT = At(a, 26); c.attackCd = At(a, 27);
-            c.hand2 = (f & Proto.F_HAND2) != 0; c.thrown = (f & Proto.F_THROWN) != 0;
+            c.hand2 = (f & Proto.F_HAND2) != 0; c.thrown = (f & Proto.F_THROWN) != 0; c.swing = (f & Proto.F_SWING) != 0 ? 0 : -1; c.tired = (f & Proto.F_TIRED) != 0;
             c.killK = (int)At(a, 28); float ku = At(a, 29); c.killD = 1; c.killT = c.killK != 0 ? 1 - ku : 0; c.limb = (int)At(a, 30);
             c.fearT = At(a, 31); c.spotT = At(a, 32); c.dashT = At(a, 33); c.roarT = At(a, 34); c.workT = At(a, 35);
             c.hideIn = (int)At(a, 36) - 1; c.blindT = At(a, 37); c.invisT = At(a, 38); if (c != G.player) c.item = (int)At(a, 39);

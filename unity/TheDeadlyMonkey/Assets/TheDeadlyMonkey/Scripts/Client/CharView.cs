@@ -57,7 +57,9 @@ namespace TDM.Client
             }
             else
             {
-                m = ModelLib.userMonkey ?? ModelLib.Get("cub-" + (c.fur ?? "cocoa")) ?? ModelLib.Get("cub-cocoa"); H = c.infected ? 2.25f : 2.0f; // khỉ con to hơn một chút (trước 1,2 m)
+                // bản 14: lông thưởng mùa giải chưa có model riêng: dùng model lông trắng ngà rồi phủ màu bóng
+                var fi = Catalog.Find(Catalog.Fur, c.fur ?? "cocoa"); string fm = ModelLib.Get("cub-" + fi.id) == null ? "ivory" : fi.id; // lông mới thêm trong content.json chưa có model: phủ màu lên model trắng ngà
+                m = ModelLib.userMonkey ?? ModelLib.Get("cub-" + fm) ?? ModelLib.Get("cub-cocoa"); H = c.infected ? 2.25f : 2.0f; // khỉ con to hơn một chút (trước 1,2 m)
             }
             if (m == null) { v.root = GameObject.CreatePrimitive(PrimitiveType.Capsule); Object.Destroy(v.root.GetComponent<Collider>()); return v; }
             v.rig = new Rigged(m, H);
@@ -75,6 +77,7 @@ namespace TDM.Client
             v.view = new RigView(v.rig, ModelLib.Gfx(m), ModelLib.WeaponGfx());
             v.root = v.view.root; v.root.name = c.name ?? "char";
             v.Dress(big, c.infected, big ? (bool?)null : c.hat, big ? (bool?)null : c.scarf);
+            if (!big && !c.infected && ModelLib.userMonkey == null) { var fi2 = Catalog.Find(Catalog.Fur, c.fur ?? "cocoa"); if (ModelLib.Get("cub-" + fi2.id) == null && ModelLib.Get("cub-ivory") != null) v.TintFur(fi2); }
             foreach (var r in v.view.renderers) v.body.Add(r);
             if (!c.monster || c.infected) v.MakeSling();
             v.MakeStars(big ? 3.8f : c.infected ? 2.25f : 1.9f);
@@ -115,6 +118,28 @@ namespace TDM.Client
             }
         }
 
+        // phủ màu lông thưởng: màu của món đồ, bóng như kim loại; Kim cương có ánh sáng nhẹ
+        void TintFur(Item it)
+        {
+            int key = 100 + System.Array.IndexOf(Catalog.Fur, it);
+            foreach (var r in view.renderers)
+            {
+                var ms = r.sharedMaterials; bool ch = false;
+                for (int i = 0; i < ms.Length; i++)
+                {
+                    var x = ms[i]; if (!x || !FUR.IsMatch(x.name)) continue;
+                    if (!dressed.TryGetValue((x, key), out var d))
+                    {
+                        d = new Material(x) { name = x.name + "-" + it.id }; var k = Cv.Hex((int)it.c);
+                        d.SetColor("_Color", k); if (it.award != null && d.HasProperty("_Glossiness")) d.SetFloat("_Glossiness", 0.72f); if (it.award != null && d.HasProperty("_Metallic")) d.SetFloat("_Metallic", it.award == "bac" ? 0.55f : 0.4f);
+                        if (it.award == "kc") { d.EnableKeyword("_EMISSION"); var e = k.linear * 0.35f; d.SetVector("_EmissionColor", new Vector4(e.r, e.g, e.b, 1)); }
+                        dressed[(x, key)] = d;
+                    }
+                    ms[i] = d; ch = true;
+                }
+                if (ch) r.sharedMaterials = ms;
+            }
+        }
         static GameObject Part(string name, Transform parent, Mesh mesh, Material m)
         {
             var go = new GameObject(name); go.transform.SetParent(parent, false);
