@@ -112,9 +112,16 @@ namespace TDM.Client
             AudioSource s;
             if (nextMuff)
             {
-                // nguồn bị tường chắn: nằm trên một vật con có bộ lọc trầm (lọc áp cho mọi nguồn trên vật đó)
-                if (!muffGo) { muffGo = new GameObject("muffled"); muffGo.transform.SetParent(transform, false); var lp = muffGo.AddComponent<AudioLowPassFilter>(); lp.cutoffFrequency = 750; lp.lowpassResonanceQ = 1; }
-                s = poolM.Count > 0 ? poolM.Pop() : muffGo.AddComponent<AudioSource>();
+                // nguồn bị tường chắn: mỗi nguồn nằm trên một vật con riêng có bộ lọc trầm.
+                // Unity chỉ cho gắn bộ lọc sau khi vật đã có AudioSource, nên thêm nguồn trước rồi mới thêm bộ lọc.
+                if (poolM.Count > 0) s = poolM.Pop();
+                else
+                {
+                    if (!muffGo) { muffGo = new GameObject("muffled"); muffGo.transform.SetParent(transform, false); }
+                    var go = new GameObject("m"); go.transform.SetParent(muffGo.transform, false);
+                    s = go.AddComponent<AudioSource>();
+                    var lp = go.AddComponent<AudioLowPassFilter>(); if (lp) { lp.cutoffFrequency = 750; lp.lowpassResonanceQ = 1; }
+                }
             }
             else s = pool.Count > 0 ? pool.Pop() : gameObject.AddComponent<AudioSource>();
             s.loop = false; s.playOnAwake = false; s.spatialBlend = 0; s.panStereo = nextPan; return s;
