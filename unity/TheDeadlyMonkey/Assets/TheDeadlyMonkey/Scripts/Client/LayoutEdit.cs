@@ -39,7 +39,7 @@ namespace TDM.Client
             {
                 if (!tDef.TryGetValue(n, out var d)) continue;
                 string name = n;
-                var im = Img(s, Color.white, n == "stick" ? (UiArt.Get("touch/stick_base.png") ?? Circle) : TS(d.art), "e-" + n, true); im.preserveAspect = true;
+                var im = Img(s, Color.white, n == "stick" ? (UiArt.Get("touch2/stick_base.png") ?? Circle) : TS(d.art), "e-" + n, true); im.preserveAspect = true;
                 if (!im.sprite) im.sprite = Circle;
                 At(im.rectTransform, d.ax, d.ay, d.size, d.size, 0, 0, 0.5f, 0.5f);
                 var lb = Txt(im.transform, LayLabel.TryGetValue(n, out var ll) ? ll : n, 18, Theme.Ink, TextAnchor.UpperCenter, true);

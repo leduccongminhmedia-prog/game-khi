@@ -192,7 +192,7 @@ namespace TDM.Core
             var P = DiffFor(c); var HU = Tuning.Hunt;
             float mx = I.x, mz = I.z; float ml = Hyp2(mx, mz); float mag = MathF.Min(1, ml); if (ml > 1e-3f) { mx /= ml; mz /= ml; }
             float run = c.isPlayer ? HU.run : P.run, walk = c.isPlayer ? HU.walk : P.walk;
-            float spd = (I.sprint ? run : walk) * (c.infected ? 0.94f : 1) * (c.holding != null ? (c.killK != 0 ? 0.15f : c.hand2 ? 0.55f : 0.7f) : 1) * (c.roarT > 0 ? 0.45f : 1) * mag;
+            float spd = (I.sprint ? run : walk) * (c.infected ? 0.94f : 1) * (c.holding != null ? (c.killK != 0 ? 0.15f : c.hand2 ? 0.55f : 0.7f) : 1) * (c.roarT > 0 ? 0.45f : 1) * (c.blindT > 0 ? Tuning.BlindSlow : 1) * mag;
             bool hasN = c.hasWall; V3 n = c.wallN;
             float into = hasN ? -(mx * n.x + mz * n.z) : 0;
             float kf = I.kf ?? 0, ks = I.ks ?? 0;
@@ -219,7 +219,7 @@ namespace TDM.Core
                     float prev = c.gait; c.gait = prev + dt * (I.sprint ? 2.6f : 2) * (still ? 0.15f : 1);
                     if (MathF.Floor(c.gait * 2) != MathF.Floor(prev * 2)) Sfx("claw", c.pos);
                     float bas = c.isPlayer ? (I.sprint ? HU.climbRun : HU.climb) : P.climb * (I.sprint ? 1.2f : 1);
-                    float sp = bas * (c.infected ? 0.9f : 1) * (0.85f + 0.15f * MathF.Cos(c.gait * TAU * 2));
+                    float sp = bas * ClimbK(c) * (c.infected ? 0.9f : 1) * (0.85f + 0.15f * MathF.Cos(c.gait * TAU * 2));
                     float along = -mx * n.z + mz * n.x;
                     if (stick) { along = -ks; if (kf < -0.1f) sp = -3.6f; else if (MathF.Abs(kf) < 0.1f) sp = -0.25f; }
                     if (c.climbBoostT > 0) sp = Tuning.ClimbBoost.mon;
@@ -235,7 +235,7 @@ namespace TDM.Core
             else if (c.ground)
             {
                 float k = MathF.Min(1, 6.5f * dt); c.vel.x += (mx * spd - c.vel.x) * k; c.vel.z += (mz * spd - c.vel.z) * k;
-                if (mag > 0.1f) { float prev = c.gait; c.gait = prev + dt * (1 + Hyp2(c.vel.x, c.vel.z) * 0.3f); if (MathF.Floor(c.gait * 2) != MathF.Floor(prev * 2)) Sfx("step", c.pos); }
+                if (mag > 0.1f) { float prev = c.gait; c.gait = prev + dt * (1 + Hyp2(c.vel.x, c.vel.z) * 0.3f); if (MathF.Floor(c.gait * 2) != MathF.Floor(prev * 2)) Sfx(c.monster && !c.infected ? "mstep" : "step", c.pos); }
             }
             else
             {
@@ -251,7 +251,7 @@ namespace TDM.Core
             }
             if (I.lunge && c.lungeCd <= 0 && c.ground && c.holding == null)
             {
-                var fw = Fwd(c); c.lungeT = 0.38f; c.lungeCd = 5; c.vel.x = fw.x * Tuning.Lunge; c.vel.z = fw.z * Tuning.Lunge; c.vel.y = 2.4f; Sfx("lunge", c.pos); Push(new Ev("dash") { id = c.id });
+                var fw = Fwd(c); float lv = LungeV(c); c.lungeT = LungeT(c); c.lungeCd = LungeCd(c); c.vel.x = fw.x * lv; c.vel.z = fw.z * lv; c.vel.y = 2.4f; Sfx("lunge", c.pos); Push(new Ev("dash") { id = c.id }); OnLunge(c);
             }
             // đang cầm khỉ: chuột trái luôn NÉM (1 hay 2 tay đều vậy), chuột phải đổi 1 tay / 2 tay,
             // G: cầm 1 tay thì nhổ tay khỉ, cầm 2 tay thì xé đôi. Trước đây bấm tóm 2 lần là lỡ sang cầm 2 tay,

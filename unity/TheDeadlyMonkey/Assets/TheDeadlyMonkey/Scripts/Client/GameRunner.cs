@@ -17,6 +17,8 @@ namespace TDM.Client
         public Ui ui; public CamRig cam; public Camera camera;
         public Game G; public bool demo;
         public MapSource src; public World world; LevelView level; PropsView props; Gore gore;
+        // bản 12: hai map (Tầng 0 và Tầng 0 nhỏ). Map nhỏ dựng lần đầu khi cần.
+        MapSource srcBig, srcSmall; World worldBig, worldSmall; LevelView levelBig, levelSmall;
         readonly Dictionary<int, CharView> views = new Dictionary<int, CharView>();
         readonly DrawCtx ctx = new DrawCtx();
         Transform charRoot;
@@ -48,8 +50,8 @@ namespace TDM.Client
             ui.Build(); ui.Show("load");
             yield return ModelLib.LoadAll(k => ui.SetLoad((I18n.En ? "Loading models… " : "Đang nạp mô hình… ") + Mathf.RoundToInt(k * 100) + "%"));
             ui.SetLoad("Đang dựng bản đồ…"); yield return null;
-            src = Level0.Build(); world = Game.SetupWorld(src);
-            level = LevelView.Build(src, ModelLib.level0, ModelLib.level0 != null ? ModelLib.Gfx(ModelLib.level0) : null, ModelLib.l0Paper, null);
+            src = srcBig = Level0.Build(); world = worldBig = Game.SetupWorld(src);
+            level = levelBig = LevelView.Build(src, ModelLib.level0, ModelLib.level0 != null ? ModelLib.Gfx(ModelLib.level0) : null, ModelLib.l0Paper, null);
             Mats.Backrooms();
             gore = new Gore { world = world, onSfx = (n, p) => Sfx.Play(n, p) };
             ShowSpot();
@@ -71,14 +73,14 @@ namespace TDM.Client
         public JObj SaveJ()
         {
             var mu = new List<object>(); foreach (var m in ui.mutes) mu.Add((double)m);
-            return new JObj { ["fur"] = Prefs.fur, ["skin"] = Prefs.skin, ["weap"] = Prefs.weap, ["hat"] = Prefs.hat, ["scarf"] = Prefs.scarf, ["vol"] = (double)Prefs.vol, ["mus"] = (double)Prefs.mus, ["sens"] = (double)Prefs.sens, ["inv"] = Prefs.inv, ["qual"] = (double)Prefs.qual, ["fp"] = Prefs.fp, ["lang"] = Prefs.lang, ["mutes"] = mu, ["vib"] = Prefs.vib, ["tut"] = Prefs.tut, ["tsens"] = (double)Prefs.tsens, ["lay"] = Prefs.lay };
+            return new JObj { ["fur"] = Prefs.fur, ["skin"] = Prefs.skin, ["weap"] = Prefs.weap, ["fx"] = Prefs.fx, ["hat"] = Prefs.hat, ["scarf"] = Prefs.scarf, ["vol"] = (double)Prefs.vol, ["mus"] = (double)Prefs.mus, ["sens"] = (double)Prefs.sens, ["inv"] = Prefs.inv, ["qual"] = (double)Prefs.qual, ["fp"] = Prefs.fp, ["lang"] = Prefs.lang, ["mutes"] = mu, ["vib"] = Prefs.vib, ["tut"] = Prefs.tut, ["aim"] = Prefs.aim, ["gore"] = Prefs.lowGore, ["tsens"] = (double)Prefs.tsens, ["lay"] = Prefs.lay };
         }
         public void ApplySave(JObj sv)
         {
             var d = Proto.CleanSave(sv);
-            Prefs.fur = d.fur; Prefs.skin = d.skin; Prefs.weap = d.weap; Prefs.hat = d.hat; Prefs.scarf = d.scarf;
+            Prefs.fur = d.fur; Prefs.skin = d.skin; Prefs.weap = d.weap; Prefs.fx = d.fx; Prefs.hat = d.hat; Prefs.scarf = d.scarf;
             Prefs.vol = (float)d.vol; Prefs.mus = (float)d.mus; Prefs.sens = (float)d.sens; Prefs.inv = d.inv; Prefs.qual = d.qual; Prefs.fp = d.fp;
-            Prefs.vib = d.vib; Prefs.tut = d.tut; Prefs.tsens = (float)d.tsens; Prefs.lay = d.lay; ui.ApplyLayout();
+            Prefs.vib = d.vib; Prefs.aim = d.aim; Prefs.lowGore = d.gore; Prefs.tut = d.tut; Prefs.tsens = (float)d.tsens; Prefs.lay = d.lay; ui.ApplyLayout();
             ui.mutes.Clear(); foreach (var m in d.mutes) ui.mutes.Add(m);
             Prefs.Fix(); ApplyAudio(); ApplyQuality();
             saveSig = Json.Write(SaveJ());
@@ -126,21 +128,35 @@ namespace TDM.Client
         public void SetFocus(string f) { show.focus = f; }
         public void RefreshShow() { BuildShow(); }
 
+        // ---------------- bản 12: đổi map trước khi vào ván
+        void UseMap(bool small)
+        {
+            if (small && srcSmall == null)
+            {
+                srcSmall = Level0.Build(true); worldSmall = Game.SetupWorld(srcSmall);
+                levelSmall = LevelView.Build(srcSmall, ModelLib.level0, ModelLib.level0 != null ? ModelLib.Gfx(ModelLib.level0) : null, ModelLib.l0Paper, null);
+            }
+            src = small ? srcSmall : srcBig; world = small ? worldSmall : worldBig; level = small ? levelSmall : levelBig;
+            if (levelBig?.root) levelBig.root.SetActive(!small);
+            if (levelSmall?.root) levelSmall.root.SetActive(small);
+        }
+
         // ---------------- vào ván
         public void StartMatch(string mode, List<BotLook> bots)
         {
             ClearMatch();
+            UseMap(Prefs.map == "nho");
             var opts = new GameOpts
             {
-                mode = mode, diff = Prefs.diff, role = Prefs.role, players = Prefs.players,
-                fur = Prefs.fur, skin = Prefs.skin, weap = Prefs.weap, hat = Prefs.hat, scarf = Prefs.scarf, bots = bots,
+                mode = mode, diff = Prefs.diff, role = Prefs.role, players = Prefs.PlayersEff,
+                fur = Prefs.fur, skin = Prefs.skin, weap = Prefs.weap, fx = Prefs.fx, hat = Prefs.hat, scarf = Prefs.scarf, bots = bots,
             };
             G = new Game(world, opts); demo = false;
             monName = bots != null && bots.Count > 0 && G.player != null && !G.player.monster ? bots[bots.Count - 1].name : null;
             acc = 0; HideShow();
             foreach (var c in G.chars) AddView(c);
             props = new PropsView(); props.Build(G, world, null);
-            gore.world = world; gore.Clear(); WarmGore();
+            gore.world = world; gore.Clear(); WarmGore(); gore.SetLow(Prefs.LowGore);
             var me = G.player ?? G.chars[0];
             cam.yaw = me.yaw; cam.pitch = -0.22f; cam.dist = me.monster ? 5.6f : 4.6f; cam.spec = me.id; cam.init = false; cam.deathT = 0; cam.demoT = 0;
             Controls.ClearPend();
@@ -154,11 +170,12 @@ namespace TDM.Client
         public void StartOnline(JObj init)
         {
             ClearMatch();
+            UseMap(Json.S(init.GetValueOrDefault("map")) == "nho");
             RG = new RemoteGame(world, init); G = RG.G; demo = false; online = true;
             monName = null; acc = 0; sendT = 0; HideShow();
             foreach (var c in G.chars) AddView(c);
             props = new PropsView(); props.Build(G, world, null);
-            gore.world = world; gore.Clear(); WarmGore();
+            gore.world = world; gore.Clear(); WarmGore(); gore.SetLow(Prefs.LowGore);
             var me = G.player ?? G.chars[0];
             if (G.player != null && !G.player.monster) { var m = G.chars.Find(c => c.monster); monName = m?.name; }
             cam.yaw = me.yaw; cam.pitch = -0.22f; cam.dist = me.monster ? 5.6f : 4.6f; cam.spec = me.id; cam.init = false; cam.deathT = 0; cam.demoT = 0;
@@ -355,6 +372,8 @@ namespace TDM.Client
             if (AudioMgr.I)
             {
                 AudioMgr.I.listener = Cv.V(camera.transform.position);
+                AudioMgr.I.listenerYaw = cam.yaw;
+                if (AudioMgr.Blocked == null) AudioMgr.Blocked = (src, ear) => { var g = G; if (g == null) return false; var d = ear - src; float L = d.Length; if (L < 0.01f) return false; var o = new V3(src.x, src.y + 1.0f, src.z); return g.world.RayHit(o, d * (1 / L), L) < L - 0.5f; };
                 float hl = G != null && state == St.Play ? HeldLoud() : 0;
                 AudioMgr.I.Tension(G != null ? Danger() : 0, G == null || state != St.Play, hl > 0.15f);
                 AudioMgr.I.Held(hl);
@@ -396,7 +415,8 @@ namespace TDM.Client
             var p = G.player; if (p == null || !p.alive || p.escaped) return 0.2f;
             if (p.grabbedBy != null) return 1;
             float best = 1e9f; bool chase = false;
-            foreach (var c in G.chars)
+            if (online) { best = p.netFoe < 0 ? 1e9f : p.netFoe; } // vị trí quái sau tường không được gửi về: dùng khoảng cách máy chủ tính
+            else foreach (var c in G.chars)
             {
                 if (!c.alive || c.escaped || c == p || c.monster == p.monster) continue;
                 float d = V3.Dist(c.pos, p.pos); if (d < best) best = d;
@@ -521,6 +541,20 @@ namespace TDM.Client
                         if (meMon) Sfx.Play("click");
                     }
                     break;
+                // ---- bản 11
+                case "flash": if (e.p.HasValue) props?.Flash(e.p.Value, e.dir ?? new V3(0, 0, 1)); break;
+                case "blind": if (P != null && e.id == P.id) { ui.white = 1.4f; cam.shake = Mathf.Max(cam.shake, 0.25f); if (Prefs.vib) Platform.Vibrate(); } else { var bv = View(e.id); if (bv?.rig != null) bv.rig.flinch = Mathf.Max(bv.rig.flinch, 0.8f); } break;
+                case "smoke": if (e.p.HasValue) props?.Puff(e.p.Value, 0xc8ccd0, 1.2f, 1, 0.8f, 0.6f, -0.4f); break;
+                case "item": { var c = Ch(e.id); if (c != null && e.s == ItemK.Band) props?.Puff(c.pos, 0xffffff, 0.5f, 1, 0.5f, 0.5f, 1.1f); break; }
+                case "ping": if (e.p.HasValue) { ui.Ping(e.p.Value, e.hit); Sfx.Play("ping"); } break;
+                case "locker":
+                    {
+                        if (e.s == 3 && e.hit && P != null && e.id == P.id) { cam.shake = Mathf.Max(cam.shake, 0.4f); ui.flash = Mathf.Max(ui.flash, 0.4f); }
+                        if (e.s == 3 && e.hit && P != null && e.by == P.id) cam.shake = Mathf.Max(cam.shake, 0.15f);
+                        var lv = View(e.id); if (lv != null && e.s == 2) lv.Flinch();
+                        break;
+                    }
+                case "invis": { var c = Ch(e.id); if (c != null) props?.Puff(c.pos, 0x8a7aa8, 0.9f, 1.2f, 0.5f, 0.5f, 1.2f); break; }
                 case "over": if (!demo) Sfx.Play(PlayerWon() ? "win" : "lose"); break;
             }
         }

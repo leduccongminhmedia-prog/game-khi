@@ -29,16 +29,22 @@ namespace TDM.Client
             foreach (var a in new[] { "chien_thang", "defeat", "icon_chay_tron", "icon_lay_nhiem", "icon_song_sot", "lobby", "paused", "sanh_cho", "tam_dung" }) yield return "art/" + a + ".png";
             foreach (var b in PLANK) { yield return "plank/" + b + ".png"; yield return "plank/en_" + b + ".png"; }
             yield return "plank/panel_tam_dung.png";
+            // bản 10: màn thất bại / thắng và màn giới thiệu vai (ảnh của bạn, đã bỏ dấu lấp lánh; *_blank = bản trơn cho tiếng Anh)
+            foreach (var e in new[] { "card_escaped", "card_alive", "card_caught", "card_mkills", "card_rescues", "btn_again", "btn_menu", "table", "reward" }) { yield return "end/" + e + ".png"; yield return "end/" + e + "_blank.png"; }
+            yield return "end/title_defeat.png"; yield return "end/frame_bg.png";
+            foreach (var e in new[] { "arrow", "banner", "door", "tag_survival", "title_monster", "title_cub", "notice" }) yield return "role/" + e + ".png";
             foreach (var k in KIT) yield return "kit/" + k + ".png"; // khung sắt, giấy dán tường, tấm nút trơn cắt từ ảnh menu của bạn
             foreach (var f in TDM.Core.Catalog.Fur) foreach (var g in new[] { "gear", "hat", "plain", "scarf" }) yield return "shop/fur_" + f.id + "_" + g + ".png";
             foreach (var k in TDM.Core.Catalog.Skin) yield return "shop/skin_" + k.id + ".png";
             foreach (var w in new[] { "saw", "cleaver", "talons" }) yield return "shop/weap_" + w + ".png";
+            yield return "hud/plate.png"; yield return "hud/map_frame.png"; yield return "hud/banana.png";
             if (Platform.Touch) // nút cảm ứng: chỉ bản điện thoại mới tải
             {
-                yield return "touch/stick_base.png"; yield return "touch/stick_knob.png";
-                foreach (var b in TOUCH) { yield return "touch/" + b + ".png"; if (b != "pause") yield return "touch/en_" + b + ".png"; }
+                foreach (var b in TOUCH2) yield return "touch2/" + b + ".png";
             }
         }
+        // bộ nút HUD kim loại (zip hud_vai_quai): ảnh chỉ có biểu tượng, chữ dưới nút do mã vẽ theo ngôn ngữ
+        public static readonly string[] TOUCH2 = { "attack", "punch", "jump", "roar", "grab", "lunge", "run", "wave", "view", "pause", "stick_base", "stick_knob", "fire", "use", "release", "rip", "hand1", "hand2", "spec", "dash", "chat", "voice", "light", "smoke", "bandage", "hide", "ping" };
         public static IEnumerator LoadAll()
         {
             foreach (var rel in All())
@@ -49,7 +55,7 @@ namespace TDM.Client
                 if (!t.LoadImage(b)) continue;
                 t.wrapMode = rel == "kit/wall.png" ? TextureWrapMode.Repeat : TextureWrapMode.Clamp; t.filterMode = FilterMode.Bilinear; t.name = rel;
                 // ảnh cắt 9 mảnh: tấm nút giữ hai đầu có đinh tán, khung giữ bốn góc
-                var bd = rel.StartsWith("kit/plank") ? new Vector4(66, 0, 66, 0) : rel == "kit/frame.png" ? new Vector4(60, 60, 60, 60) : Vector4.zero;
+                var bd = rel.StartsWith("kit/plank") ? new Vector4(66, 0, 66, 0) : rel == "kit/frame.png" ? new Vector4(60, 60, 60, 60) : rel == "btn/slider_0.png" ? new Vector4(100, 0, 100, 0) : rel == "role/notice.png" ? new Vector4(60, 40, 60, 40) : rel == "hud/plate.png" ? new Vector4(56, 56, 56, 56) : Vector4.zero;
                 S[rel] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect, bd);
             }
         }
@@ -179,7 +185,7 @@ namespace TDM.Client
         public static LayoutElement LE(Component c, float pw = -1, float ph = -1, float fw = -1, float fh = -1, float mw = -1, float mh = -1)
         {
             if (!c.TryGetComponent<LayoutElement>(out var le)) le = c.gameObject.AddComponent<LayoutElement>();
-            le.preferredWidth = pw; le.preferredHeight = ph; le.flexibleWidth = fw; le.flexibleHeight = fh; le.minWidth = mw; le.minHeight = mh; return le;
+            le.preferredWidth = pw < 0 && fw > 0 ? 0 : pw; le.preferredHeight = ph; le.flexibleWidth = fw; le.flexibleHeight = fh; le.minWidth = mw; le.minHeight = mh; return le;
         }
         public static VerticalLayoutGroup VList(Component c, float space = 8, int pad = 0, TextAnchor a = TextAnchor.UpperLeft, bool ctrlW = true, bool ctrlH = true)
         {
@@ -255,16 +261,19 @@ namespace TDM.Client
             if (gold != null && (im.sprite == gold || im.sprite == steel)) { im.sprite = on ? gold : steel; im.color = Color.white; var lb = b.GetComponentInChildren<Text>(); if (lb) lb.color = on ? Color.white : Theme.Mut; }
             if (!b.TryGetComponent<Outline>(out var ol)) ol = b.gameObject.AddComponent<Outline>(); ol.effectColor = on ? Theme.Gold : new Color(0, 0, 0, 0); ol.effectDistance = new Vector2(2, -2);
         }
+        // thanh trượt bằng ảnh cài đặt của bạn (bản 10): rãnh sắt, thanh vàng chạy bên trong, núm đồng
         public static Slider Slider(Transform parent, float min, float max, float v, Action<float> on)
         {
-            var rt = New("slider", parent); LE(rt, 330, 30);
-            var bg = Img(rt, Color.white, UiArt.Get("btn/slider_0.png") ?? RoundS, "bg"); Fill(bg.rectTransform); if (bg.sprite == RoundS) bg.color = Theme.Sec;
-            var fa = New("fill area", rt); Fill(fa, 0, 0, 0, 0);
+            var rt = New("slider", parent); LE(rt, 380, 40);
+            var trS = UiArt.Get("btn/slider_0.png"); bool art = trS != null && trS.rect.width > 600;
+            var bg = Img(rt, Color.white, trS ?? RoundS, "bg"); Fill(bg.rectTransform); if (bg.sprite == RoundS) bg.color = Theme.Sec;
+            if (art) { bg.type = Image.Type.Sliced; bg.pixelsPerUnitMultiplier = trS.rect.height / 40f; }
+            var fa = New("fill area", rt); if (art) Fill(fa, 26, 11, 26, 11); else Fill(fa, 0, 0, 0, 0);
             var fill = Img(fa, Color.white, UiArt.Get("btn/slider_100.png") ?? RoundS, "fill"); if (fill.sprite == RoundS) fill.color = Theme.Gold;
             fill.type = Image.Type.Filled; fill.fillMethod = Image.FillMethod.Horizontal; fill.fillOrigin = 0;
             Fill(fill.rectTransform);
-            var ha = New("handle area", rt); Fill(ha, 12, 0, 12, 0);
-            var kn = Img(ha, Color.white, UiArt.Get("btn/knob.png") ?? Circle, "knob", true); kn.rectTransform.sizeDelta = new Vector2(30, 30);
+            var ha = New("handle area", rt); Fill(ha, art ? 26 : 12, 0, art ? 26 : 12, 0);
+            var kn = Img(ha, Color.white, UiArt.Get("btn/knob.png") ?? Circle, "knob", true); kn.rectTransform.sizeDelta = new Vector2(art ? 46 : 30, art ? 46 : 30);
             var s = rt.gameObject.AddComponent<Slider>(); s.minValue = min; s.maxValue = max; s.handleRect = kn.rectTransform; s.targetGraphic = kn; s.direction = UnityEngine.UI.Slider.Direction.LeftToRight;
             s.value = v; fill.fillAmount = Mathf.InverseLerp(min, max, v);
             s.onValueChanged.AddListener(x => { fill.fillAmount = Mathf.InverseLerp(min, max, x); on?.Invoke(x); });
@@ -273,7 +282,7 @@ namespace TDM.Client
         public static Toggle Check(Transform parent, bool v, Action<bool> on)
         {
             var off = UiArt.Get("btn/check_0.png"); var onS = UiArt.Get("btn/check_1.png");
-            var bg = Img(parent, off ? Color.white : Theme.Sec, off ?? RoundS, "check", true); LE(bg, 40, 40);
+            var bg = Img(parent, off ? Color.white : Theme.Sec, off ?? RoundS, "check", true); LE(bg, 48, 48);
             var mk = Img(bg.transform, onS ? Color.white : Theme.Gold, onS ?? RoundS, "on"); Fill(mk.rectTransform, onS ? 0 : 8, onS ? 0 : 8, onS ? 0 : 8, onS ? 0 : 8);
             var tg = bg.gameObject.AddComponent<Toggle>(); tg.targetGraphic = bg; tg.graphic = mk; tg.isOn = v;
             tg.onValueChanged.AddListener(x => { OnClickSfx?.Invoke(); on?.Invoke(x); });

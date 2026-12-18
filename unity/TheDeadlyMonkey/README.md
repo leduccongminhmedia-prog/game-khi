@@ -12,11 +12,37 @@ Dự án Unity của The Deadly Monkey, chuyển từ bản JavaScript vòng 10.
 
 Không thấy cảnh hoặc màn hình xanh trống: menu **The Deadly Monkey → Dựng lại cảnh Main**.
 
-## Cập nhật từ bản cũ (bản Unity 9)
-Bản 9 **xoá bớt file** (vỏ chuối, ảnh nút cũ), nên đừng chép đè lên thư mục cũ:
+## Cập nhật từ bản cũ (bản Unity 9 trở về trước)
+Các bản mới **xoá và đổi tên nhiều file**, nên đừng chép đè lên thư mục cũ:
 1. Đóng Unity. Xoá thư mục `Assets` cũ trong dự án của bạn.
 2. Chép thư mục `Assets` mới từ zip vào. `Packages` và `ProjectSettings` chép đè cũng được.
 3. Mở lại bằng Unity Hub. Unity tự nạp lại.
+Máy chủ: thay cả thư mục `MayChu_Windows` (giữ lại thư mục `data` cũ nếu muốn giữ tài khoản; máy chủ tự thêm cột mới vào cơ sở dữ liệu).
+
+## Có gì mới (bản Unity 10, 11, 12)
+**Bản 10**
+- Khỉ không còn thấy quái xuyên tường. Quái vẫn thấy khỉ xuyên tường lúc chuông kêu.
+- Cầm khỉ: chuột trái theo góc nhìn: cúi hẳn xuống = đập sàn, ngẩng hẳn lên = bóp nát, nhìn ngang = ném.
+- Cửa hàng + ví chuối trên máy chủ (mua lông, mặt quái, vũ khí, phụ kiện, vệt lướt). Màn hình Nạp chỉ là giao diện mẫu, bấm không trừ tiền.
+- Quái và khỉ to hơn. Giao diện làm lại theo các zip bạn gửi (sảnh, cài đặt, thua/thắng, bạn là quái/bạn là khỉ, HUD).
+- Chữ số kiểu công nghiệp làm bằng chữ uGUI (font Anton và Barlow Condensed, giấy phép OFL, không dùng TextMeshPro).
+- Tài khoản admin, màn hình Quản trị, mời bạn vào phòng, nút ▶ CHƠI NGAY, hỗ trợ nhắm trên điện thoại, nhặt và bỏ ná.
+
+**Bản 11**
+- Vật phẩm rải ngẫu nhiên: đèn pin (làm quái loá), bom khói (che mắt quái), băng gạc (mọc lại tay). Phím Z dùng.
+- Tủ trốn (E): trốn tối đa 15 giây, quái mở tủ được.
+- Báo hiệu "Quái ở đây" (H hoặc nút giữa chuột).
+- Mất mạng giữa ván: game hiện "Đang kết nối lại…" và vào lại đúng ván.
+- Ít khỉ còn sống: cửa thoát mở sớm hơn (Sống sót), cần ít trạm điện hơn (Chạy trốn).
+
+**Bản 12**
+- Cài đặt **Giảm máu me** (thay máu bằng bông trắng); tài khoản dưới 18 tuổi luôn bật.
+- Âm thanh 3D: bước chân quái nghe theo hướng trái/phải và nghẹt đi khi có tường chắn.
+- Mỗi mặt quái một kỹ năng riêng (ghi trên thẻ trong cửa hàng và màn hình đầu ván).
+- Treo máy online: 30 giây bị nhắc, 45 giây thì bot chơi thay, người đó về phòng chờ và không nhận chuối ván đó.
+- Hồ sơ online: số ván, tỉ lệ thắng, cứu bạn, thoát, làm quái, bắt khỉ.
+- Map **Tầng 0 nhỏ** (một phòng, khoảng 125 × 94 m, 4 trạm điện, tối đa 5 người): chọn trong sảnh offline; online máy chủ tự dùng khi phòng có 3–5 người thật.
+- Trang Cách chơi viết lại, có bản riêng cho điện thoại, và thêm chữ tiếng Anh cho các phần mới.
 
 ## Cấu trúc
 - `Assets/TheDeadlyMonkey/Core/` – luật chơi bằng C# thuần (không dùng Unity): di chuyển, leo tường, bắt, giết một đòn,
@@ -49,26 +75,29 @@ Máy chủ viết bằng C# (.NET 8) và dùng chung thư mục `Core` với gam
 - Từ mã nguồn (cần .NET 8 SDK): trong thư mục `Server` gõ `dotnet run -c Release`.
 - Đóng gói lại: `dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true`
   (thay `win-x64` bằng `linux-x64` cho VPS Linux).
-- Biến môi trường: `PORT` (mặc định 8787), `HOST` (0.0.0.0), `DATA_DIR` (./data), `TRUST_PROXY=1` khi chạy sau Caddy/nginx.
-- Quản trị: `TdmServer admin stats | reports | done <mã> | user <tên> | ban <tên> [lý do] | unban <tên> | clear-avatar <tên>`.
+- Biến môi trường: `PORT` (mặc định 8787), `HOST` (0.0.0.0), `DATA_DIR` (./data), `TRUST_PROXY=1` khi chạy sau Caddy/nginx,
+  `ADMIN_USER` / `ADMIN_PASS` (tài khoản admin tạo ở lần chạy đầu; không đặt `ADMIN_PASS` thì máy chủ tự sinh mật khẩu, in ra một lần và ghi vào `data/admin_lan_dau.txt`, đọc xong nên xoá tệp này).
+  `TDM_AFK="4,8"` chỉ dùng khi thử máy chủ (giây nhắc, giây đuổi người treo máy; mặc định 30 và 45).
+- Quản trị: `TdmServer admin stats | reports | done <mã> | user <tên> | ban <tên> [lý do] | unban <tên> | clear-avatar <tên> | give <tên> <chuối> | set-pass <tên> <mk> | make-admin <tên> | remove-admin <tên>`.
 - Cơ sở dữ liệu mới (SQLite, mật khẩu băm PBKDF2), không đọc được tài khoản của máy chủ Node cũ ở vòng 9–10. Giao thức giữ nguyên, nên bản web vòng 10 cũng vào được máy chủ này.
 - Tệp cài VPS `cai_vps.sh` cũ là cho máy chủ Node; khi thuê VPS sẽ làm bản cho máy chủ C#.
 
 ## Chưa có trong bản Unity này
-- Map riêng `map.glb` của bạn: bản này chỉ chạy map Tầng 0.
+- Map riêng `map.glb` của bạn: bản này chạy map Tầng 0 và Tầng 0 nhỏ.
 - Đổi ảnh đại diện ngay trong game (ảnh đổi ở bản web vẫn hiện cho người khác).
-- Mất mạng giữa ván: máy chủ cho máy tự chơi thay, game tự kết nối lại và nhận lại nhân vật. Phần này chưa chạy thử.
+- Nạp chuối bằng tiền thật: cần tài khoản Google Play Console / Apple Developer, gắn Unity IAP, máy chủ kiểm tra hoá đơn; trên PC cần cổng thanh toán riêng.
 
 ## Phím
 Shift chạy · Space nhảy, trên tường nhìn vào tường để leo, nhìn ra ngoài để bật đi · Chuột trái đánh/giết · Chuột phải tóm (quái) hoặc bắn ná (khỉ) ·
-E nhặt, sửa · C lướt · R gầm (làm khỉ gần đó hoảng sợ, chạy chậm, bị lộ; hồi 12 giây) · G nhổ tay khỉ · Q vẫy hoặc thả khỉ đang cầm · V đổi góc nhìn · M nhạc · F3 FPS · F11 toàn màn hình · Esc tạm dừng.
-Đang cầm khỉ: chuột trái ném (chỉ nát khi đập thẳng vào tường cao, rơi xuống sàn thì khỉ sống và choáng), chuột phải đổi cầm 1 tay / 2 tay, G nhổ tay (cầm 2 tay thì xé đôi), Q thả ra. Đang cầm khỉ thì không gầm được.
+E nhặt, sửa, chui vào / ra khỏi tủ, mở tủ (quái) · Z dùng vật phẩm · H hoặc nút giữa chuột báo "Quái ở đây" · C lướt / vồ · R gầm (làm khỉ gần đó hoảng sợ, chạy chậm, bị lộ; hồi 12 giây) · G nhổ tay khỉ, bỏ ná · Q vẫy hoặc thả khỉ đang cầm · V đổi góc nhìn · M nhạc · F3 FPS · F11 toàn màn hình · Esc tạm dừng.
+Đang cầm khỉ: chuột trái theo góc nhìn (cúi xuống đập sàn, ngẩng lên bóp nát, nhìn ngang ném; ném chỉ nát khi đập thẳng vào tường cao), chuột phải đổi cầm 1 tay / 2 tay, G nhổ tay (cầm 2 tay thì xé đôi), Q thả ra. Đang cầm khỉ thì không gầm được.
 
 ## Bản điện thoại (Android, iOS)
 Nút cảm ứng chỉ hiện ở bản điện thoại; bản máy tính vẫn dùng phím và chuột.
 - Chạm vào nửa trái màn hình: cần gạt hiện ngay dưới ngón tay để đi. Kéo ở phần còn lại để xoay máy quay.
 - Nút góc phải dưới: Tấn công, Nhảy (khi bị tóm thì bấm liên tục để giãy), Tóm / Bắn / Cầm 1-2 tay, Lao hoặc Lướt, Gầm (chỉ quái), Nhổ tay.
-- Bên trái: Chạy (bấm để bật, bấm lại để tắt), Nhặt · Sửa (hiện khi đứng cạnh súng ná hoặc trạm điện, giữ để làm).
+- Bên trái: Chạy (bấm để bật, bấm lại để tắt), Nhặt · Sửa (đổi thành Trốn / Ra ngoài / Mở tủ khi đứng cạnh tủ), Quái ở đây.
+- Nút vật phẩm (đèn pin, bom khói, băng) hiện khi đang cầm vật phẩm.
 - Hàng trên phải: Tạm dừng, Góc nhìn, Vẫy tay, Chat và Nói (khi chơi online).
 - Ảnh nút ở `Assets/StreamingAssets/ui/touch`. Thay ảnh cùng tên là đổi nút; ảnh `en_*.png` dùng khi chọn tiếng Anh.
 - Thử trên máy tính: Window > General > Device Simulator, chọn một điện thoại rồi bấm Play.

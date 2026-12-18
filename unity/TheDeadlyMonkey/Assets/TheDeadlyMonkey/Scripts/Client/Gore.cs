@@ -76,7 +76,18 @@ namespace TDM.Client
             }
             halves.Clear(); parts.Clear(); chunks.Clear(); drips.Clear(); for (int i = 0; i < MAXD; i++) decals[i] = null; dNext = 0; dCount = 0; decalDirty = true;
         }
-        public static void Drip(Transform bone, float t, float rate = 0.9f) { if (I != null) I.drips.Add(new Drop { bone = bone, t = t, rate = rate }); }
+        public static void Drip(Transform bone, float t, float rate = 0.9f) { if (I != null && !Low) I.drips.Add(new Drop { bone = bone, t = t, rate = rate }); }
+        // bản 12: chế độ giảm máu me (bật trong Cài đặt; tài khoản dưới 18 tuổi luôn bật). Khỉ vỡ ra như thú bông:
+        // ruột bông trắng thay cho máu, không vết loang trên sàn / tường, không nhỏ giọt.
+        public static bool Low;
+        public void SetLow(bool on)
+        {
+            Low = on;
+            void C(Material m, int hex, int em) { if (!m) return; m.SetColor("_Color", Cv.Hex(hex)); m.SetColor("_EmissionColor", Cv.Hex(em)); }
+            if (on) { C(pMat, 0xe4dccb, 0x000000); C(cMat, 0xd6ccb6, 0); C(inMat, 0xe8e0cc, 0x101010); C(gutMat, 0xd8d0c0, 0); C(boneMat, 0xf0ead8, 0); }
+            else { C(pMat, 0x7a0000, 0x1a0000); C(cMat, 0x8a1a14, 0x160000); C(inMat, 0x5a0404, 0x120000); C(gutMat, 0x8c2a2a, 0x1a0202); C(boneMat, 0xe8dcc4, 0); }
+            if (on) { drips.Clear(); for (int i = 0; i < MAXD; i++) decals[i] = null; dNext = 0; dCount = 0; decalDirty = true; }
+        }
 
         // ---- tia đụng map (toạ độ Unity)
         bool Cast(Vector3 o, Vector3 d, float max, out float dist, out Vector3 n, out Vector3 p)
@@ -251,13 +262,13 @@ namespace TDM.Client
         // mặt cắt hình quạt: đỏ sẫm ở giữa, hồng ở mép (mặt phẳng XY của khối, +Z quay ra ngoài)
         static Mesh CapMesh(float[] rad, int NA, float sg)
         {
-            var pos = new List<Vector3> { Vector3.zero }; var col = new List<Color> { new Color(0.18f, 0, 0) }; var tri = new List<int>();
+            var pos = new List<Vector3> { Vector3.zero }; var col = new List<Color> { Low ? new Color(0.8f, 0.77f, 0.7f) : new Color(0.18f, 0, 0) }; var tri = new List<int>();
             for (int i = 0; i < NA; i++)
             {
                 float a = (i + 0.5f) / NA * Mathf.PI * 2, r = rad[i] * rf(0.82f, 0.98f), cx = Mathf.Cos(a) * sg, sy = Mathf.Sin(a), mid = 0.55f * r;
                 // khối nhìn ra +Z trong toạ độ three; đổi sang Unity: lật x
-                pos.Add(new Vector3(-cx * mid, sy * mid, rf(0, 0.02f))); col.Add(new Color(0.42f, 0.03f, 0.03f));
-                pos.Add(new Vector3(-cx * r, sy * r, rf(-0.01f, 0.01f))); col.Add(new Color(0.75f, 0.3f, 0.26f));
+                pos.Add(new Vector3(-cx * mid, sy * mid, rf(0, 0.02f))); col.Add(Low ? new Color(0.9f, 0.87f, 0.8f) : new Color(0.42f, 0.03f, 0.03f));
+                pos.Add(new Vector3(-cx * r, sy * r, rf(-0.01f, 0.01f))); col.Add(Low ? new Color(0.95f, 0.93f, 0.88f) : new Color(0.75f, 0.3f, 0.26f));
             }
             for (int i = 0; i < NA; i++) { int a = 1 + i * 2, b = 1 + ((i + 1) % NA) * 2; tri.AddRange(new[] { 0, a, b, a, a + 1, b + 1, a, b + 1, b }); }
             var me = new Mesh { name = "cap" }; me.SetVertices(pos); me.SetColors(col); me.SetTriangles(tri, 0); me.RecalculateNormals(); me.RecalculateBounds(); return me;
@@ -460,6 +471,7 @@ namespace TDM.Client
         }
         void AddDecal(Vector3 p, Vector3 n, float size, float grow = 0, float stretch = 1)
         {
+            if (Low) return;
             if (!FitDecal(ref p, n, ref size, stretch)) return;
             int i = dNext; dNext = (dNext + 1) % MAXD; var d = decals[i] ?? (decals[i] = new Decal());
             d.p = p + n * (0.012f + Random.value * 0.006f);

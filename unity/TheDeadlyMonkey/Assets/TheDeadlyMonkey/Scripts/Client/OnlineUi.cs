@@ -93,7 +93,7 @@ namespace TDM.Client
         }
 
         // ---------------- sảnh online
-        Text oWho, oCoins, oMsg, dmTitle; InputField oCode, fAdd, mName, mOld, mNew, dmIn; RectTransform fList, dmBox, dmLines;
+        Text oWho, oCoins, oMsg, dmTitle; Text[] oStat; int[] oStatV; InputField oCode, fAdd, mName, mOld, mNew, dmIn; RectTransform fList, dmBox, dmLines;
         void BuildHub()
         {
             var s = Scr("onl", true, 1600, 960);
@@ -101,7 +101,7 @@ namespace TDM.Client
             H2(left.transform, "Chơi online", 38);
             oWho = Txt(left.transform, "", 24, Theme.Gold, TextAnchor.MiddleLeft, true, "who", false); LE(oWho, -1, 34);
             oCoins = Note(left.transform, "", 18, null, 28);
-            Btn(left.transform, "Vào nhanh", () => JoinRoom("room.quick", null), "main", 24, -1, 62);
+            Btn(left.transform, "▶ CHƠI NGAY", () => JoinRoom("room.quick", null), "main", 32, -1, 84);
             var cr = Row(left.transform, 56);
             Btn(cr, "Tạo phòng riêng", () => JoinRoom("room.create", null), "sec", 20, 260, 54);
             oCode = Field(cr, I18n.En ? "Room code" : "Mã phòng", 200, 54, false, 5); oCode.characterValidation = InputField.CharacterValidation.Alphanumeric;
@@ -109,6 +109,18 @@ namespace TDM.Client
             Note(left.transform, "Mỗi phòng tối đa 10 người, thiếu thì máy tự thêm khỉ bot. Máy chủ chạy luật chơi và tính chuối, nên chuối kiếm được ở đây được cộng vào tài khoản của bạn.", 17, null, 56);
             Gap(left.transform, 6);
             var hs = Txt(left.transform, "Hồ sơ", 22, Theme.Gold, TextAnchor.MiddleLeft, true); LE(hs, -1, 32);
+            // bản 12: thống kê hồ sơ (số kiểu công nghiệp)
+            var sr = Row(left.transform, 78, 8);
+            string[] sl = { "Ván", "Tỉ lệ thắng", "Cứu bạn", "Thoát", "Làm quái", "Bắt khỉ" };
+            Color[] sc = { Theme.Ink, Theme.Gold, Theme.Green, Theme.Green, Theme.Blood2, Theme.Blood2 };
+            oStat = new Text[sl.Length]; oStatV = new int[sl.Length];
+            for (int i = 0; i < sl.Length; i++)
+            {
+                var cell = Img(sr, Theme.Card2, RoundS, "st"); LE(cell, 112, 76); VList(cell, 0, 4, TextAnchor.MiddleCenter);
+                oStat[i] = StatNum(cell.transform, sc[i], 32); LE(oStat[i], -1, 42);
+                var lb = Txt(cell.transform, sl[i], 14, Theme.Mut, TextAnchor.MiddleCenter, false, "l"); LE(lb, -1, 22);
+                oStatV[i] = -1;
+            }
             var nr = Row(left.transform, 50);
             mName = Field(nr, "Tên hiển thị", 420, 48, false, 20);
             Btn(nr, "Lưu tên", () => Net.Req("profile", new JObj { ["display"] = mName.text }, r => { Net.user = r.GetValueOrDefault("user") as JObj ?? Net.user; RenderHub(); Msg(oMsg, "Đã đổi tên."); }, e => Msg(oMsg, e, true)), "sec", 18, 160, 48);
@@ -135,7 +147,7 @@ namespace TDM.Client
             var dv = New("dv", dmBox); LE(dv, -1, -1, -1, 1);
             dmLines = Scroll(dv, out _); Fill((RectTransform)dmLines.parent); VList(dmLines, 2); Fit(dmLines);
             var di = Row(dmBox, 48);
-            dmIn = Field(di, "", 400, 46, false, 200); dmIn.onEndEdit.AddListener(_ => { if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) SendDm(); });
+            dmIn = Field(di, "", 400, 46, false, 200); dmIn.onEndEdit.AddListener(_ => { if (Platform.Touch || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) SendDm(); });
             Btn(di, "Gửi", () => SendDm(), "main", 18, 110, 46);
             Show(dmBox, false);
         }
@@ -151,9 +163,19 @@ namespace TDM.Client
             var u = Net.user;
             oWho.text = Json.S(u.GetValueOrDefault("display")) + "  <size=18><color=#a59a86>@" + Json.S(u.GetValueOrDefault("username")) + "</color></size>";
             string grp = Net.Group;
-            oCoins.text = (I18n.En ? "Bananas: " : "Chuối: ") + (long)Json.Num(u.GetValueOrDefault("coins")) + " · " + (I18n.En ? "rounds " : "ván ") + Json.I(u.GetValueOrDefault("games")) + " · " + (I18n.En ? "wins " : "thắng ") + Json.I(u.GetValueOrDefault("wins"))
+            oCoins.text = (I18n.En ? "Bananas: " : "Chuối: ") + (long)Json.Num(u.GetValueOrDefault("coins"))
                 + (grp != null && grp != "adult" ? (I18n.En ? " · under-18 account: no voice, quick chat in rooms" : " · tài khoản dưới 18 tuổi: không voice, chỉ chat nhanh trong phòng") : "");
             if (mName && !mName.isFocused) mName.text = Json.S(u.GetValueOrDefault("display"));
+            if (oStat != null)
+            {
+                int g = Json.I(u.GetValueOrDefault("games")), w = Json.I(u.GetValueOrDefault("wins"));
+                int[] v = { g, g > 0 ? Mathf.RoundToInt(100f * w / g) : 0, Json.I(u.GetValueOrDefault("resc")), Json.I(u.GetValueOrDefault("esc")), Json.I(u.GetValueOrDefault("mg")), Json.I(u.GetValueOrDefault("catch")) };
+                for (int i = 0; i < v.Length; i++)
+                {
+                    if (oStatV[i] == v[i]) continue; oStatV[i] = v[i];
+                    var cu = oStat[i].GetComponent<CountUp>(); if (i == 1) cu.suffix = "%"; cu.Play(v[i], i * 0.06f);
+                }
+            }
         }
         void TakeFriends(JObj r) { var l = Json.A(r.GetValueOrDefault("list")); if (l == null) return; friends.Clear(); foreach (var x in l) if (x is JObj j) friends.Add(j); RenderFriends(); RenderRoom(); }
         static long Id(JObj o) => (long)Json.Num(o.GetValueOrDefault("id"));
@@ -206,7 +228,9 @@ namespace TDM.Client
         {
             var s = Scr("room", true, 1820, 960);
             var left = Panel(s, "left"); At(left.rectTransform, 0.5f, 0.5f, 520, 940, -640, 0); VList(left, 8, 22);
-            rCode = Txt(left.transform, "", 30, Theme.Gold, TextAnchor.MiddleLeft, true, "code", false); LE(rCode, -1, 42);
+            var cRow = Row(left.transform, 46);
+            rCode = Txt(cRow, "", 30, Theme.Gold, TextAnchor.MiddleLeft, true, "code", false); LE(rCode, -1, 42, 1);
+            Btn(cRow, "Sao chép mã", () => { string c = room != null ? Json.S(room.GetValueOrDefault("code")) : null; if (c == null) return; GUIUtility.systemCopyBuffer = c; Msg(rMsg, L("Đã chép mã " + c + ". Gửi cho bạn để vào cùng phòng.", "Copied code " + c + ". Send it to a friend to join.")); }, "sec", 17, 170, 42, false);
             rState = Note(left.transform, "", 18, null, 28);
             var pv = New("pv", left.transform); LE(pv, -1, -1, -1, 1);
             rPlayers = Scroll(pv, out _); Fill((RectTransform)rPlayers.parent); VList(rPlayers, 4); Fit(rPlayers);
@@ -238,7 +262,7 @@ namespace TDM.Client
             for (int i = 0; i < Proto.QUICK.Length; i++) { int k = i; Btn(rQuick, Proto.QUICK[i], () => SendQuick(k), "sec", 15, -1, 40); }
             var ci = Row(right.transform, 48);
             rChatIn = Field(ci, I18n.En ? "Type a message…" : "Nhập tin nhắn…", 340, 46, false, 200);
-            rChatIn.onEndEdit.AddListener(_ => { if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) { SendChatText(rChatIn); rChatIn.ActivateInputField(); } });
+            rChatIn.onEndEdit.AddListener(_ => { if (Platform.Touch || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) { SendChatText(rChatIn); rChatIn.ActivateInputField(); } });
             Btn(ci, "Gửi", () => SendChatText(rChatIn), "main", 18, 100, 46);
         }
         public void ShowRoom() { Show("room"); }
@@ -275,10 +299,36 @@ namespace TDM.Client
             var on = friends.FindAll(f => Json.S(f.GetValueOrDefault("state")) == "ok" && Json.B(f.GetValueOrDefault("online")));
             var il = Txt(rInv, "Mời bạn", 17, Theme.Mut, TextAnchor.MiddleLeft, true); LE(il, 110, 44);
             if (on.Count == 0) { var n0 = Txt(rInv, "Chưa có bạn bè online", 16, Theme.Mut, TextAnchor.MiddleLeft); LE(n0, 300, 44); }
-            foreach (var f in on.GetRange(0, Mathf.Min(4, on.Count))) { long fid = Id(f); Btn(rInv, Json.S(f.GetValueOrDefault("name")), () => Net.Req("room.invite", new JObj { ["to"] = fid }, _ => Msg(rMsg, "Đã gửi lời mời."), e => Msg(rMsg, e, true)), "sec", 15, 130, 42, false); }
+            foreach (var f in on.GetRange(0, Mathf.Min(3, on.Count))) { long fid = Id(f); Btn(rInv, Json.S(f.GetValueOrDefault("name")), () => Invite(fid), "sec", 15, 130, 42, false); }
+            Btn(rInv, on.Count > 3 ? L("Tất cả (" + on.Count + ")", "All (" + on.Count + ")") : L("Mời bạn bè", "Invite friends"), InviteModal, "main", 15, 150, 42, false);
             bool adult = Net.Adult; Show(rChatIn.transform.parent, adult);
         }
         public static bool VoiceSpeaking(long id) => Voice.Speaking(id);
+        void Invite(long fid) => Net.Req("room.invite", new JObj { ["to"] = fid }, _ => Msg(rMsg, "Đã gửi lời mời."), e => Msg(rMsg, e, true));
+        // danh sách đầy đủ: mọi bạn bè đang online + mã phòng để gửi cho người chưa kết bạn
+        void InviteModal()
+        {
+            Modal(p =>
+            {
+                var h = HeadTxt(p, L("Mời bạn vào phòng", "Invite to room"), 30, Theme.Gold, TextAnchor.MiddleLeft); LE(h, -1, 44);
+                string code = room != null ? Json.S(room.GetValueOrDefault("code")) : "";
+                var cr = Row(p, 52);
+                var ct = StatNum(cr, Theme.Gold, 40); ct.GetComponent<CountUp>().enabled = false; ct.text = code; ct.alignment = TextAnchor.MiddleLeft; LE(ct, -1, 50, 1);
+                Btn(cr, "Sao chép mã", () => { GUIUtility.systemCopyBuffer = code; Msg(rMsg, L("Đã chép mã " + code + ".", "Copied " + code + ".")); }, "sec", 18, 180, 48, false);
+                Note(p, "Người chưa là bạn bè: gửi mã này, họ nhập ở ô Mã phòng rồi bấm Vào phòng.", 16, null, 44);
+                var on = friends.FindAll(f => Json.S(f.GetValueOrDefault("state")) == "ok" && Json.B(f.GetValueOrDefault("online")));
+                if (on.Count == 0) Note(p, "Chưa có bạn bè nào online.", 17, null, 30);
+                var sv = New("sv", p); LE(sv, -1, Mathf.Min(6, Mathf.Max(1, on.Count)) * 54);
+                var list = Scroll(sv, out _); Fill((RectTransform)list.parent); VList(list, 6, 2); Fit(list);
+                foreach (var f in on)
+                {
+                    long fid = Id(f); var r = Img(list, Theme.Card2, RoundS, "f"); HList(r, 6, 6); LE(r, -1, 48);
+                    var t = Txt(r.transform, Json.S(f.GetValueOrDefault("name")), 19, Theme.Ink, TextAnchor.MiddleLeft, true, "n", false); LE(t, -1, 38, 1);
+                    Button b = null; b = Btn(r.transform, "Mời", () => { Invite(fid); if (b) { Label(b).text = T("Đã mời"); b.interactable = false; } }, "main", 17, 120, 38, false);
+                }
+                var cl = Row(p, 56); var sp = New("sp", cl); LE(sp, -1, -1, 1); Btn(cl, "Đóng", CloseModal, "sec", 20, 160, 52);
+            });
+        }
 
         // ---------------- người khác: kết bạn, tắt tiếng, chặn, báo cáo
         RectTransform modal;
@@ -365,8 +415,8 @@ namespace TDM.Client
             gBar = (RectTransform)Panel(gChat, "bar", Theme.Glass, false).transform; VList(gBar, 6, 10); LE(gBar, -1, -1);
             var q = New("q", gBar); var gl = q.gameObject.AddComponent<GridLayoutGroup>(); gl.cellSize = new Vector2(150, 38); gl.spacing = new Vector2(6, 6); LE(q, -1, 132);
             for (int i = 0; i < Proto.QUICK.Length; i++) { int k = i; Btn(q, Proto.QUICK[i], () => { SendQuick(k); CloseChat(); }, "sec", 15, -1, 38); }
-            gIn = Field(gBar, I18n.En ? "Type a message, Enter to send" : "Nhập tin nhắn, Enter để gửi", -1, 46, false, 200);
-            gIn.onEndEdit.AddListener(_ => { if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) { SendChatText(gIn); CloseChat(); } });
+            gIn = Field(gBar, Platform.Touch ? (I18n.En ? "Type a message, then tap Send" : "Nhập tin nhắn rồi bấm Gửi") : I18n.En ? "Type a message, Enter to send" : "Nhập tin nhắn, Enter để gửi", -1, 46, false, 200);
+            gIn.onEndEdit.AddListener(_ => { if (Platform.Touch || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) { SendChatText(gIn); CloseChat(); } });
             gVoice = Txt(root, "", 20, Theme.Gold, TextAnchor.LowerRight, true, "voice", false); At(gVoice.rectTransform, 1, 0, 500, 200, -30, 170); Outline(gVoice, 2);
             Show(gBar, false); Show(gChat, false);
         }
@@ -422,8 +472,13 @@ namespace TDM.Client
         public void Toast(string text, float sec = 7, string act = null, System.Action onAct = null)
         {
             if (!toasts) return;
-            var p = Panel(toasts, "toast", Theme.Card, true); VList(p, 6, 14); LE(p, -1, -1);
-            var t = Txt(p.transform, text, 18, Theme.Ink, TextAnchor.UpperLeft, false, "t", false); LE(t, -1, -1);
+            // tấm sắt "khung thông báo góc phải" của bạn (cắt 9 mảnh nên dài ngắn đều giữ góc đinh tán)
+            var ns = UiArt.Get("role/notice.png");
+            Image p = ns != null ? Img(toasts, Color.white, ns, "toast", true) : Panel(toasts, "toast", Theme.Card, true);
+            if (ns != null) p.type = Image.Type.Sliced;
+            VList(p, 6, 0); var vl = p.GetComponent<VerticalLayoutGroup>(); vl.padding = new RectOffset(30, 30, 20, 22); LE(p, -1, -1);
+            var t = Txt(p.transform, text, 20, Cv.Hex(0xe6e1d3), TextAnchor.UpperLeft, false, "t", false); t.font = FHead; LE(t, -1, -1);
+            var sh = t.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0, 0, 0, 0.8f); sh.effectDistance = new Vector2(1.5f, -2);
             var rt = (RectTransform)p.transform;
             if (act != null) { var r = Row(p.transform, 42); Btn(r, act, () => { onAct?.Invoke(); Object.Destroy(rt.gameObject); }, "main", 16, 140, 40); Btn(r, "Đóng", () => Object.Destroy(rt.gameObject), "sec", 16, 110, 40); }
             toastList.Add((rt, Time.unscaledTime + sec));
@@ -442,8 +497,9 @@ namespace TDM.Client
             Net.On("me", m =>
             {
                 if (Net.user != null) Prefs.coins = (int)Json.Num(Net.user.GetValueOrDefault("coins")); // trước ApplySave: cấp tính từ số chuối này
+                TakeWallet(Net.user);
                 if (m.GetValueOrDefault("save") is JObj sv) R.ApplySave(sv);
-                RenderHub();
+                RenderHub(); if (cur == "shop") RenderShop(); if (cur == "topup") RenderTopup(); if (cur == "menu") RefreshMenu();
                 // mất mạng rồi vào lại: đang dở ván thì máy chủ tự đưa vào lại phòng (gửi "room" và "init" trước câu trả lời hello);
                 // không thấy "room" mới nghĩa là phòng đã mất
                 if (Json.B(m.GetValueOrDefault("hello")) && room != null && roomSeen == roomSeenAtClose)
@@ -464,9 +520,14 @@ namespace TDM.Client
                 else RenderRoom();
             });
             Net.On("chat", ChatLine);
+            // bản 12: đứng yên quá lâu trong ván
+            Net.On("afkwarn", m => { if (R.online) Banner(I18n.En ? "MOVE! AFK in " + Json.I(m.GetValueOrDefault("sec")) + " s" : "CỬ ĐỘNG ĐI! Còn " + Json.I(m.GetValueOrDefault("sec")) + " giây là bị coi như treo máy", 4f); });
+            Net.On("afk", _ => { if (!R.online) return; R.BackToRoom(); Toast(I18n.En ? "You were idle too long. A bot took your place." : "Bạn đứng yên quá lâu nên máy đã chơi thay. Bạn được đưa về phòng chờ.", 8); });
             Net.On("init", m => { CloseModal(); CloseChat(); R.StartOnline(m); });
             Net.On("s", m => R.OnSnap(m));
-            Net.On("end", m => { lvBefore = Prefs.Lv; if (Net.user != null && Json.IsNum(m.GetValueOrDefault("coins"))) { Net.user["coins"] = m["coins"]; Prefs.coins = Json.I(m["coins"]); } R.OnEnd(m); });
+            Net.On("end", m => { lvBefore = Prefs.Lv; if (Net.user != null && Json.IsNum(m.GetValueOrDefault("coins"))) { Net.user["coins"] = m["coins"]; Prefs.coins = Json.I(m["coins"]); }
+                if (Net.user != null && m.GetValueOrDefault("user") is JObj nu) foreach (var k in new[] { "games", "wins", "resc", "esc", "mg", "catch" }) if (nu.ContainsKey(k)) Net.user[k] = nu[k];
+                R.OnEnd(m); });
             Net.On("friends", TakeFriends);
             Net.On("friendReq", m => { long id = (long)Json.Num(m.GetValueOrDefault("from")); Toast(Json.S(m.GetValueOrDefault("name")) + " " + T("muốn kết bạn với bạn") + ".", 10, "Đồng ý", () => Net.Req("friend.accept", new JObj { ["id"] = id }, TakeFriends)); });
             Net.On("invite", m => { var code = Json.S(m.GetValueOrDefault("code")); Toast(Json.S(m.GetValueOrDefault("name")) + (I18n.En ? " invites you to room " : " mời bạn vào phòng ") + code + ".", 15, "Vào", () => { if (!R.online) JoinRoom("room.join", code); }); });
@@ -483,23 +544,19 @@ namespace TDM.Client
         public bool endOnline;
         public void ShowEndOnline(JObj m)
         {
-            endOnline = true; Label(eMenu).text = T("Rời phòng"); Label(eAgain).text = T("Về phòng chờ");
+            endOnline = true; SetArtBtn(eMenu, eMenuL, "btn_menu", L("Rời phòng", "Leave room")); SetArtBtn(eAgain, eAgainL, "btn_again", L("Về phòng chờ", "Back to room"));
             bool won = Json.B(m.GetValueOrDefault("won"));
-            Clear(eTitle);
-            Sprite art = won && !I18n.En ? UiArt.Get("art/chien_thang.png") : !won && I18n.En ? UiArt.Get("art/defeat.png") : null;
-            if (art) { var im = Img(eTitle, Color.white, art, "t"); im.preserveAspect = true; LE(im, 150 * art.rect.width / art.rect.height, 150); }
-            else { var t = Txt(eTitle, won ? "VICTORY" : "THẤT BẠI", 96, won ? Theme.Gold : Theme.Blood2, TextAnchor.MiddleCenter, true, "t", false); Outline(t, 4); LE(t, 900, 150); }
+            EndTitle(won);
             eWhy.text = T((Json.S(m.GetValueOrDefault("why")) ?? "") + ".");
             var sm = Json.A(m.GetValueOrDefault("sum")); int[] sum = null;
             if (sm != null && sm.Count >= 5) { sum = new int[5]; for (int i = 0; i < 5; i++) sum[i] = Json.I(sm[i]); }
-            if (sum != null) EndSum(sum); else Clear(eSum);
-            if (Net.user != null && Json.IsNum(m.GetValueOrDefault("coins"))) EndLevel(lvBefore, Json.I(m["coins"])); else Show(eLv, false);
-            Clear(eStats);
+            EndSum(sum);
+            bool acct = Net.user != null && Json.IsNum(m.GetValueOrDefault("coins"));
+            if (acct) { EndLevel(lvBefore, Json.I(m["coins"])); if (Json.IsNum(m.GetValueOrDefault("bal"))) { Prefs.bal = (long)Json.Num(m["bal"]); Net.user["bal"] = m["bal"]; } } else Show(eLv, false);
+            EndReward(Json.IsNum(m.GetValueOrDefault("earn")) ? Json.I(m["earn"]) : 0, Prefs.bal, acct);
             var lines = new List<string>(); foreach (var l in Json.A(m.GetValueOrDefault("lines")) ?? new List<object>()) if (l is string s) lines.Add(s);
-            if (Json.IsNum(m.GetValueOrDefault("coins"))) lines.Add((I18n.En ? "Bananas in your account: " : "Chuối trong tài khoản: ") + Json.I(m["coins"]));
-            foreach (var l in lines) { var t = Txt(eStats, StripEmoji(T(l)), 20, Theme.Ink, TextAnchor.UpperLeft, false, "l", false); LE(t, 440, -1); }
-            Clear(eTable);
-            TRow(new[] { T("Tên"), T("Vai"), T("Kết quả"), T("Thời gian sống") }, null, true, false);
+            EndLines(lines);
+            Clear(eTable); TRow(null, null, true, false);
             foreach (var o in Json.A(m.GetValueOrDefault("table")) ?? new List<object>())
             {
                 var r = o as JObj; if (r == null) continue; string cls = Json.S(r.GetValueOrDefault("cls"));
@@ -507,6 +564,7 @@ namespace TDM.Client
                 bool me = (long)Json.Num(r.GetValueOrDefault("uid")) == Net.MyId && Net.MyId > 0;
                 TRow(new[] { Json.S(r.GetValueOrDefault("name")), T(Json.S(r.GetValueOrDefault("role"))), T(Json.S(r.GetValueOrDefault("res"))), Json.S(r.GetValueOrDefault("alive")) ?? "" }, rc, false, me);
             }
+            RefreshWallet();
             Show("end");
         }
     }

@@ -1,0 +1,556 @@
+// Bản 10: màn thất bại / thắng và màn giới thiệu vai làm từ ảnh của bạn, cửa hàng có ví chuối, màn Nạp (chưa thu tiền thật),
+// bảng quản trị cho tài khoản admin, thanh trên cùng ở menu (cấp + ví + nút Nạp).
+// Số trên thẻ thống kê: phông Anton (giấy phép OFL, Resources/fonts/Anton-OFL.txt), màu theo thẻ, đổ dần sáng trên tối dưới,
+// viền nâu đen #1A1512, bóng đổ, đếm từ 0 lên trong 0,6 giây theo giờ thật (không bị dừng khi game tạm dừng).
+// Dự án dùng chữ uGUI thường (không dùng TextMeshPro) nên các hiệu ứng trên làm bằng BaseMeshEffect + Outline + Shadow.
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using TDM.Core;
+using static TDM.Client.UiKit;
+using Char = TDM.Core.Char;
+
+namespace TDM.Client
+{
+    // đổ màu dọc: trên sáng, dưới tối (như ánh đèn trần hắt xuống)
+    public class VGrad : BaseMeshEffect
+    {
+        public Color top = Color.white, bottom = new Color(0.62f, 0.6f, 0.58f);
+        public override void ModifyMesh(VertexHelper vh)
+        {
+            if (!IsActive() || vh.currentVertCount == 0) return;
+            var v = new UIVertex(); float lo = float.MaxValue, hi = float.MinValue;
+            for (int i = 0; i < vh.currentVertCount; i++) { vh.PopulateUIVertex(ref v, i); lo = Mathf.Min(lo, v.position.y); hi = Mathf.Max(hi, v.position.y); }
+            float h = Mathf.Max(1, hi - lo);
+            for (int i = 0; i < vh.currentVertCount; i++)
+            {
+                vh.PopulateUIVertex(ref v, i);
+                var k = Color.Lerp(bottom, top, (v.position.y - lo) / h);
+                v.color = (Color32)((Color)v.color * k); vh.SetUIVertex(v, i);
+            }
+        }
+    }
+    // giãn chữ (như Character Spacing của TextMeshPro): em = phần của cỡ chữ, 0,06 ≈ 6 trong TMP
+    public class LetterSpace : BaseMeshEffect
+    {
+        public float em = 0.06f;
+        public override void ModifyMesh(VertexHelper vh)
+        {
+            if (!IsActive() || vh.currentVertCount < 4) return;
+            var t = GetComponent<Text>(); float sp = em * (t ? t.fontSize : 40);
+            var vs = new List<UIVertex>(); vh.GetUIVertexStream(vs); // 6 đỉnh mỗi chữ
+            int n = vs.Count / 6; if (n == 0) return;
+            var a = t ? t.alignment : TextAnchor.MiddleCenter;
+            float k = a == TextAnchor.UpperLeft || a == TextAnchor.MiddleLeft || a == TextAnchor.LowerLeft ? 0 : a == TextAnchor.UpperRight || a == TextAnchor.MiddleRight || a == TextAnchor.LowerRight ? 1 : 0.5f;
+            int start = 0; float lastX = float.MinValue;
+            void Line(int from, int to) { int c = to - from; for (int q = from; q < to; q++) { float dx = (q - from) * sp - (c - 1) * sp * k; for (int j = 0; j < 6; j++) { var v = vs[q * 6 + j]; v.position.x += dx; vs[q * 6 + j] = v; } } }
+            for (int q = 0; q < n; q++) { float x = vs[q * 6].position.x; if (x < lastX - 1) { Line(start, q); start = q; } lastX = x; }
+            Line(start, n);
+            vh.Clear(); vh.AddUIVertexTriangleStream(vs);
+        }
+    }
+    // số chạy từ 0 lên giá trị thật, dùng giờ thật (unscaledDeltaTime)
+    public class CountUp : MonoBehaviour
+    {
+        public Text text; public int target; public float dur = 0.6f, delay; public string prefix = "", suffix = ""; float t;
+        public void Play(int v, float d = 0) { target = v; delay = d; t = 0; if (text) text.text = prefix + "0" + suffix; enabled = true; }
+        void Update()
+        {
+            if (!text) return;
+            if (delay > 0) { delay -= Time.unscaledDeltaTime; return; }
+            t += Time.unscaledDeltaTime; float k = Mathf.Clamp01(t / dur); k = 1 - (1 - k) * (1 - k);
+            text.text = prefix + Mathf.RoundToInt(Mathf.Lerp(0, target, k)) + suffix;
+            if (t >= dur) { text.text = prefix + target + suffix; enabled = false; }
+        }
+    }
+
+    public partial class Ui
+    {
+        static Font fNum, fHead;
+        public static Font FNum => fNum ? fNum : (fNum = Resources.Load<Font>("fonts/Anton-Regular") ?? FB);
+        public static Font FHead => fHead ? fHead : (fHead = Resources.Load<Font>("fonts/BarlowCondensed-Bold") ?? FB);
+        static readonly Color Ink2 = Cv.Hex(0x1a1512);
+        // chữ số kiểu công nghiệp
+        public static Text StatNum(Transform p, Color c, int size)
+        {
+            var t = Txt(p, "0", size, Color.white, TextAnchor.MiddleCenter, true, "num", false); t.font = FNum;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow;
+            var g = t.gameObject.AddComponent<VGrad>(); g.top = Color.Lerp(c, Color.white, 0.35f); g.bottom = c * 0.72f; g.bottom.a = 1;
+            var o = t.gameObject.AddComponent<UnityEngine.UI.Outline>(); o.effectColor = Ink2; o.effectDistance = new Vector2(size * 0.04f, -size * 0.04f);
+            var o2 = t.gameObject.AddComponent<UnityEngine.UI.Outline>(); o2.effectColor = Ink2; o2.effectDistance = new Vector2(-size * 0.04f, size * 0.04f);
+            var sh = t.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0, 0, 0, 0.75f); sh.effectDistance = new Vector2(size * 0.06f, -size * 0.07f);
+            t.gameObject.AddComponent<CountUp>().text = t;
+            return t;
+        }
+        // chữ tiêu đề (Barlow Condensed đậm, đủ dấu tiếng Việt)
+        public static Text HeadTxt(Transform p, string s, int size, Color c, TextAnchor a = TextAnchor.MiddleCenter)
+        {
+            var t = Txt(p, s, size, c, a, true, "head", false); t.font = FHead; Outline(t, Mathf.Max(1.5f, size * 0.05f), 0.9f); return t;
+        }
+        // kiểu chữ theo ghi chú của bạn (làm bằng chữ uGUI: đổ màu dọc + viền + bóng + giãn chữ thay cho vật liệu TextMeshPro)
+        public static Text StyleTitle(Text t, Color top, Color bottom, float spacing = 0.06f)
+        {
+            t.font = FNum;
+            foreach (var e in t.GetComponents<BaseMeshEffect>()) Object.DestroyImmediate(e);
+            t.gameObject.AddComponent<LetterSpace>().em = spacing;
+            var g = t.gameObject.AddComponent<VGrad>(); g.top = top; g.bottom = bottom; t.color = Color.white;
+            float o = Mathf.Max(2f, t.fontSize * 0.045f);
+            foreach (var d in new[] { new Vector2(o, -o), new Vector2(-o, o), new Vector2(o, o), new Vector2(-o, -o) }) { var ol = t.gameObject.AddComponent<Shadow>(); ol.effectColor = Cv.Hex(0x24170b); ol.effectDistance = d; }
+            var sh = t.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0, 0, 0, 0.78f); sh.effectDistance = new Vector2(t.fontSize * 0.06f, -t.fontSize * 0.09f);
+            return t;
+        }
+        public static Text StyleBody(Text t)
+        {
+            t.font = FHead; t.color = Cv.Hex(0xe6e1d3);
+            foreach (var e in t.GetComponents<BaseMeshEffect>()) Object.DestroyImmediate(e);
+            var sh = t.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0, 0, 0, 0.85f); sh.effectDistance = new Vector2(1.5f, -Mathf.Max(2, t.fontSize * 0.08f));
+            return t;
+        }
+        public static Text StyleTag(Text t)
+        {
+            t.font = FHead; t.color = Cv.Hex(0xd8d2c5); t.text = t.text.ToUpperInvariant();
+            foreach (var e in t.GetComponents<BaseMeshEffect>()) Object.DestroyImmediate(e);
+            t.gameObject.AddComponent<LetterSpace>().em = 0.11f;
+            var o = t.gameObject.AddComponent<UnityEngine.UI.Outline>(); o.effectColor = Color.black; o.effectDistance = new Vector2(1.5f, -1.5f);
+            return t;
+        }
+        static Sprite EndArt(string n) => UiArt.Get("end/" + n + ".png");
+        static Sprite EndArtL(string n) => I18n.En ? (UiArt.Get("end/" + n + "_blank.png") ?? EndArt(n)) : (EndArt(n) ?? UiArt.Get("end/" + n + "_blank.png"));
+        static Image ArtImg(Transform p, Sprite s, string name, float w, float h, bool ray = false)
+        {
+            var im = Img(p, Color.white, s, name, ray); im.preserveAspect = true; if (w > 0 || h > 0) LE(im, w, h, -1, -1, w, h); return im;
+        }
+        // chữ đặt trong một ô theo tỉ lệ của ảnh (x0, y0 trên-trái … x1, y1 dưới-phải như trong tệp ảnh)
+        static Text BoxTxt(Transform p, string s, Font f, int size, Color c, float x0, float y0, float x1, float y1, TextAnchor a = TextAnchor.MiddleCenter)
+        {
+            var t = Txt(p, s, size, c, a, true, "lab", false); t.font = f; t.resizeTextForBestFit = true; t.resizeTextMinSize = 10; t.resizeTextMaxSize = size;
+            var r = t.rectTransform; r.anchorMin = new Vector2(x0, 1 - y1); r.anchorMax = new Vector2(x1, 1 - y0); r.offsetMin = r.offsetMax = Vector2.zero;
+            t.gameObject.AddComponent<LayoutElement>().ignoreLayout = true; return t;
+        }
+
+        // ================= màn kết thúc
+        RectTransform eTitle, eSum, eRewardBody, eTableRows; Text eWhy, eLvT, eLvUp, eGain, eWallet; Image eLvBar; Button eMenu, eAgain; RectTransform eLv;
+        Text eMenuL, eAgainL;
+        public int lvBefore = 1; // cấp trước khi máy chủ cộng chuối của ván vừa xong
+        static readonly string[] CARD = { "card_escaped", "card_alive", "card_caught", "card_mkills", "card_rescues" };
+        static readonly string[] CARD_VI = { "Đã thoát", "Còn sống", "Bị bắt", "Quái bắt được", "Lần cứu bạn" }, CARD_EN = { "Escaped", "Alive", "Caught", "Monster catches", "Rescues" };
+        static readonly int[] CARD_COL = { 0x5ce06e, 0x7fb3d5, 0xe04f4f, 0xe6b84c, 0xf2e2a0 };
+        // ô nhãn chữ trên ảnh thẻ (đo từ ảnh của bạn)
+        static readonly float[][] CARD_LAB = { new[] { 0.309f, 0.698f, 0.689f, 0.858f }, new[] { 0.281f, 0.667f, 0.7f, 0.897f }, new[] { 0.389f, 0.701f, 0.615f, 0.892f }, new[] { 0.19f, 0.68f, 0.809f, 0.91f }, new[] { 0.238f, 0.696f, 0.764f, 0.898f } };
+        void BuildEnd()
+        {
+            var s = Scr("end", true, 1560, 1040);
+            var bgs = EndArt("frame_bg");
+            Graphic bg = bgs != null ? ArtImg(s, bgs, "bg", -1, -1) : (Graphic)Panel(s, "bg");
+            if (bgs != null) ((Image)bg).preserveAspect = false;
+            At(bg.rectTransform, 0.5f, 0.5f, 1540, 1010);
+            var p = New("col", bg.transform); Fill(p, 60, 40, 60, 34); VList(p, 8, 0, TextAnchor.UpperCenter);
+            eTitle = New("title", p); HList(eTitle, 0, 0, TextAnchor.MiddleCenter); LE(eTitle, -1, 150);
+            eWhy = HeadTxt(p, "", 30, Theme.Ink); LE(eWhy, -1, 40);
+            eSum = New("sum", p); HList(eSum, 14, 0, TextAnchor.MiddleCenter); LE(eSum, -1, 158);
+            var cols = New("cols", p); HList(cols, 18, 0, TextAnchor.UpperCenter); LE(cols, -1, -1, -1, 1);
+            // trái: khung phần thưởng chuối
+            var rw = ArtImg(cols, EndArtL("reward"), "reward", 560, 410); rw.preserveAspect = false;
+            if (I18n.En) BoxTxt(rw.transform, "Banana reward", FHead, 30, Cv.Hex(0xf2e2a0), 0.21f, 0.09f, 0.62f, 0.215f, TextAnchor.MiddleLeft);
+            eRewardBody = New("body", rw.transform); var rb = eRewardBody; rb.anchorMin = new Vector2(0.08f, 0.08f); rb.anchorMax = new Vector2(0.92f, 0.74f); rb.offsetMin = rb.offsetMax = Vector2.zero;
+            VList(rb, 6, 6, TextAnchor.UpperLeft);
+            var gr = New("gain", rb); HList(gr, 12, 0, TextAnchor.MiddleLeft); LE(gr, -1, 76);
+            eGain = StatNum(gr, Theme.Gold, 64); LE(eGain, 230, 72); eGain.alignment = TextAnchor.MiddleLeft;
+            eWallet = HeadTxt(gr, "", 24, Theme.Mut, TextAnchor.MiddleLeft); LE(eWallet, 0, 60, 1);
+            eLv = New("lv", rb); VList(eLv, 4); LE(eLv, -1, 58);
+            var lr = New("lr", eLv); HList(lr, 10, 0, TextAnchor.MiddleLeft); LE(lr, -1, 28);
+            eLvT = HeadTxt(lr, "", 22, Theme.Ink, TextAnchor.MiddleLeft); LE(eLvT, 0, 28, 1);
+            eLvUp = HeadTxt(lr, "", 22, Theme.Gold, TextAnchor.MiddleRight); LE(eLvUp, 0, 28, 1);
+            var lb = Img(eLv, new Color(0, 0, 0, 0.5f), Round, "bar"); LE(lb, -1, 14);
+            eLvBar = Img(lb.transform, Theme.Gold, Round, "fill"); Fill(eLvBar.rectTransform);
+            eStats = New("lines", rb); VList(eStats, 2); LE(eStats, -1, -1, -1, 1);
+            // phải: bảng kết quả
+            var tb = ArtImg(cols, EndArtL("table"), "table", 760, 410); tb.preserveAspect = false; LE(tb, 0, 410, 1, -1, 520, 410);
+            if (I18n.En) { var hy0 = 0.13f; var hy1 = 0.25f; BoxTxt(tb.transform, "Name", FHead, 24, Theme.Ink, 0.12f, hy0, 0.4f, hy1, TextAnchor.MiddleLeft); BoxTxt(tb.transform, "Role", FHead, 24, Theme.Ink, 0.42f, hy0, 0.53f, hy1); BoxTxt(tb.transform, "Result", FHead, 24, Theme.Ink, 0.55f, hy0, 0.7f, hy1); BoxTxt(tb.transform, "Time alive", FHead, 24, Theme.Ink, 0.72f, hy0, 0.9f, hy1); }
+            var tv = New("rows", tb.transform); tv.anchorMin = new Vector2(0.065f, 0.075f); tv.anchorMax = new Vector2(0.935f, 0.745f); tv.offsetMin = tv.offsetMax = Vector2.zero;
+            eTableRows = Scroll(tv, out _); Fill((RectTransform)eTableRows.parent); VList(eTableRows, 0); Fit(eTableRows); eTable = eTableRows;
+            // nút
+            var row = New("btns", p); HList(row, 30, 0, TextAnchor.MiddleCenter); LE(row, -1, 104);
+            eMenu = ArtBtn(row, "btn_menu", "Về menu", "Main menu", () => { if (endOnline) LeaveRoomFromEnd(); else R.ToMenu(); }, 300, 100, out eMenuL, Theme.Ink);
+            eAgain = ArtBtn(row, "btn_again", "Chơi lại", "Play again", () => R.PlayAgain(), 520, 100, out eAgainL, Ink2);
+        }
+        RectTransform eStats, eTable;
+        void LeaveRoomFromEnd() => R.ToMenu();
+        // nút ảnh của bạn: tiếng Việt dùng ảnh có chữ, tiếng Anh / chữ khác dùng bản trơn + chữ vẽ bằng code
+        Button ArtBtn(Transform p, string art, string vi, string en, UnityEngine.Events.UnityAction click, float w, float h, out Text lab, Color txt)
+        {
+            var plain = EndArt(art + "_blank"); var full = EndArt(art);
+            lab = null;
+            if (plain == null && full == null) { var b0 = Btn(p, vi, click, art == "btn_again" ? "main" : "sec", 28, w, h - 20); lab = Label(b0); return b0; }
+            var im = ArtImg(p, I18n.En || full == null ? plain : full, "abtn:" + art, w, h, true);
+            var b = im.gameObject.AddComponent<Button>(); b.targetGraphic = im;
+            var cb = ColorBlock.defaultColorBlock; cb.highlightedColor = new Color(1, 0.96f, 0.86f); cb.pressedColor = new Color(0.72f, 0.66f, 0.6f); cb.fadeDuration = 0.06f; b.colors = cb;
+            im.gameObject.AddComponent<PressPop>();
+            b.onClick.AddListener(() => { OnClickSfx?.Invoke(); click(); });
+            lab = BoxTxt(im.transform, I18n.En ? en : vi, FHead, (int)(h * 0.42f), txt, 0.12f, 0.18f, 0.88f, 0.82f);
+            if (txt == Ink2) { lab.GetComponent<Shadow>().effectColor = new Color(1, 0.9f, 0.6f, 0.35f); }
+            lab.enabled = I18n.En || full == null; // ảnh tiếng Việt đã có chữ
+            im.name = art; return b;
+        }
+        // đổi chữ nút (online: "Rời phòng" / "Về phòng chờ"): dùng bản trơn + chữ vẽ bằng code
+        void SetArtBtn(Button b, Text lab, string art, string text)
+        {
+            var im = b.targetGraphic as Image; var plain = EndArt(art + "_blank"); var full = EndArt(art);
+            if (lab == null) return;
+            bool std = text == null; if (std) text = art == "btn_menu" ? L("Về menu", "Main menu") : L("Chơi lại", "Play again");
+            if (plain != null && im != null) im.sprite = std && !I18n.En && full != null ? full : plain;
+            lab.text = text; lab.enabled = !(std && !I18n.En && full != null) || plain == null;
+        }
+        void EndTitle(bool won)
+        {
+            Clear(eTitle);
+            if (!won)
+            {
+                var vi = EndArt("title_defeat");
+                if (!I18n.En && vi != null) { ArtImg(eTitle, vi, "t", 150 * vi.rect.width / vi.rect.height, 150); return; }
+                var pl = EndArt("btn_menu_blank");
+                if (pl != null) { var im = ArtImg(eTitle, pl, "t", 150 * pl.rect.width / pl.rect.height, 150); var t = BoxTxt(im.transform, I18n.En ? "DEFEAT" : "THẤT BẠI", FNum, 96, Cv.Hex(0xd8282c), 0.08f, 0.14f, 0.92f, 0.86f); t.gameObject.AddComponent<VGrad>().bottom = new Color(0.6f, 0.35f, 0.35f); var o = t.gameObject.AddComponent<UnityEngine.UI.Outline>(); o.effectColor = Ink2; o.effectDistance = new Vector2(3, -3); return; }
+            }
+            else
+            {
+                var art = !I18n.En ? UiArt.Get("art/chien_thang.png") : null;
+                if (art) { ArtImg(eTitle, art, "t", 150 * art.rect.width / art.rect.height, 150); return; }
+                var pl = EndArt("btn_again_blank");
+                if (pl != null) { var im = ArtImg(eTitle, pl, "t", 150 * pl.rect.width / pl.rect.height, 150); var t = BoxTxt(im.transform, I18n.En ? "VICTORY" : "CHIẾN THẮNG", FNum, 90, Cv.Hex(0x2a1a0c), 0.16f, 0.12f, 0.84f, 0.88f); var o = t.gameObject.AddComponent<Shadow>(); o.effectColor = new Color(1, 0.85f, 0.5f, 0.5f); o.effectDistance = new Vector2(2, -2); return; }
+            }
+            var tx = Txt(eTitle, won ? L("CHIẾN THẮNG", "VICTORY") : L("THẤT BẠI", "DEFEAT"), 96, won ? Theme.Gold : Theme.Blood2, TextAnchor.MiddleCenter, true, "t", false); tx.font = FNum; Outline(tx, 4); LE(tx, 900, 150);
+        }
+        void EndSum(int[] v)
+        {
+            Clear(eSum); if (v == null || v.Length < 5) return;
+            for (int i = 0; i < 5; i++)
+            {
+                var sp = EndArtL(CARD[i]); var col = Cv.Hex(CARD_COL[i]);
+                Graphic g = sp != null ? ArtImg(eSum, sp, "card", 262, 154) : (Graphic)Img(eSum, Theme.Card2, Round, "card");
+                if (sp == null) LE(g, 262, 154);
+                var lab = CARD_LAB[i];
+                if (sp == null || I18n.En || EndArt(CARD[i]) == null) BoxTxt(g.transform, I18n.En ? CARD_EN[i] : CARD_VI[i], FHead, 30, col, lab[0] - 0.08f, lab[1], lab[2] + 0.08f, lab[3]);
+                // số: giữa thẻ, ngay trên nhãn
+                var n = StatNum(g.transform, col, 64); var r = n.rectTransform; r.anchorMin = new Vector2(0.1f, 1 - lab[1] + 0.02f); r.anchorMax = new Vector2(0.9f, 0.9f); r.offsetMin = r.offsetMax = Vector2.zero;
+                n.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                n.GetComponent<CountUp>().Play(v[i], 0.15f + i * 0.08f);
+            }
+        }
+        // phần thưởng: số chuối vừa nhận (đếm lên), ví, cấp
+        void EndReward(int gain, long wallet, bool counted)
+        {
+            eGain.GetComponent<CountUp>().prefix = "+"; eGain.GetComponent<CountUp>().suffix = ""; eGain.GetComponent<CountUp>().Play(gain, 0.5f);
+            eWallet.text = counted ? L("chuối · ví " + wallet, "bananas · wallet " + wallet) : L("chuối (offline, không cộng)", "bananas (offline, not added)");
+        }
+        // thanh cấp sau ván online: cấp mới, chuối tới cấp sau
+        public void EndLevel(int lv0, int coins)
+        {
+            Show(eLv, true);
+            int lv = Progress.Level(coins);
+            eLvT.text = lv >= Progress.MaxLevel ? L("Cấp " + lv + " (tối đa)", "Level " + lv + " (max)") : L("Cấp " + lv + " · " + coins + "/" + Progress.Need(lv + 1), "Level " + lv + " · " + coins + "/" + Progress.Need(lv + 1));
+            var r = eLvBar.rectTransform; r.anchorMin = Vector2.zero; r.anchorMax = new Vector2(Mathf.Clamp01(Progress.Frac(coins)), 1); r.offsetMin = r.offsetMax = Vector2.zero;
+            if (lv > lv0) { eLvUp.text = L("LÊN CẤP " + lv + "! Có đồ mới trong cửa hàng", "LEVEL " + lv + "! New items in the shop"); Sfx.Play("win"); }
+            else eLvUp.text = "";
+        }
+        void EndLines(List<string> lines)
+        {
+            Clear(eStats);
+            foreach (var l in lines) { var t = Txt(eStats, StripEmoji(T(l)), 18, Theme.Ink, TextAnchor.UpperLeft, false, "l", false); LE(t, -1, -1); Outline(t, 1.5f); }
+        }
+        int tRowN;
+        void TRow(string[] cells, Color? rc, bool head, bool me)
+        {
+            if (head) { tRowN = 0; return; } // ảnh bảng đã có hàng tiêu đề
+            var r = Img(eTable, me ? new Color(0.7f, 0.08f, 0.1f, 0.38f) : (tRowN++ % 2 == 0 ? new Color(0, 0, 0, 0.0f) : new Color(1, 1, 1, 0.03f)), null, "tr"); HList(r, 6, 4); LE(r, -1, 40);
+            float[] w = { 0.37f, 0.14f, 0.18f, 0.2f };
+            for (int i = 0; i < cells.Length; i++)
+            {
+                var t = Txt(r.transform, i == 0 ? Short(cells[i], 18) : cells[i], 20, i == 2 && rc.HasValue ? rc.Value : me ? Theme.Gold : Theme.Ink, i == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter, me, "c", false);
+                t.font = FHead; t.verticalOverflow = VerticalWrapMode.Truncate; LE(t, 0, 32, w[i]);
+            }
+        }
+        public void ShowEnd(Game G, string role0)
+        {
+            endOnline = false; SetArtBtn(eMenu, eMenuL, "btn_menu", null); SetArtBtn(eAgain, eAgainL, "btn_again", null);
+            var p = G.player; var r = Rewards.Compute(G, p, role0, I18n.En);
+            EndTitle(r.won);
+            eWhy.text = T(G.overWhy + ".");
+            EndSum(Rewards.Summary(G)); Show(eLv, false);
+            EndReward(r.earn, Prefs.bal, false);
+            var lines = new List<string>(r.lines);
+            EndLines(lines);
+            Clear(eTable); TRow(null, null, true, false);
+            var order = new List<Char>(G.chars);
+            int Rank(Char c) => c.escaped ? 0 : (!c.monster && c.alive) ? 1 : (c.monster && !c.infected) ? 3 : 2;
+            order.Sort((a, b) => Rank(a) != Rank(b) ? Rank(a) - Rank(b) : b.st.alive.CompareTo(a.st.alive));
+            foreach (var c in order)
+            {
+                bool big = c.monster && !c.infected;
+                string res; Color rc;
+                if (c.escaped) { res = "Đã thoát"; rc = Theme.Green; } else if (big) { res = "Bắt " + c.st.catches + " con"; rc = Theme.Gold; }
+                else if (c.infected) { res = "Bị nhiễm"; rc = Theme.Red; } else if (!c.alive) { res = "Bị bắt"; rc = Theme.Red; } else { res = "Còn sống"; rc = Theme.Green; }
+                TRow(new[] { c.name, T(big ? Catalog.MonsterName : c.infected ? "Khỉ nhiễm" : "Khỉ"), T(res), big ? "" : Mmss(c.st.alive) }, rc, false, c.isPlayer);
+            }
+            Show("end");
+        }
+
+        // ================= màn giới thiệu vai
+        Image rvIc, rvArrow, rvBanner, rvTagIm; Text rvRole, rvSub, rvTag; Image rvTitleIm; float rvT; RectTransform rvCol;
+        void BuildReveal()
+        {
+            var s = Scr("reveal", false, 1300, 900);
+            rvCol = New("col", s); At(rvCol, 0.5f, 0.5f, 1200, 760); VList(rvCol, 12, 0, TextAnchor.MiddleCenter, false, true);
+            rvArrow = ArtImg(rvCol, UiArt.Get("role/arrow.png"), "arrow", 150, 104); rvArrow.color = rvArrow.sprite ? Color.white : Color.clear;
+            var bs = UiArt.Get("role/banner.png");
+            rvBanner = bs != null ? ArtImg(rvCol, bs, "banner", 1000, 1000 * bs.rect.height / bs.rect.width) : Img(rvCol, new Color(0, 0, 0, 0.6f), Round, "banner");
+            if (bs == null) LE(rvBanner, 1000, 200);
+            rvTitleIm = Img(rvBanner.transform, Color.white, UiArt.Get("role/title_monster.png"), "tim"); rvTitleIm.preserveAspect = true;
+            var tr = rvTitleIm.rectTransform; tr.anchorMin = new Vector2(0.07f, 0.2f); tr.anchorMax = new Vector2(0.93f, 0.8f); tr.offsetMin = tr.offsetMax = Vector2.zero;
+            rvRole = BoxTxt(rvBanner.transform, "", FNum, 96, Theme.Gold, 0.06f, 0.16f, 0.94f, 0.84f);
+            rvRole.resizeTextMaxSize = 96; StyleTitle(rvRole, Cv.Hex(0xf2d27a), Cv.Hex(0x9e6b24));
+            var tg = UiArt.Get("role/banner.png");
+            rvTagIm = ArtImg(rvCol, UiArt.Get("role/tag_survival.png") ?? tg, "tag", 560, 88);
+            rvTag = BoxTxt(rvTagIm.transform, "", FHead, 44, Cv.Hex(0xd8d2c5), 0.06f, 0.14f, 0.94f, 0.86f); StyleTag(rvTag);
+            var srow = New("srow", rvCol); HList(srow, 18, 0, TextAnchor.MiddleCenter); LE(srow, 1150, 150);
+            rvIc = ArtImg(srow, null, "ic", 140, 140);
+            rvSub = HeadTxt(srow, "", 32, Theme.Ink, TextAnchor.MiddleLeft); LE(rvSub, 0, 140, 1); StyleBody(rvSub);
+        }
+        public void ShowReveal(Game G, string monName)
+        {
+            var p = G.player; bool mon = p.monster; string m = G.mode;
+            // tiêu đề: ảnh "BẠN LÀ QUÁI KHỈ" / "BẠN LÀ KHỈ" của bạn (tiếng Việt); tiếng Anh vẽ bằng chữ cùng kiểu (vàng đồng / đỏ)
+            var tArt = I18n.En ? null : UiArt.Get(mon ? "role/title_monster.png" : "role/title_cub.png");
+            rvTitleIm.sprite = tArt; bool art = tArt != null;
+            rvTitleIm.enabled = art; rvRole.enabled = !art;
+            rvRole.text = mon ? L("BẠN LÀ " + Catalog.MonsterName.ToUpperInvariant(), "YOU ARE THE MONSTER") : L("BẠN LÀ KHỈ", "YOU ARE THE MONKEY");
+            var gr = rvRole.GetComponent<VGrad>(); gr.top = mon ? Cv.Hex(0xff6a5a) : Cv.Hex(0xf2d27a); gr.bottom = mon ? Cv.Hex(0x7a1012) : Cv.Hex(0x9e6b24); rvRole.SetVerticesDirty();
+            // nhãn chế độ: ảnh "CHẾ ĐỘ SỐNG SÓT" của bạn; chế độ khác / tiếng Anh dùng tấm trơn + chữ
+            var tagArt = UiArt.Get("role/tag_survival.png"); bool tagIsArt = m == "song" && !I18n.En && tagArt != null;
+            rvTagIm.sprite = tagIsArt ? tagArt : UiArt.Get("role/banner.png") ?? tagArt; rvTag.enabled = !tagIsArt;
+            rvTag.text = Up(L("CHẾ ĐỘ " + Catalog.Mode(m).name.ToUpperInvariant(), (m == "song" ? "SURVIVAL" : m == "nhiem" ? "INFECTION" : "ESCAPE") + " MODE"));
+            // biểu tượng: khỉ con thấy cửa thoát hiểm của bạn (mục tiêu); quái thấy biểu tượng chế độ
+            var door = UiArt.Get("role/door.png");
+            rvIc.sprite = !mon && m != "nhiem" && door != null ? door : ModeIcon(m); rvIc.color = rvIc.sprite ? Color.white : Color.clear;
+            string sub = mon
+                ? (m == "song" ? "Bắt hết khỉ trước khi chúng chạy ra. Canh cửa thoát và cầu dao." : m == "nhiem" ? "Bắt khỉ để biến chúng thành quái đi săn cùng bạn." : "Canh trạm điện và chìa khoá. Đừng để khỉ mang chìa tới cổng.")
+                : (m == "song" ? "Trốn đi, chui vào tủ khi bị đuổi. Bật cầu dao (giữ E) để cửa thoát mở sớm hơn; khỉ càng ít cửa càng mở sớm." : m == "nhiem" ? "Đừng để bị bắt, khỉ bị bắt sẽ hoá quái." : "Sửa trạm điện (giữ E; còn ít khỉ thì cần ít trạm hơn), rồi mang chìa khoá tới cổng.");
+            string sb = T(sub); if (Platform.Touch) sb = sb.Replace("(giữ E)", "(giữ nút Sửa)").Replace("(hold E)", "(hold Repair)");
+            if (mon && !p.infected) { var pk = Catalog.Perk(p.skin, I18n.En); if (pk != "") sb += " " + L("Kỹ năng mặt quái: ", "Skin perk: ") + pk + "."; }
+            rvSub.text = (monName != null ? T(monName + " được chọn làm " + Catalog.MonsterName + ". ") : "") + sb;
+            hModeIc.sprite = ModeIcon(m);
+            rvT = 0; Show("reveal");
+        }
+        public void TickReveal(float dt)
+        {
+            if (cur != "reveal") return;
+            rvT += dt;
+            float a(float t0) => Mathf.Clamp01((rvT - t0) / 0.35f);
+            float k = a(0.15f);
+            rvBanner.transform.localScale = new Vector3(Mathf.Lerp(0.2f, 1, k), 1, 1); SetA(rvBanner, k);
+            var big = a(0.45f); var tt = rvTitleIm.enabled ? (Graphic)rvTitleIm : rvRole;
+            tt.transform.localScale = Vector3.one * Mathf.Lerp(1.6f, 1, big); SetA(tt, big);
+            SetA(rvArrow, a(0.7f)); rvArrow.rectTransform.anchoredPosition = new Vector2(0, Mathf.Sin(rvT * 5) * 8);
+            SetA(rvTagIm, a(0.8f)); SetA(rvTag, a(0.8f)); SetA(rvIc, a(1.05f)); SetA(rvSub, a(1.1f));
+            rvIc.transform.localScale = Vector3.one * Mathf.Lerp(0.6f, 1, a(1.05f));
+        }
+        static string Up(string x) => x.ToUpperInvariant();
+        static void SetA(Graphic g, float a) { if (!g) return; var c = g.color; c.a = a; g.color = c; }
+
+        // ================= ví + cửa hàng
+        public static void TakeWallet(JObj u)
+        {
+            if (u == null) { Prefs.bal = 0; Prefs.owned.Clear(); Prefs.admin = false; return; }
+            Prefs.bal = (long)Json.Num(u.GetValueOrDefault("bal")); Prefs.owned = Shop.Parse(Json.S(u.GetValueOrDefault("owned"))); Prefs.admin = Json.B(u.GetValueOrDefault("admin"));
+        }
+        // thanh trên cùng: cấp, ví chuối, nút Nạp (dùng ở menu và cửa hàng)
+        readonly List<Text> walletTexts = new List<Text>();
+        RectTransform TopBar(Transform p, bool shopBtn)
+        {
+            var bar = Img(p, new Color(0, 0, 0, 0.62f), RoundS, "topbar"); HList(bar, 14, 8, TextAnchor.MiddleRight);
+            var lv = HeadTxt(bar.transform, "", 26, Theme.Ink, TextAnchor.MiddleRight); LE(lv, 0, 52, 1); walletTexts.Add(lv);
+            var ic = Img(bar.transform, Theme.Gold, Circle, "coin"); LE(ic, 30, 30, -1, -1, 30, 30);
+            var w = StatNum(bar.transform, Theme.Gold, 38); w.GetComponent<CountUp>().enabled = false; w.alignment = TextAnchor.MiddleLeft; LE(w, 150, 52, -1, -1, 120); w.name = "wallet"; walletTexts.Add(w);
+            Btn(bar.transform, "+ Nạp", () => Show("topup"), "main", 22, 130, 52);
+            if (shopBtn) Btn(bar.transform, "Cửa hàng", () => { shTab = "khi"; Show("shop"); }, "sec", 22, 170, 52);
+            return bar.rectTransform;
+        }
+        void RefreshWallet()
+        {
+            walletTexts.RemoveAll(t => !t);
+            foreach (var t in walletTexts)
+            {
+                if (t.name == "wallet") t.text = Prefs.Ranked ? Prefs.bal.ToString() : "—";
+                else t.text = Prefs.Ranked ? L("Cấp " + Prefs.Lv, "Level " + Prefs.Lv) : L("Offline · đăng nhập để có ví chuối", "Offline · log in for a banana wallet");
+            }
+        }
+
+        // ---------------- cửa hàng (mua bằng chuối trong game, máy chủ trừ ví) + mặc đồ
+        string shTab = "khi"; RectTransform shList; Text shLv; Image shBar; readonly List<Button> shTabs = new List<Button>();
+        static readonly string[] TABS = { "khi", "Khỉ", "tp", "Phụ kiện", "quai", "Quái Khỉ", "vk", "Vũ khí", "fx", "Vệt lướt" };
+        void BuildShop()
+        {
+            var s = Scr("shop", false, 1300, 1000);
+            var p = Panel(s, "panel"); var rt = p.rectTransform; rt.anchorMin = new Vector2(0, 0); rt.anchorMax = new Vector2(0, 1); rt.pivot = new Vector2(0, 0.5f); rt.sizeDelta = new Vector2(1040, -100); rt.anchoredPosition = new Vector2(50, 0);
+            VList(p, 12, 22);
+            var hr = New("head", p.transform); HList(hr, 10, 0, TextAnchor.MiddleLeft); LE(hr, -1, 70);
+            var h = HeadTxt(hr, L("CỬA HÀNG", "SHOP"), 52, Theme.Gold, TextAnchor.MiddleLeft); LE(h, 260, 66);
+            var tb = TopBar(hr, false); LE(tb, 0, 66, 1);
+            shLv = Txt(p.transform, "", 18, Theme.Mut, TextAnchor.MiddleLeft, false, "lv", false); LE(shLv, -1, 26);
+            var bar = Img(p.transform, new Color(0, 0, 0, 0.45f), Round, "lvbar"); LE(bar, -1, 10);
+            shBar = Img(bar.transform, Theme.Gold, Round, "fill"); Fill(shBar.rectTransform);
+            var tabs = New("tabs", p.transform); HList(tabs, 8, 0); LE(tabs, -1, 52); shTabs.Clear();
+            for (int i = 0; i < TABS.Length; i += 2) { string id = TABS[i]; shTabs.Add(Btn(tabs, TABS[i + 1], () => { shTab = id; RenderShop(); }, "opt", 20, 184, 50)); }
+            var sv = New("scroll", p.transform); LE(sv, -1, -1, -1, 1);
+            shList = Scroll(sv, out _); Fill((RectTransform)shList.parent);
+            var g = shList.gameObject.AddComponent<GridLayoutGroup>(); g.cellSize = new Vector2(220, 286); g.spacing = new Vector2(12, 12); g.padding = new RectOffset(4, 4, 4, 4);
+            Fit(shList);
+            var row = New("btns", p.transform); HList(row, 10, 0, TextAnchor.MiddleRight); LE(row, -1, 70);
+            var sp = New("sp", row); LE(sp, -1, -1, 1);
+            ImgBtn(row, "Xong", "Xong", () => { R.SetFocus("menu"); Show("menu"); }, 186, 70);
+        }
+        void RenderShop()
+        {
+            if (!shList) return;
+            RefreshWallet();
+            for (int i = 0; i < shTabs.Count; i++) SetOn(shTabs[i], TABS[i * 2] == shTab);
+            R.SetFocus(shTab == "vk" || shTab == "quai" || shTab == "fx" ? "quai" : "khi"); R.RefreshShow();
+            Clear(shList);
+            int lv = Prefs.Lv;
+            if (!Prefs.Ranked) shLv.text = L("Chơi offline: mặc thử mọi thứ. Đăng nhập online để có ví chuối, mua đồ và giữ đồ đã mua.", "Offline: try everything on. Log in online for a banana wallet, to buy items and keep them.");
+            else if (lv >= Progress.MaxLevel) shLv.text = L("Cấp " + lv + " (tối đa). Chuối mỗi ván vừa lên cấp vừa vào ví để tiêu.", "Level " + lv + " (max). Bananas from each match count toward levels and go into your wallet.");
+            else shLv.text = L("Cấp " + lv + " · " + Prefs.coins + "/" + Progress.Need(lv + 1) + " tới cấp " + (lv + 1) + ". Cấp mở quyền mua, ví chuối để trả tiền.", "Level " + lv + " · " + Prefs.coins + "/" + Progress.Need(lv + 1) + " to level " + (lv + 1) + ". Levels unlock items; your wallet pays for them.");
+            float k = Prefs.Ranked ? Progress.Frac(Prefs.coins) : 1;
+            var r = shBar.rectTransform; r.anchorMin = Vector2.zero; r.anchorMax = new Vector2(Mathf.Clamp01(k), 1); r.offsetMin = r.offsetMax = Vector2.zero;
+            if (shTab == "tp")
+            {
+                ShopCard(Pic("shop/fur_" + Prefs.fur + "_hat.png"), T("Mũ thợ mỏ"), Prefs.hat ? T("Đang đội · bấm để tháo") : T("Không đội · bấm để đội"), Prefs.hat, Color.gray, () => { Prefs.hat = !Prefs.hat; R.PushSaveSoon(); RenderShop(); });
+                ShopCard(Pic("shop/fur_" + Prefs.fur + "_scarf.png"), T("Khăn quàng sao"), Prefs.scarf ? T("Đang quàng · bấm để tháo") : T("Không quàng · bấm để quàng"), Prefs.scarf, Color.gray, () => { Prefs.scarf = !Prefs.scarf; R.PushSaveSoon(); RenderShop(); });
+                return;
+            }
+            string kind = shTab == "khi" ? "fur" : shTab == "vk" ? "weap" : shTab == "fx" ? "fx" : "skin";
+            foreach (var f in Shop.List(kind))
+            {
+                if (f.id == "none") continue;
+                string id = f.id; string curId = kind == "fur" ? Prefs.fur : kind == "weap" ? Prefs.weap : kind == "fx" ? Prefs.fx : Prefs.skin; bool on = curId == id;
+                string pic = kind == "fur" ? "shop/fur_" + id + "_" + Prefs.GearPic + ".png" : kind == "weap" ? "shop/weap_" + id + ".png" : kind == "skin" ? "shop/skin_" + id + ".png" : null;
+                bool have = Prefs.Wear(kind, f); bool lvOk = !Prefs.Ranked || lv >= f.lv;
+                string nm = I18n.En && f.nameEn != null ? f.nameEn : f.name;
+                string sub = on ? T("Đang dùng") : have ? (f.price > 0 && Prefs.Ranked ? L("Đã mua · bấm để dùng", "Owned · tap to use") : T("Bấm để dùng"))
+                    : !lvOk ? L("Cấp " + f.lv + " · " + f.price + " chuối", "Level " + f.lv + " · " + f.price + " bananas") : L("Mua · " + f.price + " chuối", "Buy · " + f.price + " bananas");
+                ShopCard(Pic(pic), nm, sub, on, Cv.Hex((int)f.c), () =>
+                {
+                    if (have) { SetWear(kind, id); R.PushSaveSoon(); RenderShop(); return; }
+                    var why = Shop.Why(kind, id, Prefs.owned, lv, Prefs.bal, I18n.En);
+                    if (why != null) { Toast(why + (why.Contains("chuối") || why.Contains("bananas") ? L(" Chơi online để kiếm thêm.", " Play online to earn more.") : "")); return; }
+                    Toast(L("Mua " + nm + " với " + f.price + " chuối? Ví còn " + (Prefs.bal - f.price) + ".", "Buy " + nm + " for " + f.price + " bananas? Wallet left: " + (Prefs.bal - f.price) + "."), 8, L("Mua", "Buy"),
+                        () => Net.Req("shop.buy", new JObj { ["kind"] = kind, ["id"] = id, ["en"] = I18n.En }, res => { Net.TakeMe(res); Sfx.Play("win"); Toast(L("Đã mua và mặc " + nm + ".", "Bought and equipped " + nm + ".")); }, e => Toast(T(e))));
+                }, !have && !lvOk, f.price > 0 && !have ? f.price : 0, kind == "skin" ? Catalog.Perk(id, I18n.En) : null);
+            }
+        }
+        static void SetWear(string kind, string id) { if (kind == "fur") Prefs.fur = id; else if (kind == "weap") Prefs.weap = id; else if (kind == "fx") Prefs.fx = id; else Prefs.skin = id; }
+        static Sprite Pic(string rel) => rel == null ? null : UiArt.Get(rel);
+        void ShopCard(Sprite pic, string name, string sub, bool on, Color c, System.Action click, bool locked = false, int price = 0, string perk = null)
+        {
+            var d = HasKit ? ArtPanel(shList, "item", on ? new Color(0.62f, 0.22f, 0.2f, 1) : (Color?)null) : Img(shList, on ? new Color(0.35f, 0.06f, 0.07f, 0.95f) : Theme.Card2, Round, "item", true);
+            var b = d.gameObject.AddComponent<Button>(); b.targetGraphic = d; b.onClick.AddListener(() => { OnClickSfx(); click(); });
+            d.gameObject.AddComponent<PressPop>();
+            if (on) { var o = d.gameObject.AddComponent<UnityEngine.UI.Outline>(); o.effectColor = Theme.Gold; o.effectDistance = new Vector2(3, -3); }
+            var im = Img(d.transform, pic ? Color.white : c, pic ? pic : Circle, "pic"); im.preserveAspect = pic; At(im.rectTransform, 0.5f, 1, pic ? 170 : 110, pic ? 170 : 110, 0, pic ? -16 : -44);
+            if (!pic) { var gl = im.gameObject.AddComponent<Shadow>(); gl.effectColor = new Color(c.r, c.g, c.b, 0.5f); gl.effectDistance = new Vector2(0, -6); }
+            var t = HeadTxt(d.transform, name, 24, Theme.Ink); At(t.rectTransform, 0.5f, 0, 200, 32, 0, 50);
+            var s = HeadTxt(d.transform, sub, 17, on ? Theme.Gold : price > 0 ? Theme.Gold : Theme.Mut); At(s.rectTransform, 0.5f, 0, 200, 40, 0, 12);
+            // bản 12: kỹ năng riêng của mặt quái (dải nhỏ đè lên chân ảnh)
+            if (!string.IsNullOrEmpty(perk))
+            {
+                var pb = Img(d.transform, new Color(0.05f, 0.03f, 0.02f, 0.82f), Round, "perk"); At(pb.rectTransform, 0.5f, 0, 214, 30, 0, 84); pb.raycastTarget = false;
+                var pt = HeadTxt(pb.transform, "★ " + perk, 15, Cv.Hex(0xffb35a)); Fill(pt.rectTransform, 4, 0, 4, 0);
+            }
+            if (locked)
+            {
+                im.color = new Color(0.25f, 0.22f, 0.22f, 1);
+                var lk = Img(d.transform, new Color(0, 0, 0, 0.6f), Round, "lock"); At(lk.rectTransform, 0.5f, 1, 130, 44, 0, -80);
+                var lt = HeadTxt(lk.transform, L("KHOÁ", "LOCKED"), 24, Theme.Gold); Fill(lt.rectTransform);
+            }
+        }
+
+        // ---------------- Nạp chuối (chưa mở thanh toán thật: không thu tiền, chỉ giải thích)
+        RectTransform tpList; Text tpNote;
+        void BuildTopup()
+        {
+            var s = Scr("topup", true, 1300, 940);
+            var p = Panel(s, "panel"); At(p.rectTransform, 0.5f, 0.5f, 1240, 900); VList(p, 12, 26);
+            var hr = New("head", p.transform); HList(hr, 10, 0, TextAnchor.MiddleLeft); LE(hr, -1, 70);
+            var h = HeadTxt(hr, L("NẠP CHUỐI", "TOP UP BANANAS"), 52, Theme.Gold, TextAnchor.MiddleLeft); LE(h, 0, 66, 1);
+            var w = StatNum(hr, Theme.Gold, 40); w.GetComponent<CountUp>().enabled = false; w.name = "wallet"; w.alignment = TextAnchor.MiddleRight; LE(w, 260, 60); walletTexts.Add(w);
+            tpList = New("packs", p.transform); HList(tpList, 16, 0, TextAnchor.MiddleCenter, true); LE(tpList, -1, 380);
+            tpNote = Txt(p.transform, "", 19, Theme.Ink, TextAnchor.UpperLeft, false, "note", false); LE(tpNote, -1, -1, -1, 1);
+            var row = New("btns", p.transform); HList(row, 10, 0, TextAnchor.MiddleRight); LE(row, -1, 70);
+            var sp = New("sp", row); LE(sp, -1, -1, 1);
+            ImgBtn(row, "Xong", "Xong", () => Show(from == "shop" ? "shop" : "menu"), 186, 70);
+        }
+        void RenderTopup()
+        {
+            if (!tpList) return; RefreshWallet(); Clear(tpList);
+            foreach (var pk in Shop.Packs)
+            {
+                var c = HasKit ? ArtPanel(tpList, "pack") : Panel(tpList, "pack"); VList(c, 6, 10, TextAnchor.UpperCenter); LE(c, 0, 370, 1);
+                var tag = HeadTxt(c.transform, pk.tag == null ? "" : (I18n.En ? pk.tagEn : pk.tag).ToUpperInvariant(), 20, Theme.Blood2); LE(tag, -1, 26);
+                var nm = HeadTxt(c.transform, I18n.En ? pk.nameEn : pk.name, 30, Theme.Ink); LE(nm, -1, 40);
+                var n = StatNum(c.transform, Theme.Gold, 70); LE(n, -1, 90); n.GetComponent<CountUp>().Play(pk.amount, 0.1f);
+                var bn = HeadTxt(c.transform, pk.bonus > 0 ? L("+" + pk.bonus + " tặng thêm", "+" + pk.bonus + " bonus") : " ", 22, Theme.Green); LE(bn, -1, 30);
+                var pr = HeadTxt(c.transform, pk.price, 28, Theme.Ink); LE(pr, -1, 40);
+                Btn(c.transform, L("Chưa mở", "Not open yet"), () => Toast(L("Nạp bằng tiền thật chưa mở trong bản thử nghiệm. Không có khoản nào bị trừ.", "Real-money top-up isn't open in this test build. Nothing was charged.")), "sec", 20, -1, 54);
+            }
+            tpNote.text = L(
+                "Nạp bằng tiền thật CHƯA mở, bấm vào gói không trừ tiền. Giá trên chỉ là ví dụ.\n" +
+                "Muốn mở cần: (1) tài khoản nhà phát triển Google Play Console và/hoặc Apple Developer; (2) gắn Unity IAP (Google Play Billing, StoreKit); " +
+                "(3) máy chủ kiểm tra hoá đơn của cửa hàng trước khi cộng chuối; (4) trên PC cần cổng thanh toán riêng (Steam hoặc cổng thanh toán Việt Nam) và điều khoản, chính sách hoàn tiền.\n" +
+                "Hiện giờ chuối kiếm bằng cách chơi online: mỗi ván cộng vào ví.",
+                "Real-money top-up is NOT open; tapping a pack charges nothing. Prices are examples.\n" +
+                "To open it you need: (1) a Google Play Console and/or Apple Developer account; (2) Unity IAP (Google Play Billing, StoreKit); " +
+                "(3) the server checking each store receipt before adding bananas; (4) on PC a separate payment provider (e.g. Steam) plus terms and a refund policy.\n" +
+                "For now, earn bananas by playing online: every match adds to your wallet.");
+        }
+
+        // ---------------- quản trị (chỉ tài khoản admin; máy chủ kiểm tra lại quyền ở mọi yêu cầu)
+        InputField adUser, adAmt, adWhy; Text adOut; RectTransform adList;
+        void BuildAdmin()
+        {
+            var s = Scr("admin", true, 1300, 940);
+            var p = Panel(s, "panel"); At(p.rectTransform, 0.5f, 0.5f, 1240, 900); VList(p, 10, 26);
+            var h = HeadTxt(p.transform, L("QUẢN TRỊ", "ADMIN"), 50, Theme.Gold, TextAnchor.MiddleLeft); LE(h, -1, 64);
+            var r1 = New("r1", p.transform); HList(r1, 10, 0, TextAnchor.MiddleLeft); LE(r1, -1, 56);
+            adUser = Field(r1, I18n.En ? "username" : "tên đăng nhập", 320, 52); adAmt = Field(r1, I18n.En ? "bananas (e.g. 500 or -100)" : "số chuối (vd. 500 hoặc -100)", 300, 52); adWhy = Field(r1, I18n.En ? "reason (ban)" : "lý do (khoá)", 300, 52);
+            var r2 = New("r2", p.transform); HList(r2, 10, 0, TextAnchor.MiddleLeft); LE(r2, -1, 56);
+            JObj U() => new JObj { ["username"] = adUser.text.Trim() };
+            void Do(string t, JObj o) => Net.Req(t, o, res => { adOut.text = Json.S(res.GetValueOrDefault("ok")) ?? "OK"; adOut.color = Theme.Green; }, e => { adOut.text = T(e); adOut.color = Theme.Red; });
+            Btn(r2, "Cộng chuối", () => { int.TryParse(adAmt.text.Trim(), out int n); var o = U(); o["amount"] = n; Do("admin.give", o); }, "main", 20, 190, 52);
+            Btn(r2, "Mời ra", () => Do("admin.kick", U()), "sec", 20, 150, 52);
+            Btn(r2, "Khoá", () => { var o = U(); o["on"] = true; o["reason"] = adWhy.text.Trim(); Do("admin.ban", o); }, "red", 20, 140, 52);
+            Btn(r2, "Mở khoá", () => { var o = U(); o["on"] = false; Do("admin.ban", o); }, "sec", 20, 160, 52);
+            Btn(r2, "Thống kê", () => Net.Req("admin.stats", new JObj(), res => { adOut.color = Theme.Ink; adOut.text = L("Tài khoản: " + Json.I(res["users"]) + " · online: " + Json.I(res["online"]) + " · phòng: " + Json.I(res["rooms"]) + " · báo cáo chưa xử lý: " + Json.I(res["reports"]), "Accounts: " + Json.I(res["users"]) + " · online: " + Json.I(res["online"]) + " · rooms: " + Json.I(res["rooms"]) + " · open reports: " + Json.I(res["reports"])); }, e => adOut.text = T(e)), "sec", 20, 170, 52);
+            Btn(r2, "Báo cáo", () => LoadReports(), "sec", 20, 160, 52);
+            adOut = HeadTxt(p.transform, "", 22, Theme.Ink, TextAnchor.MiddleLeft); LE(adOut, -1, 34);
+            var sv = New("scroll", p.transform); LE(sv, -1, -1, -1, 1);
+            adList = Scroll(sv, out _); Fill((RectTransform)adList.parent); VList(adList, 6, 4); Fit(adList);
+            var row = New("btns", p.transform); HList(row, 10, 0, TextAnchor.MiddleRight); LE(row, -1, 70);
+            var sp = New("sp", row); LE(sp, -1, -1, 1);
+            ImgBtn(row, "Xong", "Xong", () => Show("menu"), 186, 70);
+        }
+        void LoadReports()
+        {
+            Net.Req("admin.reports", new JObj(), res =>
+            {
+                Clear(adList); var l = Json.A(res.GetValueOrDefault("list"));
+                if (l == null || l.Count == 0) { var t = Txt(adList, "Không có báo cáo nào chưa xử lý.", 18, Theme.Mut); LE(t, -1, 30); return; }
+                foreach (var x in l)
+                {
+                    string line = x as string ?? ""; long id = 0; if (line.StartsWith("#")) long.TryParse(line.Substring(1).Split(' ')[0], out id);
+                    var r = Img(adList, Theme.Card2, RoundS, "rep"); HList(r, 8, 8, TextAnchor.MiddleLeft); LE(r, -1, -1); Fit(r);
+                    var t = Txt(r.transform, Esc(line), 16, Theme.Ink, TextAnchor.UpperLeft, false, "t", false); LE(t, 0, -1, 1);
+                    Btn(r.transform, "Xong", () => Net.Req("admin.done", new JObj { ["id"] = id }, _ => LoadReports()), "sec", 16, 100, 40);
+                }
+            }, e => adOut.text = T(e));
+        }
+    }
+}

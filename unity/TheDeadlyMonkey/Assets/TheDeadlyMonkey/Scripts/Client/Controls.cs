@@ -9,8 +9,8 @@ namespace TDM.Client
 {
     public static class Controls
     {
-        public static bool jump, fire, grab, lunge, roar, drop, emote, slash; public static int mash;
-        static void ClearEdges() { jump = fire = grab = lunge = roar = drop = emote = slash = false; mash = 0; }
+        public static bool jump, fire, grab, lunge, roar, drop, emote, slash, item, ping; public static int mash;
+        static void ClearEdges() { jump = fire = grab = lunge = roar = drop = emote = slash = item = ping = false; mash = 0; }
         // xoá hết (vào ván, tạm dừng): cả nút cảm ứng đang chờ
         public static void ClearPend() { ClearEdges(); acts = 0; lookDelta = Vector2.zero; }
         // màn cảm ứng không khoá con trỏ: "đang điều khiển" chỉ là một cờ
@@ -25,7 +25,7 @@ namespace TDM.Client
 
         // ---------------- chỗ cắm cho điều khiển cảm ứng (giao diện nút / cần gạt làm sau chỉ cần ghi vào đây)
         // Cũng như phím, đây chỉ là "ý muốn" của người chơi; luật chơi / máy chủ vẫn tự quyết định tốc độ và kết quả.
-        public enum Act { Attack, Primary, Jump, Lunge, Roar, Drop, Emote, Slash, ToggleView }
+        public enum Act { Attack, Primary, Jump, Lunge, Roar, Drop, Emote, Slash, ToggleView, Item, Ping }
         static int acts;
         public static Vector2 stick;      // cần gạt di chuyển, mỗi trục -1..1 (y = tiến)
         public static Vector2 lookDelta;  // điểm ảnh đã kéo để xoay máy quay từ lần đọc trước (cộng dồn)
@@ -63,6 +63,8 @@ namespace TDM.Client
             if (Input.GetKeyDown(KeyCode.G)) drop = true;
             if (Input.GetKeyDown(KeyCode.Q)) emote = true;
             if (Input.GetKeyDown(KeyCode.F)) Primary(G, cam);
+            if (Input.GetKeyDown(KeyCode.Z)) item = true;
+            if (Input.GetKeyDown(KeyCode.H) || Input.GetMouseButtonDown(2)) ping = true;
             if (Input.GetKeyDown(KeyCode.V)) onToggleView?.Invoke();
             if (Input.GetKeyDown(KeyCode.M)) onToggleMusic?.Invoke();
         }
@@ -89,6 +91,8 @@ namespace TDM.Client
             if (Took(Act.Drop)) drop = true;
             if (Took(Act.Emote)) emote = true;
             if (Took(Act.ToggleView)) onToggleView?.Invoke();
+            if (Took(Act.Item)) item = true;
+            if (Took(Act.Ping)) ping = true;
         }
         static void Attack(Game G, CamRig cam)
         {
@@ -111,6 +115,7 @@ namespace TDM.Client
         {
             var p = G.player; if (p == null) return; var I = p.inp;
             if (!playing) { I.x = I.z = 0; I.kf = I.ks = 0; I.sprint = I.use = false; ClearEdges(); return; }
+            if ((grab || slash) && Platform.Touch && Prefs.aim) AimAssist(G, p, cam);
             float y = cam.yaw;
             float fw = (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow) ? 1 : 0) - (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow) ? 1 : 0);
             float st = (Input.GetKey(KeyCode.D) ? 1 : 0) - (Input.GetKey(KeyCode.A) ? 1 : 0);
@@ -122,10 +127,30 @@ namespace TDM.Client
             I.sprint = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) || sprintHeld; I.use = Input.GetKey(KeyCode.E) || useHeld;
             I.face = (p.monster || p.gun != null || Prefs.fp) ? y : (float?)null; I.fp = Prefs.fp;
             if (jump) I.jump = true; if (lunge) I.lunge = true; if (roar) I.roar = true; if (drop) I.drop = true; if (emote) I.emote = true;
-            if (grab) I.grab = true; if (slash) I.slash = true;
+            if (grab) I.grab = true; if (slash) I.slash = true; if (item) I.item = true; if (ping) I.ping = true;
             if (mash > 0) I.mash = mash;
             if (fire) { I.fire = true; I.aim = AimDir(G, p, cam); }
             ClearEdges();
+        }
+        // hỗ trợ nhắm (chỉ điện thoại, tắt được trong Cài đặt): lúc bấm tóm / chém, xoay nhẹ về mục tiêu gần nhất
+        // trong 4,5 m và lệch không quá 50° so với hướng đang nhìn, chỉ khi nhìn thấy (không hút qua tường)
+        static void AimAssist(Game G, Char p, CamRig cam)
+        {
+            if (!p.alive || p.escaped || p.grabbedBy != null || p.holding != null) return;
+            Char best = null; float bestS = 1e9f;
+            foreach (var c in G.chars)
+            {
+                if (c == p || !c.alive || c.escaped) continue;
+                if (p.monster ? c.monster : !c.monster) continue; // quái nhắm khỉ, khỉ nhắm quái (đấm cứu bạn)
+                float dx = c.pos.x - p.pos.x, dz = c.pos.z - p.pos.z, d = Mathf.Sqrt(dx * dx + dz * dz);
+                if (d > 4.5f || d < 0.05f) continue;
+                float da = Mathf.Abs(Mathf.DeltaAngle(cam.yaw * Mathf.Rad2Deg, Mathf.Atan2(dx, dz) * Mathf.Rad2Deg));
+                if (da > 50 || !G.Sees(p, c, 1.5f, 6)) continue;
+                float sc = d + da * 0.04f; if (sc < bestS) { bestS = sc; best = c; }
+            }
+            if (best == null) return;
+            float want = Mathf.Atan2(best.pos.x - p.pos.x, best.pos.z - p.pos.z);
+            cam.yaw += Mathf.DeltaAngle(cam.yaw * Mathf.Rad2Deg, want * Mathf.Rad2Deg) * Mathf.Deg2Rad * 0.75f;
         }
         // hướng bắn ná: từ ngực nhân vật tới chỗ tâm màn hình chỉ vào
         public static V3 AimDir(Game G, Char p, CamRig cam)

@@ -17,14 +17,17 @@ namespace TDM.Client
     public class AudioMgr : MonoBehaviour
     {
         public static AudioMgr I;
-        public V3 listener; public float vol = 0.8f, music = 0.5f;
+        public V3 listener; public float listenerYaw, vol = 0.8f, music = 0.5f;
+        // bản 12: âm thanh 3D. Blocked(nguồn, tai) = có tường chắn giữa: tiếng bị bóp nghẹt (lọc trầm) và nhỏ đi.
+        public static System.Func<V3, V3, bool> Blocked;
+        float nextPan; bool nextMuff; GameObject muffGo; readonly Stack<AudioSource> poolM = new Stack<AudioSource>();
         const int SR = 44100;
         readonly Dictionary<string, AudioClip> snd = new Dictionary<string, AudioClip>();
         static readonly string[] LIST = { "roar", "scream", "hit", "draw", "split", "heart", "music", "steps", "door", "bell0", "bell1",
             // tiếng Thắng gửi ngày 18/12: ném đập tường/sàn, khỉ con hét lúc bị cầm (đã nối dài), quái gầm, tan xác, chém
             "thrown", "cubheld", "roar2", "gore", "chop" };
         const int STEP_SOFT = 6, STEP_ALL = 9;
-        class Voice { public AudioSource src; public double start, end; public float v, fo; public bool music; }
+        class Voice { public AudioSource src; public double start, end; public float v, fo; public bool music, muff; }
         readonly List<Voice> voices = new List<Voice>(); readonly Stack<AudioSource> pool = new Stack<AudioSource>();
         AudioSource track, heartSrc, hum, drone, wind; float lvlS, heart, nextAmb, nextGrowl, droneV, humV; bool lastMenu = true;
 
@@ -89,15 +92,33 @@ namespace TDM.Client
 
         public void Play(string n, V3? p)
         {
-            float v = 1;
-            if (p.HasValue) { var q = p.Value; float d = Mathf.Sqrt(Sq(q.x - listener.x) + Sq((q.y - listener.y) * 0.5f) + Sq(q.z - listener.z)); v = Mathf.Clamp01(1.15f - d / 30); if (v < 0.03f) return; }
-            if (SampleSfx(n, v)) return;
-            var data = Synth(n, v); if (data != null) PlayData(data, 0.8f);
+            float v = 1; nextPan = 0; nextMuff = false;
+            if (p.HasValue)
+            {
+                var q = p.Value; float range = n == "mstep" ? 46 : 30;
+                float dx = q.x - listener.x, dz = q.z - listener.z, d = Mathf.Sqrt(Sq(dx) + Sq((q.y - listener.y) * 0.5f) + Sq(dz)); v = Mathf.Clamp01(1.15f - d / range); if (v < 0.03f) return;
+                // trái / phải theo hướng máy quay (toạ độ luật chơi: phải = (-cos yaw, sin yaw))
+                if (d > 1.2f) { float rx = -Mathf.Cos(listenerYaw), rz = Mathf.Sin(listenerYaw); nextPan = Mathf.Clamp((dx * rx + dz * rz) / Mathf.Max(0.001f, Mathf.Sqrt(dx * dx + dz * dz)), -1, 1) * Mathf.Clamp01(d / 6) * 0.85f; }
+                if (d > 2.5f && Blocked != null && Blocked(q, listener)) { nextMuff = true; v *= 0.55f; }
+            }
+            if (!SampleSfx(n, v)) { var data = Synth(n, v); if (data != null) PlayData(data, 0.8f); }
+            nextPan = 0; nextMuff = false;
         }
         static float Sq(float x) => x * x;
         static float rnd(float a, float b) => a + Random.value * (b - a);
-        void PlayData(float[] d, float g) { if (d.Length == 0) return; var c = Clip("sfx", d); var s = Src(); s.clip = c; s.volume = g; s.pitch = 1; s.time = 0; s.Play(); voices.Add(new Voice { src = s, start = AudioSettings.dspTime, end = AudioSettings.dspTime + d.Length / (double)SR + 0.02, v = g, fo = 0 }); }
-        AudioSource Src() { var s = pool.Count > 0 ? pool.Pop() : gameObject.AddComponent<AudioSource>(); s.loop = false; s.playOnAwake = false; s.spatialBlend = 0; return s; }
+        void PlayData(float[] d, float g) { if (d.Length == 0) return; var c = Clip("sfx", d); var s = Src(); s.clip = c; s.volume = g; s.pitch = 1; s.time = 0; s.Play(); voices.Add(new Voice { src = s, start = AudioSettings.dspTime, end = AudioSettings.dspTime + d.Length / (double)SR + 0.02, v = g, fo = 0, muff = nextMuff }); }
+        AudioSource Src()
+        {
+            AudioSource s;
+            if (nextMuff)
+            {
+                // nguồn bị tường chắn: nằm trên một vật con có bộ lọc trầm (lọc áp cho mọi nguồn trên vật đó)
+                if (!muffGo) { muffGo = new GameObject("muffled"); muffGo.transform.SetParent(transform, false); var lp = muffGo.AddComponent<AudioLowPassFilter>(); lp.cutoffFrequency = 750; lp.lowpassResonanceQ = 1; }
+                s = poolM.Count > 0 ? poolM.Pop() : muffGo.AddComponent<AudioSource>();
+            }
+            else s = pool.Count > 0 ? pool.Pop() : gameObject.AddComponent<AudioSource>();
+            s.loop = false; s.playOnAwake = false; s.spatialBlend = 0; s.panStereo = nextPan; return s;
+        }
 
         // phát một tệp: at = giây bắt đầu, dur = độ dài (tự nhỏ dần ở cuối), rate = tốc độ phát
         bool Sample(string n, float v, float at = 0, float dur = -1, float rate = 1, float delay = 0)
@@ -106,7 +127,7 @@ namespace TDM.Client
             at = Mathf.Min(at, Mathf.Max(0, c.length - 0.05f)); float len = Mathf.Min(dur < 0 ? c.length - at : dur, c.length - at) / rate;
             var s = Src(); s.clip = c; s.pitch = rate; s.volume = 0; s.time = at;
             double st = AudioSettings.dspTime + delay; s.PlayScheduled(st);
-            voices.Add(new Voice { src = s, start = st, end = st + len, v = v * 0.8f, fo = Mathf.Min(0.4f, len * 0.3f) });
+            voices.Add(new Voice { src = s, start = st, end = st + len, v = v * 0.8f, fo = Mathf.Min(0.4f, len * 0.3f), muff = nextMuff });
             return true;
         }
         void Update()
@@ -115,7 +136,7 @@ namespace TDM.Client
             for (int i = voices.Count - 1; i >= 0; i--)
             {
                 var w = voices[i];
-                if (now >= w.end || !w.src) { if (w.src) { w.src.Stop(); if (w.src.clip && w.src.clip.name == "sfx") Destroy(w.src.clip); w.src.clip = null; pool.Push(w.src); } voices.RemoveAt(i); continue; }
+                if (now >= w.end || !w.src) { if (w.src) { w.src.Stop(); if (w.src.clip && w.src.clip.name == "sfx") Destroy(w.src.clip); w.src.clip = null; w.src.panStereo = 0; (w.muff ? poolM : pool).Push(w.src); } voices.RemoveAt(i); continue; }
                 if (w.fo <= 0) continue;
                 float g = (float)Mathf.Clamp01((float)((now - w.start) / 0.012)); if (now > w.end - w.fo) g = Mathf.Min(g, (float)((w.end - now) / w.fo));
                 w.src.volume = w.v * g;
@@ -154,6 +175,7 @@ namespace TDM.Client
                         if (ok.Count == 0) return false; return Sample(ok[Random.Range(0, ok.Count)], 0.95f, dur: 5);
                     }
                 case "push": return Sample("steps", 0.42f * v, at: Random.Range(0, STEP_SOFT) * 0.5f, dur: 0.32f, rate: rnd(0.95f, 1.12f));
+                case "mstep": return Sample("steps", 1.0f * Mathf.Max(v, 0.2f), at: Random.Range(STEP_SOFT, STEP_ALL) * 0.5f, dur: 0.42f, rate: rnd(0.5f, 0.58f));
                 case "step": return Sample("steps", 0.75f * v, at: Random.Range(STEP_SOFT, STEP_ALL) * 0.5f, dur: 0.34f, rate: rnd(0.68f, 0.8f));
                 case "scream": return Sample("scream", 0.6f * v, at: rnd(0, 4), dur: 2.4f);
             }
@@ -290,6 +312,12 @@ namespace TDM.Client
         {
             switch (n)
             {
+                // bản 11
+                case "flash": return Render(0.35f, o => { Tone(o, 0, 0.05f, W.Square, 0.06f * v, 2400, 1800); Nz(o, 0, 0.12f, 0.12f * v, 5000, 1, FT.High); Tone(o, 0.02f, 0.25f, W.Sine, 0.08f * v, 1600, 3200); });
+                case "smoke": return Render(1.6f, o => { Tone(o, 0, 0.06f, W.Square, 0.06f * v, 900, 600); Nz(o, 0.05f, 1.4f, 0.16f * v, 1200, 0.7f, FT.Band, 1800); });
+                case "bandage": return Render(0.7f, o => { for (int i = 0; i < 4; i++) Nz(o, i * 0.14f, 0.1f, 0.08f * v, 3500, 2, FT.Band, 1500); Tone(o, 0.55f, 0.12f, W.Tri, 0.08f * v, 660, 880); });
+                case "locker": return Render(0.6f, o => { Tone(o, 0, 0.35f, W.Saw, 0.05f * v, 420, 260); Nz(o, 0, 0.25f, 0.14f * v, 900, 2, FT.Band, 700); Tone(o, 0.3f, 0.2f, W.Square, 0.09f * v, 140, 90); Nz(o, 0.3f, 0.12f, 0.2f * v, 600, 1, FT.Low); });
+                case "ping": return Render(0.5f, o => { Tone(o, 0, 0.12f, W.Tri, 0.12f, 1175); Tone(o, 0.13f, 0.25f, W.Tri, 0.12f, 1568); });
                 case "push": return Render(0.2f, o => { Nz(o, 0, 0.06f, 0.12f * v, 300, 1, FT.Low); Tone(o, 0, 0.07f, W.Sine, 0.12f * v, 90, 60); });
                 case "climb": return Render(0.1f, o => Nz(o, 0, 0.05f, 0.07f * v, 1800, 2));
                 case "bell": return Render(4.5f, o => { for (int i = 0; i < 3; i++) foreach (var (f, a) in new[] { (880f, 0.12f), (2211f, 0.05f), (1320f, 0.04f) }) Tone(o, i * 1.4f, 1.6f, W.Sine, a, f, f * 0.995f); });
@@ -321,6 +349,7 @@ namespace TDM.Client
                 case "start": return Render(0.8f, o => { var f = new[] { 262f, 330, 392, 523 }; for (int i = 0; i < 4; i++) Tone(o, i * 0.12f, 0.35f, W.Tri, 0.13f, f[i]); });
                 case "win": return Render(1.2f, o => { var f = new[] { 523f, 659, 784, 1047, 784, 1047 }; for (int i = 0; i < 6; i++) Tone(o, i * 0.13f, 0.45f, W.Tri, 0.15f, f[i]); });
                 case "lose": return Render(1.2f, o => { var f = new[] { 392f, 349, 311, 262 }; for (int i = 0; i < 4; i++) Tone(o, i * 0.2f, 0.5f, W.Saw, 0.07f, f[i]); });
+                case "mstep": return Render(0.35f, o => { Tone(o, 0, 0.25f, W.Sine, 0.4f * v, 48, 28); Nz(o, 0, 0.12f, 0.18f * v, 180, 1, FT.Low); });
                 case "step": return Render(0.2f, o => { Tone(o, 0, 0.14f, W.Sine, 0.22f * v, 65, 40); Nz(o, 0, 0.07f, 0.1f * v, 260, 1, FT.Low); });
                 case "thud": return Render(0.4f, o => { Tone(o, 0, 0.35f, W.Sine, 0.4f * v, 55, 30); Nz(o, 0, 0.25f, 0.3f * v, 220, 0.8f, FT.Low); });
                 case "scrape": return Render(0.4f, o => { Nz(o, 0, 0.35f, 0.16f * v, 3000, 4, FT.Band, 1400); Tone(o, 0, 0.25f, W.Saw, 0.025f * v, 1900, 1100); });

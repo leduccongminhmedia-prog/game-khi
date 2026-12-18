@@ -52,12 +52,12 @@ namespace TDM.Client
             GltfModel m; float H;
             if (big)
             {
-                if (ModelLib.userMonster != null) { m = ModelLib.userMonster; H = 3.0f; }
-                else { m = ModelLib.Get("monster-" + (c.skin ?? "maw")) ?? ModelLib.Get("monster-maw") ?? ModelLib.Get("monster-black"); H = 2.9f; }
+                if (ModelLib.userMonster != null) { m = ModelLib.userMonster; H = 3.45f; }
+                else { m = ModelLib.Get("monster-" + (c.skin ?? "maw")) ?? ModelLib.Get("monster-maw") ?? ModelLib.Get("monster-black"); H = 3.35f; }
             }
             else
             {
-                m = ModelLib.userMonkey ?? ModelLib.Get("cub-" + (c.fur ?? "cocoa")) ?? ModelLib.Get("cub-cocoa"); H = c.infected ? 1.95f : 1.75f; // khỉ con to hơn một chút (trước 1,2 m)
+                m = ModelLib.userMonkey ?? ModelLib.Get("cub-" + (c.fur ?? "cocoa")) ?? ModelLib.Get("cub-cocoa"); H = c.infected ? 2.25f : 2.0f; // khỉ con to hơn một chút (trước 1,2 m)
             }
             if (m == null) { v.root = GameObject.CreatePrimitive(PrimitiveType.Capsule); Object.Destroy(v.root.GetComponent<Collider>()); return v; }
             v.rig = new Rigged(m, H);
@@ -77,9 +77,9 @@ namespace TDM.Client
             v.Dress(big, c.infected, big ? (bool?)null : c.hat, big ? (bool?)null : c.scarf);
             foreach (var r in v.view.renderers) v.body.Add(r);
             if (!c.monster || c.infected) v.MakeSling();
-            v.MakeStars(big ? 3.3f : c.infected ? 1.95f : 1.65f);
+            v.MakeStars(big ? 3.8f : c.infected ? 2.25f : 1.9f);
             v.MakeXray();
-            v.MakeBlob(c.monster ? 1.9f : 1.2f);
+            v.MakeBlob(c.monster ? 2.2f : 1.4f);
             if (big) v.MakeTrail();
             return v;
         }
@@ -228,7 +228,7 @@ namespace TDM.Client
                 var go = new GameObject("dash-trail"); go.transform.SetParent(root.transform, false);
                 dashTrail = go.AddComponent<TrailRenderer>(); dashTrail.sharedMaterial = dashTrailMat; dashTrail.time = 0.22f; dashTrail.minVertexDistance = 0.05f;
                 dashTrail.widthMultiplier = c.monster ? 1.1f : 0.6f; dashTrail.widthCurve = AnimationCurve.EaseInOut(0, 1, 1, 0); dashTrail.shadowCastingMode = ShadowCastingMode.Off; dashTrail.receiveShadows = false;
-                var col = c.monster ? new Color(0.75f, 0.08f, 0.06f) : new Color(0.85f, 0.92f, 1f);
+                var col = c.fx != null && c.fx != "base" ? Cv.Hex((int)Catalog.Find(Catalog.Fx, c.fx).c) : c.monster ? new Color(0.75f, 0.08f, 0.06f) : new Color(0.85f, 0.92f, 1f); // màu vệt mua ở cửa hàng
                 var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(col, 0), new GradientColorKey(col, 1) }, new[] { new GradientAlphaKey(0.55f, 0), new GradientAlphaKey(0, 1) });
                 dashTrail.colorGradient = g;
             }
@@ -244,7 +244,7 @@ namespace TDM.Client
         void SpawnGhost()
         {
             if (view == null || ghosts.Count > 8) return;
-            var col = c.monster ? new Color(0.9f, 0.1f, 0.08f, 0.35f) : new Color(0.8f, 0.9f, 1f, 0.35f);
+            var col = c.fx != null && c.fx != "base" ? Cv.Hex((int)Catalog.Find(Catalog.Fx, c.fx).c) : c.monster ? new Color(0.9f, 0.1f, 0.08f) : new Color(0.8f, 0.9f, 1f); col.a = 0.35f;
             var mat = Mats.Transparent(Mats.Unlit(col), additive: true, depthWrite: false, queue: 3050);
             var root_ = new GameObject("dash-ghost"); var meshes = new List<Mesh>();
             foreach (var (smr, name) in view.skinned)
@@ -301,12 +301,13 @@ namespace TDM.Client
         public void Draw(DrawCtx x, Dictionary<int, CharView> all)
         {
             var c = this.c; float dt = x.dt;
-            bool vis = c.alive && !c.escaped && !c.netHide;
-            var P = x.player; string xm = "none"; float xa = 1;
+            bool vis = c.alive && !c.escaped && !c.netHide && c.hideIn < 0; // bản 11: khỉ trong tủ không hiện
+            var P = x.player;
+            // Quỷ Rỗng vừa lao xong: tàng hình với khỉ ở xa hơn 5 m (trừ khỉ đang bị nó cầm)
+            if (vis && c.monster && c.invisT > 0 && P != null && !P.monster && P.alive && P.grabbedBy != c && MathX.Hyp2(c.pos.x - P.pos.x, c.pos.z - P.pos.z) > 5) vis = false; string xm = "none"; float xa = 1;
             if (vis && P != null && c != P && P.alive && !P.escaped && !x.demo)
             {
-                if (!P.monster && c.monster) xm = "ghost";
-                else if (P.monster && !c.monster && c.spotT > 0 && x.revealT <= 0) { xm = "line"; xa = MathX.Clamp(Mathf.Min(c.spotT / 0.6f, (Tuning.RoarSpot - c.spotT) / 0.25f + 0.2f), 0, 1); }
+                if (P.monster && !c.monster && c.spotT > 0 && x.revealT <= 0) { xm = "line"; xa = MathX.Clamp(Mathf.Min(c.spotT / 0.6f, (Tuning.RoarSpot - c.spotT) / 0.25f + 0.2f), 0, 1); }
                 else if (P.monster && !c.monster && x.revealT > 0) { xm = "line"; xa = MathX.Clamp(Mathf.Min(x.revealT / 0.6f, (Tuning.BellShow - x.revealT) / 0.25f + 0.2f), 0, 1); }
             }
             var cp = Cv.P(c.pos); bool far = vis && c != P && (cp - x.camPos).sqrMagnitude > (x.fogFar + 4) * (x.fogFar + 4);

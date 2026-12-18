@@ -235,7 +235,7 @@ namespace TDM.Core
             if (c.gun == null)
             {
                 Pickup best = null; float bd = 22;
-                foreach (var p in pickups) if (p.on) { float d = V3.Dist(p.p, c.pos); if (d < bd && !chars.Any(o => o != c && o.ai.gunP == p && IsPrey(o))) { bd = d; best = p; } }
+                foreach (var p in pickups) if (p.on && p.kind == 0) { float d = V3.Dist(p.p, c.pos); if (d < bd && !chars.Any(o => o != c && o.ai.gunP == p && IsPrey(o))) { bd = d; best = p; } }
                 if (best != null) { ai.gunP = best; if (ai.mode == "gun" && ai.path != null) return; if (GoTo(c, nav.Nearest(best.p.WithY(best.p.y + 0.4f), 3), "gun")) return; }
             }
             if (ai.mode == "gun" && ai.path != null) return;
@@ -319,13 +319,14 @@ namespace TDM.Core
                 V3 eyeP = Eye(c), fw = Fwd(c);
                 foreach (var m in chars)
                 {
-                    if (!IsPrey(m) || m.grabbedBy != null) continue;
+                    if (!IsPrey(m) || m.grabbedBy != null || m.hideIn >= 0) continue;
                     if (revealT > 0 || m.spotT > 0) { ai.mem[m.id] = new Mem { p = m.pos, t = t, m = m }; continue; }
                     float d = V3.Dist(m.pos, c.pos);
                     if (d > P.vision) continue;
                     float dx = m.pos.x - c.pos.x, dz = m.pos.z - c.pos.z, dl = Hyp2(dx, dz); if (dl < 1e-6f) dl = 1;
                     bool inFov = (dx * fw.x + dz * fw.z) / dl > -0.2f;
                     bool heard = d < P.hear * (m.inp.sprint ? 1.6f : 1);
+                    if (c.blindT > 0 || (Concealed(c, m) && d > 3)) continue;
                     if (heard || (inFov && world.Los(eyeP, Center(m)))) ai.mem[m.id] = new Mem { p = m.pos, t = t, m = m };
                 }
                 foreach (var n in noise) if (V3.Dist(n.p, c.pos) < 30 && t - n.t < 1) { ai.noiseP = n.p; ai.hasNoise = true; }
@@ -333,7 +334,7 @@ namespace TDM.Core
                 foreach (var id in ai.mem.Keys.ToList())
                 {
                     var mm = ai.mem[id]; var m = mm.m;
-                    if (!IsPrey(m) || m.grabbedBy != null || t - mm.t > 5) { ai.mem.Remove(id); continue; }
+                    if (!IsPrey(m) || m.grabbedBy != null || m.hideIn >= 0 || t - mm.t > 5) { ai.mem.Remove(id); continue; }
                     int k = nav.Nearest(mm.p.WithY(mm.p.y + 0.4f), 3);
                     bool reach = k >= 0 && ai.reach != null && ai.reach[k] != 0;
                     float s = Hyp2(mm.p.x - c.pos.x, mm.p.z - c.pos.z) + MathF.Abs(mm.p.y - c.pos.y) * 2 + (reach ? 0 : 14) + (m.invulnT > 0 ? 6 : 0) + (ai.unreach.TryGetValue(id, out float ut) && ut > t ? 25 : 0);

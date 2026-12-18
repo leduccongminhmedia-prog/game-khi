@@ -34,6 +34,9 @@ namespace TDM.Client
             // mình: mũi tên ở giữa, luôn chỉ lên (bản đồ xoay quanh)
             mapMe = Img(mask.transform, Theme.Gold, MapArrow(), "me"); At(mapMe.rectTransform, 0.5f, 0.5f, 22, 26, 0, 0, 0.5f, 0.5f);
             var o = mapMe.gameObject.AddComponent<Outline>(); o.effectColor = new Color(0, 0, 0, 0.8f);
+            // khung sắt có đinh tán đè lên mép bản đồ
+            var fr = UiArt.Get("hud/map_frame.png");
+            if (fr) { frame.color = new Color(0.05f, 0.045f, 0.04f, 0.85f); frame.sprite = Round; frame.type = Image.Type.Sliced; var fi = Img(frame.transform, Color.white, fr, "frame"); fi.raycastTarget = false; Fill(fi.rectTransform, -14, -14, -14, -14); }
         }
 
         static Sprite mapArrow;
@@ -99,6 +102,15 @@ namespace TDM.Client
             d.rectTransform.localRotation = Quaternion.identity;
         }
 
+        // khỉ nhìn thấy quái: online thì máy chủ đã giấu quái sau tường; offline thì xét đường nhìn, nhớ 0,75 giây
+        readonly Dictionary<int, float> mapSeen = new Dictionary<int, float>();
+        bool SeesFoe(Game G, Char me, Char c)
+        {
+            if (c.netHide) return false;
+            if (R != null && R.online) return true;
+            if (me.grabbedBy == c || G.Sees(me, c)) { mapSeen[c.id] = G.t; return true; }
+            return mapSeen.TryGetValue(c.id, out var t) && G.t - t < 0.75f;
+        }
         void TickMinimap(Game G, CamRig cam, float dt)
         {
             if (!mapRot) return;
@@ -130,13 +142,16 @@ namespace TDM.Client
             foreach (var c in G.chars)
             {
                 if (c == p || !c.alive || c.escaped) continue;
+                if (c.hideIn >= 0 && me != null && me.monster) continue; // khỉ trong tủ không hiện cho quái
                 Color col; float sz = 12;
+                if (c.monster && me != null && !me.monster && me.alive && !SeesFoe(G, me, c)) continue; // khỉ chỉ thấy quái trên bản đồ khi nhìn thấy nó thật
                 if (c.monster) { if (me != null && me.monster && c.infected == me.infected && c != me) col = new Color(1, 0.6f, 0.5f); else col = c.infected ? Cv.Hex(0x8fd05a) : Theme.Red; sz = c.infected ? 12 : 15; }
                 else if (me == null || !me.monster || !me.alive) col = Theme.Ink;
                 else if (reveal) col = Cv.Hex(0xffa040);
                 else continue; // quái không thấy khỉ trên bản đồ trừ lúc chuông reo
                 MapDot(col, MapPos(w, c.pos.x, c.pos.z), sz);
             }
+            MapPings(w);
             for (int i = mapN; i < mapPool.Count; i++) if (mapPool[i].gameObject.activeSelf) mapPool[i].gameObject.SetActive(false);
             mapMe.color = p.monster ? Theme.Red : Theme.Gold;
         }

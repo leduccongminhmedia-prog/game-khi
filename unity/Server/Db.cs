@@ -6,7 +6,8 @@ namespace TDM.Server;
 public class UserRow
 {
     public long id; public string username, pass, display, dob, agegrp, save, banReason, avatarType;
-    public long coins, created, lastSeen, games, wins; public int avatarVer; public bool banned;
+    public long coins, created, lastSeen, games, wins, bal, rescues, catches, escapes, monGames; public int avatarVer; public bool banned;
+    public string owned = "", role = ""; public bool IsAdmin => role == "admin";
 }
 public record FriendRow(long a, long b, bool ok, long id, string display, int avatarVer);
 
@@ -61,6 +62,16 @@ CREATE TABLE IF NOT EXISTS reports (
   reason TEXT NOT NULL, note TEXT, context TEXT,
   created INTEGER NOT NULL, handled INTEGER NOT NULL DEFAULT 0
 );");
+        // bản 10: ví chuối tiêu được (bal), đồ đã mua (owned), vai trò (role). Thêm cột cho cơ sở dữ liệu cũ.
+        var cols = new HashSet<string>();
+        using (var k = Cmd("PRAGMA table_info(users)")) using (var rd = k.ExecuteReader()) while (rd.Read()) cols.Add(rd.GetString(1));
+        if (!cols.Contains("bal")) Exec("ALTER TABLE users ADD COLUMN bal INTEGER NOT NULL DEFAULT 0");
+        if (!cols.Contains("owned")) Exec("ALTER TABLE users ADD COLUMN owned TEXT NOT NULL DEFAULT ''");
+        if (!cols.Contains("role")) Exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT ''");
+        // bản 12: thống kê hồ sơ
+        foreach (var col in new[] { "rescues", "catches", "escapes", "mon_games" })
+            if (!cols.Contains(col)) Exec("ALTER TABLE users ADD COLUMN " + col + " INTEGER NOT NULL DEFAULT 0");
+        if (!cols.Contains("bal")) Exec("UPDATE users SET bal = coins"); // người cũ: điểm đã kiếm thành chuối tiêu được
     }
     public void Dispose() => c.Dispose();
 
@@ -73,12 +84,12 @@ CREATE TABLE IF NOT EXISTS reports (
     public int Exec(string sql, params object[] args) { using var k = Cmd(sql, args); return k.ExecuteNonQuery(); }
     public long Scalar(string sql, params object[] args) { using var k = Cmd(sql, args); var v = k.ExecuteScalar(); return v == null || v is DBNull ? 0 : Convert.ToInt64(v); }
 
-    const string UCOLS = "id, username, pass, display, dob, agegrp, coins, save, avatar_type, avatar_ver, banned, ban_reason, created, last_seen, games, wins";
+    const string UCOLS = "id, username, pass, display, dob, agegrp, coins, save, avatar_type, avatar_ver, banned, ban_reason, created, last_seen, games, wins, bal, owned, role, rescues, catches, escapes, mon_games";
     static UserRow ReadUser(SqliteDataReader r) => new()
     {
         id = r.GetInt64(0), username = r.GetString(1), pass = r.GetString(2), display = r.GetString(3), dob = r.GetString(4), agegrp = r.GetString(5),
         coins = r.GetInt64(6), save = r.GetString(7), avatarType = r.IsDBNull(8) ? null : r.GetString(8), avatarVer = r.GetInt32(9),
-        banned = r.GetInt64(10) != 0, banReason = r.IsDBNull(11) ? null : r.GetString(11), created = r.GetInt64(12), lastSeen = r.GetInt64(13), games = r.GetInt64(14), wins = r.GetInt64(15),
+        banned = r.GetInt64(10) != 0, banReason = r.IsDBNull(11) ? null : r.GetString(11), created = r.GetInt64(12), lastSeen = r.GetInt64(13), games = r.GetInt64(14), wins = r.GetInt64(15), bal = r.GetInt64(16), owned = r.GetString(17), role = r.GetString(18), rescues = r.GetInt64(19), catches = r.GetInt64(20), escapes = r.GetInt64(21), monGames = r.GetInt64(22),
     };
     UserRow OneUser(string where, object arg)
     {
@@ -95,7 +106,15 @@ CREATE TABLE IF NOT EXISTS reports (
     public void SetSave(long id, string s) => Exec("UPDATE users SET save = $1 WHERE id = $2", s, id);
     public void SetDisplay(long id, string d) => Exec("UPDATE users SET display = $1 WHERE id = $2", d, id);
     public void SetPass(long id, string p) => Exec("UPDATE users SET pass = $1 WHERE id = $2", p, id);
-    public void AddCoins(long id, long n, bool won) => Exec("UPDATE users SET coins = coins + $1, games = games + 1, wins = wins + $2 WHERE id = $3", n, won ? 1 : 0, id);
+    public void AddStats(long id, int rescues, int catches, bool escaped, bool mon) => Exec("UPDATE users SET rescues = rescues + $1, catches = catches + $2, escapes = escapes + $3, mon_games = mon_games + $4 WHERE id = $5", rescues, catches, escaped ? 1 : 0, mon ? 1 : 0, id);
+    public void AddCoins(long id, long n, bool won) => Exec("UPDATE users SET coins = coins + $1, bal = bal + $1, games = games + 1, wins = wins + $2 WHERE id = $3", n, won ? 1 : 0, id);
+    public void AddBal(long id, long n) => Exec("UPDATE users SET bal = MAX(0, bal + $1) WHERE id = $2", n, id);
+    // trừ tiền + thêm đồ trong một câu: chỉ ăn khi đủ tiền (tránh mua trùng hai lần cùng lúc)
+    public bool Buy(long id, long price, string owned) => Exec("UPDATE users SET bal = bal - $1, owned = $2 WHERE id = $3 AND bal >= $1", price, owned, id) == 1;
+    public void SetRole(long id, string role) => Exec("UPDATE users SET role = $1 WHERE id = $2", role, id);
+    public long CountAdmins() => Scalar("SELECT COUNT(*) FROM users WHERE role = 'admin'");
+    public long CountUsers() => Scalar("SELECT COUNT(*) FROM users");
+    public long CountOpenReports() => Scalar("SELECT COUNT(*) FROM reports WHERE handled = 0");
     public void Seen(long id, long now) => Exec("UPDATE users SET last_seen = $1 WHERE id = $2", now, id);
     public void SetAvatar(long id, byte[] b, string type) => Exec("UPDATE users SET avatar = $1, avatar_type = $2, avatar_ver = avatar_ver + 1 WHERE id = $3", b, type, id);
     public void ClearAvatar(long id) => Exec("UPDATE users SET avatar = NULL, avatar_type = NULL, avatar_ver = avatar_ver + 1 WHERE id = $1", id);

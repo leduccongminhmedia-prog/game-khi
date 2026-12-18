@@ -184,6 +184,12 @@ namespace TDM.Client
             if (want) { retryAt = Time.unscaledTime + Mathf.Min(15, Mathf.Pow(2, tries++)); }
         }
 
+        // câu trả lời có "user"/"save" mới (vd. mua đồ ở cửa hàng): cập nhật và báo cho giao diện
+        public static void TakeMe(JObj r)
+        {
+            if (r.GetValueOrDefault("user") is JObj u) user = u; if (r.GetValueOrDefault("save") is JObj s) save = s;
+            Emit("me", new JObj { ["user"] = user, ["save"] = save });
+        }
         // ---------------- tài khoản
         static void TakeAuth(JObj r)
         {

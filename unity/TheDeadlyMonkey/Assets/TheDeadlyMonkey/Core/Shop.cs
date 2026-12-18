@@ -1,0 +1,57 @@
+// Cửa hàng và ví chuối (bản 10). Máy chủ giữ ví và danh sách đồ đã mua; máy người chơi chỉ hiển thị.
+// Chuối kiếm được mỗi ván cộng vào cả tổng (để lên cấp) lẫn ví (để tiêu). Mua đồ trừ ví, không trừ cấp.
+// Chơi offline không lưu gì xuống máy (luật của Thắng) nên offline mở sẵn tất cả để thử.
+// Nạp chuối bằng tiền thật CHƯA mở: các gói dưới đây chỉ để hiển thị, cần Google Play Billing / App Store / cổng thanh toán mới bật được.
+using System;
+using System.Collections.Generic;
+
+namespace TDM.Core
+{
+    public class Pack { public string id, name, nameEn, tag, tagEn; public int amount, bonus; public string price; }
+
+    public static class Shop
+    {
+        public static readonly string[] Kinds = { "fur", "skin", "weap", "fx" };
+        public static Item[] List(string kind) => kind == "fur" ? Catalog.Fur : kind == "skin" ? Catalog.Skin : kind == "weap" ? Catalog.Weap : kind == "fx" ? Catalog.Fx : null;
+        public static Item Get(string kind, string id) { var l = List(kind); if (l == null) return null; foreach (var i in l) if (i.id == id) return i; return null; }
+        public static string Key(string kind, string id) => kind + ":" + id;
+        // owned: "fur:black,skin:hollow,..."
+        public static HashSet<string> Parse(string owned)
+        {
+            var s = new HashSet<string>();
+            foreach (var p in (owned ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)) s.Add(p.Trim());
+            return s;
+        }
+        public static string Join(HashSet<string> s) => string.Join(",", s);
+        public static bool Owns(HashSet<string> owned, string kind, Item it) => it != null && (it.price <= 0 || (owned != null && owned.Contains(Key(kind, it.id))));
+        // đồ mặc được: có sẵn hoặc đã mua. Cấp chỉ là điều kiện để MUA (đã mua thì luôn mặc được).
+        public static bool CanWear(HashSet<string> owned, string kind, Item it) => Owns(owned, kind, it);
+        public static string Default(string kind) => kind == "fur" ? "cocoa" : kind == "skin" ? "maw" : kind == "weap" ? "saw" : "base";
+        // đồ chưa có thì về đồ mặc định (máy chủ gọi khi đăng nhập và khi lưu)
+        public static void Lock(ref string fur, ref string skin, ref string weap, ref string fx, HashSet<string> owned)
+        {
+            if (!CanWear(owned, "fur", Get("fur", fur))) fur = "cocoa";
+            if (!CanWear(owned, "skin", Get("skin", skin))) skin = "maw";
+            if (!CanWear(owned, "weap", Get("weap", weap))) weap = "saw";
+            if (!CanWear(owned, "fx", Get("fx", fx))) fx = "base";
+        }
+        // lý do không mua được (null = mua được)
+        public static string Why(string kind, string id, HashSet<string> owned, int lv, long bal, bool en = false)
+        {
+            var it = Get(kind, id);
+            if (it == null) return en ? "No such item." : "Không có món này.";
+            if (Owns(owned, kind, it)) return en ? "You already own it." : "Bạn đã có món này rồi.";
+            if (lv < it.lv) return en ? "Reach level " + it.lv + " first." : "Cần đạt cấp " + it.lv + " mới mua được.";
+            if (bal < it.price) return en ? "Not enough bananas." : "Không đủ chuối.";
+            return null;
+        }
+        // gói nạp (chỉ hiển thị; giá là ví dụ, chưa thu tiền)
+        public static readonly Pack[] Packs =
+        {
+            new Pack { id = "p1", name = "Nải nhỏ", nameEn = "Small bunch", amount = 500, bonus = 0, price = "22.000đ" },
+            new Pack { id = "p2", name = "Nải to", nameEn = "Big bunch", amount = 1200, bonus = 100, price = "49.000đ", tag = "Phổ biến", tagEn = "Popular" },
+            new Pack { id = "p3", name = "Buồng chuối", nameEn = "Banana stem", amount = 2600, bonus = 400, price = "99.000đ" },
+            new Pack { id = "p4", name = "Thùng chuối", nameEn = "Banana crate", amount = 6500, bonus = 1500, price = "229.000đ", tag = "Lời nhất", tagEn = "Best value" },
+        };
+    }
+}

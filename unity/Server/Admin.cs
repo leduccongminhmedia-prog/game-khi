@@ -26,7 +26,15 @@ public static class Admin
             case "stats":
                 Console.WriteLine($"tài khoản {db.Scalar("SELECT COUNT(*) FROM users")}, bị khoá {db.Scalar("SELECT COUNT(*) FROM users WHERE banned = 1")}, phiên {db.Scalar("SELECT COUNT(*) FROM sessions")}, báo cáo chưa xử lý {db.Scalar("SELECT COUNT(*) FROM reports WHERE handled = 0")}");
                 break;
-            default: Console.WriteLine("Lệnh: admin reports | done <mã> | user <tên> | ban <tên> [lý do] | unban <tên> | clear-avatar <tên> | stats"); break;
+            case "give": { var r = User(arg); long n = a.Length > 2 ? long.Parse(a[2]) : 0; db.AddBal(r.id, n); Console.WriteLine($"Đã cộng {n} chuối vào ví {r.username} (còn {db.UserById(r.id).bal})"); break; }
+            case "set-pass":
+                {
+                    var r = User(arg); if (a.Length < 3 || a[2].Length < 8) { Console.Error.WriteLine("Mật khẩu ít nhất 8 ký tự."); Environment.Exit(1); }
+                    db.SetPass(r.id, Auth.HashPassword(a[2])); db.DelSessionsOf(r.id); Console.WriteLine("Đã đổi mật khẩu " + r.username + " (các phiên cũ đã bị đăng xuất)"); break;
+                }
+            case "make-admin": { var r = User(arg); db.SetRole(r.id, "admin"); Console.WriteLine(r.username + " giờ là admin"); break; }
+            case "remove-admin": { var r = User(arg); db.SetRole(r.id, ""); db.DelSessionsOf(r.id); Console.WriteLine(r.username + " không còn là admin"); break; }
+            default: Console.WriteLine("Lệnh: admin reports | done <mã> | user <tên> | ban <tên> [lý do] | unban <tên> | clear-avatar <tên> | stats | give <tên> <chuối> | set-pass <tên> <mật khẩu> | make-admin <tên> | remove-admin <tên>"); break;
         }
         db.Dispose();
     }

@@ -6,11 +6,11 @@ namespace TDM.Core
     // phím bấm của một nhân vật trong một bước mô phỏng (máy chủ nhận từ máy khách rồi kiểm tra lại)
     public class Inp
     {
-        public float x, z; public bool sprint, jump, fire, grab, lunge, roar, use, drop, emote, slash, climb, fp;
+        public float x, z; public bool sprint, jump, fire, grab, lunge, roar, use, drop, emote, slash, climb, fp, item, ping; // bản 11: item = dùng vật phẩm, ping = báo "Quái ở đây"
         public int mash;
         public V3? aim;
         public float? face, kf, ks, lookYaw, lookP;
-        public void ClearEdges() { jump = fire = grab = lunge = roar = drop = emote = slash = false; mash = 0; }
+        public void ClearEdges() { jump = fire = grab = lunge = roar = drop = emote = slash = item = ping = false; mash = 0; }
     }
     public class Mem { public V3 p; public float t; public Char m; }
     public class AiState
@@ -26,16 +26,17 @@ namespace TDM.Core
         public bool hasPlan, planRip, planTwo, slashPick;
         public float rescueT, noRescueT; // khỉ bot đang lao vào đấm quái để cứu bạn
     }
-    public class Stats { public float alive, tasks; public int coins, freed, catches, hits, rescues, rescued; }
+    public class Stats { public float alive, tasks; public int coins, freed, catches, hits, rescues, rescued, items, hides; }
     public class Gun { public int ammo; }
 
     public class Char
     {
         public int id; public bool monster, infected, isPlayer, bot; public string name, uid;
-        public string fur = "cocoa", skin = "maw", weap = "saw"; public bool hat, scarf;
+        public string fur = "cocoa", skin = "maw", weap = "saw", fx = "base"; public bool hat, scarf;
         public string Kind => monster ? "monster" : "monkey";
         public V3 pos, vel, wallN, lastN, prev; public float yaw, pyaw, pgait; public float r, h;
         public bool ground, hasWall, climbing, alive = true, escaped;
+        public float netFoe = -1; // chơi online: máy chủ gửi khoảng cách tới đối thủ gần nhất (để tim đập, không lộ vị trí)
         public bool netHide; // chơi online: máy chủ không cho thấy nhân vật này (sau tường)
         public float climbCd, gait, stride, landT, landV, stamina = 100, health = 100, escapeBar, mashAcc;
         public int arms = 2, carry, limb, killK, boostN;
@@ -48,6 +49,9 @@ namespace TDM.Core
         public Gun gun;
         public bool thrown; public int thrownBy = -1; public float thrownT, thrownD;
         public int rescueN; public float rescueT; // quái đang cầm khỉ: số cú đấm cứu bạn của các khỉ khác, tắt dần
+        // bản 11: vật phẩm đang cầm (Item.*), quái bị đèn pin làm loá, khỉ trốn trong tủ (chỉ số tủ, -1 là không), hồi chiêu ping
+        // bản 12: quái Quỷ Rỗng tàng hình một lúc sau cú vồ
+        public int item, hideIn = -1; public float blindT, blindImm, invisT, pingCd, hideT, openCd; public bool usePrev;
         public Inp inp = new Inp(); public AiState ai = new AiState(); public Stats st = new Stats();
     }
 
@@ -59,13 +63,18 @@ namespace TDM.Core
         public V3? p, dir, right, a, b; public bool hit; public int[] idx;
         public Ev(string type) { this.type = type; }
     }
-    public class Pickup { public V3 p; public bool on, temp; public int ammo; public float t; }
+    public class Pickup { public V3 p; public bool on, temp; public int ammo, kind; public float t; } // kind: 0 ná cao su, còn lại xem Item
+    // bản 11: vật phẩm nhặt được (mỗi khỉ cầm 1 cái, bấm Z / nút vật phẩm để dùng)
+    public static class ItemK { public const int None = 0, Light = 1, Smoke = 2, Band = 3; }
+    public class Smoke { public V3 p; public float t; }
+    // tủ trốn: khỉ vào trốn, quái phải mở tủ mới thấy. yaw: hướng cửa tủ quay ra
+    public class Locker { public V3 p; public float yaw, openT, cd, seenT; public int who = -1; }
     public class Coin { public V3 p; public bool on; public float t; }
     public class Bin { public V3 p; public float pulse; }
     public class TaskStation { public V3 p; public float prog; public bool done; public int who; }
     public class Noise { public V3 p; public float t; }
 
-    public class HumanSlot { public string uid, name, fur = "cocoa", skin = "maw", weap = "saw"; public bool hat = true, scarf = true; }
+    public class HumanSlot { public string uid, name, fur = "cocoa", skin = "maw", weap = "saw", fx = "base"; public bool hat = true, scarf = true; }
     public class BotLook { public string name, fur; }
     public class GameOpts
     {
@@ -73,7 +82,7 @@ namespace TDM.Core
         public int players = 10;
         public List<HumanSlot> humans; public int monsterIdx = -1;
         public List<BotLook> bots;
-        public string fur = "cocoa", skin = "maw", weap = "saw"; public bool hat = true, scarf = true;
+        public string fur = "cocoa", skin = "maw", weap = "saw", fx = "base"; public bool hat = true, scarf = true;
         public bool allBots;
     }
 }

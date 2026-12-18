@@ -85,9 +85,9 @@ namespace TDM.Core
             Char best = null; float bd = 1e9f;
             foreach (var m in chars)
             {
-                if (!IsPrey(m) || m.grabbedBy != null || m.invulnT > 0) continue;
+                if (!IsPrey(m) || m.grabbedBy != null || m.hideIn >= 0 || m.invulnT > 0) continue;
                 V3 mc = Center(m); float dx = mc.x - a.x, dz = mc.z - a.z, dy = mc.y - a.y, d = Hyp2(dx, dz);
-                if (d > c.r + m.r + 1.7f || dy > 2.4f || dy < -1.7f) continue;
+                if (d > c.r + m.r + 1.85f || dy > 2.7f || dy < -1.7f) continue;
                 if (d > 0.8f && (dx * fw.x + dz * fw.z) / d < 0.4f) continue;
                 if (!world.Los(Eye(c), mc)) continue;
                 if (d < bd) { bd = d; best = m; }
@@ -109,10 +109,10 @@ namespace TDM.Core
             Char best = null; float bd = 1e9f;
             foreach (var m in chars)
             {
-                if (!IsPrey(m) || m.grabbedBy != null || m.invulnT > 0) continue;
+                if (!IsPrey(m) || m.grabbedBy != null || m.hideIn >= 0 || m.invulnT > 0) continue;
                 if (m.flipT > 0 && m.pos.y > c.pos.y + 1.1f) continue;
                 V3 mc = Center(m); float dx = mc.x - a.x, dz = mc.z - a.z, dy = mc.y - a.y, d = Hyp2(dx, dz);
-                float reach = auto ? c.r + m.r + 0.5f : 1.85f + c.r;
+                float reach = (auto ? c.r + m.r + 0.5f : 2.05f + c.r) + ReachK(c);
                 if (d > reach || dy > 2.5f || dy < -1.6f) continue;
                 if (d > 0.9f && (dx * fw.x + dz * fw.z) / d < 0.35f) continue;
                 if (!world.Los(Eye(c), mc)) continue;
@@ -128,15 +128,16 @@ namespace TDM.Core
             Feed(c.name + " tóm được " + best.name + "!", "bad");
             if (best.isPlayer) Banner(best.id, "BỊ TÓM RỒI, KHÔNG THOÁT ĐƯỢC NỮA!");
         }
-        // cầm 2 tay: xé đôi. Cầm 1 tay: tự chọn theo hướng đang quay mặt, không cần ngẩng hay cúi —
-        // trước mặt có tường trong tầm ném thì ném nát vào tường, không có thì đập xuống sàn.
-        public const float THROW_RANGE = 14, WALL_ABOVE = 0.9f;
+        // cầm khỉ mà bấm chuột trái: chọn đòn theo góc nhìn lúc bấm (máy chủ cũng tính y hệt từ góc nhìn gửi lên).
+        // Cúi hẳn xuống (qua PITCH_SLAM) = đập xuống sàn; ngẩng hẳn lên (qua PITCH_CRUSH) = bóp nát trên tay;
+        // còn lại (góc nhìn bình thường, mặc định -0,25) = ném như bản 9: khỉ bay, chỉ chết khi đâm thẳng vào tường cao.
+        // Hai ngưỡng cách xa góc mặc định nên không lỡ tay đập/bóp khi chỉ định ném.
+        public const float THROW_RANGE = 14, WALL_ABOVE = 0.9f, PITCH_SLAM = -0.78f, PITCH_CRUSH = 0.42f;
+        public static int PitchKill(float p) => p <= PITCH_SLAM ? Kill.Slam : p >= PITCH_CRUSH ? Kill.Crush : Kill.Throw;
         public int KillChoice(Char c)
         {
             if (c.bot) return c.hand2 ? Kill.Tear : c.ai.killPick == Kill.Throw ? Kill.Throw : Kill.Slam;
-            // người chơi cầm một tay: luôn ném theo hướng đang quay mặt. Trước đây không có tường trong 14 m
-            // thì chuyển sang đập xuống đất ngay tại chỗ, nhìn như khỉ chết ngay khi vừa rời tay.
-            return Kill.Throw;
+            return c.inp.lookP.HasValue ? PitchKill(c.inp.lookP.Value) : Kill.Throw;
         }
         // khoảng cách tới tường theo hướng quay mặt (ngang ngực), dùng chung cho luật chơi và gợi ý trên màn hình
         public float WallAhead(Char c)
@@ -376,7 +377,7 @@ namespace TDM.Core
             if (m.gun != null) DropGun(m);
             if (mode == "nhiem")
             {
-                m.monster = true; m.infected = true; m.r = 0.5f; m.h = 0.9f; m.health = 100; m.climbing = false; m.stamina = 100; m.arms = 2;
+                m.monster = true; m.infected = true; m.r = 0.56f; m.h = 1.03f; m.health = 100; m.climbing = false; m.stamina = 100; m.arms = 2;
                 SafeSpot(by, m); m.vel = new V3(0, 3, 0); m.invulnT = 0; m.stunT = 1.5f; m.lungeCd = 3; m.roarCd = 10;
                 m.ai.path = null; m.ai.mode = "patrol"; m.ai.t = 0;
                 Feed(by.name + " cắn " + m.name + ", " + m.name + " bị nhiễm và thành quái!", "bad"); Sfx("infect", m.pos); Sfx("bite", m.pos);
@@ -415,11 +416,11 @@ namespace TDM.Core
         // Đổi lại quái phải đứng gầm, đi chậm hơn nửa trong 1,2 giây. Hồi chiêu 12 giây.
         void Roar(Char c)
         {
-            c.roarCd = c.isPlayer ? 12 : 14; c.roarT = Tuning.RoarSelf; Sfx("roar", c.pos); Push(new Ev("roar") { id = c.id });
+            c.roarCd = RoarCdOf(c); c.roarT = Tuning.RoarSelf; Sfx("roar", c.pos); Push(new Ev("roar") { id = c.id });
             V3 a = Eye(c); int n = 0, fell = 0;
             foreach (var m in chars)
             {
-                if (!IsPrey(m) || m.grabbedBy != null) continue;
+                if (!IsPrey(m) || m.grabbedBy != null || m.hideIn >= 0) continue;
                 V3 b = Center(m); float d = V3.Dist(a, b); if (d > Tuning.RoarR) continue;
                 bool los = world.Los(a, b);
                 if (!los && d > Tuning.RoarRWall) continue;

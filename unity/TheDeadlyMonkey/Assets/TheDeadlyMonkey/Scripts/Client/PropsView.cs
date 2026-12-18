@@ -12,14 +12,17 @@ namespace TDM.Client
         public GameObject root;
         class Gate { public Transform gate; public Renderer lamp; public float open, w; public bool opening; }
         class Station { public Transform bar; public Renderer light; public GameObject icon; }
-        class Pick { public GameObject go; public Transform s; public Material ring; }
+        class Pick { public GameObject go; public Transform s; public Material ring; public int kind; }
+        class LockV { public Transform door; public float ang; }
+        class SmokeV { public GameObject go; public Material m; public Transform[] balls; }
         class BinV { public Material beam; public Transform ring; }
         class Fx { public GameObject go; public Material m; public float t, d, a; public bool puff; public Vector3 s0; }
         readonly List<Gate> gates = new List<Gate>(); readonly List<Station> stations = new List<Station>(); readonly List<Pick> picks = new List<Pick>();
         readonly List<BinV> bins = new List<BinV>(); readonly List<GameObject> coins = new List<GameObject>();
         readonly List<Fx> fx = new List<Fx>();
+        readonly List<LockV> lockV = new List<LockV>(); readonly List<SmokeV> smokeV = new List<SmokeV>();
         GameObject keyGo, keyBeamGo; Transform keySpin; Material keyBeam;
-        static Material metal, red, green, gray, stripe, barMat, wood, band, banana, standMat;
+        static Material metal, red, green, gray, stripe, barMat, wood, band, banana, standMat, lockMat, lockDark, white, crossM, yellowM, blackM;
         static Mesh bananaMesh, sphere, puffMesh;
 
         static GameObject Part(string n, Transform p, Mesh m, Material mat, Vector3? pos = null)
@@ -65,6 +68,8 @@ namespace TDM.Client
             wood = Mats.Lit(Cv.Hex(0x6a4a2a)); band = Mats.Lit(Cv.Hex(0x3a3a3a)); band.SetFloat("_Cull", 0); standMat = Mats.Lit(Cv.Hex(0x55402a));
             banana = Mats.Lit(Cv.Hex(0xffd23a)); banana.SetColor("_EmissionColor", Cv.Hex(0x6a4a00));
             sphere = CharView.Sphere(1, 12, 8);
+            lockMat = Mats.Lit(Cv.Hex(0x6f7a5e)); lockMat.SetFloat("_Metallic", 0.5f); lockDark = Mats.Lit(Cv.Hex(0x1c1f18));
+            white = Mats.Lit(Cv.Hex(0xeeeeee)); crossM = Mats.Unlit(Cv.Hex(0xdd2233)); yellowM = Mats.Lit(Cv.Hex(0xe8c020)); blackM = Mats.Lit(Cv.Hex(0x222222));
         }
         // biển chữ: nền tối, chữ màu (TextMesh)
         public static GameObject Label(string text, Color col, Transform parent, Vector3 pos, float w, float h)
@@ -145,14 +150,55 @@ namespace TDM.Client
                 var rm = Glow(0x5ad06e, 0.55f); var ring = Part("ring", g.transform, ringM, rm, new Vector3(0, 0.03f, 0));
                 bins.Add(new BinV { beam = bm, ring = ring.transform });
             }
+            // bản 11: tủ trốn (tủ sắt cũ dựa tường, cửa bản lề bên trái, có khe thông gió)
+            var bodyM = BoxM(1.0f, 2.1f, 0.62f, Color.white); var doorM = BoxM(0.92f, 1.96f, 0.05f, Color.white); var slotM = BoxM(0.6f, 0.04f, 0.02f, Color.white);
+            var innerM = BoxM(0.9f, 1.95f, 0.02f, Color.white);
+            foreach (var l in G.lockers)
+            {
+                var g = new GameObject("locker"); g.transform.SetParent(root.transform, false);
+                g.transform.localPosition = Cv.P(l.p); g.transform.localRotation = Cv.Yaw(l.yaw);
+                Part("body", g.transform, bodyM, lockMat, new Vector3(0, 1.05f, 0));
+                Part("inner", g.transform, innerM, lockDark, new Vector3(0, 1.05f, 0.32f));
+                var hinge = new GameObject("hinge").transform; hinge.SetParent(g.transform, false); hinge.localPosition = new Vector3(0.46f, 0, 0.34f); // x lật: +x Unity = bên trái nhìn từ trước
+                Part("door", hinge, doorM, lockMat, new Vector3(-0.46f, 1.05f, 0));
+                for (int k = 0; k < 4; k++) Part("slot", hinge, slotM, lockDark, new Vector3(-0.46f, 1.75f - k * 0.09f, 0.03f));
+                Part("handle", hinge, BoxM(0.04f, 0.18f, 0.05f, Color.white), metal, new Vector3(-0.82f, 1.05f, 0.05f));
+                lockV.Add(new LockV { door = hinge });
+            }
         }
-        Pick MakePick()
+        static readonly int[] RingCol = { 0xffcc33, 0xfff1a0, 0x9fb4c0, 0xff5566 };
+        Pick MakePick(int kind)
         {
             var g = new GameObject("pickup"); g.transform.SetParent(root.transform, false);
             Part("stand", g.transform, CylM(0.3f, 0.36f, 0.5f, 10, Color.white), standMat, new Vector3(0, 0.25f, 0));
-            var s = Part("sling", g.transform, CharView.SlingMesh(), CharView.VcolMat, new Vector3(0, 0.85f, 0)); s.transform.localScale = Vector3.one * 1.8f;
-            var rm = Glow(0xffcc33, 0.6f); Part("ring", g.transform, Ring(0.45f, 0.6f, 24), rm, new Vector3(0, 0.03f, 0));
-            return new Pick { go = g, s = s.transform, ring = rm };
+            GameObject s;
+            if (kind == ItemK.Light)
+            {
+                // đèn pin: thân vàng, đầu đen, mặt kính sáng
+                s = new GameObject("light"); s.transform.SetParent(g.transform, false); s.transform.localPosition = new Vector3(0, 0.85f, 0);
+                var t = Part("body", s.transform, CylM(0.06f, 0.06f, 0.36f, 10, Color.white), yellowM, Vector3.zero); t.transform.localRotation = Quaternion.Euler(90, 0, 0);
+                var h = Part("head", s.transform, CylM(0.1f, 0.07f, 0.12f, 12, Color.white), blackM, new Vector3(0, 0, 0.22f)); h.transform.localRotation = Quaternion.Euler(90, 0, 0);
+                Part("lens", s.transform, sphere, Glow(0xfff6c0, 0.95f, true), new Vector3(0, 0, 0.28f)).transform.localScale = new Vector3(0.09f, 0.09f, 0.02f);
+            }
+            else if (kind == ItemK.Smoke)
+            {
+                // bom khói: lon xám, đai xanh, chốt trên nắp
+                s = new GameObject("smoke"); s.transform.SetParent(g.transform, false); s.transform.localPosition = new Vector3(0, 0.82f, 0);
+                Part("can", s.transform, CylM(0.1f, 0.1f, 0.3f, 12, Color.white), gray, Vector3.zero);
+                Part("band", s.transform, CylM(0.105f, 0.105f, 0.06f, 12, Color.white), Mats.Lit(Cv.Hex(0x3a8a4a)), new Vector3(0, 0.04f, 0));
+                Part("pin", s.transform, Ring(0.03f, 0.045f, 12), metal, new Vector3(0.05f, 0.17f, 0)).transform.localRotation = Quaternion.Euler(0, 0, 90);
+            }
+            else if (kind == ItemK.Band)
+            {
+                // cuộn băng: cuộn trắng nằm ngang, dấu chữ thập đỏ
+                s = new GameObject("band"); s.transform.SetParent(g.transform, false); s.transform.localPosition = new Vector3(0, 0.8f, 0);
+                var r = Part("roll", s.transform, CylM(0.13f, 0.13f, 0.16f, 14, Color.white), white, Vector3.zero); r.transform.localRotation = Quaternion.Euler(0, 0, 90);
+                Part("c1", s.transform, BoxM(0.02f, 0.14f, 0.04f, Color.white), crossM, new Vector3(0.085f, 0.07f, 0));
+                Part("c2", s.transform, BoxM(0.02f, 0.04f, 0.14f, Color.white), crossM, new Vector3(0.085f, 0.07f, 0));
+            }
+            else { s = Part("sling", g.transform, CharView.SlingMesh(), CharView.VcolMat, new Vector3(0, 0.85f, 0)); s.transform.localScale = Vector3.one * 1.8f; }
+            var rm = Glow(RingCol[Mathf.Clamp(kind, 0, 3)], 0.6f); Part("ring", g.transform, Ring(0.45f, 0.6f, 24), rm, new Vector3(0, 0.03f, 0));
+            return new Pick { go = g, s = s.transform, ring = rm, kind = kind };
         }
         static Mesh BananaMesh()
         {
@@ -175,6 +221,26 @@ namespace TDM.Client
             var go = Part("puff", root.transform, sphere, m, Cv.P(p.x, p.y + dy, p.z)); go.transform.localScale = new Vector3(r, r * sy, r);
             fx.Add(new Fx { go = go, m = m, d = d, a = a, puff = true, s0 = go.transform.localScale });
         }
+        SmokeV MakeSmoke()
+        {
+            var m = Mats.Transparent(Mats.Lit(Cv.Hex(0xb8bcc0, 0.82f)), false, false, 3000);
+            var go = new GameObject("smoke"); go.transform.SetParent(root.transform, false);
+            var balls = new Transform[7];
+            for (int k = 0; k < balls.Length; k++) balls[k] = Part("ball", go.transform, sphere, m).transform;
+            return new SmokeV { go = go, m = m, balls = balls };
+        }
+        // đèn pin chớp: luồng sáng hình nón trắng ngắn
+        public void Flash(V3 p, V3 dir)
+        {
+            var m = Glow(0xfff6d0, 0.55f, true);
+            var go = Part("flash", root.transform, Tube(0.15f, 1.8f, 7, 16), m);
+            var d = Cv.P(dir); if (d.sqrMagnitude < 1e-4f) d = Vector3.forward;
+            go.transform.position = root.transform.TransformPoint(Cv.P(p)) + d.normalized * 3.5f;
+            go.transform.rotation = Quaternion.FromToRotation(Vector3.down, d.normalized);
+            fx.Add(new Fx { go = go, m = m, d = 0.35f, a = 0.55f });
+            var s = Part("bulb", root.transform, sphere, Glow(0xffffff, 0.9f, true), Cv.P(p)); s.transform.localScale = Vector3.one * 0.35f;
+            fx.Add(new Fx { go = s, m = s.GetComponent<MeshRenderer>().sharedMaterial, d = 0.25f, a = 0.9f, puff = true, s0 = s.transform.localScale });
+        }
         public void Dash(V3 p) => Puff(p, 0xd8cfb8, 0.45f, 0.5f, 0.45f, 0.45f, 0.35f);
         public void Tracer(V3 a, V3 b, bool hit)
         {
@@ -196,13 +262,14 @@ namespace TDM.Client
                 u.light.sharedMaterial.SetColor("_Color", Cv.Hex(s.done ? 0x33ff66 : s.who > 0 ? 0xffcc33 : 0xff3322));
                 if (u.icon.activeSelf == s.done) u.icon.SetActive(!s.done);
             }
-            while (picks.Count < G.pickups.Count) picks.Add(MakePick());
+            while (picks.Count < G.pickups.Count) picks.Add(MakePick(G.pickups[picks.Count].kind));
             for (int i = 0; i < picks.Count; i++)
             {
                 var o = picks[i]; var p = i < G.pickups.Count ? G.pickups[i] : null; bool on = p != null && p.on;
+                if (p != null && p.kind != o.kind) { Object.Destroy(o.go); picks[i] = o = MakePick(p.kind); }
                 if (o.go.activeSelf != on) o.go.SetActive(on); if (!on) continue;
                 o.go.transform.localPosition = Cv.P(p.p); o.s.Rotate(0, -dt * 1.5f * Mathf.Rad2Deg, 0);
-                var c = Cv.Hex(0xffcc33, 0.4f + 0.25f * Mathf.Sin(t * 4)); o.ring.SetColor("_Color", c);
+                var c = Cv.Hex(RingCol[Mathf.Clamp(o.kind, 0, 3)], 0.4f + 0.25f * Mathf.Sin(t * 4)); o.ring.SetColor("_Color", c);
             }
             for (int i = 0; i < bins.Count && i < G.bins.Count; i++)
             {
@@ -226,6 +293,28 @@ namespace TDM.Client
                     bool beam = kb == null && G.powered; if (keyBeamGo.activeSelf != beam) keyBeamGo.SetActive(beam);
                     if (beam) keyBeam.SetColor("_Color", Cv.Hex(0xffd23a, 0.16f + 0.08f * Mathf.Sin(t * 3)));
                 }
+            }
+            // tủ: cửa bật ra rồi đóng lại theo openT (0,7 s); không cho biết bên trong có ai
+            for (int i = 0; i < lockV.Count && i < G.lockers.Count; i++)
+            {
+                float ot = G.lockers[i].openT, want = ot > 0 ? 105 * Mathf.Clamp01((0.7f - ot) / 0.12f) * Mathf.Clamp01(ot / 0.3f) : 0;
+                var v = lockV[i]; v.ang = Mathf.Lerp(v.ang, want, 1 - Mathf.Exp(-dt * 22)); v.door.localRotation = Quaternion.Euler(0, v.ang, 0);
+            }
+            // đám khói: phình ra trong 1 s, nhạt dần ở 1,5 s cuối
+            while (smokeV.Count < G.smokes.Count) smokeV.Add(MakeSmoke());
+            for (int i = 0; i < smokeV.Count; i++)
+            {
+                var v = smokeV[i]; var sm = i < G.smokes.Count ? G.smokes[i] : null;
+                if (v.go.activeSelf != (sm != null)) v.go.SetActive(sm != null); if (sm == null) continue;
+                float age = Tuning.SmokeT - sm.t, grow = Mathf.Clamp01(age / 1f), fade = Mathf.Clamp01(sm.t / 1.5f);
+                v.go.transform.localPosition = Cv.P(sm.p.x, sm.p.y - 0.6f, sm.p.z);
+                for (int k = 0; k < v.balls.Length; k++)
+                {
+                    float a = k * 1.256f + t * 0.15f, rr = Tuning.SmokeR * 0.45f * grow;
+                    v.balls[k].localPosition = new Vector3(Mathf.Cos(a) * rr, 0.9f + (k % 2) * 0.9f * grow + Mathf.Sin(t * 0.7f + k) * 0.15f, Mathf.Sin(a) * rr);
+                    v.balls[k].localScale = Vector3.one * Tuning.SmokeR * (0.55f + 0.1f * (k % 3)) * (0.3f + 0.7f * grow);
+                }
+                v.m.SetColor("_Color", Cv.Hex(0xb8bcc0, 0.82f * fade));
             }
             foreach (var g in gates) if (g.opening && g.open < 1) { g.open = Mathf.Min(1, g.open + dt * 0.6f); g.gate.localPosition = new Vector3(-g.open * g.w, 0, 0); }
             for (int i = fx.Count - 1; i >= 0; i--)

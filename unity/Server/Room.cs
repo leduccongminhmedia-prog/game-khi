@@ -9,12 +9,13 @@ public class Member { public User user; public Conn conn; public string vote; pu
 public class Room
 {
     // ---------------- bản đồ: mỗi ván cần một bản riêng (cổng thay đổi trong ván). Giữ lại vài bản để dùng lại.
-    static readonly Stack<World> pool = new();
-    static World TakeWorld() => pool.Count > 0 ? pool.Pop() : Game.SetupWorld(Level0.Build());
-    static void GiveWorld(World w) { if (pool.Count < 2) pool.Push(w); }
-    public static void WarmWorlds() => GiveWorld(TakeWorld());
+    // bản 12: có thêm map nhỏ "Tầng 0 nhỏ" cho phòng 3–5 người thật
+    static readonly Stack<World> pool = new(), poolS = new();
+    static World TakeWorld(bool small = false) { var p = small ? poolS : pool; return p.Count > 0 ? p.Pop() : Game.SetupWorld(Level0.Build(small)); }
+    static void GiveWorld(World w) { var p = w.src.name == Level0.SmallName ? poolS : pool; if (p.Count < 2) p.Push(w); }
+    public static void WarmWorlds() { GiveWorld(TakeWorld()); GiveWorld(TakeWorld(true)); }
 
-    const int PLAYERS = 10; const string DIFF = "vua"; const float LOBBY_WAIT = 25, LOBBY_FAST = 5, END_WAIT = 9;
+    const int PLAYERS = 10, SMALL_MIN = 3, SMALL_MAX = 5; const string DIFF = "vua"; const float LOBBY_WAIT = 25, LOBBY_FAST = 5, END_WAIT = 9;
     const float SEE_NEAR = 18, SEE_FAR = 95, SEE_KEEP = 0.75f; // quái chỉ nhận vị trí khỉ nó có thể nhìn thấy
     const string CODE_CH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -25,10 +26,10 @@ public class Room
     public readonly List<ChatRec> chat = new();
     // ván đang chơi
     public Game G; public Dictionary<long, Char> byUid = new();
-    class InBox { public Proto.NetIn cur = Proto.SanitizeInput(null); public Inp one = new(); public bool any; public int mash; public float mashT; }
+    class InBox { public Proto.NetIn cur = Proto.SanitizeInput(null); public Inp one = new(); public bool any; public int mash; public float mashT; public float actT, yaw; public bool warned; }
     readonly Dictionary<long, InBox> inputs = new(); readonly Dictionary<long, string> role0 = new();
     readonly Dictionary<int, float> seen = new(); readonly Dictionary<long, (string coins, string picks)> last = new();
-    readonly List<Ev> pendingEv = new();
+    readonly List<Ev> pendingEv = new(); readonly HashSet<long> afk = new();
     float endT, acc; int snapK; bool rewarded;
 
     public Room(Hub hub, bool priv)
@@ -106,11 +107,12 @@ public class Room
         foreach (var m in ms) if (m.vote != null) tally[m.vote]++;
         int top = tally.Values.Max(); var win = Proto.MODE_IDS.Where(k => tally[k] == top).ToList();
         var mode = win[Random.Shared.Next(win.Count)];
-        var humans = ms.Select(m => { var s = m.user.save; return new HumanSlot { uid = m.user.id.ToString(), name = m.user.display, fur = s.fur, hat = s.hat, scarf = s.scarf, skin = s.skin, weap = s.weap }; }).ToList();
+        var humans = ms.Select(m => { var s = m.user.save; return new HumanSlot { uid = m.user.id.ToString(), name = m.user.display, fur = s.fur, hat = s.hat, scarf = s.scarf, skin = s.skin, weap = s.weap, fx = s.fx }; }).ToList();
         // chọn quái: nhiều người thật thì một người ngẫu nhiên; một mình thì như "ngẫu nhiên" ở bản offline
         int mi = humans.Count >= 2 ? Random.Shared.Next(humans.Count) : (Random.Shared.NextDouble() < 0.25 ? 0 : -1);
-        var g = new Game(TakeWorld(), new GameOpts { mode = mode, diff = DIFF, players = Math.Max(PLAYERS, humans.Count + 1), humans = humans, monsterIdx = mi });
-        byUid.Clear(); inputs.Clear(); role0.Clear(); seen.Clear(); last.Clear(); pendingEv.Clear();
+        bool small = humans.Count >= SMALL_MIN && humans.Count <= SMALL_MAX;
+        var g = new Game(TakeWorld(small), new GameOpts { mode = mode, diff = DIFF, players = small ? SMALL_MAX : Math.Max(PLAYERS, humans.Count + 1), humans = humans, monsterIdx = mi });
+        byUid.Clear(); inputs.Clear(); role0.Clear(); afk.Clear(); seen.Clear(); last.Clear(); pendingEv.Clear();
         foreach (var c in g.chars) if (c.uid != null && long.TryParse(c.uid, out long id)) { byUid[id] = c; role0[id] = c.Kind; inputs[id] = new InBox(); }
         G = g; state = "play"; count = -1; acc = 0; snapK = 0; endT = 0; rewarded = false;
         foreach (var m in ms) m.vote = null;
@@ -123,10 +125,11 @@ public class Room
         static object V(V3 p) => new object[] { Proto.R3(p.x), Proto.R3(p.y), Proto.R3(p.z) };
         m.conn?.Send(new JObj("init")
         {
-            ["me"] = me != null ? me.id : -1, ["mode"] = G.mode, ["diff"] = G.diff, ["n"] = G.chars.Count, ["gameT"] = G.t,
-            ["chars"] = G.chars.Select(c => (object)new JObj { ["id"] = c.id, ["kind"] = c.Kind, ["name"] = c.name, ["uid"] = c.uid != null ? long.Parse(c.uid) : 0, ["fur"] = c.fur, ["hat"] = c.hat, ["scarf"] = c.scarf, ["skin"] = c.monster ? c.skin : null, ["weap"] = c.monster ? c.weap : null }).ToList(),
+            ["me"] = me != null ? me.id : -1, ["mode"] = G.mode, ["map"] = G.world.src.name == Level0.SmallName ? "nho" : "tam", ["diff"] = G.diff, ["n"] = G.chars.Count, ["gameT"] = G.t,
+            ["chars"] = G.chars.Select(c => (object)new JObj { ["id"] = c.id, ["kind"] = c.Kind, ["name"] = c.name, ["uid"] = c.uid != null ? long.Parse(c.uid) : 0, ["fur"] = c.fur, ["hat"] = c.hat, ["scarf"] = c.scarf, ["skin"] = c.monster ? c.skin : null, ["weap"] = c.monster ? c.weap : null, ["fx"] = c.fx }).ToList(),
             ["coins"] = G.coins.Select(k => V(k.p)).ToList(), ["bins"] = G.bins.Select(b => V(b.p)).ToList(), ["tasks"] = G.tasks.Select(t => V(t.p)).ToList(),
             ["door"] = me != null && me.monster ? G.door : -1,
+            ["lk"] = G.lockers.Select(l => (object)new object[] { Proto.R3(l.p.x), Proto.R3(l.p.y), Proto.R3(l.p.z), Proto.R3(l.yaw) }).ToList(), ["sc"] = G.startCubs,
         });
         last.Remove(m.user.id);
     }
@@ -148,9 +151,13 @@ public class Room
     {
         if (G == null || !inputs.TryGetValue(uid, out var box)) return;
         var I = Proto.SanitizeInput(msg);
+        // bản 12: có bấm gì, đi lại hoặc xoay góc nhìn thì không tính là treo máy
+        if (I.x != 0 || I.z != 0 || I.jump || I.lunge || I.roar || I.drop || I.emote || I.grab || I.slash || I.fire || I.item || I.ping || I.use || I.mash > 0 || MathF.Abs(I.lookYaw - box.yaw) > 0.03f)
+        { box.actT = G.t; box.warned = false; }
+        box.yaw = I.lookYaw;
         box.cur = I; var o = box.one;
         if (I.jump) o.jump = true; if (I.lunge) o.lunge = true; if (I.roar) o.roar = true; if (I.drop) o.drop = true;
-        if (I.emote) o.emote = true; if (I.grab) o.grab = true; if (I.slash) o.slash = true;
+        if (I.emote) o.emote = true; if (I.grab) o.grab = true; if (I.slash) o.slash = true; if (I.item) o.item = true; if (I.ping) o.ping = true;
         if (I.fire) { o.fire = true; o.aim = new V3(I.aim[0], I.aim[1], I.aim[2]); }
         // giãy thoát: tối đa 14 lần bấm mỗi giây, nhiều hơn là dùng phần mềm bấm hộ
         if (I.mash > 0) { if (G.t - box.mashT > 1) { box.mashT = G.t; box.mash = 0; } int ok = Math.Max(0, Math.Min(I.mash, 14 - box.mash)); box.mash += ok; o.mash += ok; }
@@ -166,7 +173,7 @@ public class Room
             I.face = (c.monster || c.gun != null || s.fp) ? s.lookYaw : null;
             var o = box.one;
             if (o.jump) I.jump = true; if (o.lunge) I.lunge = true; if (o.roar) I.roar = true; if (o.drop) I.drop = true;
-            if (o.emote) I.emote = true; if (o.grab) I.grab = true; if (o.slash) I.slash = true;
+            if (o.emote) I.emote = true; if (o.grab) I.grab = true; if (o.slash) I.slash = true; if (o.item) I.item = true; if (o.ping) I.ping = true;
             if (o.fire && o.aim.HasValue) { I.fire = true; I.aim = o.aim; }
             if (o.mash > 0) I.mash = o.mash;
             box.one = new Inp();
@@ -193,16 +200,57 @@ public class Room
             if (++snapK >= Proto.TICK / Proto.SNAP_HZ) { snapK = 0; Snapshot(); }
         }
         if (n == 4) acc = 0;
+        if (!G.over) { CheckAfk(); if (G == null) return; }
         if (G.over && !rewarded && G.t - G.overAt > 2.6f) Finish();
         if (rewarded) { endT += dt; if (endT > END_WAIT) ToLobby(); }
+    }
+
+    // ---------------- bản 12: treo máy. 30 giây nhắc, 45 giây thì máy chơi thay và người đó về phòng chờ (không nhận chuối ván này)
+    // biến môi trường TDM_AFK="giây nhắc,giây đuổi" chỉ để thử máy chủ (mặc định 30,45)
+    static readonly float[] AFK = Environment.GetEnvironmentVariable("TDM_AFK") is string ev && ev.Split(',') is { Length: 2 } sp && float.TryParse(sp[0], out var w0) && float.TryParse(sp[1], out var k0) && w0 > 0 && k0 > w0 ? new[] { w0, k0 } : new[] { Tuning.AfkWarn, Tuning.AfkKick };
+    void CheckAfk()
+    {
+        List<long> kick = null;
+        foreach (var (uid, box) in inputs)
+        {
+            if (!byUid.TryGetValue(uid, out var c) || !c.isPlayer) { box.actT = G.t; continue; }
+            // không tính lúc còn đếm ngược thả quái, lúc bị tóm, lúc đang trốn trong tủ hay đã chết/thoát
+            if (!c.alive || c.escaped || c.grabbedBy != null || c.hideIn >= 0 || G.releaseT > 0) { box.actT = G.t; box.warned = false; continue; }
+            float idle = G.t - box.actT;
+            if (idle >= AFK[1]) (kick ??= new()).Add(uid);
+            else if (idle >= AFK[0] && !box.warned)
+            {
+                box.warned = true;
+                if (members.TryGetValue(uid, out var m) && !m.Dead) m.conn.Send(new JObj("afkwarn") { ["sec"] = (int)(AFK[1] - AFK[0]) });
+            }
+        }
+        if (kick == null) return;
+        foreach (var uid in kick)
+        {
+            DropChar(uid); afk.Add(uid); byUid.Remove(uid); inputs.Remove(uid);
+            if (members.TryGetValue(uid, out var m) && !m.Dead) m.conn.Send(new JObj("afk"));
+        }
+        // không còn ai thật trong ván: dừng ván, cả phòng về chờ
+        if (!byUid.Keys.Any(u => members.TryGetValue(u, out var mm) && !mm.Dead)) { ToLobby(); return; }
+        Sync();
     }
 
     // ---------------- gửi trạng thái: mỗi người nhận bản riêng (quái chỉ thấy khỉ trong tầm nhìn)
     bool VisibleTo(Char v, Char c)
     {
-        if (v == null || !v.alive || v.escaped || !v.monster || c.monster || c == v) return true;
-        if (!c.alive || c.escaped) return true;
+        if (v == null || !v.alive || v.escaped || c == v || !c.alive || c.escaped) return true;
+        if (!v.monster && c.monster)
+        {
+            // khỉ không còn thấy quái xuyên tường: chỉ nhận vị trí quái khi có đường nhìn (hoặc vừa thấy, hoặc đang bị tóm)
+            if (v.grabbedBy == c || c.holding == v) return true;
+            if (G.Concealed(v, c)) return false; // bản 12: Quỷ Rỗng đang tàng hình
+            int k2 = v.id * 64 + c.id;
+            if (G.Sees(v, c, 6, SEE_FAR)) { seen[k2] = G.t; return true; }
+            return seen.TryGetValue(k2, out var t2) && G.t - t2 < SEE_KEEP;
+        }
+        if (!v.monster || c.monster) return true;
         if (v.holding == c || c.grabbedBy == v) return true;
+        if (G.Concealed(v, c)) return false; // bản 11: khỉ trốn trong tủ hoặc trong khói
         if (G.revealT > 0 || c.spotT > 0) return true; // khỉ bị tiếng gầm làm lộ vị trí cũng thấy được
         float d = V3.Dist(c.pos, v.pos);
         if (d < SEE_NEAR) return true;
@@ -226,7 +274,7 @@ public class Room
         sbT.Append(']'); var tasks = sbT.ToString();
         var coins = string.Concat(G.coins.Select(k => k.on ? '1' : '0'));
         var sbP = new StringBuilder(); sbP.Append('[');
-        for (int i = 0; i < G.pickups.Count; i++) { var p = G.pickups[i]; if (i > 0) sbP.Append(','); sbP.Append('[').Append(p.on ? 1 : 0).Append(','); Json.Num(sbP, Proto.R2(p.p.x)); sbP.Append(','); Json.Num(sbP, Proto.R2(p.p.y)); sbP.Append(','); Json.Num(sbP, Proto.R2(p.p.z)); sbP.Append(']'); }
+        for (int i = 0; i < G.pickups.Count; i++) { var p = G.pickups[i]; if (i > 0) sbP.Append(','); sbP.Append('[').Append(p.on ? 1 : 0).Append(','); Json.Num(sbP, Proto.R2(p.p.x)); sbP.Append(','); Json.Num(sbP, Proto.R2(p.p.y)); sbP.Append(','); Json.Num(sbP, Proto.R2(p.p.z)); if (p.kind != 0) sbP.Append(',').Append(p.kind); sbP.Append(']'); }
         sbP.Append(']'); var picks = sbP.ToString();
         var bins = new StringBuilder("["); for (int i = 0; i < G.bins.Count; i++) { if (i > 0) bins.Append(','); Json.Num(bins, MathF.Round(G.bins[i].pulse * 100) / 100); }
         bins.Append(']');
@@ -239,7 +287,7 @@ public class Room
             sb.Append("{\"t\":\"s\",\"gt\":"); Json.Num(sb, Proto.R3(G.t));
             sb.Append(",\"c\":[");
             for (int i = 0; i < G.chars.Count; i++) { if (i > 0) sb.Append(','); var c = G.chars[i]; Proto.WriteChar(sb, c, !VisibleTo(v, c)); }
-            sb.Append("],\"me\":"); Proto.WriteMe(sb, v);
+            sb.Append("],\"me\":"); Proto.WriteMe(sb, v, G.NearFoe(v));
             sb.Append(",\"g\":{\"l\":"); Json.Num(sb, Proto.R2(G.left)); sb.Append(",\"rl\":"); Json.Num(sb, Proto.R2(G.releaseT)); sb.Append(",\"rv\":"); Json.Num(sb, Proto.R2(G.revealT));
             sb.Append(",\"eo\":").Append(G.exitsOpen ? 1 : 0).Append(",\"oi\":"); Json.W(sb, G.openIdx);
             sb.Append(",\"tk\":").Append(tasks).Append(",\"bp\":").Append(bins).Append(",\"esc\":").Append(G.escaped);
@@ -276,9 +324,9 @@ public class Room
         foreach (var (uid, c) in byUid)
         {
             var r = Rewards.Compute(G, c, role0[uid]);
-            var row = hub.AddCoins(uid, r.earn, r.won);
+            var row = hub.AddCoins(uid, r.earn, r.won, c.st.rescues, c.monster ? c.st.catches : 0, c.escaped, role0[uid] == "monster");
             if (members.TryGetValue(uid, out var m) && !m.Dead)
-                m.conn.Send(new JObj("end") { ["won"] = r.won, ["lines"] = r.lines, ["earn"] = r.earn, ["coins"] = row?.coins, ["why"] = G.overWhy, ["table"] = table, ["sum"] = Rewards.Summary(G).Select(x => (object)(double)x).ToList() });
+                m.conn.Send(new JObj("end") { ["won"] = r.won, ["lines"] = r.lines, ["earn"] = r.earn, ["coins"] = row?.coins, ["bal"] = row?.bal, ["user"] = members.TryGetValue(uid, out var mu) ? mu.user.MeInfo() : null, ["why"] = G.overWhy, ["table"] = table, ["sum"] = Rewards.Summary(G).Select(x => (object)(double)x).ToList() });
         }
     }
     void ToLobby()

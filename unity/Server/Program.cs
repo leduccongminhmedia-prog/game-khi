@@ -3,7 +3,8 @@
 // Cấu hình bằng biến môi trường, không có mật khẩu hay khoá bí mật nào trong mã:
 //   PORT (mặc định 8787), HOST (mặc định 0.0.0.0), DATA_DIR (mặc định ./data),
 //   TRUST_PROXY=1 khi chạy sau Caddy/nginx (lấy IP thật từ X-Forwarded-For).
-// Công cụ quản trị (chạy trên chính máy chủ, cùng DATA_DIR):  TdmServer admin reports | done <mã> | user <tên> | ban <tên> [lý do] | unban <tên> | clear-avatar <tên> | stats
+//   ADMIN_USER / ADMIN_PASS: tài khoản admin tạo ở lần chạy đầu (không đặt ADMIN_PASS thì mật khẩu tự sinh, in ra một lần).
+// Công cụ quản trị (chạy trên chính máy chủ, cùng DATA_DIR):  TdmServer admin reports | done <mã> | user <tên> | ban <tên> [lý do] | unban <tên> | clear-avatar <tên> | stats | give <tên> <chuối> | set-pass <tên> <mk> | make-admin <tên> | remove-admin <tên>
 using System.Diagnostics;
 using TDM.Core;
 using TDM.Server;
@@ -17,6 +18,36 @@ void Log(params object[] a) => Console.WriteLine(DateTime.UtcNow.ToString("yyyy-
 if (args.Length > 0 && args[0] == "admin") { Admin.Run(new Db(dataDir), args.Skip(1).ToArray()); return; }
 
 var db = new Db(dataDir);
+// Tài khoản admin cho bản thử nghiệm online: tạo khi máy chủ chạy lần đầu (chưa có admin nào).
+// Mật khẩu KHÔNG nằm trong mã hay trên GitHub: lấy từ biến môi trường ADMIN_PASS, nếu không có thì máy chủ tự sinh ngẫu nhiên,
+// in ra màn hình MỘT lần và ghi vào data/admin_lan_dau.txt (đọc xong nên xoá tệp này). Tên đăng nhập: ADMIN_USER, mặc định "admin".
+if (db.CountAdmins() == 0)
+{
+    string au = env("ADMIN_USER", "admin").Trim().ToLowerInvariant(), ap = env("ADMIN_PASS", "");
+    bool made = ap.Length < 8;
+    if (made) ap = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(12)).Replace('+', 'x').Replace('/', 'y').TrimEnd('=');
+    var ex = db.UserByName(au);
+    if (ex != null) { db.SetRole(ex.id, "admin"); Log("Tài khoản", au, "đã có sẵn: đã cấp quyền admin, mật khẩu giữ nguyên."); }
+    else if (!Proto.OkUsername(au)) Log("ADMIN_USER không hợp lệ (3-16 ký tự chữ thường không dấu, số, _): chưa tạo admin.");
+    else
+    {
+        long id = db.AddUser(au, Auth.HashPassword(ap), "Admin", "1990-01-01", "adult", Json.Write(new Proto.SaveData().ToJ()), Hub.Now);
+        db.SetRole(id, "admin");
+        Console.WriteLine();
+        Console.WriteLine("=== TÀI KHOẢN ADMIN ĐÃ TẠO (chỉ hiện lần này) ===");
+        Console.WriteLine("  Tên đăng nhập: " + au);
+        if (made)
+        {
+            Console.WriteLine("  Mật khẩu:      " + ap);
+            var f = Path.Combine(dataDir, "admin_lan_dau.txt");
+            File.WriteAllText(f, "Tên đăng nhập: " + au + "\nMật khẩu: " + ap + "\n\nĐăng nhập trong game rồi XOÁ tệp này. Đổi mật khẩu: TdmServer admin set-pass " + au + " <mật khẩu mới>\n");
+            Console.WriteLine("  (đã ghi vào " + f + ", đọc xong hãy xoá tệp đó)");
+        }
+        else Console.WriteLine("  Mật khẩu:      lấy từ biến môi trường ADMIN_PASS");
+        Console.WriteLine("=================================================");
+        Console.WriteLine();
+    }
+}
 var hub = new Hub(db);
 Room.WarmWorlds();
 

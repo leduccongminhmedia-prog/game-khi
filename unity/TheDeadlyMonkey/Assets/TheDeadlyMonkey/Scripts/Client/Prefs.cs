@@ -8,28 +8,39 @@ namespace TDM.Client
     public static class Prefs
     {
         public static int coins;
-        public static string fur = "cocoa", skin = "maw", weap = "saw";
+        public static string fur = "cocoa", skin = "maw", weap = "saw", fx = "base";
+        // ví chuối (tiêu được) và đồ đã mua: máy chủ giữ, gửi về sau khi đăng nhập. Offline: mở sẵn tất cả, không lưu.
+        public static long bal; public static System.Collections.Generic.HashSet<string> owned = new System.Collections.Generic.HashSet<string>(); public static bool admin;
         public static bool hat = true, scarf = true, fp, inv, full = true;
         public static float vol = 0.8f, mus = 0.5f, sens = 1f;
         public static int qual = 1;
         // rung trên điện thoại, đã xem hướng dẫn, độ nhạy nhìn bằng cảm ứng, vị trí/cỡ nút cảm ứng ("tên:x:y:cỡ;")
-        public static bool vib = true, tut; public static float tsens = 1f; public static string lay = "";
+        // bản 12: giảm máu me. Tài khoản dưới 18 tuổi (máy chủ báo nhóm khác "adult") luôn bật, không tắt được.
+        public static bool lowGore;
+        public static bool GoreForced => Net.LoggedIn && !Net.Adult;
+        public static bool LowGore => lowGore || GoreForced;
+        public static bool vib = true, tut, aim = true; public static float tsens = 1f; public static string lay = "";
         // có tài khoản thì cấp tính từ tổng chuối máy chủ giữ; offline mở sẵn tất cả (không lưu gì xuống máy)
         public static bool Ranked => Net.LoggedIn;
         public static int Lv => Ranked ? Progress.Level(coins) : Progress.MaxLevel;
         public static bool Open(Item it) => it == null || Progress.Open(it, Lv);
+        // mặc được chưa: offline mở hết; online phải có sẵn (giá 0) hoặc đã mua
+        public static bool Wear(string kind, Item it) => it == null || !Ranked || Shop.CanWear(owned, kind, it);
         public static string lang = "vi";
         // lựa chọn lần trước ở sảnh chờ
         public static string mode = "song", role = "random", diff = "vua", map = "tam"; public static int players = 10;
+        public static int PlayersEff => map == "nho" ? System.Math.Min(players, 5) : players; // bản 12: map nhỏ tối đa 5 người
 
         public static void Fix()
         {
             if (!Catalog.Has(Catalog.Fur, fur)) fur = "cocoa";
             if (!Catalog.Has(Catalog.Skin, skin)) skin = "maw";
             if (!Catalog.Has(Catalog.Weap, weap)) weap = "saw";
-            if (!Open(Catalog.Find(Catalog.Fur, fur))) fur = "cocoa";
-            if (!Open(Catalog.Find(Catalog.Skin, skin))) skin = "maw";
-            if (!Open(Catalog.Find(Catalog.Weap, weap))) weap = "saw";
+            if (!Catalog.Has(Catalog.Fx, fx)) fx = "base";
+            if (!Wear("fur", Catalog.Find(Catalog.Fur, fur))) fur = "cocoa";
+            if (!Wear("skin", Catalog.Find(Catalog.Skin, skin))) skin = "maw";
+            if (!Wear("weap", Catalog.Find(Catalog.Weap, weap))) weap = "saw";
+            if (!Wear("fx", Catalog.Find(Catalog.Fx, fx))) fx = "base";
             if (players != 6 && players != 8 && players != 10) players = 10;
         }
         public static string GearPic => hat && scarf ? "gear" : hat ? "hat" : scarf ? "scarf" : "plain";

@@ -32,7 +32,7 @@ namespace TDM.Client
                     c.name = Json.S(d.GetValueOrDefault("name")) ?? c.name;
                     long uid = (long)Json.Num(d.GetValueOrDefault("uid")); c.uid = uid > 0 ? uid.ToString() : null;
                     c.fur = Json.S(d.GetValueOrDefault("fur")) ?? c.fur; c.hat = Json.B(d.GetValueOrDefault("hat")); c.scarf = Json.B(d.GetValueOrDefault("scarf"));
-                    if (d.GetValueOrDefault("skin") is string sk) c.skin = sk; if (d.GetValueOrDefault("weap") is string wp) c.weap = wp;
+                    if (d.GetValueOrDefault("skin") is string sk) c.skin = sk; if (d.GetValueOrDefault("weap") is string wp) c.weap = wp; if (d.GetValueOrDefault("fx") is string fx) c.fx = fx;
                     c.monster = Json.S(d.GetValueOrDefault("kind")) == "monster";
                     c.isPlayer = id == me; c.bot = uid <= 0; c.netHide = false;
                     c.prev = c.pos; c.pyaw = c.yaw; c.pgait = 0;
@@ -43,6 +43,11 @@ namespace TDM.Client
             G.bins.Clear(); foreach (var p in Vs(init.GetValueOrDefault("bins"))) G.bins.Add(new Bin { p = p });
             G.tasks.Clear(); foreach (var p in Vs(init.GetValueOrDefault("tasks"))) G.tasks.Add(new TaskStation { p = p });
             G.pickups.Clear(); G.door = Json.I(init.GetValueOrDefault("door"), -1); G.t = Json.F(init.GetValueOrDefault("gameT"));
+            // bản 11: tủ trốn do máy chủ đặt
+            G.lockers.Clear(); G.smokes.Clear();
+            var lk = Json.A(init.GetValueOrDefault("lk"));
+            if (lk != null) foreach (var o in lk) { var a = Json.A(o); if (a == null || a.Count < 4) continue; G.lockers.Add(new Locker { p = new V3(Json.F(a[0]), Json.F(a[1]), Json.F(a[2])), yaw = Json.F(a[3]) }); }
+            if (Json.IsInt(init.GetValueOrDefault("sc"))) G.startCubs = Json.I(init["sc"]);
         }
         static IEnumerable<V3> Vs(object o) { var l = Json.A(o); if (l == null) yield break; foreach (var x in l) { var v = Proto.Vec(x); if (v.HasValue) yield return v.Value; } }
 
@@ -77,7 +82,7 @@ namespace TDM.Client
                 {
                     while (G.pickups.Count < pk.Count) G.pickups.Add(new Pickup());
                     while (G.pickups.Count > pk.Count) G.pickups.RemoveAt(G.pickups.Count - 1);
-                    for (int i = 0; i < pk.Count; i++) { var a = Json.A(pk[i]); if (a == null || a.Count < 4) continue; G.pickups[i].on = Json.B(a[0]); G.pickups[i].p = new V3(Json.F(a[1]), Json.F(a[2]), Json.F(a[3])); }
+                    for (int i = 0; i < pk.Count; i++) { var a = Json.A(pk[i]); if (a == null || a.Count < 4) continue; G.pickups[i].on = Json.B(a[0]); G.pickups[i].p = new V3(Json.F(a[1]), Json.F(a[2]), Json.F(a[3])); G.pickups[i].kind = a.Count >= 5 ? Json.I(a[4]) : 0; }
                 }
             }
             var P = G.player; var me = Json.A(m.GetValueOrDefault("me"));
@@ -85,9 +90,17 @@ namespace TDM.Client
             {
                 P.stamina = Json.F(me[0]); P.slashCd = Json.F(me[1]); P.dashCd = Json.F(me[2]);
                 P.lungeCd = Json.F(me[3]); P.roarCd = Json.F(me[4]); myAmmo = Json.I(me[5]); P.escapeBar = Json.F(me[6]);
+                P.netFoe = me.Count >= 8 ? Json.F(me[7]) : -1;
+                if (me.Count >= 11) { P.item = Json.I(me[8]); P.pingCd = Json.F(me[9]); P.hideT = Json.F(me[10]); }
             }
             var ev = Json.A(m.GetValueOrDefault("ev"));
-            if (ev != null) foreach (var e in ev) G.ev.Add(Proto.ReadEvent(e));
+            if (ev != null) foreach (var e in ev)
+                {
+                    var x = Proto.ReadEvent(e); G.ev.Add(x);
+                    // bản 11: khói và cửa tủ cũng cần ở bản sao để vẽ và để bản đồ nhỏ biết bị che
+                    if (x.type == "smoke" && x.p.HasValue) G.smokes.Add(new Smoke { p = x.p.Value, t = Tuning.SmokeT });
+                    if (x.type == "locker" && x.idx != null && x.idx.Length > 0 && x.idx[0] >= 0 && x.idx[0] < G.lockers.Count) G.lockers[x.idx[0]].openT = 0.7f;
+                }
             if (m.GetValueOrDefault("over") is JObj ov && !G.over)
             {
                 G.over = true; G.overWin = Json.S(ov.GetValueOrDefault("win")); G.overWhy = Json.S(ov.GetValueOrDefault("why")); G.overAt = Json.F(ov.GetValueOrDefault("at")); gotOver = true;
@@ -105,7 +118,7 @@ namespace TDM.Client
             c.alive = (f & Proto.F_ALIVE) != 0; c.escaped = (f & Proto.F_ESCAPED) != 0;
             bool wasInf = c.infected; c.infected = (f & Proto.F_INFECTED) != 0;
             c.monster = (f & Proto.F_MONSTER) != 0;
-            if (c.infected && !wasInf) { c.r = 0.5f; c.h = 0.9f; }
+            if (c.infected && !wasInf) { c.r = 0.56f; c.h = 1.03f; }
             c.netHide = (f & Proto.F_HIDE) != 0;
             if (a.Count <= 2) return;
             c.climbing = (f & Proto.F_CLIMBING) != 0; c.ground = (f & Proto.F_GROUND) != 0; c.bot = (f & Proto.F_BOT) != 0;
@@ -121,6 +134,7 @@ namespace TDM.Client
             c.hand2 = (f & Proto.F_HAND2) != 0; c.thrown = (f & Proto.F_THROWN) != 0;
             c.killK = (int)At(a, 28); float ku = At(a, 29); c.killD = 1; c.killT = c.killK != 0 ? 1 - ku : 0; c.limb = (int)At(a, 30);
             c.fearT = At(a, 31); c.spotT = At(a, 32); c.dashT = At(a, 33); c.roarT = At(a, 34); c.workT = At(a, 35);
+            c.hideIn = (int)At(a, 36) - 1; c.blindT = At(a, 37); c.invisT = At(a, 38); if (c != G.player) c.item = (int)At(a, 39);
             c.vel = new V3(At(a, 5), At(a, 6), At(a, 7));
         }
 
@@ -129,6 +143,9 @@ namespace TDM.Client
         public void Tick()
         {
             if (snaps.Count == 0 || offset == null) return;
+            float fdt = Time.deltaTime;
+            foreach (var s in G.smokes) s.t -= fdt; G.smokes.RemoveAll(s => s.t <= 0);
+            foreach (var l in G.lockers) if (l.openT > 0) l.openT -= fdt;
             double now = Now + offset.Value;
             G.t = Mathf.Max(G.t, (float)(now - DELAY_ME));
             foreach (var c in G.chars)

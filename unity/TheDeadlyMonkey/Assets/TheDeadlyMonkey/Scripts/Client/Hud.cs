@@ -13,7 +13,7 @@ namespace TDM.Client
     {
         public float blood, flash;
         RectTransform hud, hFeed, hList, hArrow, hBot, tagsRoot;
-        Image hBlood, hVig, hModeIc, hStam, hCross;
+        Image hBlood, hVig, hModeIc, hStam, hCross, hObjBg; Text hKillIc;
         Text hMode, hTime, hObj, hListN, hBanner, hPrompt, hEscW, hSpec, hArrowT;
         Chip cArms, cStam, cAmmo, cLunge, cRoar, cDash, cCoins;
         float banT; float listT;
@@ -39,8 +39,11 @@ namespace TDM.Client
             }
             return UnityEngine.Sprite.Create(vignette, new Rect(0, 0, vignette.width, vignette.height), new Vector2(0.5f, 0.5f));
         }
+        // tấm kim loại gỉ (zip hud_vai_quai) cho mọi bảng HUD; thiếu ảnh thì dùng kính tối như cũ
         static Image Glass(Transform p, string name)
         {
+            var pl = UiArt.Get("hud/plate.png");
+            if (pl) { var g2 = Img(p, new Color(1, 1, 1, 0.94f), pl, name); g2.type = Image.Type.Sliced; g2.pixelsPerUnitMultiplier = 2.2f; return g2; }
             var g = Img(p, Theme.Glass, Round, name);
             var o = g.gameObject.AddComponent<Outline>(); o.effectColor = new Color(1, 0.82f, 0.23f, 0.35f); o.effectDistance = new Vector2(1.5f, -1.5f);
             return g;
@@ -59,9 +62,10 @@ namespace TDM.Client
             var top = Glass(hc, "top"); At(top.rectTransform, 0.5f, 1, 440, 86, 0, -18); HList(top, 14, 10, TextAnchor.MiddleCenter);
             hModeIc = Img(top.transform, Color.white, null, "ic"); hModeIc.preserveAspect = true; LE(hModeIc, 62, 62);
             var tc = New("tc", top.transform); VList(tc, 0, 0, TextAnchor.MiddleLeft); LE(tc, 320, 66);
-            hMode = Txt(tc, "", 18, Theme.Mut, TextAnchor.MiddleLeft, true, "mode", false); LE(hMode, -1, 24);
-            hTime = Txt(tc, "", 34, Theme.Ink, TextAnchor.MiddleLeft, true, "time", false); LE(hTime, -1, 40);
-            hObj = Txt(hc, "", 21, Theme.Ink, TextAnchor.UpperCenter, false, "obj", false); At(hObj.rectTransform, 0.5f, 1, 1000, 60, 0, -112); Outline(hObj, 2);
+            hMode = Txt(tc, "", 20, Cv.Hex(0xE6C27A), TextAnchor.MiddleLeft, true, "mode", false); LE(hMode, -1, 24); hMode.font = FHead;
+            hTime = Txt(tc, "", 38, Cv.Hex(0xF2EDE0), TextAnchor.MiddleLeft, true, "time", false); LE(hTime, -1, 40); hTime.font = FNum; Outline(hTime, 1.5f);
+            hObjBg = Glass(hc, "objbg"); At(hObjBg.rectTransform, 0.5f, 1, 1000, 52, 0, -114); hObjBg.raycastTarget = false;
+            hObj = Txt(hc, "", 21, Cv.Hex(0xE6E1D3), TextAnchor.MiddleCenter, false, "obj", false); At(hObj.rectTransform, 0.5f, 1, 960, 52, 0, -114); Outline(hObj, 1.5f); hObj.font = FHead; hObj.fontSize = 24;
             // mũi tên cửa thoát
             hArrow = New("arrow", hc); At(hArrow, 0.5f, 1, 300, 90, 0, -170);
             var arT = Txt(hArrow, "▲", 48, Theme.Green, TextAnchor.MiddleCenter, true, "i", false); At(arT.rectTransform, 0.5f, 1, 60, 60, 0, 0, 0.5f, 0.5f); arT.rectTransform.anchoredPosition = new Vector2(0, -30); Outline(arT, 2); arrowTxt = arT;
@@ -78,6 +82,8 @@ namespace TDM.Client
             // giữa màn hình
             hCross = Img(hc, new Color(1, 1, 1, 0.85f), Circle, "cross"); At(hCross.rectTransform, 0.5f, 0.5f, 7, 7);
             var ol = hCross.gameObject.AddComponent<Outline>(); ol.effectColor = new Color(0, 0, 0, 0.7f);
+            // dấu nhỏ dưới tâm khi đang cầm khỉ: ▼ đập sàn, ▲ bóp nát, ► ném (không có bảng chữ)
+            hKillIc = Txt(hc, "", 26, Theme.Ink, TextAnchor.MiddleCenter, true, "killic", false); At(hKillIc.rectTransform, 0.5f, 0.5f, 60, 34, 0, -34); Outline(hKillIc, 2);
             hBanner = Txt(hc, "", 46, Theme.Gold, TextAnchor.MiddleCenter, true, "banner", false); At(hBanner.rectTransform, 0.5f, 0.5f, 1600, 70, 0, 190); Outline(hBanner, 3);
             hPrompt = Txt(hc, "", 22, Theme.Ink, TextAnchor.MiddleCenter, true, "prompt", false); At(hPrompt.rectTransform, 0.5f, 0, touch ? 900 : 1300, 40, 0, 170); Outline(hPrompt, 2);
             hEscW = Txt(hc, "BỊ TÓM RỒI, KHÔNG THOÁT ĐƯỢC NỮA…", 40, Theme.Red, TextAnchor.MiddleCenter, true, "esc"); At(hEscW.rectTransform, 0.5f, 0.5f, 1400, 60, 0, -150); Outline(hEscW, 3);
@@ -89,7 +95,9 @@ namespace TDM.Client
             hStam = Img(sw.transform, Theme.Green, RoundS, "st"); var srt = hStam.rectTransform; srt.anchorMin = Vector2.zero; srt.anchorMax = new Vector2(1, 1); srt.pivot = new Vector2(0, 0.5f); srt.offsetMin = srt.offsetMax = Vector2.zero;
             cAmmo = MkChip("", "đạn", "F", 110); cLunge = MkChip(">>", "lao", "C", 96, true); cRoar = MkChip("!!", "gầm", "R", 96, true);
             cDash = MkChip(">>", "lướt né", "C", 110, true); cCoins = MkChip("", "chuối", null, 130);
+            var bn = UiArt.Get("hud/banana.png"); if (bn) { var bi = Img(cCoins.r, Color.white, bn, "banana"); bi.preserveAspect = true; bi.raycastTarget = false; At(bi.rectTransform, 1, 1, 40, 40, -8, -6, 1, 1); }
             hBanner.color = new Color(Theme.Gold.r, Theme.Gold.g, Theme.Gold.b, 0);
+            BuildHud11(hc);
             if (touch) BuildTouch(hud); else tLayer = null;
             BuildTut(hud, touch);
         }
@@ -178,9 +186,12 @@ namespace TDM.Client
             bool tc = tLayer != null; // điện thoại: hồi chiêu hiện ngay trên nút
             Show(cLunge.r, meMon && !tc); Show(cRoar.r, meMon && !tc); Show(cDash.r, !meMon && !tc);
             if (!meMon) cDash.cd.rectTransform.anchorMax = new Vector2(1, Mathf.Clamp01(p.dashCd / Tuning.Dash.cd));
-            else { cLunge.cd.rectTransform.anchorMax = new Vector2(1, Mathf.Clamp01(p.lungeCd / 5)); cRoar.cd.rectTransform.anchorMax = new Vector2(1, Mathf.Clamp01(p.roarCd / 12)); }
+            else { cLunge.cd.rectTransform.anchorMax = new Vector2(1, Mathf.Clamp01(p.lungeCd / Game.LungeCd(p))); cRoar.cd.rectTransform.anchorMax = new Vector2(1, Mathf.Clamp01(p.roarCd / Game.RoarCdOf(p))); }
             Show(hCross, alive && (meMon || p.gun != null || Prefs.fp));
-            blood = Mathf.Max(0, blood - dt * 0.28f); SetA(hBlood, blood * 0.95f);
+            bool hk = alive && meMon && p.holding != null && G.mode != "nhiem";
+            Show(hKillIc, hk);
+            if (hk) { int kk = Game.PitchKill(cam.pitch); Set(hKillIc, kk == Kill.Slam ? "▼" : kk == Kill.Crush ? "▲" : "►"); hKillIc.color = kk == Kill.Throw ? new Color(1, 1, 1, 0.8f) : Theme.Red; }
+            blood = Mathf.Max(0, blood - dt * 0.28f); SetA(hBlood, Gore.Low ? 0 : blood * 0.95f);
             Show(hEscW, p.grabbedBy != null && p.alive);
             // cảnh báo màu đỏ
             flash = Mathf.Max(0, flash - dt);
@@ -197,6 +208,7 @@ namespace TDM.Client
             TickMinimap(G, cam, dt);
             TickTouch(G);
             TickTut(G, cam, dt);
+            TickHud11(G, cam, p, dt, alive, meMon, tc);
             if (alive) Show(hSpec, false);
         }
         float hudTxtT, beatT, vibT;
@@ -214,7 +226,7 @@ namespace TDM.Client
             {
                 int done = 0; foreach (var t in G.tasks) if (t.done) done++;
                 if (G.exitsOpen) obj = meMon ? "Cổng đã mở! Chặn khỉ ở lối ra." : "Cổng đã mở! Chạy ra lối ra có đèn xanh.";
-                else if (!G.powered) obj = meMon ? "Canh trạm điện, bắt khỉ trước khi cổng mở. Đã sửa " + done + "/4." : "Sửa trạm điện: " + done + "/4 xong. Còn " + live + " khỉ.";
+                else if (!G.powered) obj = meMon ? "Canh trạm điện, bắt khỉ trước khi cổng mở. Đã sửa " + done + "/" + G.NeedStations() + "." : "Sửa trạm điện: " + done + "/" + G.NeedStations() + " xong. Còn " + live + " khỉ.";
                 else if (meMon) obj = G.keyBy != null ? L(G.keyBy.name + " đang cầm chìa khoá! Bắt nó trước khi tới cổng.", G.keyBy.name + " has the key! Catch them before they reach a gate.") : L("Cổng đã có điện. Canh chìa khoá, đừng để khỉ mang tới cổng.", "The gates have power. Guard the key, don’t let the cubs bring it to a gate.");
                 else if (G.keyBy == p) obj = L("Bạn đang cầm chìa khoá! Mang tới cổng theo mũi tên vàng.", "You have the key! Bring it to a gate, follow the yellow arrow.");
                 else if (G.keyBy != null) obj = L(G.keyBy.name + " đang cầm chìa khoá. Che chở bạn ấy tới cổng.", G.keyBy.name + " has the key. Cover them on the way to a gate.");
@@ -226,11 +238,11 @@ namespace TDM.Client
             else
             {
                 int bd = 0, bn = G.tasks.Count; foreach (var t in G.tasks) if (t.done) bd++;
-                string tm = Mmss(Mathf.Max(0, G.left - Catalog.Mode("song").door));
+                string tm = Mmss(Mathf.Max(0, G.left - G.DoorAt()));
                 obj = bn > 0 && bd < bn ? L("Trốn đi. Cửa thoát mở sau " + tm + ". Bật cầu dao để mở sớm: " + bd + "/" + bn + ".", "Hide. The exit opens in " + tm + ". Flip breakers to open it sooner: " + bd + "/" + bn + ".")
                     : "Trốn đi. Cửa thoát mở sau " + tm + ". Còn " + live + " khỉ.";
             }
-            Set(hObj, T(obj));
+            string objT = T(obj); if (hObj.text != objT) { hObj.text = objT; hObjBg.rectTransform.sizeDelta = new Vector2(Mathf.Min(1000, hObj.preferredWidth + 70), 52); Show(hObjBg, obj.Length > 0); }
             Set(cArms.main, p.arms == 2 ? "II" : p.arms == 1 ? "I" : "X");
             Set(cStam.main, T(meMon ? "Quái" : "Sức"));
             if (p.gun != null) Set(cAmmo.main, p.gun.ammo.ToString());
@@ -240,7 +252,7 @@ namespace TDM.Client
             if (alive && p.grabbedBy == null && !meMon)
             {
                 bool tch = Platform.Touch;
-                if (p.gun == null) foreach (var k in G.pickups) if (k.on && Near(p, k.p, 1.6f, 1.3f)) { use = true; pr = tch ? (I18n.En ? "Hold Pick up for the slingshot" : "Giữ nút Nhặt để lấy súng cao su") : "Giữ E để nhặt súng cao su"; break; }
+                if (p.gun == null) foreach (var k in G.pickups) if (k.on && k.kind == 0 && Near(p, k.p, 1.6f, 1.3f)) { use = true; pr = tch ? (I18n.En ? "Hold Pick up for the slingshot" : "Giữ nút Nhặt để lấy súng cao su") : "Giữ E để nhặt súng cao su"; break; }
                 if (G.mode == "thoat") foreach (var s in G.tasks) if (!s.done && Near(p, s.p, 1.9f)) { use = true; pr = (p.inp.use ? (I18n.En ? "Repairing… " : "Đang sửa… ") : tch ? (I18n.En ? "Hold Repair " : "Giữ nút Sửa ") : (I18n.En ? "Hold E to repair " : "Giữ E để sửa trạm điện ")) + Mathf.FloorToInt(s.prog * 100) + "%"; break; }
                 if (G.mode == "song" && !G.exitsOpen) foreach (var s in G.tasks) if (!s.done && Near(p, s.p, 1.9f)) { use = true; pr = (p.inp.use ? L("Đang bật cầu dao… ", "Flipping the breaker… ") : tch ? L("Giữ nút Sửa để bật cầu dao ", "Hold Repair to flip the breaker ") : L("Giữ E để bật cầu dao ", "Hold E to flip the breaker ")) + Mathf.FloorToInt(s.prog * 100) + "%"; break; }
                 if (p.arms == 0 && pr == "" && p.hasWall) pr = "Hết tay nên không leo được";
@@ -249,7 +261,8 @@ namespace TDM.Client
             // quái đang cầm 2 tay (dễ lỡ bấm tóm 2 lần): nhắc rõ chuột trái vẫn là ném, xé đôi là G
             if (alive && meMon && p.holding != null && p.hand2 && G.mode != "nhiem")
                 pr = Platform.Touch ? L("Đang cầm 2 tay · Tấn công: ném · Nút XÉ: xé đôi", "Two-hand hold · Attack: throw · TEAR: tear in half")
-                                    : L("Đang cầm 2 tay · Chuột trái: ném · G: xé đôi · Chuột phải: về 1 tay", "Two-hand hold · Left click: throw · G: tear in half · Right click: one hand");
+                                    : L("Đang cầm 2 tay · Chuột trái: ném (cúi xuống: đập, ngẩng lên: bóp) · G: xé đôi", "Two-hand hold · Left click: throw (look down: slam, up: crush) · G: tear in half");
+            HudTexts11(G, p, meMon, alive, ref pr, ref use);
             nearUse = use;
             if (pr != lastPr) { lastPr = pr; Set(hPrompt, StripEmoji(I18n.En && pr.StartsWith("Giữ E") || pr.StartsWith("Hết") ? T(pr) : pr)); }
             Show(hPrompt, pr != "");

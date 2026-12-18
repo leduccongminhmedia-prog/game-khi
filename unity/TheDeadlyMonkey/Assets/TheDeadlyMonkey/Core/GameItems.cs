@@ -70,7 +70,7 @@ namespace TDM.Core
                 else if (hit.stunImm > 0) { Sfx("hit", hit.pos); if (c.isPlayer) Banner(c.id, "QUÁI CÒN ĐANG LỲ ĐÒN"); }
                 else
                 {
-                    hit.stunT = SL.stun; hit.stunImm = SL.imm; Feed(c.name + " bắn trúng " + hit.name + ", quái khựng lại!", "good");
+                    hit.stunT = SL.stun * StunK(hit); hit.stunImm = SL.imm; Feed(c.name + " bắn trúng " + hit.name + ", quái khựng lại!", "good");
                     Sfx("stun", hit.pos); Push(new Ev("stun") { id = hit.id });
                     hit.lungeT = 0; hit.climbing = false;
                 }
@@ -92,7 +92,7 @@ namespace TDM.Core
                 var c = m.grabbedBy; if (c == null) continue;
                 if (!c.alive || !c.monster) { Release(m, false); continue; }
                 V3 hp = HoldPoint(c);
-                m.pos = new V3(hp.x, hp.y - (c.infected ? 0.9f : 0.72f), hp.z);
+                m.pos = new V3(hp.x, hp.y - (c.infected ? 1.03f : 0.83f), hp.z);
                 m.vel = V3.Zero; m.yaw = c.yaw + PI;
                 m.escapeBar = 0;
             }
@@ -105,12 +105,12 @@ namespace TDM.Core
             float k = c.infected ? 0.62f : 1, cy = MathF.Cos(c.yaw), sy = MathF.Sin(c.yaw);
             bool two = c.hand2 || c.killK == Kill.Tear;
             float side = two ? 0 : HO.side;
-            var sh = new V3(c.pos.x + cy * side * k, c.pos.y + (two ? 1.7f : HO.sh) * k, c.pos.z - sy * side * k);
+            var sh = new V3(c.pos.x + cy * side * k, c.pos.y + (two ? 1.95f : HO.sh) * k, c.pos.z - sy * side * k);
             var I = c.inp;
             float yw = c.isPlayer && I.lookYaw.HasValue ? I.lookYaw.Value : c.yaw;
             yw = c.yaw + Clamp(AngD(c.yaw, yw), -0.9f, 0.9f) + (two ? 0 : HO.outA);
             float pt = Clamp((c.isPlayer && I.lookP.HasValue ? I.lookP.Value : 0) + (two ? 0.05f : HO.lift), -0.35f, two ? 0.5f : 1.15f);
-            float reach = (two ? 0.78f : HO.reach) * k, drop = 0;
+            float reach = (two ? 0.9f : HO.reach) * k, drop = 0;
             if (c.killK != 0 && c.killD > 0)
             {
                 float u = 1 - c.killT / c.killD;
@@ -148,8 +148,10 @@ namespace TDM.Core
                 if (!p.on) { if (!p.temp) { p.t -= dt; if (p.t <= 0) { p.on = true; p.ammo = SL.ammo; } } continue; }
                 foreach (var c in chars)
                 {
-                    if (!IsPrey(c) || c.grabbedBy != null || c.gun != null) continue;
+                    if (!IsPrey(c) || c.grabbedBy != null || c.hideIn >= 0) continue;
                     if (!(c.inp.use || c.bot)) continue;
+                    if (p.kind != 0) { if (Hyp2(c.pos.x - p.p.x, c.pos.z - p.p.z) < 1.5f && MathF.Abs(c.pos.y - p.p.y) < 1.3f && PickItem(c, p)) break; continue; }
+                    if (c.gun != null) continue;
                     if (Hyp2(c.pos.x - p.p.x, c.pos.z - p.p.z) < 1.5f && MathF.Abs(c.pos.y - p.p.y) < 1.3f)
                     {
                         c.gun = new Gun { ammo = p.ammo }; p.on = false; p.t = SL.respawn; Sfx("pick", c.pos);
@@ -164,7 +166,7 @@ namespace TDM.Core
                 if (!k.on) { k.t -= dt; if (k.t <= 0) k.on = true; continue; }
                 foreach (var c in chars)
                 {
-                    if (!IsPrey(c) || c.grabbedBy != null) continue;
+                    if (!IsPrey(c) || c.grabbedBy != null || c.hideIn >= 0) continue;
                     float dx = c.pos.x - k.p.x, dz = c.pos.z - k.p.z, dy = c.pos.y + 0.5f - k.p.y;
                     if (dx * dx + dz * dz < 1.1f && MathF.Abs(dy) < 1.2f) { k.on = false; k.t = 30; c.carry++; if (c.isPlayer) Push(new Ev("sfx") { n = "coin", to = c.id }); break; }
                 }
@@ -174,7 +176,7 @@ namespace TDM.Core
                 if (b.pulse > 0) b.pulse -= dt;
                 foreach (var c in chars)
                 {
-                    if (!IsPrey(c) || c.grabbedBy != null || c.carry == 0) continue;
+                    if (!IsPrey(c) || c.grabbedBy != null || c.hideIn >= 0 || c.carry == 0) continue;
                     if (Hyp2(c.pos.x - b.p.x, c.pos.z - b.p.z) < Tuning.BinR && MathF.Abs(c.pos.y - b.p.y) < 1.4f)
                     {
                         c.st.coins += c.carry; if (c.isPlayer) { Sfx("bank", b.p); Banner(c.id, "ĐÃ CẤT " + c.carry + " CHUỐI VÀO THÙNG"); }
@@ -191,7 +193,7 @@ namespace TDM.Core
                     if (brk && exitsOpen) continue;
                     foreach (var c in chars)
                     {
-                        if (!IsPrey(c) || c.grabbedBy != null || !c.inp.use) continue;
+                        if (!IsPrey(c) || c.grabbedBy != null || c.hideIn >= 0 || !c.inp.use) continue;
                         if (Hyp2(c.pos.x - s.p.x, c.pos.z - s.p.z) < 1.9f && MathF.Abs(c.pos.y - s.p.y) < 1.5f) { s.prog += dt / (brk ? Tuning.BreakerHold : 9); s.who++; c.st.tasks += dt; c.workT = 0.2f; }
                     }
                     if (s.who > 0 && Rng.F() < dt * 3) Sfx("work", s.p);
@@ -201,15 +203,16 @@ namespace TDM.Core
                         int left = tasks.Count(x => !x.done);
                         if (brk)
                         {
-                            float doorAt = Catalog.Mode("song").door;
+                            float doorAt = DoorAt();
                             if (this.left > doorAt) this.left = MathF.Max(doorAt, this.left - Tuning.BreakerGain);
                             Feed("Bật một cầu dao: cửa thoát mở sớm hơn " + (int)Tuning.BreakerGain + " giây. Còn " + left + " cầu dao.", "good");
                             Banner(-1, "CẦU DAO ĐÃ BẬT! CỬA MỞ SỚM HƠN");
                         }
                         else
                         {
-                            Feed("Sửa xong một trạm điện. Còn " + left + " trạm.", "good");
-                            if (left == 0) PowerOn();
+                            int need = Math.Max(0, NeedStations() - tasks.Count(x => x.done));
+                            Feed("Sửa xong một trạm điện. Còn " + need + " trạm.", "good");
+                            if (need == 0 && !powered) PowerOn();
                         }
                     }
                 }
@@ -219,7 +222,7 @@ namespace TDM.Core
             {
                 foreach (var c in chars)
                 {
-                    if (!IsPrey(c) || c.grabbedBy != null) continue;
+                    if (!IsPrey(c) || c.grabbedBy != null || c.hideIn >= 0) continue;
                     foreach (var e in OpenExitList())
                     {
                         float ex = e.p.x + e.outDir.x * 2.4f, ez = e.p.z + e.outDir.z * 2.4f;
@@ -256,7 +259,7 @@ namespace TDM.Core
             {
                 foreach (var c in chars)
                 {
-                    if (!IsPrey(c) || c.grabbedBy != null) continue;
+                    if (!IsPrey(c) || c.grabbedBy != null || c.hideIn >= 0) continue;
                     if (Hyp2(c.pos.x - keyP.x, c.pos.z - keyP.z) < 1.3f && MathF.Abs(c.pos.y - keyP.y) < 1.4f)
                     {
                         keyOn = false; keyBy = c; Sfx("pick", c.pos); Push(new Ev("key") { s = 1, id = c.id });

@@ -9,10 +9,12 @@ namespace TDM.Server;
 
 public class User
 {
-    public long id, coins, games, wins; public string username, display, agegrp; public int avatarVer; public Proto.SaveData save;
-    public static User From(UserRow r) => new() { id = r.id, username = r.username, display = r.display, agegrp = r.agegrp, coins = r.coins, avatarVer = r.avatarVer, games = r.games, wins = r.wins, save = Proto.CleanSave(Json.TryParse(r.save, out var o) ? o : null) };
+    public long id, coins, games, wins, bal, rescues, catches, escapes, monGames; public string username, display, agegrp, role = ""; public int avatarVer; public Proto.SaveData save;
+    public HashSet<string> owned = new(); public bool IsAdmin => role == "admin";
+    public void Lock() => Shop.Lock(ref save.fur, ref save.skin, ref save.weap, ref save.fx, owned); // đồ chưa mua thì không cho mặc
+    public static User From(UserRow r) => new() { id = r.id, username = r.username, display = r.display, agegrp = r.agegrp, coins = r.coins, avatarVer = r.avatarVer, games = r.games, wins = r.wins, bal = r.bal, rescues = r.rescues, catches = r.catches, escapes = r.escapes, monGames = r.monGames, role = r.role ?? "", owned = Shop.Parse(r.owned), save = Proto.CleanSave(Json.TryParse(r.save, out var o) ? o : null) };
     // thông tin gửi cho chính chủ (không có ngày sinh)
-    public JObj MeInfo() => new() { ["id"] = id, ["username"] = username, ["display"] = display, ["group"] = agegrp, ["coins"] = coins, ["lv"] = Progress.Level(coins), ["av"] = avatarVer, ["games"] = games, ["wins"] = wins };
+    public JObj MeInfo() => new() { ["id"] = id, ["username"] = username, ["display"] = display, ["group"] = agegrp, ["coins"] = coins, ["lv"] = Progress.Level(coins), ["av"] = avatarVer, ["games"] = games, ["wins"] = wins, ["bal"] = bal, ["resc"] = rescues, ["catch"] = catches, ["esc"] = escapes, ["mg"] = monGames, ["owned"] = Shop.Join(owned), ["admin"] = IsAdmin };
 }
 public record ChatRec(long from, long to, string text, long at);
 public class UserErr : Exception { public UserErr(string m) : base(m) { } }
@@ -76,21 +78,23 @@ public partial class Hub
     public Hub(Db db) { this.db = db; }
     public void Housekeep() { lock (L) { foreach (var l in new[] { limRegister, limRegTry, limLoginIp, limLoginUser, limConn, limAvatar }) l.Sweep(); db.CleanSessions(Now); } }
 
-    public UserRow AddCoins(long uid, int n, bool won)
+    public UserRow AddCoins(long uid, int n, bool won, int rescues = 0, int catches = 0, bool escaped = false, bool mon = false)
     {
         db.AddCoins(uid, Math.Max(0, n), won);
+        db.AddStats(uid, Math.Max(0, rescues), Math.Max(0, catches), escaped, mon);
         var row = db.UserById(uid);
-        if (online.TryGetValue(uid, out var c) && c.user != null && row != null) c.user.coins = row.coins;
+        if (online.TryGetValue(uid, out var c) && c.user != null && row != null) { c.user.coins = row.coins; c.user.bal = row.bal; c.user.games = row.games; c.user.wins = row.wins; c.user.rescues = row.rescues; c.user.catches = row.catches; c.user.escapes = row.escapes; c.user.monGames = row.monGames; }
         return row;
     }
     bool Blocked(long a, long b) => db.BlockedEither(a, b);
     bool IsFriend(long a, long b) { var r = db.FriendRowOf(a, b); return r != null && r.Value.ok; }
     static void Fail(string s) => throw new UserErr(s);
     static User Need(Conn c) { if (c.user == null) Fail("Bạn chưa đăng nhập."); return c.user; }
+    static User NeedAdmin(Conn c) { var u = Need(c); if (!u.IsAdmin) Fail("Chỉ quản trị viên mới làm được."); return u; }
 
     User Attach(Conn conn, UserRow row)
     {
-        var u = User.From(row); Progress.Lock(ref u.save.fur, ref u.save.skin, ref u.save.weap, Progress.Level(u.coins));
+        var u = User.From(row); u.Lock();
         if (online.TryGetValue(u.id, out var old) && old != conn)
         {
             old.Send(new JObj("kicked") { ["reason"] = "Tài khoản vừa đăng nhập ở nơi khác." }); old.replaced = true; old.Close(4001, "replaced");
@@ -157,7 +161,7 @@ public partial class Hub
             },
             ["save"] = (c, m) =>
             {
-                var u = Need(c); u.save = Proto.CleanSave(m.GetValueOrDefault("save"), u.save); Progress.Lock(ref u.save.fur, ref u.save.skin, ref u.save.weap, Progress.Level(u.coins)); // đồ chưa đủ cấp thì không cho mặc
+                var u = Need(c); u.save = Proto.CleanSave(m.GetValueOrDefault("save"), u.save); u.Lock();
                 db.SetSave(u.id, Json.Write(u.save.ToJ())); return new JObj { ["save"] = u.save.ToJ() };
             },
             ["profile"] = (c, m) =>
@@ -166,8 +170,59 @@ public partial class Hub
                 db.SetDisplay(u.id, d); u.display = d; NotifyFriends(u.id); c.room?.Sync();
                 return new JObj { ["user"] = u.MeInfo() };
             },
-            ["me"] = (c, m) => { var u = Need(c); var row = db.UserById(u.id); u.coins = row.coins; u.avatarVer = row.avatarVer; return new JObj { ["user"] = u.MeInfo(), ["save"] = u.save.ToJ() }; },
+            ["me"] = (c, m) => { var u = Need(c); var row = db.UserById(u.id); u.coins = row.coins; u.bal = row.bal; u.games = row.games; u.wins = row.wins; u.rescues = row.rescues; u.catches = row.catches; u.escapes = row.escapes; u.monGames = row.monGames; u.owned = Shop.Parse(row.owned); u.role = row.role; u.avatarVer = row.avatarVer; return new JObj { ["user"] = u.MeInfo(), ["save"] = u.save.ToJ() }; },
             ["friends"] = (c, m) => new JObj { ["list"] = FriendList(Need(c).id) },
+            // ---- cửa hàng: máy chủ kiểm tra cấp + ví rồi mới trừ chuối
+            ["shop.buy"] = (c, m) =>
+            {
+                var u = Need(c); if (!c.limSocial.Take()) Fail("Chậm lại một chút.");
+                string kind = m.GetValueOrDefault("kind") as string ?? "", id = m.GetValueOrDefault("id") as string ?? "";
+                var row = db.UserById(u.id); u.bal = row.bal; u.owned = Shop.Parse(row.owned);
+                var why = Shop.Why(kind, id, u.owned, Progress.Level(row.coins), row.bal, m.GetValueOrDefault("en") is true); if (why != null) Fail(why);
+                var it = Shop.Get(kind, id); var nw = new HashSet<string>(u.owned) { Shop.Key(kind, id) };
+                if (!db.Buy(u.id, it.price, Shop.Join(nw))) Fail("Không đủ chuối.");
+                u.owned = nw; u.bal -= it.price;
+                // mua xong mặc luôn
+                if (kind == "fur") u.save.fur = id; else if (kind == "skin") u.save.skin = id; else if (kind == "weap") u.save.weap = id; else u.save.fx = id;
+                u.Lock(); db.SetSave(u.id, Json.Write(u.save.ToJ()));
+                Log("shop", u.username, kind, id, it.price);
+                return new JObj { ["user"] = u.MeInfo(), ["save"] = u.save.ToJ() };
+            },
+            // nạp bằng tiền thật chưa mở: trả lời rõ ràng, không cộng gì
+            ["shop.topup"] = (c, m) => { Need(c); Fail("Nạp chuối bằng tiền thật chưa mở trong bản thử nghiệm."); return null; },
+            // ---- quản trị (chỉ tài khoản admin)
+            ["admin.stats"] = (c, m) => { NeedAdmin(c); return new JObj { ["users"] = db.CountUsers(), ["online"] = online.Count, ["rooms"] = rooms.Count, ["reports"] = db.CountOpenReports() }; },
+            ["admin.give"] = (c, m) =>
+            {
+                var a = NeedAdmin(c); var row = db.UserByName((m.GetValueOrDefault("username") as string ?? "").Trim().ToLowerInvariant());
+                if (row == null) Fail("Không có tài khoản này."); long n = (long)Math.Clamp(Json.Num(m.GetValueOrDefault("amount")), -1_000_000, 1_000_000);
+                db.AddBal(row.id, n); Log("admin.give", a.username, row.username, n);
+                if (online.TryGetValue(row.id, out var oc) && oc.user != null) { oc.user.bal = db.UserById(row.id).bal; oc.Send(new JObj("me") { ["user"] = oc.user.MeInfo() }); }
+                return new JObj { ["ok"] = $"{row.username}: {(n >= 0 ? "+" : "")}{n} chuối (ví {db.UserById(row.id).bal})." };
+            },
+            ["admin.kick"] = (c, m) =>
+            {
+                var a = NeedAdmin(c); var row = db.UserByName((m.GetValueOrDefault("username") as string ?? "").Trim().ToLowerInvariant());
+                if (row == null) Fail("Không có tài khoản này."); if (!online.TryGetValue(row.id, out var oc)) Fail("Người này không online.");
+                oc.Send(new JObj("kicked") { ["reason"] = "Bạn bị quản trị viên mời ra." }); oc.Close(4003, "kick"); Log("admin.kick", a.username, row.username);
+                return new JObj { ["ok"] = "Đã mời " + row.username + " ra." };
+            },
+            ["admin.ban"] = (c, m) =>
+            {
+                var a = NeedAdmin(c); var row = db.UserByName((m.GetValueOrDefault("username") as string ?? "").Trim().ToLowerInvariant());
+                if (row == null) Fail("Không có tài khoản này."); if (row.IsAdmin) Fail("Không khoá được tài khoản admin.");
+                bool on = m.GetValueOrDefault("on") is not false;
+                if (on)
+                {
+                    db.Ban(row.id, (m.GetValueOrDefault("reason") as string ?? "vi phạm luật chơi").Trim()); db.DelSessionsOf(row.id);
+                    if (online.TryGetValue(row.id, out var oc)) { oc.Send(new JObj("kicked") { ["reason"] = "Tài khoản đã bị khoá." }); oc.Close(4003, "ban"); }
+                }
+                else db.Unban(row.id);
+                Log("admin.ban", a.username, row.username, on);
+                return new JObj { ["ok"] = (on ? "Đã khoá " : "Đã mở khoá ") + row.username + "." };
+            },
+            ["admin.reports"] = (c, m) => { NeedAdmin(c); return new JObj { ["list"] = db.ReportsOpen().Cast<object>().ToList() }; },
+            ["admin.done"] = (c, m) => { var a = NeedAdmin(c); db.HandleReport(Id(m.GetValueOrDefault("id"))); return new JObj { ["ok"] = "Đã đánh dấu xong." }; },
             ["friend.add"] = (c, m) =>
             {
                 var u = Need(c); if (!c.limSocial.Take()) Fail("Chậm lại một chút.");

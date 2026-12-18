@@ -10,7 +10,7 @@ namespace TDM.Client
     public class CamRig
     {
         public Camera cam;
-        public float yaw, pitch = -0.25f, dist = 5.2f, shake, fov = 70, cd = 5.2f, deathT, demoT, kick; // kick: góc nhìn mở rộng thoáng chốc khi lướt
+        public float yaw, pitch = -0.25f, dist = 5.8f, shake, fov = 70, cd = 5.2f, deathT, demoT, kick; // kick: góc nhìn mở rộng thoáng chốc khi lướt
         public V3 tp; public bool init; public int spec;
         public bool fpNow; // vừa đặt máy quay ở mắt người chơi
         public CamRig(Camera c) { cam = c; }
@@ -96,7 +96,7 @@ namespace TDM.Client
                 }
                 float sp = MathX.Hyp2(dc.vel.x, dc.vel.z);
                 if (sp > 1) yaw += MathX.AngD(yaw, Mathf.Atan2(dc.vel.x, dc.vel.z)) * (1 - Mathf.Exp(-dt * 1.6f));
-                pitch = -0.3f; dist = 5.2f;
+                pitch = -0.3f; dist = 5.8f;
             }
             // vừa bị xé xác: lượn quanh xác vài giây
             if (deathT > 0 && !demo)
@@ -114,8 +114,20 @@ namespace TDM.Client
             }
             var c = ViewChar(G, demo); var v = view(c.id);
             bool mon = c.monster && !c.infected;
-            float h = mon ? 2.6f : c.infected ? 1.6f : 1.4f;
+            float h = mon ? 3.0f : c.infected ? 1.85f : 1.6f;
             V3 P = v != null && v.rig != null ? v.rig.wrap.pos : c.pos;
+            // bản 11: đang trốn trong tủ: nhìn ra qua khe cửa, chỉ quay được về phía trước tủ
+            if (c == G.player && !demo && c.alive && c.hideIn >= 0 && c.hideIn < G.lockers.Count)
+            {
+                var L = G.lockers[c.hideIn];
+                float dy = MathX.AngD(L.yaw, yaw); if (Mathf.Abs(dy) > 1.0f) yaw = L.yaw + Mathf.Sign(dy) * 1.0f;
+                pitch = Mathf.Clamp(pitch, -0.5f, 0.4f);
+                var e = new V3(L.p.x + Mathf.Sin(L.yaw) * 0.35f, L.p.y + (mon ? 2.0f : 1.6f), L.p.z + Mathf.Cos(L.yaw) * 0.35f);
+                var D = new V3(Mathf.Sin(yaw) * Mathf.Cos(pitch), Mathf.Sin(pitch), Mathf.Cos(yaw) * Mathf.Cos(pitch));
+                if (shake > 0) { shake = Mathf.Max(0, shake - dt); float s = shake * 0.2f; e.x += Rnd() * s; e.y += Rnd() * s; }
+                LookAt(e, e + D); SetNear(0.02f); init = false; fpNow = true; Fov(66, dt);
+                return;
+            }
             // góc nhìn thứ nhất
             if (c == G.player && fpWanted && !demo && c.alive && !c.escaped)
             {

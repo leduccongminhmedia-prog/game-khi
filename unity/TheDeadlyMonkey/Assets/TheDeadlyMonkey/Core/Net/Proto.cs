@@ -16,6 +16,7 @@ namespace TDM.Core
         public static readonly string[] FUR_IDS = { "cocoa", "black", "honey", "ivory", "lagoon" };
         public static readonly string[] SKIN_IDS = { "maw", "hollow", "black", "umber", "sulfur", "ivory" };
         public static readonly string[] WEAP_IDS = { "saw", "cleaver", "talons" };
+        public static readonly string[] FX_IDS = { "base", "ember", "frost", "toxic", "void", "gold" };
         public static readonly string[] MODE_IDS = { "song", "nhiem", "thoat" };
         // câu chat nhanh: ai cũng dùng được, kể cả tài khoản dưới 18 tuổi
         public static readonly string[] QUICK = { "Chạy đi!", "Quái ở đây!", "Theo tôi!", "Cứu với!", "Cảm ơn!", "Hay lắm!", "GG", "Sửa trạm này đi!", "Cửa mở rồi!", "Xin lỗi!" };
@@ -70,7 +71,7 @@ namespace TDM.Core
         public class NetIn
         {
             public float x, z, lookYaw, lookP, kf, ks; public bool sprint, use, fp;
-            public bool jump, lunge, roar, drop, emote, grab, slash, fire; public int mash; public float[] aim;
+            public bool jump, lunge, roar, drop, emote, grab, slash, fire, item, ping; public int mash; public float[] aim;
         }
         static int Sgn(object v) { double d = Json.Num(v); return d > 0.5 ? 1 : d < -0.5 ? -1 : 0; }
         // Hướng đi tối đa dài 1, góc nhìn trong giới hạn, nút bấm chỉ đúng/sai. Hướng quay mặt máy chủ tự tính.
@@ -89,6 +90,7 @@ namespace TDM.Core
                 sprint = Json.B(Json.Get(m, "sp")), use = Json.B(Json.Get(m, "use")), fp = Json.B(Json.Get(m, "fp")),
                 jump = Json.B(Json.Get(m, "j")), lunge = Json.B(Json.Get(m, "lu")), roar = Json.B(Json.Get(m, "ro")), drop = Json.B(Json.Get(m, "dr")),
                 emote = Json.B(Json.Get(m, "em")), grab = Json.B(Json.Get(m, "gr")), slash = Json.B(Json.Get(m, "sl")), fire = Json.B(Json.Get(m, "fi")),
+                item = Json.B(Json.Get(m, "it")), ping = Json.B(Json.Get(m, "pg")),
                 mash = Json.IsInt(Json.Get(m, "ma")) ? Math.Clamp(Json.I(Json.Get(m, "ma"), 0), 0, 10) : 0,
             };
             var aim = Json.A(Json.Get(m, "aim"));
@@ -109,6 +111,7 @@ namespace TDM.Core
             if (I.sprint) o["sp"] = 1; if (I.use) o["use"] = 1; if (fp) o["fp"] = 1;
             if (I.jump) o["j"] = 1; if (I.lunge) o["lu"] = 1; if (I.roar) o["ro"] = 1; if (I.drop) o["dr"] = 1; if (I.emote) o["em"] = 1;
             if (I.grab) o["gr"] = 1; if (I.slash) o["sl"] = 1; if (I.mash > 0) o["ma"] = Math.Min(10, I.mash);
+            if (I.item) o["it"] = 1; if (I.ping) o["pg"] = 1;
             if (I.fire && I.aim.HasValue) { o["fi"] = 1; var a = I.aim.Value; o["aim"] = new object[] { R3(a.x), R3(a.y), R3(a.z) }; }
             return o;
         }
@@ -116,12 +119,12 @@ namespace TDM.Core
         // ---------------- dữ liệu lưu của người chơi (chỉ lưu trên máy chủ)
         public class SaveData
         {
-            public string fur = "cocoa", skin = "maw", weap = "saw", lang = "vi"; public bool hat = true, scarf = true, inv, fp;
+            public string fur = "cocoa", skin = "maw", weap = "saw", fx = "base", lang = "vi"; public bool hat = true, scarf = true, inv, fp;
             public double vol = 0.8, mus = 0.5, sens = 1; public int qual = 1; public List<int> mutes = new List<int>();
             // bản 7: rung máy, độ nhạy xoay cảm ứng, vị trí/cỡ nút cảm ứng ("tên:x:y:cỡ;..."), đã xem hướng dẫn lần đầu
-            public bool vib = true, tut; public double tsens = 1; public string lay = "";
+            public bool vib = true, tut, aim = true, gore; public double tsens = 1; public string lay = "";
             public SaveData Clone() { var s = (SaveData)MemberwiseClone(); s.mutes = new List<int>(mutes); return s; }
-            public JObj ToJ() => new JObj { ["fur"] = fur, ["skin"] = skin, ["weap"] = weap, ["hat"] = hat, ["scarf"] = scarf, ["vol"] = vol, ["mus"] = mus, ["sens"] = sens, ["inv"] = inv, ["qual"] = qual, ["fp"] = fp, ["lang"] = lang, ["mutes"] = mutes.ToList(), ["vib"] = vib, ["tut"] = tut, ["tsens"] = tsens, ["lay"] = lay };
+            public JObj ToJ() => new JObj { ["fur"] = fur, ["skin"] = skin, ["weap"] = weap, ["fx"] = fx, ["hat"] = hat, ["scarf"] = scarf, ["vol"] = vol, ["mus"] = mus, ["sens"] = sens, ["inv"] = inv, ["qual"] = qual, ["fp"] = fp, ["lang"] = lang, ["mutes"] = mutes.ToList(), ["vib"] = vib, ["tut"] = tut, ["aim"] = aim, ["gore"] = gore, ["tsens"] = tsens, ["lay"] = lay };
         }
         static readonly Regex LayRe = new Regex(@"^([a-z0-9_]{1,12}:-?\d{1,4}:-?\d{1,4}:\d{2,3};){0,40}$");
         static double Clamp(object v, double a, double b, double d) => Json.IsNum(v) ? Math.Min(b, Math.Max(a, Json.Num(v))) : d;
@@ -132,14 +135,14 @@ namespace TDM.Core
             b = b ?? new SaveData();
             var s = new SaveData
             {
-                fur = Pick(Json.Get(o, "fur"), FUR_IDS, b.fur), skin = Pick(Json.Get(o, "skin"), SKIN_IDS, b.skin), weap = Pick(Json.Get(o, "weap"), WEAP_IDS, b.weap),
+                fur = Pick(Json.Get(o, "fur"), FUR_IDS, b.fur), skin = Pick(Json.Get(o, "skin"), SKIN_IDS, b.skin), weap = Pick(Json.Get(o, "weap"), WEAP_IDS, b.weap), fx = Pick(Json.Get(o, "fx"), FX_IDS, b.fx),
                 hat = Json.Get(o, "hat") is bool h ? h : b.hat, scarf = Json.Get(o, "scarf") is bool sc ? sc : b.scarf,
                 vol = Clamp(Json.Get(o, "vol"), 0, 1, b.vol), mus = Clamp(Json.Get(o, "mus"), 0, 1, b.mus), sens = Clamp(Json.Get(o, "sens"), 0.2, 3, b.sens),
                 inv = Json.Get(o, "inv") is bool iv ? iv : b.inv,
                 qual = Json.IsInt(Json.Get(o, "qual")) && Json.I(Json.Get(o, "qual"), -1) is int q && q >= 0 && q <= 2 ? q : b.qual,
                 fp = Json.Get(o, "fp") is bool f ? f : b.fp,
                 lang = Json.Get(o, "lang") as string == "en" ? "en" : Json.Get(o, "lang") as string == "vi" ? "vi" : b.lang,
-                vib = Json.Get(o, "vib") is bool vb ? vb : b.vib, tut = Json.Get(o, "tut") is bool tu ? tu : b.tut,
+                vib = Json.Get(o, "vib") is bool vb ? vb : b.vib, aim = Json.Get(o, "aim") is bool am ? am : b.aim, gore = Json.Get(o, "gore") is bool gr ? gr : b.gore, tut = Json.Get(o, "tut") is bool tu ? tu : b.tut,
                 tsens = Clamp(Json.Get(o, "tsens"), 0.3, 3, b.tsens),
                 lay = Json.Get(o, "lay") is string ly && ly.Length <= 900 && LayRe.IsMatch(ly) ? ly : b.lay,
             };
@@ -151,7 +154,8 @@ namespace TDM.Core
         // ---------------- ảnh chụp trạng thái
         // cờ (bit) của mỗi nhân vật
         public const int F_ALIVE = 1, F_ESCAPED = 2, F_INFECTED = 4, F_CLIMBING = 8, F_GROUND = 16, F_GUN = 32, F_MONSTER = 64, F_HIDE = 128, F_FLIP = 256, F_EMOTE = 512, F_BOT = 1024, F_WALL = 2048, F_SPRINT = 4096, F_HAND2 = 8192, F_THROWN = 16384;
-        // thứ tự trường: id, flags, x, y, z, vx, vy, vz, yaw, gait, stride, grab, hold, wx, wz, armsLost, carry, stunT, landT, landV, lungeT, slashT, ripT, flipT, emoteT, invulnT, mantleT, attackCd, killK, killU, limb, fearT, spotT, dashT, roarT, workT
+        // thứ tự trường: id, flags, x, y, z, vx, vy, vz, yaw, gait, stride, grab, hold, wx, wz, armsLost, carry, stunT, landT, landV, lungeT, slashT, ripT, flipT, emoteT, invulnT, mantleT, attackCd, killK, killU, limb, fearT, spotT, dashT, roarT, workT,
+        // bản 11-12: hideIn + 1 (tủ đang trốn), blindT, invisT, item (vật phẩm đang cầm)
         // grab/hold: id + 1 (0 là không có). Số 0 ở cuối mảng được cắt bớt.
         public static float R2(float v) => MathF.Round(v * 100) / 100;
         public static float R3(float v) => MathF.Round(v * 1000) / 1000;
@@ -163,7 +167,7 @@ namespace TDM.Core
             if (c.hand2) f |= F_HAND2; if (c.thrown) f |= F_THROWN;
             return f;
         }
-        static readonly float[] tmp = new float[36];
+        static readonly float[] tmp = new float[40];
         public static void WriteChar(StringBuilder sb, Char c, bool hide)
         {
             int f = Flags(c);
@@ -176,17 +180,19 @@ namespace TDM.Core
             a[17] = R2(c.stunT); a[18] = R2(c.landT); a[19] = R2(c.landV); a[20] = R2(c.lungeT); a[21] = R2(c.slashT); a[22] = R2(c.ripT); a[23] = R2(c.flipT); a[24] = R2(c.emoteT);
             a[25] = R2(c.invulnT); a[26] = R2(c.mantleT); a[27] = R2(c.attackCd); a[28] = c.killK; a[29] = c.killK != 0 && c.killD > 0 ? R2(1 - c.killT / c.killD) : 0; a[30] = c.limb;
             a[31] = R2(c.fearT); a[32] = R2(c.spotT); a[33] = R2(c.dashT); a[34] = R2(c.roarT); a[35] = R2(c.workT);
+            a[36] = c.hideIn + 1; a[37] = R2(c.blindT); a[38] = R2(c.invisT); a[39] = c.item;
             int n = a.Length; while (n > 2 && a[n - 1] == 0) n--;
             sb.Append('[');
             for (int i = 0; i < n; i++) { if (i > 0) sb.Append(','); Json.Num(sb, a[i]); }
             sb.Append(']');
         }
-        public static void WriteMe(StringBuilder sb, Char c)
+        public static void WriteMe(StringBuilder sb, Char c, float foe = -1)
         {
             sb.Append('[');
             Json.Num(sb, MathF.Round(c.stamina)); sb.Append(','); Json.Num(sb, R2(c.slashCd)); sb.Append(','); Json.Num(sb, R2(c.dashCd)); sb.Append(',');
             Json.Num(sb, R2(c.lungeCd)); sb.Append(','); Json.Num(sb, R2(c.roarCd)); sb.Append(',');
-            sb.Append(c.gun != null ? c.gun.ammo : 0).Append(','); Json.Num(sb, R2(c.escapeBar));
+            sb.Append(c.gun != null ? c.gun.ammo : 0).Append(','); Json.Num(sb, R2(c.escapeBar)); sb.Append(','); Json.Num(sb, MathF.Round(foe));
+            sb.Append(',').Append(c.item).Append(','); Json.Num(sb, R2(c.pingCd)); sb.Append(','); Json.Num(sb, R2(c.hideT));
             sb.Append(']');
         }
         // sự kiện: V3 -> {x,y,z,_v:1}; không gửi trường 'to'
