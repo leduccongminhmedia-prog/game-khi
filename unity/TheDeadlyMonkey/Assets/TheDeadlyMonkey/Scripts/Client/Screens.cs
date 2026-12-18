@@ -16,7 +16,7 @@ namespace TDM.Client
         public Canvas canvas; public RectTransform root;
         readonly Dictionary<string, RectTransform> scr = new Dictionary<string, RectTransform>();
         public string cur; public string from = "menu";
-        public const string Version = "bản Unity 3";
+        public const string Version = "bản Unity 4";
 
         public Ui(GameRunner r)
         {
@@ -32,6 +32,7 @@ namespace TDM.Client
             if (root) Object.Destroy(root.gameObject);
             scr.Clear();
             root = Fill(New("root", canvas.transform));
+            root.gameObject.AddComponent<SafeArea>(); // điện thoại: tránh tai thỏ / thanh vuốt; PC không đổi gì
             BuildHud(); BuildMenu(); BuildLobby(); BuildShop(); BuildHelp(); BuildSettings(); BuildPause(); BuildEnd(); BuildReveal(); BuildLoad(); BuildOnline();
             lockHint = Txt(root, "Bấm chuột vào màn hình để điều khiển", 26, Theme.Ink, TextAnchor.MiddleCenter, true, "lock");
             At(lockHint.rectTransform, 0.5f, 0.5f, 900, 60, 0, -120); Outline(lockHint, 2); lockHint.gameObject.SetActive(false);
@@ -51,6 +52,13 @@ namespace TDM.Client
             if (id == "acct") RefreshAcct();
             if (id == "onl") { RenderHub(); RenderFriends(); }
             if (id == "room") { RenderRoom(); RenderChat(); }
+        }
+        // canvas con: phần hay đổi (HUD, tên trên đầu) dựng lại lưới riêng, không kéo cả giao diện theo.
+        // Thứ tự vẽ giữ nguyên theo cây; có GraphicRaycaster riêng để nút (kể cả nút cảm ứng sau này) bấm được.
+        static void OwnCanvas(RectTransform rt)
+        {
+            if (rt.GetComponent<Canvas>()) return;
+            rt.gameObject.AddComponent<Canvas>(); rt.gameObject.AddComponent<GraphicRaycaster>();
         }
         RectTransform Scr(string id, bool dim = true)
         {

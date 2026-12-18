@@ -19,7 +19,7 @@ namespace TDM.Client
         readonly Dictionary<int, CharView> views = new Dictionary<int, CharView>();
         readonly DrawCtx ctx = new DrawCtx();
         Transform charRoot;
-        float acc, time, revealT, fpsAvg = 60; bool showFps;
+        float acc, time, revealT, fpsAvg = 60, fpsT; int fpsShown = -1; bool showFps;
         string role0 = "monkey", monName;
         public bool onlineAvailable => true;
         // chơi online: máy chủ chạy luật chơi, máy này chỉ gửi phím và vẽ lại ảnh chụp máy chủ gửi về
@@ -28,7 +28,7 @@ namespace TDM.Client
         // ---------------- mở game
         void Awake()
         {
-            Application.targetFrameRate = 144; QualitySettings.vSyncCount = 1;
+            Platform.Init();
             Prefs.Fix(); I18n.Set(Prefs.lang);
             camera = Camera.main;
             if (!camera) { var cg = new GameObject("Main Camera"); cg.tag = "MainCamera"; camera = cg.AddComponent<Camera>(); }
@@ -94,10 +94,10 @@ namespace TDM.Client
         }
         public void Quit() { Application.Quit(); }
         public void ApplyAudio() { if (AudioMgr.I) { AudioMgr.I.SetVol(Prefs.vol); AudioMgr.I.SetMusic(Prefs.mus); } }
-        public void ApplyQuality() { QualitySettings.antiAliasing = Prefs.qual <= 0 ? 0 : Prefs.qual == 1 ? 2 : 4; QualitySettings.shadows = ShadowQuality.Disable; }
+        public void ApplyQuality() { Platform.ApplyQuality(Prefs.qual, camera); }
         public void ApplyFull()
         {
-            if (Application.isEditor) return;
+            if (Application.isEditor || Platform.Mobile) return; // điện thoại luôn toàn màn hình
             if (Prefs.full) { Screen.fullScreenMode = FullScreenMode.FullScreenWindow; Screen.fullScreen = true; }
             else { Screen.fullScreenMode = FullScreenMode.Windowed; Screen.fullScreen = false; }
         }
@@ -299,7 +299,11 @@ namespace TDM.Client
             float dt = Mathf.Min(0.1f, Time.unscaledDeltaTime); time += dt;
             if (dt > 0) fpsAvg = Mathf.Lerp(fpsAvg, 1 / dt, 0.05f);
             Keys();
-            if (ui != null && ui.fps) { ui.fps.gameObject.SetActive(showFps); if (showFps) ui.fps.text = Mathf.RoundToInt(fpsAvg) + " FPS"; }
+            if (ui != null && ui.fps)
+            {
+                UiKit.Show(ui.fps, showFps);
+                fpsT -= dt; if (showFps && fpsT <= 0) { fpsT = 0.25f; int f = Mathf.RoundToInt(fpsAvg); if (f != fpsShown) { fpsShown = f; ui.fps.text = f + " FPS"; } } // 4 lần/giây, không tạo chuỗi mỗi khung
+            }
             if (state == St.Boot) return;
             Net.Pump();
             if (netWired)
@@ -358,7 +362,7 @@ namespace TDM.Client
             foreach (var c in G.chars)
             {
                 var v = View(c.id);
-                if (v == null || v.key != CharView.KeyOf(c)) { SwapView(c); v = View(c.id); }
+                if (v == null || !v.Matches(c)) { SwapView(c); v = View(c.id); }
                 v.Draw(ctx, views);
             }
         }
@@ -409,6 +413,7 @@ namespace TDM.Client
             }
         }
         void OnApplicationFocus(bool f) { if (!f && state == St.Play) Pause(); }
+        void OnApplicationPause(bool p) { if (p && state == St.Play) Pause(); } // điện thoại: bị đưa xuống nền (cuộc gọi, về màn hình chính)
         void OnApplicationQuit() { Voice.StopAll(); Net.Close(); }
         static bool TypingField()
         {
@@ -469,7 +474,16 @@ namespace TDM.Client
                         break;
                     }
                 case "shot": if (e.a.HasValue && e.b.HasValue) props?.Tracer(e.a.Value, e.b.Value, e.hit); break;
-                case "stun": { var c = Ch(e.id); if (c != null) props?.Puff(new V3(c.pos.x, c.pos.y + 2, c.pos.z), 0xffe066); break; }
+                case "stun": { var c = Ch(e.id); if (c != null) { props?.Puff(new V3(c.pos.x, c.pos.y + 2, c.pos.z), 0xffe066); if (views.TryGetValue(c.id, out var sv)) sv.Flinch(); } break; }
+                case "land":
+                    {
+                        // khỉ con bị ném rơi xuống sàn (không đập tường): sống, lăn một vòng, nằm choáng rồi dậy
+                        var c = Ch(e.id); if (c == null) break;
+                        if (views.TryGetValue(c.id, out var lv)) lv.OnLand();
+                        props?.Dash(c.pos); props?.Puff(c.pos, 0xd8cfb8, 0.8f, 0.35f, 0.5f, 0.4f, 0.15f);
+                        if (P != null && c == P) cam.shake = Mathf.Max(cam.shake, 0.3f);
+                        break;
+                    }
                 case "dash": { var c = Ch(e.id); if (c == null) break; props?.Dash(c.pos); if (P != null && c == P) cam.shake = Mathf.Max(cam.shake, 0.08f); break; }
                 case "peel": if (e.p.HasValue) props?.AddPeel(e.id, e.p.Value); break;
                 case "peelGone": props?.RemovePeel(e.id); break;

@@ -74,7 +74,9 @@ namespace TDM.Client
         {
             var m = new Material(LitShader); m.SetColor("_Color", c); if (tex) m.SetTexture("_MainTex", tex);
             m.SetFloat("_VCol", vcol ? 1 : 0); m.SetFloat("_Lit", lit ? 1 : 0); m.SetFloat("_ToneMap", tone ? 1 : 0); m.SetFloat("_Fog", fog ? 1 : 0);
-            m.SetFloat("_Cull", doubleSided ? 0 : 2); return m;
+            m.SetFloat("_Cull", doubleSided ? 0 : 2);
+            m.enableInstancing = true; // shader có multi_compile_instancing: nhiều vật cùng lưới + vật liệu (chuối, sao, đồ nhặt) gộp một lệnh vẽ
+            return m;
         }
         public static Material Unlit(Color c, Texture tex = null, bool vcol = false, bool tone = false, bool fog = true) => Lit(c, tex, vcol, false, tone, fog);
         public static Material Transparent(Material m, bool additive = false, bool depthWrite = false, int queue = 3000)

@@ -24,6 +24,7 @@ namespace TDM.Client
         public GameObject sling, stars, blob; Material blobMat;
         public float vyaw; bool vyawInit; public float wallOff, wallNx, wallNz; bool hasWallN;
         float flipD, flipLeft; float headS = -1, armS = -1; public float grabFx, sawT;
+        float spin, rollT, rollD = 1; TrailRenderer trail; static Material trailMat; // lộn vòng khi bị ném / lăn khi rơi xuống; vệt chém của vũ khí
         readonly GameObject[] stumps = new GameObject[2];
         public GameObject limbObj; public Transform limbPalm; // tay khỉ quái đang cầm (Gore gắn vào)
         public string weapSide => rig != null && rig.weapSide == 0 ? "L" : "R";
@@ -38,11 +39,15 @@ namespace TDM.Client
         static readonly Regex HAT = new Regex("hard.?hat", RegexOptions.IgnoreCase), SCARF = new Regex("star.?scarf", RegexOptions.IgnoreCase);
 
         public static string KeyOf(Char c) => c.Kind + (c.infected ? "i" : "");
+        // so với lúc dựng mà không tạo chuỗi (gọi mỗi khung hình cho mọi nhân vật)
+        bool kMon, kInf;
+        public bool Matches(Char c) => c.monster == kMon && c.infected == kInf;
+        readonly PoseOpts pose = new PoseOpts(); // dùng lại mỗi khung, không cấp phát
         public Transform Bone(string n) => view != null ? view.T(n) : null;
 
         public static CharView Make(Char c)
         {
-            var v = new CharView { c = c, key = KeyOf(c) };
+            var v = new CharView { c = c, key = KeyOf(c), kMon = c.monster, kInf = c.infected };
             bool big = c.monster && !c.infected;
             GltfModel m; float H;
             if (big)
@@ -75,6 +80,7 @@ namespace TDM.Client
             v.MakeStars(big ? 2.75f : c.infected ? 1.6f : 1.35f);
             v.MakeXray();
             v.MakeBlob(c.monster ? 1.6f : 1.0f);
+            if (big) v.MakeTrail();
             return v;
         }
 
@@ -178,6 +184,42 @@ namespace TDM.Client
             blob.transform.localScale = new Vector3(size, 1, size); blobBase = size;
         }
         float blobBase = 1;
+        // vệt chém: gắn vào điểm xa bàn tay nhất của vũ khí (mũi dao / răng cưa / đầu móng)
+        void MakeTrail()
+        {
+            if (rig == null || rig.weapons.Count == 0) return;
+            var palm = view.T("Palm" + weapSide); if (!palm) return;
+            Transform best = null; Vector3 tip = Vector3.zero; float bd = -1;
+            foreach (var w in rig.weapons)
+            {
+                if (!view.tf.TryGetValue(w, out var wt)) continue;
+                foreach (var mf in wt.GetComponentsInChildren<MeshFilter>())
+                {
+                    var me = mf.sharedMesh; if (!me) continue; var vs = me.vertices;
+                    for (int i = 0; i < vs.Length; i += 3) { var p = mf.transform.TransformPoint(vs[i]); float d = (p - palm.position).sqrMagnitude; if (d > bd) { bd = d; tip = p; best = wt; } }
+                }
+            }
+            if (!best || bd < 0.01f) return;
+            if (!trailMat) { trailMat = Mats.Transparent(Mats.Lit(Color.white, null, vcol: true, lit: false, tone: false, fog: false, doubleSided: true), additive: true, depthWrite: false, queue: 3100); }
+            var go = new GameObject("slash-trail"); go.transform.SetParent(best, false); go.transform.position = tip;
+            trail = go.AddComponent<TrailRenderer>(); trail.sharedMaterial = trailMat; trail.time = 0.16f; trail.minVertexDistance = 0.04f;
+            trail.widthMultiplier = 0.35f; trail.widthCurve = AnimationCurve.Linear(0, 1, 1, 0); trail.shadowCastingMode = ShadowCastingMode.Off; trail.receiveShadows = false;
+            var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.55f, 0.45f), 0), new GradientColorKey(new Color(0.6f, 0.05f, 0.03f), 0.5f), new GradientColorKey(Color.black, 1) }, new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(1, 1) });
+            trail.colorGradient = g; trail.emitting = false;
+        }
+        // rơi xuống sàn sau khi bị ném mà không đập tường: lăn một vòng rồi nằm, ngóc dậy
+        public void OnLand()
+        {
+            if (rig == null) return; rig.downD = rig.downT = Tuning.Throw.stun; rollD = rollT = 0.42f; spin = 0;
+        }
+        public void Flinch() { if (rig != null) rig.flinch = 1; }
+        // xoay cả người quanh tâm thân (lộn nhào): giữ tâm đứng yên
+        static void Tumble(ref V3 pos, ref Q rot, float yaw, float a, float hc)
+        {
+            rot = rot * Q.AxisX(a);
+            float ly = hc - hc * Mathf.Cos(a), lz = -hc * Mathf.Sin(a);
+            pos.x += lz * Mathf.Sin(yaw); pos.z += lz * Mathf.Cos(yaw); pos.y += ly;
+        }
         void MakeXray()
         {
             if (!ghostMat) { ghostMat = Mats.XRay(0); maskMat = Mats.XRay(1); }
@@ -191,7 +233,7 @@ namespace TDM.Client
                     var go = new GameObject("xray"); go.transform.SetParent(smr.transform, false);
                     var x = go.AddComponent<SkinnedMeshRenderer>(); x.sharedMesh = smr.sharedMesh; x.bones = smr.bones; x.rootBone = smr.rootBone; x.localBounds = smr.localBounds;
                     var ms = new Material[smr.sharedMesh.subMeshCount]; for (int i = 0; i < ms.Length; i++) ms[i] = mat; x.sharedMaterials = ms;
-                    x.shadowCastingMode = ShadowCastingMode.Off; x.receiveShadows = false; x.enabled = false; x.quality = SkinQuality.Bone4;
+                    x.shadowCastingMode = ShadowCastingMode.Off; x.receiveShadows = false; x.enabled = false; x.quality = SkinQuality.Auto;
                     list.Add(x);
                 }
             }
@@ -231,6 +273,7 @@ namespace TDM.Client
             V3 pos = c.prev.IsFinite && V3.Dist(c.prev, c.pos) < 2 ? V3.Lerp(c.prev, c.pos, al) : c.pos;
             float y0 = c.pyaw, yaw = y0 + MathX.AngD(y0, c.yaw) * al;
             float tY = c.climbing && c.hasWall ? Mathf.Atan2(-c.wallN.x, -c.wallN.z) : yaw;
+            if (c.thrown && MathX.Hyp2(c.vel.x, c.vel.z) > 1) tY = Mathf.Atan2(c.vel.x, c.vel.z); // bay theo hướng bị ném
             if (!vyawInit) { vyaw = tY; vyawInit = true; }
             vyaw += MathX.AngD(vyaw, tY) * (c.climbing ? 1 - Mathf.Exp(-dt * 16) : 1 - Mathf.Exp(-dt * 30));
             // bám tường: lùi phần hình ra khỏi mặt tường
@@ -252,6 +295,13 @@ namespace TDM.Client
                 pos.x += lz * Mathf.Sin(vyaw); pos.z += lz * Mathf.Cos(vyaw); pos.y += ly;
             }
             else if (flipLeft > 0) { flipLeft = 0; flipD = 0; }
+            // bị ném: lộn vòng liên tục; rơi xuống sàn: lăn nốt một vòng
+            if (c.thrown) { spin += dt * 13; Tumble(ref pos, ref rot, vyaw, spin, c.r + c.h * 0.5f); }
+            else
+            {
+                spin = 0;
+                if (rollT > 0) { rollT -= dt; float k = MathX.Clamp(1 - rollT / rollD, 0, 1); Tumble(ref pos, ref rot, vyaw, Mathf.PI * 2 * k * (2 - k), (c.r + c.h * 0.5f) * 0.6f); }
+            }
             w.pos = pos; w.rot = rot;
             if (sling) sling.SetActive(c.gun != null);
             if (stars) { stars.SetActive(c.stunT > 0); if (c.stunT > 0) stars.transform.Rotate(0, -dt * 5 * Mathf.Rad2Deg, 0, Space.Self); }
@@ -259,12 +309,13 @@ namespace TDM.Client
             V3? held = null;
             if (c.holding != null && all.TryGetValue(c.holding.id, out var ho) && ho.rig != null) { var hp = ho.rig.wrap.pos; held = new V3(hp.x, hp.y + (c.holding.infected ? 0.75f : 0.6f), hp.z); }
             float kU = c.killK != 0 && c.killD > 0 ? 1 - c.killT / c.killD : 0;
-            rig.Pose(c, vyaw, dt, x.time, new PoseOpts
-            {
-                look = me ? x.camYaw : (float?)null, lookP = me ? x.camPitch : (float?)null, held = held, two = c.hand2, killK = c.killK, killU = kU,
-                gun = c.gun != null ? (me && x.fp ? 2 : 1) : 0, emote = c.emoteT > 0, al = al,
-                rip = c.ripT > 0 && c.slashT <= 0 ? c.ripT / 1.1f : 0, slash = c.slashT > 0 ? 1 - c.slashT / (c.monster ? 0.5f : 0.32f) : 0,
-            });
+            var po = pose; // gán lại mọi trường mỗi khung (giống tạo mới, nhưng không cấp phát)
+            po.look = me ? x.camYaw : (float?)null; po.lookP = me ? x.camPitch : (float?)null; po.held = held; po.two = c.hand2; po.killK = c.killK; po.killU = kU;
+            po.gun = c.gun != null ? (me && x.fp ? 2 : 1) : 0; po.emote = c.emoteT > 0; po.al = al;
+            po.rip = c.ripT > 0 && c.slashT <= 0 ? c.ripT / 1.1f : 0; po.slash = c.slashT > 0 ? 1 - c.slashT / (c.monster ? 0.5f : 0.32f) : 0;
+            po.lookAt = me ? (V3?)null : Watch(all);
+            if (trail) trail.emitting = po.slash > 0.22f && po.slash < 0.72f;
+            rig.Pose(c, vyaw, dt, x.time, po);
             StumpArms();
             // góc nhìn thứ nhất: thu nhỏ đầu của chính mình
             var hb = rig.Bone("Head"); if (hb != null) { if (headS < 0) headS = hb.scale.x; float hs = me && x.fp ? 0.001f : headS; hb.scale = new V3(hs, hs, hs); }
@@ -282,6 +333,19 @@ namespace TDM.Client
             blob.transform.localScale = new Vector3(sc, 1, sc); blobMat.SetColor("_Color", new Color(1, 1, 1, MathX.Clamp(1 - hgt / 6, 0.15f, 1)));
             // nhấp nháy khi vừa thoát
             if (c.invulnT > 0) SetVisible(Mathf.FloorToInt(x.time * 12) % 2 == 0);
+        }
+        // ai đáng để mắt tới: khỉ con nhìn quái gần (14 m), quái nhìn khỉ gần nhất (12 m)
+        V3? Watch(Dictionary<int, CharView> all)
+        {
+            bool big = c.monster && !c.infected; float best = big ? 144 : 196; V3? r = null;
+            foreach (var v in all.Values)
+            {
+                var o = v.c; if (o == c || !o.alive || o.escaped || o.netHide) continue;
+                bool oBig = o.monster && !o.infected; if (big == oBig) continue;
+                float dx = o.pos.x - c.pos.x, dz = o.pos.z - c.pos.z, d = dx * dx + dz * dz;
+                if (d < best) { best = d; r = new V3(o.pos.x, o.pos.y + o.h * 0.6f, o.pos.z); }
+            }
+            return r;
         }
         // khỉ mất tay: thu nhỏ xương cánh tay, đặt mỏm vai đỏ máu
         void StumpArms()

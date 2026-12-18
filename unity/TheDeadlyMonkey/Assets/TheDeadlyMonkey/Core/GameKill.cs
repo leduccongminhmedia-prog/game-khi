@@ -158,9 +158,9 @@ namespace TDM.Core
                 if (!c.alive || m == null || m.grabbedBy != c) { c.killK = 0; c.killT = 0; continue; }
                 c.killT -= dt; if (c.killT > 0) continue;
                 int k = c.killK; c.killK = 0; c.killT = 0;
+                if (k == Kill.Throw) { ThrowCub(c, m); continue; } // ném: chưa chết, chỉ chết khi đập vào tường
                 m.health = 0; Push(new Ev("hit") { id = m.id });
-                if (k == Kill.Throw) ThrowCub(c, m);
-                else Caught(m, c, k);
+                Caught(m, c, k);
             }
         }
         void LoseCarry(Char m)
@@ -169,22 +169,43 @@ namespace TDM.Core
             if (m.isPlayer) Push(new Ev("feed") { to = m.id, text = "Mất " + m.carry + " chuối đang mang vì chưa kịp cất vào thùng.", cls = "bad" });
             m.carry = 0;
         }
-        // ném khỉ: bay theo hướng nhìn, đập vào tường (hoặc rơi xuống sàn) là nát
+        // ném khỉ: bay theo hướng nhìn. Chỉ đập vào tường (hay cửa đóng) mới chết;
+        // rơi xuống sàn hay bay hết đà thì khỉ lăn lộn, choáng một chút rồi chạy tiếp.
         void ThrowCub(Char c, Char m)
         {
-            c.holding = null; m.grabbedBy = null; c.hand2 = false; c.st.catches++;
-            V3 hp = HoldPoint(c);
+            c.holding = null; m.grabbedBy = null; c.hand2 = false;
             var I = c.inp;
             float yw = c.isPlayer && I.lookYaw.HasValue ? I.lookYaw.Value : c.yaw, pt = Clamp(c.isPlayer && I.lookP.HasValue ? I.lookP.Value : 0.05f, -0.5f, 0.9f);
+            if (!c.isPlayer) yw = BotThrowYaw(c, yw);
             var dir = new V3(MathF.Sin(yw) * MathF.Cos(pt), MathF.Sin(pt), MathF.Cos(yw) * MathF.Cos(pt));
-            m.thrown = true; m.thrownBy = c.id; m.thrownT = 0;
-            m.pos = new V3(hp.x, hp.y - 0.45f, hp.z);
+            // khỉ rời tay từ trước ngực quái (luôn ở phía trong, không lọt vào tường) để thấy rõ nó bay đi
+            var chest = new V3(c.pos.x, c.pos.y + c.r + c.h * 0.55f, c.pos.z);
+            V3 flat = new V3(dir.x, 0, dir.z); float fl = flat.Length; flat = fl > 1e-4f ? flat / fl : new V3(MathF.Sin(c.yaw), 0, MathF.Cos(c.yaw));
+            float room = world.RayHit(chest, flat, c.r + 0.6f);
+            float off = MathF.Max(0, MathF.Min(c.r + 0.25f, room - m.r - 0.05f));
+            m.thrown = true; m.thrownBy = c.id; m.thrownT = 0; m.thrownD = 0;
+            m.pos = new V3(chest.x + flat.x * off, chest.y - m.r - m.h * 0.5f, chest.z + flat.z * off);
             m.vel = dir * Tuning.Throw.v; m.vel.y += Tuning.Throw.up;
             m.climbing = false; m.ground = false; c.ripT = 0.5f;
             LoseCarry(m);
             if (m.gun != null) DropGun(m);
-            Push(new Ev("throw") { id = m.id, by = c.id });
+            Push(new Ev("throw") { id = m.id, by = c.id, dir = dir });
             Sfx("scream", m.pos); Sfx("whoosh", c.pos);
+        }
+        // máy ném: chọn hướng có bức tường trong tầm (gần hướng đang nhìn nhất)
+        float BotThrowYaw(Char c, float yw)
+        {
+            var o = new V3(c.pos.x, c.pos.y + c.r + c.h * 0.55f, c.pos.z);
+            float best = yw, bs = float.MaxValue;
+            for (int i = 0; i < 16; i++)
+            {
+                float a = yw + i * MathF.PI / 8;
+                float d = world.RayHit(o, new V3(MathF.Sin(a), 0, MathF.Cos(a)), 16);
+                if (d < 2.5f || d >= 16) continue;
+                float sc = MathF.Abs(AngD(yw, a)) * 4 + d * 0.15f;
+                if (sc < bs) { bs = sc; best = a; }
+            }
+            return best;
         }
         void Flights(float dt)
         {
@@ -196,23 +217,36 @@ namespace TDM.Core
                 V3 a = Center(m);
                 float sp = m.vel.Length, st = sp * dt;
                 V3 dir = m.vel / (sp > 1e-6f ? sp : 1);
-                float d = world.RayHit(a, dir, st + m.r);
-                if (d < st + m.r || m.thrownT > Tuning.Throw.max)
+                float d = world.RayHitN(a, dir, st + m.r, out V3 n);
+                if (d < st + m.r)
                 {
                     float go = MathF.Max(0, d - m.r * 0.6f);
-                    m.pos += dir * MathF.Min(go, st);
+                    m.pos += dir * MathF.Min(go, st); m.thrownD += MathF.Min(go, st);
+                    if (n.y > 0.6f) { Land(m, dir); continue; }                       // rơi xuống sàn / nóc tủ: sống
+                    if (n.y < -0.6f) { m.vel.y = -MathF.Abs(m.vel.y) * 0.3f; continue; } // đụng trần: rơi xuống
                     var by = m.thrownBy >= 0 && m.thrownBy < chars.Count ? chars[m.thrownBy] : m; m.thrown = false;
                     var p = m.pos + dir * m.r; p.y = m.pos.y + m.r + m.h * 0.5f;
-                    SplatKill(m, by, p, dir);
+                    SplatKill(m, by, p, n.Length > 0.5f ? -n : dir);
                     continue;
                 }
-                m.pos += m.vel * dt;
+                if (m.thrownT > Tuning.Throw.max) { Land(m, dir); continue; }
+                m.pos += m.vel * dt; m.thrownD += st;
                 m.yaw += dt * 9;
             }
         }
+        // khỉ bị ném mà không trúng tường: lăn ra sàn, choáng chốc lát rồi chạy được
+        void Land(Char m, V3 dir)
+        {
+            m.thrown = false; m.thrownBy = -1;
+            m.vel = new V3(dir.x * 4, 0, dir.z * 4); m.stunT = Tuning.Throw.stun; m.health = 100;
+            Push(new Ev("land") { id = m.id, p = m.pos, dir = dir });
+            Sfx("thump", m.pos);
+            if (m.isPlayer) Banner(m.id, "THOÁT CHẾT! CHẠY NGAY");
+        }
         void SplatKill(Char m, Char by, V3 p, V3 dir)
         {
-            m.alive = false; m.vel = V3.Zero;
+            m.alive = false; m.vel = V3.Zero; m.health = 0; if (by != m) by.st.catches++;
+            Push(new Ev("hit") { id = m.id });
             Sfx("wallsplat", p);
             Push(new Ev("splat") { id = m.id, by = by.id, p = p, dir = dir });
             Feed(by.name + " ném " + m.name + " nát bét vào tường!", "bad");

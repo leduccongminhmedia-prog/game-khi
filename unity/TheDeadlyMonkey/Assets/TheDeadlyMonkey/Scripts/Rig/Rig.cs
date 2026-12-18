@@ -17,6 +17,7 @@ namespace TDM.Rig
         public float? look, lookP; public V3? held; public bool two; public int killK; public float killU;
         public int gun; // 0 không, 1 cầm, 2 góc nhìn thứ nhất
         public bool emote; public float al = 1, rip, slash;
+        public V3? lookAt; // nhân vật khác đáng để ý (khỉ nhìn quái, quái nhìn khỉ gần nhất)
     }
 
     public class WeaponPart { public string name; public GltfModel model; public int mat; public float[] pos, nrm, uv, col; public int colComps; public int[] idx; }
@@ -35,9 +36,20 @@ namespace TDM.Rig
         public float roarFx, wallOff; public int tap;
         public int weapSide = 1; public float[] grip = new float[2], gripKnuckle = new float[2];
         public readonly List<RNode> weapons = new List<RNode>();
+        // chuyển động phụ chỉ để nhìn (không ảnh hưởng luật chơi)
+        public float downT, downD = 1, flinch; public int slashVar; float lastSl;
+        public int idleKind; float idleT = 3, idleD = 1, idleLeft; readonly Random rnd = new Random();
+        V3 prevVel; bool prevInit; float leanP, leanPV, leanR, leanRV;
 
         static readonly string[] SIDES = { "L", "R" };
         static readonly string[] FINGERS = { "Thumb", "Index", "Middle", "Outer" };
+        // tên xương ghép sẵn (Pose chạy mỗi khung cho mọi nhân vật: không ghép chuỗi trong đó)
+        static readonly string[] ARM = { "ArmL", "ArmR" }, FOREARM = { "ForearmL", "ForearmR" }, PALM = { "PalmL", "PalmR" };
+        static readonly string[,] FING = new string[4, 2], FTIP = new string[4, 2];
+        static Rigged()
+        {
+            for (int f = 0; f < 4; f++) for (int sd = 0; sd < 2; sd++) { FING[f, sd] = FINGERS[f] + SIDES[sd]; FTIP[f, sd] = FINGERS[f] + "Tip" + SIDES[sd]; }
+        }
         static readonly V3 X = new V3(1, 0, 0);
         static readonly Q qWall = Q.AxisAngle(X, -MathF.PI / 2);
         static float smooth(float x) => x * x * (3 - 2 * x);
@@ -137,7 +149,7 @@ namespace TDM.Rig
         // IK hai đoạn: vai -> khuỷu -> cổ tay tới điểm tw (thế giới). poleW: hướng khuỷu (thế giới)
         void SolveArm(int sd, V3 tw, V3 poleW)
         {
-            RNode A = bones["Arm" + SIDES[sd]], B = bones["Forearm" + SIDES[sd]], C = bones["Palm" + SIDES[sd]];
+            RNode A = bones[ARM[sd]], B = bones[FOREARM[sd]], C = bones[PALM[sd]];
             V3 a = A.WorldPos(), b = B.WorldPos(), c = C.WorldPos();
             float l1 = V3.Dist(a, b), l2 = V3.Dist(b, c);
             var u = (b - a).Normalized; var n = V3.Cross(u, c - b);
@@ -163,7 +175,7 @@ namespace TDM.Rig
         void OrientPalm(int sd, Q wrapQ, float k, float wall, Q? extraQ)
         {
             if (k <= 0.001f && extraQ == null) return;
-            var C = bones["Palm" + SIDES[sd]];
+            var C = bones[PALM[sd]];
             var q1 = palmQ[sd]; if (wall > 0) q1 = Q.Slerp(q1, qWall * palmQ[sd], wall);
             if (extraQ != null) q1 = extraQ.Value * q1;
             q1 = wrapQ * q1;
@@ -178,7 +190,7 @@ namespace TDM.Rig
             float g = grip[sd];
             for (int f = 0; f < 4; f++)
             {
-                var b0 = Bone(FINGERS[f] + SIDES[sd]); var b1 = Bone(FINGERS[f] + "Tip" + SIDES[sd]); if (b0 == null) continue;
+                var b0 = Bone(FING[f, sd]); var b1 = Bone(FTIP[f, sd]); if (b0 == null) continue;
                 float a0 = (f == 0 ? 0.5f : 0.9f) * k, a1 = a0 * 1.1f;
                 if (g > 0) { a0 = lerp(a0, FIST[f][0], g); a1 = lerp(a1, FIST[f][1], g); }
                 b0.rot = restQ[b0] * Q.AxisX(a0);
@@ -237,11 +249,63 @@ namespace TDM.Rig
             else if (kk == 3) { float k = ku < 0.55f ? smooth(ku / 0.55f) : 1 - 1.8f * smooth(clamp((ku - 0.55f) / 0.3f, 0, 1)); tw = k * 0.7f; pi = 0.08f + MathF.Max(0, -k) * 0.25f; }
             else if (kk == 4) { pi = 0.15f; hP = -0.3f; }
             if (c.lungeT > 0) { pi = 0.6f; hP = -0.5f; bY = 0.05f * H; }
+            // ---- quán tính: tăng tốc thì ngả tới, phanh thì ngả ra sau, rẽ thì nghiêng (lò xo, có nảy nhẹ)
+            {
+                float dtc = MathF.Max(dt, 1 / 120f);
+                if (!prevInit) { prevVel = c.vel; prevInit = true; }
+                float ax = clamp((c.vel.x - prevVel.x) / dtc, -40, 40), az = clamp((c.vel.z - prevVel.z) / dtc, -40, 40); prevVel = c.vel;
+                bool calm = !flail && !c.climbing && c.holding == null && c.grabbedBy == null;
+                float af = calm ? ax * sy + az * cy : 0, aside = calm ? ax * cy - az * sy : 0;
+                float tP = clamp(af * 0.011f, -0.32f, 0.32f), tR = clamp(-aside * 0.009f, -0.25f, 0.25f);
+                leanPV += ((tP - leanP) * 140 - leanPV * 15) * dt; leanP += leanPV * dt;
+                leanRV += ((tR - leanR) * 140 - leanRV * 15) * dt; leanR += leanRV * dt;
+                leanP = clamp(leanP, -0.45f, 0.45f); leanR = clamp(leanR, -0.35f, 0.35f);
+                pi += leanP; ro += leanR; hP -= leanP * 0.7f; // đầu giữ thăng bằng
+            }
+            // tiếp đất: khuỵu người tới trước theo độ cao rơi
+            if (c.landT > 0 && !flail) { float k = c.landT / 0.22f * (c.landV > 0 ? c.landV : 0.5f); pi += k * 0.35f; hP -= k * 0.25f; }
+            // lướt (C): chúi người lao tới
+            if (c.dashT > 0 && !flail) { pi = 0.85f; hP = -0.65f; bY -= 0.05f * H; ro = 0; }
+            // trúng ná: giật ngửa người
+            if (flinch > 0) { pi -= 0.55f * flinch; hP += 0.4f * flinch; flinch = MathF.Max(0, flinch - dt * 2.5f); }
+            // ---- đứng chơi lâu: gãi đầu, ngó quanh, quái đấm ngực / khỉ vỗ tay
+            bool idleOk = ground && !moving && !stun && !flail && c.holding == null && c.killK == 0 && o.slash <= 0 && o.rip <= 0 && !o.emote && o.gun == 0 && c.lungeT <= 0 && downT <= 0;
+            float idleE = 0;
+            if (!idleOk) { idleKind = 0; idleLeft = 0; idleT = MathF.Max(idleT, 2.5f); }
+            else if (idleKind == 0) { idleT -= dt; if (idleT <= 0) { idleKind = 1 + rnd.Next(3); idleD = idleLeft = idleKind == 3 ? 2.6f : 2.2f; idleT = 4 + (float)rnd.NextDouble() * 6; } }
+            else { idleLeft -= dt; if (idleLeft <= 0) idleKind = 0; }
+            if (idleKind != 0) { float u = 1 - idleLeft / idleD; idleE = smooth(clamp(MathF.Min(u / 0.18f, (1 - u) / 0.18f), 0, 1)); }
+            if (idleKind == 1) { if (monster) { ro += 0.35f * idleE * MathF.Sin(time * 2.2f); hP += 0.15f * idleE; } else { hP += 0.25f * idleE; ro += 0.12f * idleE; hY -= 0.3f * idleE; } }
+            else if (idleKind == 2) { hY = lerp(hY, 1.05f * MathF.Sin(time * 1.6f), idleE); tw += 0.15f * idleE * MathF.Sin(time * 1.6f); }
+            else if (idleKind == 3 && monster) { pi = lerp(pi, -0.22f, idleE); hP = lerp(hP, -0.45f, idleE); bY += 0.02f * H * idleE; }
+            // ---- bị ném văng rồi rơi xuống sàn: nằm sấp, ngóc đầu, chống tay đứng dậy
+            float downK = 0;
+            if (downT > 0)
+            {
+                float u = 1 - downT / downD; downK = u < 0.6f ? 1 : 1 - smooth((u - 0.6f) / 0.4f);
+                pi = lerp(pi, 1.2f, downK); bY = lerp(bY, -0.3f * H, downK); hP = lerp(hP, -0.95f, downK); ro = lerp(ro, MathF.Sin(time * 5) * 0.06f, downK); tw = lerp(tw, 0, downK);
+                downT = MathF.Max(0, downT - dt);
+            }
+            if (o.look == null && o.lookAt != null && !stun && !flail && downK < 0.5f)
+            {
+                var d = o.lookAt.Value - c.pos; float hz = MathX.Hyp2(d.x, d.z);
+                if (hz > 0.3f) { hY = lerp(hY, clamp(MathX.AngD(yaw, MathF.Atan2(d.x, d.z)), -1.1f, 1.1f) * 0.85f, 0.85f); hP += clamp(-MathF.Atan2(d.y - c.h * 0.5f, hz), -0.4f, 0.4f) * 0.5f; }
+            }
             float roarK = clamp(roarFx, 0, 1);
             if (roarK > 0) { pi = lerp(pi, -0.35f, roarK); hP = lerp(hP, -0.6f, roarK); }
             if (o.emote) { hY = MathF.Sin(time * 3) * 0.25f; ro += MathF.Sin(time * 6) * 0.06f; }
             float sl = o.slash, slK = sl > 0 ? (sl < 0.3f ? -smooth(sl / 0.3f) : -1 + 2 * smooth(clamp((sl - 0.3f) / 0.35f, 0, 1))) : 0;
-            if (sl > 0) { tw = slK * 0.45f; pi += 0.12f * MathF.Max(0, slK); hP -= 0.1f; }
+            // mỗi nhát chém đổi kiểu: 0 chém ngang, 1 bổ từ trên xuống, 2 chém trái tay (khỉ con: đấm phải, đấm trái, xô hai tay)
+            if (sl > 0 && (lastSl <= 0 || sl < lastSl - 0.25f)) slashVar = (slashVar + 1) % 3;
+            lastSl = sl;
+            int sv = slashVar;
+            if (sl > 0)
+            {
+                if (sv == 0) { tw = slK * 0.45f; pi += 0.12f * MathF.Max(0, slK); }
+                else if (sv == 1) { tw = slK * 0.12f * (weapSide == 1 ? 1 : -1); pi += monster ? (slK < 0 ? 0.35f * slK : 0.6f * slK) : 0.3f * MathF.Max(0, slK); }
+                else { tw = monster ? -slK * 0.5f : 0; pi += monster ? 0.1f * MathF.Max(0, slK) : 0.35f * MathF.Max(0, slK); }
+                hP -= 0.1f;
+            }
             float rip = o.rip, ripK = rip > 0 ? smooth(clamp((1 - rip - 0.05f) / 0.3f, 0, 1)) : 0;
             if (rip > 0) { pi = lerp(0.15f, -0.3f, ripK); hP = lerp(0.2f, -0.6f, ripK); ro = MathF.Sin(time * 17) * 0.05f * ripK; bY = 0.02f * H * ripK; }
             if (o.look != null && !stun && !flail) { hY = clamp(MathX.AngD(yaw, o.look.Value), -1, 1) * 0.85f; if (o.lookP != null) hP += clamp(-o.lookP.Value, -0.5f, 0.6f) * 0.6f; }
@@ -301,16 +365,21 @@ namespace TDM.Rig
                     if (monster)
                     {
                         float k1 = smooth(clamp(sl / 0.3f, 0, 1)), k2 = smooth(clamp((sl - 0.3f) / 0.3f, 0, 1)), k3 = smooth(clamp((sl - 0.6f) / 0.4f, 0, 1));
-                        tx = lerp(lerp(lerp(bs.x, -0.78f * L * wm, k1), 0.38f * L * wm, k2), bs.x, k3);
-                        ty = lerp(lerp(lerp(bs.y, shd.y + 0.55f * L, k1), shd.y - 0.2f * L, k2), bs.y, k3);
-                        tz = lerp(lerp(lerp(bs.z, 0, k1), 0.85f * L, k2), bs.z, k3);
-                        curl = 0.9f; poleUp = 0.7f * (1 - k3);
+                        // điểm vung lên (a) và điểm chém tới (b) của từng kiểu
+                        float ax_ = -0.78f * L * wm, ay_ = shd.y + 0.55f * L, az_ = 0, bx_ = 0.38f * L * wm, by_ = shd.y - 0.2f * L, bz_ = 0.85f * L;
+                        if (sv == 1) { ax_ = 0.12f * L * wm; ay_ = shd.y + 0.95f * L; az_ = -0.12f * L; bx_ = 0.08f * L * wm; by_ = shd.y - 0.5f * L; bz_ = 0.95f * L; }
+                        else if (sv == 2) { ax_ = -0.5f * L * wm; ay_ = shd.y - 0.2f * L; az_ = 0.45f * L; bx_ = 0.9f * L * wm; by_ = shd.y + 0.4f * L; bz_ = 0.5f * L; }
+                        tx = lerp(lerp(lerp(bs.x, ax_, k1), bx_, k2), bs.x, k3);
+                        ty = lerp(lerp(lerp(bs.y, ay_, k1), by_, k2), bs.y, k3);
+                        tz = lerp(lerp(lerp(bs.z, az_, k1), bz_, k2), bs.z, k3);
+                        curl = 0.9f; poleUp = (sv == 1 ? 1f : 0.7f) * (1 - k3);
                     }
                     else
                     {
-                        float k = sl < 0.35f ? smooth(sl / 0.35f) : 1 - smooth((sl - 0.35f) / 0.65f), side = i == 1 ? 1 : 0.35f;
-                        tx = lerp(bs.x, sgn * 0.12f * L, k * side); ty = lerp(bs.y, shd.y + 0.05f * L, k * side); tz = lerp(bs.z, 0.95f * L, k * side); curl = 1;
-                        if (i == 0) tz = lerp(bs.z, 0.35f * L, k);
+                        float k = sl < 0.35f ? smooth(sl / 0.35f) : 1 - smooth((sl - 0.35f) / 0.65f);
+                        int main = sv == 1 ? 0 : 1; float side = sv == 2 ? 1 : i == main ? 1 : 0.35f;
+                        tx = lerp(bs.x, sgn * (sv == 2 ? 0.2f : 0.12f) * L, k * side); ty = lerp(bs.y, shd.y + 0.05f * L, k * side); tz = lerp(bs.z, 0.95f * L, k * side); curl = sv == 2 ? 0.1f : 1;
+                        if (sv != 2 && i != main) tz = lerp(bs.z, 0.35f * L, k);
                     }
                     plant = 0; snap = true;
                 }
@@ -318,6 +387,13 @@ namespace TDM.Rig
                 {
                     tx = 0.45f * L * wm; ty = shd.y + 0.1f * L; tz = 0.45f * L; plant = 0; curl = 0.7f; poleUp = 0.4f;
                 }
+                else if (downK > 0.01f)
+                {
+                    // nằm: hai tay dang ra chống sàn; lúc đứng dậy kéo về dưới vai
+                    tx = sgn * lerp(MathF.Abs(bs.x), 0.75f * L, downK); ty = bs.y; tz = lerp(bs.z, 0.55f * L, downK) + MathF.Sin(time * 6 + i * 2) * 0.04f * L * downK;
+                    plant = 1; curl = -0.1f; poleUp = 0.3f;
+                }
+                else if (c.dashT > 0) { tx = sgn * 0.22f * L; ty = shd.y + 0.02f * L; tz = 1.0f * L; plant = 0; curl = 0; poleUp = 0.3f; }
                 else if (c.lungeT > 0) { tx = sgn * 0.3f * L; ty = shd.y + 0.05f * L; tz = 0.95f * L; plant = 0; curl = 0.2f; }
                 else if (roarK > 0.05f) { tx = sgn * 0.75f * L; ty = shd.y + 0.45f * L; tz = 0.25f * L; plant = 0; curl = 0.6f + 0.3f * MathF.Sin(time * 20 + i); poleUp = 1; }
                 else if (o.emote && i == 1) { tx = -0.38f * L + MathF.Sin(time * 11) * 0.16f * L; ty = shd.y + 0.55f * L; tz = 0.3f * L; plant = 0; poleUp = 1; }
@@ -331,6 +407,8 @@ namespace TDM.Rig
                     float up = clamp(c.vel.y / 6, -1, 1), fl = MathF.Sin(time * 9 + i * 2) * 0.06f * L;
                     tx = sgn * lerp(0.45f, 0.38f, up) * L; ty = lerp(bs.y + 0.25f * L, shd.y + 0.15f * L, (up + 1) / 2) + fl; tz = lerp(0.55f, 0.8f, (up + 1) / 2) * L;
                     plant = 0; curl = 0.7f; poleUp = 0.4f;
+                    if (c.leapT > 0) { float k = clamp(c.leapT / 0.5f, 0, 1); tx = lerp(tx, sgn * 0.85f * L, k); ty = lerp(ty, shd.y + 0.35f * L, k); tz = lerp(tz, 0.2f * L, k); curl = lerp(curl, 0, k); poleUp = 1; }
+                    else if (c.vel.y < -7) { tx = sgn * 0.7f * L; ty = shd.y + 0.5f * L + fl * 2; tz = 0.3f * L; curl = 0.3f; poleUp = 1; } // rơi cao: vung tay giữ thăng bằng
                 }
                 else if (stun) { tx = sgn * (MathF.Abs(bs.x) + 0.2f * L); tz = bs.z + 0.15f * L; plant = 1; }
                 else if (ground && moving)
@@ -356,6 +434,23 @@ namespace TDM.Rig
                 {
                     tz = bs.z + 0.05f * L; tx = bs.x * 1.05f;
                     curl = MathF.Max(0, MathF.Sin(time * 1.3f + i * 2 + c.id)) * 0.25f;
+                    if (idleE > 0)
+                    {
+                        float qx = tx, qy = ty, qz = tz, qc = curl, qp = 0; bool use = false;
+                        if (idleKind == 1 && i == 1 && !monster) { qx = -0.08f * L; qy = shd.y + 0.62f * L; qz = 0.02f * L; qc = 0.5f + 0.5f * MathF.Sin(time * 16); qp = 1; use = true; } // gãi đầu
+                        else if (idleKind == 1 && monster && i == ws) { qx = 0.2f * L * wm; qy = shd.y + 0.5f * L; qz = 0.15f * L; qc = 0.8f; qp = 1; use = true; } // xoa gáy, bẻ cổ
+                        else if (idleKind == 3 && monster)
+                        {
+                            float beat = MathF.Max(0, MathF.Sin(time * 9 + i * MathF.PI)); // đấm ngực xen kẽ hai tay
+                            qx = sgn * 0.16f * L; qy = shd.y - 0.08f * L; qz = lerp(0.5f, 0.2f, beat) * L; qc = 1; qp = 0.5f; use = true;
+                        }
+                        else if (idleKind == 3)
+                        {
+                            float cl = MathF.Abs(MathF.Sin(time * 7)); // vỗ tay
+                            qx = sgn * lerp(0.035f, 0.22f, cl) * L; qy = shd.y - 0.12f * L; qz = 0.42f * L; qc = 0; qp = 0.4f; use = true;
+                        }
+                        if (use) { tx = lerp(tx, qx, idleE); ty = lerp(ty, qy, idleE); tz = lerp(tz, qz, idleE); curl = lerp(curl, qc, idleE); poleUp = qp * idleE; plant = 1 - idleE; }
+                    }
                 }
                 float kn = gripKnuckle[i];
                 if (kn > 0) ty += KNUCKLE_LIFT * s * kn * clamp(plant, 0, 1);
@@ -369,7 +464,7 @@ namespace TDM.Rig
                 var pl = pole[i]; pl = new V3(pl.x, pl.y - poleUp * 0.8f, pl.z).Normalized; pl = wrapQ.Rotate(pl);
                 SolveArm(i, wrap.LocalToWorld(hd.cur), pl);
                 OrientPalm(i, wrapQ, hd.plant, hd.wall, extraQ);
-                if (kn > 0 && hd.plant > 0.01f) { var pb = bones["Palm" + SIDES[i]]; pb.rot = pb.rot * Q.AxisX(KNUCKLE_ROT * kn * hd.plant * (1 - hd.wall)); }
+                if (kn > 0 && hd.plant > 0.01f) { var pb = bones[PALM[i]]; pb.rot = pb.rot * Q.AxisX(KNUCKLE_ROT * kn * hd.plant * (1 - hd.wall)); }
                 CurlFingers(i, hd.curl);
             }
             wrap.UpdateWorld();

@@ -9,7 +9,7 @@ namespace TDM.Core
     public class SlingT { public int ammo, max; public float cd, stun, imm, respawn; }
     public class BoostT { public float cub, mon, t; }
     public class HoldT { public float sh, side, reach, lift, outA; }
-    public class ThrowT { public float v, up, max; }
+    public class ThrowT { public float v, up, max, stun; }
 
     public class Diff
     {
@@ -27,7 +27,7 @@ namespace TDM.Core
         public static readonly SlingT Sling = new SlingT { ammo = 3, cd = 1.1f, stun = 1.8f, imm = 9, respawn = 60, max = 3 };
         public static readonly BoostT ClimbBoost = new BoostT { cub = 9.4f, mon = 10.2f, t = 0.34f };
         public static readonly HoldT Hold = new HoldT { sh = 1.63f, side = 0.31f, reach = 1.08f, lift = 0.35f, outA = 0.5f };
-        public static readonly ThrowT Throw = new ThrowT { v = 24, up = 2.2f, max = 2.2f };
+        public static readonly ThrowT Throw = new ThrowT { v = 24, up = 2.2f, max = 2.2f, stun = 1.3f };
         public const float SpeedK = 1.12f;          // hệ số chung cho cú phốc bậc, nhảy qua đầu quái, đà nhảy của quái
         public const float CubClimb = 4.1f, CubClimbRun = 5.5f; // leo tường khỉ con (vòng 10: 3.5 / 4.7)
         public const float MonJump = 9.4f;          // nhảy của quái (vòng 10: 9.0)

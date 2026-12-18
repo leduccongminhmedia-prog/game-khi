@@ -397,16 +397,19 @@ namespace TDM.Client
                 var t = Txt(gLines, ChatText(m), 18, Theme.Ink, TextAnchor.LowerLeft, false, "l", false); LE(t, -1, -1); Outline(t, 1.5f); t.transform.SetAsFirstSibling(); shown++;
             }
         }
-        float chatT;
+        float chatT, voiceT; readonly System.Text.StringBuilder voiceSb = new System.Text.StringBuilder();
         public void TickOnline(float dt)
         {
             chatT -= dt; if (chatT <= 0) { chatT = 1; RenderChatOverlay(); if (cur == "room") RenderRoomVoice(); }
-            if (gVoice)
+            voiceT -= dt;
+            if (gVoice && voiceT <= 0)
             {
-                var sb = new System.Text.StringBuilder();
+                voiceT = 0.15f; // ai đang nói: 6–7 lần mỗi giây là đủ, không dựng chuỗi mỗi khung
+                var sb = voiceSb; sb.Clear();
                 if (Voice.Talking) sb.Append(T("🎙 Bạn đang nói").Replace("🎙 ", "● ")).Append('\n');
-                if (room != null) foreach (var o in Json.A(room.GetValueOrDefault("players")) ?? new List<object>()) { var p = o as JObj; if (p != null && Voice.Speaking(Id(p))) sb.Append("♪ ").Append(Json.S(p.GetValueOrDefault("name"))).Append('\n'); }
-                Set(gVoice, sb.ToString());
+                var players = room != null ? Json.A(room.GetValueOrDefault("players")) : null;
+                if (players != null) foreach (var o in players) { var p = o as JObj; if (p != null && Voice.Speaking(Id(p))) sb.Append("♪ ").Append(Json.S(p.GetValueOrDefault("name"))).Append('\n'); }
+                if (sb.Length != 0 || gVoice.text.Length != 0) Set(gVoice, sb.ToString());
             }
             TickToasts(dt);
         }

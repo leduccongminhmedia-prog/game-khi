@@ -81,6 +81,7 @@ namespace TDM.Client
             mat.SetFloat("_Cull", g.doubleSided ? 0 : 2);
             if (g.mask) mat.SetFloat("_Cutoff", g.cutoff);
             if (g.blend) Mats.Transparent(mat);
+            mat.enableInstancing = true;
             mats[(mi, vcol)] = mat; return mat;
         }
         readonly Dictionary<(int, int), Mesh> skinMeshes = new Dictionary<(int, int), Mesh>();
@@ -126,7 +127,7 @@ namespace TDM.Client
                     smr.rootBone = tf[rig.map[sk.joints[0]]];
                     smr.localBounds = new Bounds(Vector3.zero, Vector3.one * (6f / Mathf.Max(0.01f, rig.s)));
                     smr.updateWhenOffscreen = false; smr.shadowCastingMode = ShadowCastingMode.Off; smr.receiveShadows = false;
-                    smr.skinnedMotionVectors = false; smr.quality = SkinQuality.Bone4;
+                    smr.skinnedMotionVectors = false; smr.quality = SkinQuality.Auto; // theo QualitySettings.skinWeights (Platform.ApplyQuality)
                     renderers.Add(smr); skinned.Add((smr, g.name));
                 }
                 else

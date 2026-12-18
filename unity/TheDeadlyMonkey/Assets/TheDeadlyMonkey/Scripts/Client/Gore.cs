@@ -25,6 +25,7 @@ namespace TDM.Client
             public GameObject g; public float s; public Vector3 side, off, vel, ang; public Transform hand; public float held, heldMax = 0.32f;
             public List<Vector3> samples; public float rad; public bool rest, ground; public float restT, poolS, sprayT, ty; public float? fy;
             public GameObject pool; public Transform cap;
+            public Rigidbody rb; public float hitCd; // vật lý Unity (Phys): lăn, va tường, chồng lên nhau
         }
         class Part { public Vector3 p, v; public float s, fy, trav; public bool hasWall; public float wallD; public Vector3 wallN; }
         class Chunk { public Vector3 p, v, rot, av; public float s, fy; public bool rest; }
@@ -233,7 +234,7 @@ namespace TDM.Client
                 };
                 h.vel = side * rf(2.2f, 3.2f) + UP * rf(1.8f, 3f) + (fwd.sqrMagnitude > 0 ? fwd : ZP) * rf(0.6f, 1.8f);
                 h.ang = (fwd.sqrMagnitude > 0 ? fwd : ZP) * (sg * rf(5, 8)) + new Vector3(rf(-2, 2), rf(-3, 3), rf(-2, 2));
-                halves.Add(h);
+                halves.Add(h); Body(h);
             }
             float fy = FloorAt(c0);
             for (int i = 0; i < 160; i++) { float sgn = Random.value < 0.5f ? 1 : -1; Particle(c0 + R * (sgn * rf(0, 0.12f)), R * (sgn * rf(1, 5)) + UP * rf(0.5f, 5.5f) + new Vector3(rf(-1.8f, 1.8f), 0, rf(-1.8f, 1.8f)), rf(0.014f, 0.05f), fy, 0.3f); }
@@ -309,7 +310,7 @@ namespace TDM.Client
                 };
                 h.vel = outD * rf(o.outR.x, o.outR.y) + D * rf(o.fwdR.x, o.fwdR.y) + UP * rf(o.upR.x, o.upR.y);
                 h.ang = new Vector3(rf(-o.spin, o.spin), rf(-o.spin, o.spin), rf(-o.spin, o.spin));
-                halves.Add(h);
+                halves.Add(h); Body(h);
             }
             float fy = FloorAt(c0);
             for (int i = 0; i < o.nP; i++) { var v = new Vector3(rf(-1, 1), 0, rf(-1, 1)).normalized * rf(o.pOut.x, o.pOut.y) + D * rf(0, o.fwdR.y) + UP * rf(o.pUp.x, o.pUp.y); Particle(new Vector3(c0.x + rf(-0.15f, 0.15f), c0.y + rf(-0.2f, 0.2f), c0.z + rf(-0.15f, 0.15f)), v, rf(0.014f, 0.055f), fy, o.wallP); }
@@ -366,7 +367,52 @@ namespace TDM.Client
             if (!g) return; var p = g.transform.position; var q = g.transform.rotation;
             g.transform.SetParent(root.transform, false); g.transform.position = p; g.transform.rotation = q; g.transform.localScale = Vector3.one;
             TrimHalves(1); var lo = g.GetComponent<LimbObj>();
-            halves.Add(new Half { g = g, s = 1, side = Vector3.right, vel = vel, ang = new Vector3(rf(-6, 6), rf(-6, 6), rf(-6, 6)), samples = lo ? new List<Vector3>(lo.samples) : new List<Vector3>(), rad = lo ? lo.rad : 0.08f, poolS = 0.6f, sprayT = 0.6f });
+            var h = new Half { g = g, s = 1, side = Vector3.right, vel = vel, ang = new Vector3(rf(-6, 6), rf(-6, 6), rf(-6, 6)), samples = lo ? new List<Vector3>(lo.samples) : new List<Vector3>(), rad = lo ? lo.rad : 0.08f, poolS = 0.6f, sprayT = 0.6f };
+            halves.Add(h); Body(h);
+        }
+        // ---- vật lý Unity cho một mảnh: khối va chạm theo các điểm mẫu của mảnh, khối lượng theo kích thước
+        public class GoreBody : MonoBehaviour
+        {
+            internal Gore gore; internal object half;
+            void OnCollisionEnter(Collision col)
+            {
+                if (gore == null || col.contactCount == 0) return;
+                float v = col.relativeVelocity.magnitude; if (v < 2f) return;
+                var cp = col.GetContact(0);
+                gore.Impact((Half)half, cp.point, cp.normal, v, col.collider.attachedRigidbody != null);
+            }
+        }
+        void Body(Half h)
+        {
+            var g = h.g; if (!g) return;
+            var b = new Bounds(Vector3.zero, Vector3.one * (h.rad * 2));
+            if (h.samples != null && h.samples.Count > 0) { b = new Bounds(h.samples[0], Vector3.zero); foreach (var q in h.samples) b.Encapsulate(q); }
+            var size = Vector3.Max(b.size * 0.78f, Vector3.one * 0.05f);
+            var bc = g.AddComponent<BoxCollider>(); bc.center = b.center; bc.size = size;
+            var rb = g.AddComponent<Rigidbody>(); h.rb = rb;
+            rb.mass = Mathf.Clamp(size.x * size.y * size.z * 500, 0.2f, 15);
+            Platform.SetDamping(rb, 0.08f, 0.6f);
+            rb.maxAngularVelocity = 30; rb.maxDepenetrationVelocity = 2; // các mảnh vừa tách nằm sát nhau: đẩy ra từ từ, không nổ tung
+            rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+            bool held = h.held > 0 && h.hand;
+            rb.isKinematic = held;
+            if (!held) { Platform.SetVel(rb, h.vel); rb.angularVelocity = h.ang; }
+            var gb = g.AddComponent<GoreBody>(); gb.gore = this; gb.half = h;
+        }
+        // mảnh va vào tường / sàn / mảnh khác: vệt máu tại chỗ chạm, bắn máu, tiếng
+        void Impact(Half h, Vector3 p, Vector3 n, float v, bool other)
+        {
+            if (h == null || t < h.hitCd) return; h.hitCd = t + 0.15f;
+            bool floor = n.y > 0.6f;
+            if (!other)
+            {
+                if (floor) AddDecal(p, UP, rf(0.22f, 0.42f) * Mathf.Clamp(v / 4, 0.7f, 1.5f), 0.4f);
+                else if (n.y > -0.4f) AddDecal(p, n, rf(0.25f, 0.45f), 0, rf(1.6f, 2.6f));
+            }
+            int k = Mathf.Min(22, (int)(v * 3));
+            for (int i = 0; i < k; i++) Particle(p + n * 0.03f, n * rf(0.4f, 2.2f) + new Vector3(rf(-1.6f, 1.6f), rf(0.3f, 2f), rf(-1.6f, 1.6f)), rf(0.012f, 0.03f));
+            if (v > 3) onSfx?.Invoke(floor && !h.ground ? "thump" : "splat", p);
+            if (floor) h.ground = true;
         }
         public void Burst(Vector3 p, Vector3 dir, int n = 90)
         {
@@ -428,6 +474,8 @@ namespace TDM.Client
         public void Tick(float dt)
         {
             dt = Mathf.Min(dt, 0.05f); t += dt; const float G = 18;
+            if (world != null) Phys.Build(world);
+            Phys.Step(dt);
             foreach (var h in halves)
             {
                 var tr = h.g.transform;
@@ -441,33 +489,14 @@ namespace TDM.Client
                     continue;
                 }
                 if (h.rest) { GrowPool(h, dt); if (h.sprayT > 0) { h.sprayT -= dt; if (Random.value < h.sprayT * 0.2f) Spray(h, 1); } continue; }
-                h.vel.y -= G * dt;
-                var hv = new Vector3(h.vel.x, 0, h.vel.z); float sp = hv.magnitude;
-                if (sp > 0.2f && Cast(tr.position, hv / sp, h.rad + sp * dt + 0.05f, out _, out var hn, out var hp))
-                {
-                    float vn = Vector3.Dot(h.vel, hn);
-                    if (vn < 0) { h.vel += hn * (-1.4f * vn); h.vel *= 0.6f; AddDecal(hp, hn, rf(0.25f, 0.45f), 0, rf(1.6f, 2.6f)); onSfx?.Invoke("splat", tr.position); }
-                }
-                tr.position += h.vel * dt;
-                float al = h.ang.magnitude; if (al > 1e-3f) tr.Rotate(h.ang / al, al * dt * Mathf.Rad2Deg, Space.World);
-                if (h.fy == null || Random.value < 0.2f) h.fy = FloorAt(tr.position);
-                float fy = h.fy.Value, minY = 1e9f;
-                foreach (var s in h.samples) { float y = tr.TransformPoint(s).y; if (y < minY) minY = y; }
-                if (h.samples.Count == 0) minY = tr.position.y - h.rad;
-                if (minY < fy)
-                {
-                    tr.position += new Vector3(0, fy - minY, 0);
-                    if (h.vel.y < -1.5f)
-                    {
-                        onSfx?.Invoke(h.ground ? "splat" : "thump", tr.position);
-                        for (int i = 0; i < 18; i++) Particle(tr.position, new Vector3(rf(-2, 2), rf(0.5f, 2.5f), rf(-2, 2)), rf(0.012f, 0.03f));
-                        AddDecal(new Vector3(tr.position.x, fy, tr.position.z), UP, rf(0.3f, 0.55f), 0.4f);
-                    }
-                    h.vel.y = -h.vel.y * 0.25f; h.vel.x *= 0.55f; h.vel.z *= 0.55f; h.ang *= 0.5f; h.ground = true;
-                    if (Mathf.Abs(h.vel.y) < 0.6f && new Vector2(h.vel.x, h.vel.z).magnitude < 0.4f) { h.restT += dt; if (h.restT > 0.25f) { h.rest = true; h.vel = Vector3.zero; h.ty = fy; } }
-                }
+                var rb = h.rb;
+                if (rb == null) { h.rest = true; h.ty = FloorAt(tr.position); continue; }
+                if (rb.isKinematic) { rb.isKinematic = false; Platform.SetVel(rb, h.vel); rb.angularVelocity = h.ang; } // vừa rời tay quái
+                h.vel = Platform.Vel(rb);
+                // nằm yên đủ lâu: đóng băng (vẫn chặn mảnh khác), loang vũng máu
+                if (rb.IsSleeping() || (h.vel.sqrMagnitude < 0.06f && rb.angularVelocity.sqrMagnitude < 0.4f)) { h.restT += dt; if (h.restT > 0.45f) { h.rest = true; rb.isKinematic = true; h.vel = Vector3.zero; h.ty = FloorAt(tr.position + UP * 0.2f); } }
                 else h.restT = 0;
-                if (tr.position.y < fy - 5) h.rest = true;
+                if (tr.position.y < -60) { h.rest = true; rb.isKinematic = true; h.ty = tr.position.y; }
                 if (Random.value < 0.6f) Spray(h, 1);
             }
             for (int i = drips.Count - 1; i >= 0; i--)
@@ -484,30 +513,38 @@ namespace TDM.Client
                 if (q.p.y <= q.fy) { q.p.y = q.fy; if (Random.value < 0.75f) AddDecal(q.p, UP, q.s * rf(2.5f, 5.5f), 0.15f); parts.RemoveAt(i); }
             }
             // giọt máu: hình kéo dài theo hướng bay
-            Batch(partMesh, partT, parts.Count, i => { var q = parts[i]; var v = q.v.sqrMagnitude > 1e-6f ? q.v.normalized : UP; return Matrix4x4.TRS(q.p, Quaternion.FromToRotation(UP, v), new Vector3(q.s, q.s * 1.8f, q.s)); });
+            partM ??= i => { var q = parts[i]; var v = q.v.sqrMagnitude > 1e-6f ? q.v.normalized : UP; return Matrix4x4.TRS(q.p, Quaternion.FromToRotation(UP, v), new Vector3(q.s, q.s * 1.8f, q.s)); };
+            chunkM ??= i => { var k = chunks[i]; return Matrix4x4.TRS(k.p, Quaternion.Euler(k.rot), new Vector3(k.s, k.s * 0.7f, k.s * 1.2f)); };
+            decalM ??= i =>
+            {
+                var d = decals[i]; if (d == null) return Matrix4x4.zero;
+                float k = d.grow > 0 ? Mathf.Min(1, 0.25f + d.t / d.grow * 0.75f) : 1;
+                return Matrix4x4.TRS(d.p, d.q, new Vector3(d.s * k, d.s * k * d.st, 1));
+            };
+            Batch(partMesh, partT, parts.Count, partM);
             foreach (var k in chunks)
             {
                 if (k.rest) continue;
                 k.v.y -= G * dt; k.p += k.v * dt; k.rot += k.av * dt;
                 if (k.p.y - k.s <= k.fy) { k.p.y = k.fy + k.s * 0.6f; if (k.v.y < -2) { k.v.y *= -0.3f; k.v.x *= 0.5f; k.v.z *= 0.5f; AddDecal(new Vector3(k.p.x, k.fy, k.p.z), UP, k.s * rf(3, 5), 0.2f); } else k.rest = true; }
             }
-            Batch(chunkMesh, chunkT, chunks.Count, i => { var k = chunks[i]; return Matrix4x4.TRS(k.p, Quaternion.Euler(k.rot), new Vector3(k.s, k.s * 0.7f, k.s * 1.2f)); });
+            Batch(chunkMesh, chunkT, chunks.Count, chunkM);
             for (int i = 0; i < dCount; i++) { var d = decals[i]; if (d != null && d.grow > 0 && d.t < d.grow) { d.t += dt; decalDirty = true; } }
             if (decalDirty)
             {
                 decalDirty = false;
-                Batch(decalMesh, blotchT, dCount, i =>
-                {
-                    var d = decals[i]; if (d == null) return Matrix4x4.zero;
-                    float k = d.grow > 0 ? Mathf.Min(1, 0.25f + d.t / d.grow * 0.75f) : 1;
-                    return Matrix4x4.TRS(d.p, d.q, new Vector3(d.s * k, d.s * k * d.st, 1));
-                });
+                Batch(decalMesh, blotchT, dCount, decalM);
             }
         }
+        System.Func<int, Matrix4x4> partM, chunkM, decalM; // tạo một lần (lambda mới mỗi khung là một lần cấp phát)
+        // đỉnh / tam giác của hình mẫu: đọc mesh.vertices tạo mảng mới mỗi lần, nên giữ sẵn
+        readonly Dictionary<Mesh, (Vector3[] v, Vector3[] n, int[] t)> tplCache = new Dictionary<Mesh, (Vector3[], Vector3[], int[])>();
         // gộp nhiều bản của một hình nhỏ thành một lưới (một lệnh vẽ)
         void Batch(Mesh dst, Mesh tpl, int n, System.Func<int, Matrix4x4> m)
         {
-            var tv = tpl.vertices; var tn = tpl.normals; var tt = tpl.triangles;
+            if (n == 0 && dst.vertexCount == 0) return; // không có gì và lưới đã trống: khỏi dựng lại
+            if (!tplCache.TryGetValue(tpl, out var tc)) tplCache[tpl] = tc = (tpl.vertices, tpl.normals, tpl.triangles);
+            var tv = tc.v; var tn = tc.n; var tt = tc.t;
             bv.Clear(); bn.Clear(); bt.Clear();
             for (int i = 0; i < n; i++)
             {

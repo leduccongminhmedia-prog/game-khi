@@ -48,10 +48,11 @@ namespace TDM.Client
         }
         void BuildHud()
         {
-            hud = Scr("hud", false);
-            hBlood = Img(hud, new Color(0.45f, 0, 0, 0), Vignette(), "blood"); Fill(hBlood.rectTransform);
+            hud = Scr("hud", false); ResetHudCache();
+            OwnCanvas(hud); // chữ HUD đổi liên tục: canvas riêng để không bắt cả giao diện dựng lại lưới
+            hBlood =Img(hud, new Color(0.45f, 0, 0, 0), Vignette(), "blood"); Fill(hBlood.rectTransform);
             hVig = Img(hud, new Color(0.8f, 0, 0, 0), Vignette(), "vig"); Fill(hVig.rectTransform);
-            tagsRoot = Fill(New("tags", hud)); tags.Clear();
+            tagsRoot = Fill(New("tags", hud)); tags.Clear(); OwnCanvas(tagsRoot); // tên trên đầu di chuyển mỗi khung
             // trên cùng giữa: chế độ, thời gian
             var top = Glass(hud, "top"); At(top.rectTransform, 0.5f, 1, 440, 86, 0, -18); HList(top, 14, 10, TextAnchor.MiddleCenter);
             hModeIc = Img(top.transform, Color.white, null, "ic"); hModeIc.preserveAspect = true; LE(hModeIc, 62, 62);
@@ -123,7 +124,7 @@ namespace TDM.Client
         public void ResetHud()
         {
             foreach (var f in feed) if (f.t) Object.Destroy(f.t.gameObject); feed.Clear();
-            blood = flash = 0; banT = 0; SetA(hBanner, 0); tagLos.Clear();
+            blood = flash = 0; banT = 0; SetA(hBanner, 0); tagLos.Clear(); ResetHudCache();
         }
         public void Feed(string text, string cls)
         {
@@ -143,13 +144,25 @@ namespace TDM.Client
             if (c.grabbedBy != null) { col = Theme.Red; return "bị tóm!"; }
             return c.arms == 2 ? "sống" : c.arms == 1 ? "một tay" : "hết tay";
         }
+        // dấu vân của bảng người chơi: chỉ dựng lại khi có ai đổi trạng thái (trước đây xoá và dựng lại mỗi 0,5 giây)
+        int listSig;
+        static int ListSig(Game G)
+        {
+            int h = G.chars.Count;
+            foreach (var c in G.chars)
+                h = h * 31 + ((c.monster ? 1 : 0) | (c.infected ? 2 : 0) | (c.alive ? 4 : 0) | (c.escaped ? 8 : 0) | (c.grabbedBy != null ? 16 : 0) | (c.isPlayer ? 32 : 0) | (c.arms << 6)) + c.id * 7;
+            return h;
+        }
+        readonly List<Char> order = new List<Char>();
+        static int K(Char c) => (c.monster ? 2 : 0) + (c.alive && !c.escaped ? 0 : 1);
+        static readonly System.Comparison<Char> byK = (a, b) => K(a) != K(b) ? K(a) - K(b) : a.id - b.id;
         void UpdateList(Game G, bool force)
         {
-            if (!force && now - listT < 0.5f) return; listT = now;
+            if (!force && now - listT < 0.25f) return; listT = now;
+            int sig = ListSig(G); if (!force && sig == listSig) return; listSig = sig;
             Clear(hList);
-            var order = new List<Char>(G.chars);
-            int K(Char c) => (c.monster ? 2 : 0) + (c.alive && !c.escaped ? 0 : 1);
-            order.Sort((a, b) => K(a) - K(b));
+            order.Clear(); order.AddRange(G.chars);
+            order.Sort(byK);
             foreach (var c in order)
             {
                 string s = Status(c, out var col);
@@ -168,11 +181,52 @@ namespace TDM.Client
             for (int i = feed.Count - 1; i >= 0; i--) if (now > feed[i].until) { if (feed[i].t) Object.Destroy(feed[i].t.gameObject); feed.RemoveAt(i); }
             if (banT > 0) { banT -= dt; if (banT <= 0.3f) SetA(hBanner, Mathf.Max(0, banT / 0.3f)); }
             var p = G.player; if (p == null) return;
+            // chữ (ghép chuỗi, dịch) chỉ làm 10 lần mỗi giây; thanh, màu, độ mờ vẫn chạy mỗi khung cho mượt
+            hudTxtT -= dt; bool txt = hudTxtT <= 0; if (txt) hudTxtT = 0.1f;
+            bool meMon = p.monster;
+            bool alive = p.alive && !p.escaped;
+            if (txt) HudTexts(G, cam, p, meMon, alive);
+            ExitArrow(G, cam, txt);
+            UpdateList(G, false);
+            Show(hBot, alive);
+            Show(cArms.r, !meMon);
+            hStam.rectTransform.anchorMax = new Vector2(meMon ? 1 : Mathf.Clamp01(p.stamina / 100f), 1); hStam.color = p.stamina < 25 && !meMon ? Theme.Red : Theme.Green;
+            Show(cAmmo.r, p.gun != null);
+            Show(cLunge.r, meMon); Show(cRoar.r, meMon); Show(cDash.r, !meMon); Show(cPeel.r, !meMon);
+            if (!meMon)
+            {
+                cDash.cd.rectTransform.anchorMax = new Vector2(1, Mathf.Clamp01(p.dashCd / Tuning.Dash.cd));
+                cPeel.cd.rectTransform.anchorMax = new Vector2(1, p.peels < Tuning.Peel.max ? Mathf.Clamp01(1 - p.peelRe / Tuning.Peel.re) : 0);
+            }
+            else { cLunge.cd.rectTransform.anchorMax = new Vector2(1, Mathf.Clamp01(p.lungeCd / 5)); cRoar.cd.rectTransform.anchorMax = new Vector2(1, Mathf.Clamp01(p.roarCd / 12)); }
+            Show(hCross, alive && (meMon || p.gun != null || Prefs.fp));
+            blood = Mathf.Max(0, blood - dt * 0.28f); SetA(hBlood, blood * 0.95f);
+            // bảng chọn kiểu giết khi đang cầm khỉ (đọc hướng nhìn giống luật trên máy chủ)
+            bool hold = alive && meMon && p.holding != null && G.mode != "nhiem";
+            Show(hHold, hold);
+            if (hold)
+            {
+                int m = p.hand2 ? 3 : cam.pitch > 0.3f ? 0 : cam.pitch < -0.4f ? 2 : 1;
+                for (int i = 0; i < 4; i++) holdRows[i].color = i == m ? new Color(0.75f, 0.08f, 0.1f, p.killK != 0 ? 0.4f : 0.85f) : new Color(1, 1, 1, (i == 3) == p.hand2 ? 0.05f : 0.015f);
+                Show(hHoldG, p.holding.arms > 0);
+            }
+            Show(hEscW, p.grabbedBy != null && p.alive);
+            // cảnh báo màu đỏ
+            flash = Mathf.Max(0, flash - dt);
+            float dg = !p.monster && alive ? danger : 0;
+            SetA(hVig, Mathf.Clamp01(Mathf.Max(flash, dg > 0.6f ? (dg - 0.6f) * 0.8f : 0) * 1.6f));
+            lockHint.gameObject.SetActive(!locked && alive);
+            if (alive) Show(hSpec, false);
+        }
+        float hudTxtT;
+        // phần chữ của HUD (gọi 10 lần mỗi giây)
+        void HudTexts(Game G, CamRig cam, Char p, bool meMon, bool alive)
+        {
             int live = 0, hunters = 0; foreach (var c in G.chars) { if (c.alive && !c.escaped && !c.monster) live++; if (c.alive && c.monster) hunters++; }
             Set(hMode, T(Catalog.Mode(G.mode).name + " · " + Tuning.DiffOf(G.diff).name));
             Set(hListN, (I18n.En ? "Cubs " : "Khỉ ") + live + "   " + (I18n.En ? "Mon " : "Quái ") + hunters);
             Set(hTime, G.releaseT > 0 ? T(Catalog.MonsterName + " ra sau " + Mathf.CeilToInt(G.releaseT)) : Mmss(G.left));
-            bool meMon = p.monster; string obj;
+            string obj;
             if (!p.alive) obj = "Bạn đã bị bắt. Đang xem người khác chơi.";
             else if (p.escaped) obj = "Bạn đã thoát! Đang xem người khác chơi.";
             else if (G.mode == "thoat")
@@ -184,24 +238,11 @@ namespace TDM.Client
             else if (meMon) obj = G.exitsOpen ? "Cửa thoát đã mở! Chặn khỉ ở cửa. Còn " + live + " khỉ." : "Bắt khỉ trước khi cửa thoát mở. Còn " + live + " khỉ.";
             else obj = G.exitsOpen ? "Cửa thoát đã mở! Chạy theo mũi tên xanh." : "Trốn đi. Cửa thoát mở sau " + Mmss(Mathf.Max(0, G.left - Catalog.Mode("song").door)) + ". Còn " + live + " khỉ.";
             Set(hObj, T(obj));
-            ExitArrow(G, cam);
-            UpdateList(G, false);
-            bool alive = p.alive && !p.escaped;
-            Show(hBot, alive);
-            Show(cArms.r, !meMon); Set(cArms.main, p.arms == 2 ? "II" : p.arms == 1 ? "I" : "X");
+            Set(cArms.main, p.arms == 2 ? "II" : p.arms == 1 ? "I" : "X");
             Set(cStam.main, T(meMon ? "Quái" : "Sức"));
-            hStam.rectTransform.anchorMax = new Vector2(meMon ? 1 : Mathf.Clamp01(p.stamina / 100f), 1); hStam.color = p.stamina < 25 && !meMon ? Theme.Red : Theme.Green;
-            Show(cAmmo.r, p.gun != null); if (p.gun != null) Set(cAmmo.main, p.gun.ammo.ToString());
-            Show(cLunge.r, meMon); Show(cRoar.r, meMon); Show(cDash.r, !meMon); Show(cPeel.r, !meMon);
-            if (!meMon)
-            {
-                cDash.cd.rectTransform.anchorMax = new Vector2(1, Mathf.Clamp01(p.dashCd / Tuning.Dash.cd));
-                Set(cPeel.main, "x" + p.peels); cPeel.cd.rectTransform.anchorMax = new Vector2(1, p.peels < Tuning.Peel.max ? Mathf.Clamp01(1 - p.peelRe / Tuning.Peel.re) : 0);
-            }
-            else { cLunge.cd.rectTransform.anchorMax = new Vector2(1, Mathf.Clamp01(p.lungeCd / 5)); cRoar.cd.rectTransform.anchorMax = new Vector2(1, Mathf.Clamp01(p.roarCd / 12)); }
+            if (p.gun != null) Set(cAmmo.main, p.gun.ammo.ToString());
+            if (!meMon) Set(cPeel.main, "x" + p.peels);
             Set(cCoins.main, meMon || p.carry == 0 ? p.st.coins.ToString() : p.st.coins + " + " + p.carry);
-            Show(hCross, alive && (meMon || p.gun != null || Prefs.fp));
-            blood = Mathf.Max(0, blood - dt * 0.28f); SetA(hBlood, blood * 0.95f);
             // gợi ý thao tác
             string pr = "";
             if (alive && p.grabbedBy == null)
@@ -218,36 +259,32 @@ namespace TDM.Client
                 {
                     if (p.holding != null && G.mode == "nhiem") pr = "Chuột trái để cắn lây nhiễm! · G: nhổ tay";
                     else if (p.holding == null && p.limb > 0 && p.slashCd <= 0) pr = "Đang cầm tay khỉ làm vũ khí · G: vứt xuống";
-                    if (pr == "" && p.holding == null && p.slashCd <= 0 && G.chars.Exists(m => !m.monster && m.alive && !m.escaped && Near(p, m.pos, 2.3f, 2))) pr = "Chuột trái để chém!";
+                    if (pr == "" && p.holding == null && p.slashCd <= 0 && CubNear(G, p)) pr = "Chuột trái để chém!";
                     else if (pr != "" || p.holding != null) { }
                     else if (G.releaseT > 0) pr = "Đợi được thả…";
                     else if (p.climbing) pr = "Đang bám tường. Xoay màn hình về hướng muốn bay rồi Space để phóng tới tường khác";
                     else if (p.hasWall && p.ground) pr = "Đi thẳng vào tường để trèo lên như khỉ";
                 }
             }
-            Set(hPrompt, StripEmoji(T(pr))); Show(hPrompt, pr != "");
-            // bảng chọn kiểu giết khi đang cầm khỉ (đọc hướng nhìn giống luật trên máy chủ)
-            bool hold = alive && meMon && p.holding != null && G.mode != "nhiem";
-            Show(hHold, hold);
-            if (hold)
+            if (pr != lastPr) { lastPr = pr; Set(hPrompt, StripEmoji(T(pr))); }
+            Show(hPrompt, pr != "");
+            if (alive && meMon && p.holding != null && G.mode != "nhiem" && p.hand2 != lastHand2)
             {
-                int m = p.hand2 ? 3 : cam.pitch > 0.3f ? 0 : cam.pitch < -0.4f ? 2 : 1;
-                for (int i = 0; i < 4; i++) holdRows[i].color = i == m ? new Color(0.75f, 0.08f, 0.1f, p.killK != 0 ? 0.4f : 0.85f) : new Color(1, 1, 1, (i == 3) == p.hand2 ? 0.05f : 0.015f);
+                lastHand2 = p.hand2;
                 Set(hHoldN, T(p.hand2 ? "2 tay" : "1 tay"));
                 Set(hHoldS, Keys("[" + T("Chuột phải") + "] " + T(p.hand2 ? "cầm 1 tay" : "cầm 2 tay")));
-                Show(hHoldG, p.holding.arms > 0);
             }
-            Show(hEscW, p.grabbedBy != null && p.alive);
-            // cảnh báo màu đỏ
-            flash = Mathf.Max(0, flash - dt);
-            float dg = !p.monster && alive ? danger : 0;
-            SetA(hVig, Mathf.Clamp01(Mathf.Max(flash, dg > 0.6f ? (dg - 0.6f) * 0.8f : 0) * 1.6f));
-            lockHint.gameObject.SetActive(!locked && alive);
-            if (!alive) { var c = cam.ViewChar(G, false); Show(hSpec, true); Set(hSpec, T("Đang xem: " + c.name + ". Bấm chuột để đổi người.")); }
-            else Show(hSpec, false);
+            if (!alive) { var c = cam.ViewChar(G, false); Show(hSpec, true); if (c.id != lastSpec) { lastSpec = c.id; Set(hSpec, T("Đang xem: " + c.name + ". Bấm chuột để đổi người.")); } }
+        }
+        string lastPr; bool? lastHand2; int lastSpec = -1;
+        void ResetHudCache() { lastPr = null; lastHand2 = null; lastSpec = -1; listSig = 0; hudTxtT = 0; tagName.Clear(); }
+        static bool CubNear(Game G, Char p)
+        {
+            foreach (var m in G.chars) if (!m.monster && m.alive && !m.escaped && Near(p, m.pos, 2.3f, 2)) return true;
+            return false;
         }
         // mũi tên chỉ cửa thoát: khỉ thấy khi cửa đã mở, Quái Khỉ (chế độ Sống sót) thấy từ đầu ván
-        void ExitArrow(Game G, CamRig cam)
+        void ExitArrow(Game G, CamRig cam, bool txt)
         {
             var p = G.player; ExitMarker tgt = null; Color col = Theme.Green;
             if (p.alive && !p.escaped)
@@ -261,7 +298,14 @@ namespace TDM.Client
             float f = tx * Mathf.Sin(y) + tz * Mathf.Cos(y), r = -tx * Mathf.Cos(y) + tz * Mathf.Sin(y);
             arrowTxt.rectTransform.localRotation = Quaternion.Euler(0, 0, -Mathf.Atan2(r, f) * Mathf.Rad2Deg);
             arrowTxt.color = col; hArrowT.color = col;
-            Set(hArrowT, T((p.monster ? "Cửa thoát " : "Cửa ra ") + Mathf.RoundToInt(MathX.Hyp2(tx, tz)) + " m"));
+            if (txt) Set(hArrowT, T((p.monster ? "Cửa thoát " : "Cửa ra ") + Mathf.RoundToInt(MathX.Hyp2(tx, tz)) + " m"));
+        }
+        readonly Dictionary<int, (bool grab, string s)> tagName = new Dictionary<int, (bool, string)>();
+        string TagText(Char c)
+        {
+            bool g = c.grabbedBy != null;
+            if (!tagName.TryGetValue(c.id, out var e) || e.grab != g || (object)e.s == null) { e = (g, g ? c.name + " !!" : c.name); tagName[c.id] = e; }
+            return e.s;
         }
         // tên trên đầu: chỉ hiện khi nhìn thấy nhân vật (không hiện xuyên tường), trong vòng 32 m
         public void Tags(Game G, CamRig cam, bool show)
@@ -287,8 +331,7 @@ namespace TDM.Client
                         var sp = cam.cam.WorldToScreenPoint(Cv.P(c.pos.x, c.pos.y + top, c.pos.z));
                         if (sp.z <= 0) ok = false;
                         else if (RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRt, sp, null, out var lp)) t.rectTransform.localPosition = lp;
-                        string s = c.name + (c.grabbedBy != null ? " !!" : "");
-                        Set(t, s); t.color = c.monster ? (c.infected ? Cv.Hex(0x8fd05a) : Cv.Hex(0xff6a50)) : Theme.Ink;
+                        Set(t, TagText(c)); t.color = c.monster ? (c.infected ? Cv.Hex(0x8fd05a) : Cv.Hex(0xff6a50)) : Theme.Ink;
                     }
                 }
                 if (t.gameObject.activeSelf != ok) t.gameObject.SetActive(ok);

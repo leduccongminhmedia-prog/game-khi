@@ -28,6 +28,13 @@ namespace TDM.EditorTools
             PlayerSettings.defaultScreenWidth = 1600; PlayerSettings.defaultScreenHeight = 900;
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             PlayerSettings.runInBackground = false;
+            // tối ưu chung PC + điện thoại (chỉ đặt khi còn giá trị mặc định, đổi tay sau này thì giữ ý bạn)
+            if (PlayerSettings.meshDeformation == MeshDeformation.CPU) PlayerSettings.meshDeformation = MeshDeformation.GPU; // khung xương tính trên GPU: bớt việc cho CPU (quan trọng trên điện thoại)
+            // điện thoại: game chơi màn ngang
+            PlayerSettings.allowedAutorotateToPortrait = false; PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = true; PlayerSettings.allowedAutorotateToLandscapeRight = true;
+            // game tự tính va chạm (World.RayHit), không có Rigidbody: vật lý của Unity không cần tự chạy mỗi bước
+            if (Physics.simulationMode != SimulationMode.Script) Physics.simulationMode = SimulationMode.Script;
             // game đọc phím bằng Input Manager cũ: bật "Both" nếu dự án đang chỉ dùng Input System mới
             var ps = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset");
             if (ps != null && ps.Length > 0)

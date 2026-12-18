@@ -232,7 +232,10 @@ namespace TDM.Client
         public static void EnsureEventSystem()
         {
             if (EventSystem.current) return;
-            var es = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+            var es = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule)); // StandaloneInputModule nhận cả chạm
+            // ngưỡng kéo theo mật độ điểm ảnh: ngón tay chạm hơi xê dịch vẫn tính là bấm, không biến thành cuộn
+            float dpi = Screen.dpi > 0 ? Screen.dpi : 96;
+            es.GetComponent<EventSystem>().pixelDragThreshold = Mathf.Max(5, Mathf.RoundToInt(dpi / 160f * 10));
             UnityEngine.Object.DontDestroyOnLoad(es);
         }
     }

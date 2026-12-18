@@ -43,7 +43,7 @@ namespace TDM.Core
         public float mantleT, vaultT, vaultX, vaultZ, vaultF, flipT, tauntCd, climbBoostT, glideT, ripCd, killT, killD, airCap, jumpBuf, coyote, kickCd;
         public bool hand2, autoGrip, hasBounce; public float bounceX, bounceZ;
         public Gun gun;
-        public bool thrown; public int thrownBy = -1; public float thrownT;
+        public bool thrown; public int thrownBy = -1; public float thrownT, thrownD;
         public Inp inp = new Inp(); public AiState ai = new AiState(); public Stats st = new Stats();
     }
 

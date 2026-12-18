@@ -150,6 +150,18 @@ namespace TDM.Core
             }
             return r;
         }
+        // như RayHit nhưng trả thêm pháp tuyến mặt chạm (để biết là tường, sàn hay trần)
+        public float RayHitN(V3 o, V3 d, float maxD, out V3 n)
+        {
+            n = V3.Zero; float r = maxD;
+            if (RayFirst(o, d, maxD, out var h) && h.dist < maxD) { r = h.dist; n = h.n; }
+            foreach (var g in blockers)
+            {
+                if (!g.on) continue;
+                float t = g.box.RayEnter(o, d); if (t >= 0 && t < r) { r = t; n = MathF.Abs(d.x) > MathF.Abs(d.z) ? new V3(-MathF.Sign(d.x), 0, 0) : new V3(0, 0, -MathF.Sign(d.z)); }
+            }
+            return r;
+        }
         public bool Los(V3 a, V3 b)
         {
             V3 dv = b - a; float d = dv.Length; if (d < 0.01f) return true;
