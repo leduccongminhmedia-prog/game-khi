@@ -53,6 +53,7 @@ namespace TDM.Core
             float d = V3.Dist(v.pos, c.pos);
             if (v.monster && !c.monster && d > 2.5f && SmokeBlocks(Eye(v), Center(c))) return true;
             if (!v.monster && c.monster && c.invisT > 0 && d > 5 && v.grabbedBy != c) return true;
+            if (v.monster && !c.monster && Blackout && d > 9 && v.senseT <= 0) return true; // bản 15: mất điện
             return false;
         }
         public bool SmokeBlocks(V3 a, V3 b)

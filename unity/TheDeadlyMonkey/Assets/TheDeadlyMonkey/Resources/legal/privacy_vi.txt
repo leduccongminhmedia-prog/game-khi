@@ -1,0 +1,68 @@
+# Chính sách quyền riêng tư
+Phiên bản 1, ngày 19/12/2026. Áp dụng cho game The Deadly Monkey và máy chủ chơi online của game.
+
+Người vận hành: [tên của bạn hoặc studio]. Liên hệ: [email liên hệ].
+
+# Chúng tôi thu những gì
+Tài khoản: tên đăng nhập, tên hiển thị và mật khẩu. Mật khẩu chỉ lưu ở dạng mã băm, không ai đọc được mật khẩu gốc.
+
+Email (không bắt buộc): nếu bạn tự nhập, email chỉ dùng để gửi mã lấy lại mật khẩu. Không gửi quảng cáo.
+
+Ngày sinh: chỉ dùng để biết bạn thuộc nhóm tuổi nào (dưới 13, 13–17, từ 18). Ngày sinh nằm trên máy chủ, không hiện cho người chơi khác.
+
+Tiến trình chơi: số chuối, ví chuối, đồ đã có, số ván, số trận thắng, thống kê, điểm hạng, điểm bảng xếp hạng tuần, cài đặt trong game và danh sách người bạn đã tắt tiếng.
+
+Bạn bè và chặn: ai là bạn của bạn, ai bạn đã chặn, và ai đã giới thiệu bạn vào game (nếu có).
+
+Nhiệm vụ, quà đăng nhập, mã quà tặng đã dùng, số quảng cáo có thưởng đã xem, danh hiệu đang đeo.
+
+Giờ chơi: ở vùng phát hành có luật giới hạn giờ chơi cho người dưới 18 tuổi, máy chủ đếm số phút chơi mỗi ngày của tài khoản dưới 18 tuổi và xoá sau 3 ngày.
+
+Chat: tin nhắn trong phòng và tin nhắn riêng với bạn bè chỉ nằm trong bộ nhớ máy chủ khi phòng hoặc phiên chơi còn mở, không ghi vào cơ sở dữ liệu. Khi bạn báo cáo một người, tối đa 40 tin nhắn gần nhất giữa hai người được lưu kèm báo cáo để người quản lý xem xét.
+
+Voice: chỉ tài khoản từ 18 tuổi dùng được. Giọng nói được chuyển thẳng tới người chơi ở gần trong ván và không được ghi âm hay lưu lại.
+
+Ảnh đại diện: nếu bạn tải ảnh lên, ảnh được lưu trên máy chủ và người chơi khác thấy được.
+
+Thông tin kỹ thuật: địa chỉ IP chỉ dùng trong bộ nhớ để giới hạn số lần thử đăng nhập và số kết nối, không ghi vào cơ sở dữ liệu. Máy chủ ghi nhật ký vận hành (ví dụ: tạo tài khoản, mua đồ bằng chuối, báo cáo, cảnh báo chống gian lận) kèm mã hoặc tên tài khoản.
+
+Mã máy: game gửi một mã đã băm (không đọc ngược ra được) tạo từ mã máy, chỉ để chống một máy dùng mã quà tặng hay mã giới thiệu nhiều lần.
+
+Báo lỗi tự động: khi game gặp lỗi, game gửi câu báo lỗi, vị trí lỗi trong mã, bản game, hệ điều hành và loại máy (kèm mã tài khoản nếu đã đăng nhập). Bạn tắt được trong Cài đặt.
+
+Chúng tôi không thu tên thật, số điện thoại, vị trí, danh bạ hay thông tin thanh toán.
+
+# Tài khoản khách
+Tài khoản khách không có mật khẩu và chỉ dùng được tới khi bạn thoát game. Tài khoản khách vẫn cần ngày sinh để áp dụng luật tuổi. Tài khoản khách không dùng 7 ngày sẽ bị xoá. Bạn có thể nâng tài khoản khách lên tài khoản thật để giữ tiến trình.
+
+# Chúng tôi dùng để làm gì
+Để chạy game online: đăng nhập, ghép trận, lưu tiến trình và đồ, bảng xếp hạng.
+
+Để giữ an toàn: áp dụng luật tuổi, xử lý báo cáo, khoá tài khoản vi phạm, chống gian lận.
+
+Chúng tôi không bán dữ liệu của bạn, không dùng quảng cáo hay công cụ phân tích của bên thứ ba.
+
+# Ai thấy thông tin của bạn
+Người chơi khác thấy tên hiển thị, ảnh đại diện, hạng, điểm trên bảng xếp hạng và tin nhắn bạn gửi trong phòng.
+
+Người quản lý game (tài khoản quản trị) xem được báo cáo và thông tin tài khoản để xử lý vi phạm.
+
+# Lưu bao lâu
+Tài khoản thật được giữ tới khi bạn xoá. Tài khoản khách bị xoá sau 7 ngày không dùng. Báo cáo được giữ tới khi xử lý xong và có thể giữ thêm để chống tái phạm.
+
+# Quyền của bạn
+Xoá tài khoản: vào Cài đặt > Xoá tài khoản. Toàn bộ tiến trình, bạn bè và phiên đăng nhập bị xoá và không khôi phục được.
+
+Xin bản sao dữ liệu hoặc sửa thông tin: liên hệ [email liên hệ].
+
+# Trẻ em
+Người dưới 13 tuổi không được tạo tài khoản. Người từ 13 đến 17 tuổi không dùng voice, trong phòng chỉ dùng câu chat nhanh và luôn bật Giảm máu me. Nếu bạn dưới 18 tuổi, hãy đọc chính sách này cùng cha mẹ hoặc người giám hộ. Cha mẹ muốn xoá tài khoản của con có thể liên hệ [email liên hệ].
+
+# Quảng cáo
+Bản điện thoại có thể có quảng cáo có thưởng, chỉ hiện khi bạn tự bấm xem để mở đồ. Khi quảng cáo được bật, nhà cung cấp quảng cáo (ví dụ Google AdMob) có thể thu mã quảng cáo của máy theo chính sách riêng của họ; tài khoản 13–17 tuổi chỉ được hiện quảng cáo phù hợp trẻ em, không cá nhân hoá. Máy chủ của game chỉ đếm số lượt xem. Hiện quảng cáo chưa được bật.
+
+# Nạp tiền
+Hiện game chưa có nạp tiền thật. Khi có, việc thanh toán sẽ do cửa hàng ứng dụng xử lý và chính sách này sẽ được cập nhật trước.
+
+# Thay đổi
+Khi chính sách thay đổi, số phiên bản tăng lên và game sẽ hỏi bạn đồng ý lại.

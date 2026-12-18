@@ -2,7 +2,7 @@
 namespace TDM.Core
 {
     public class ModeDef { public string id, name, nameEn, desc, descEn; public float time, door; }
-    public class Item { public string id, name, nameEn; public uint c; public string[] parts; public int lv = 1, price; public string award; } // lv: cấp tối thiểu để mua; price: giá bằng chuối (0 = có sẵn)
+    public class Item { public string id, name, nameEn; public uint c; public string[] parts; public int lv = 1, price, ads; public string award, gift; } // gift: quà (login7 quà đăng nhập ngày 7, starter gói khởi đầu, ref giới thiệu bạn), không bán // ads: số quảng cáo có thưởng cần xem để mở (0 = không mở bằng quảng cáo) // lv: cấp tối thiểu để mua; price: giá bằng chuối (0 = có sẵn)
 
     public static class Catalog
     {
@@ -20,8 +20,12 @@ namespace TDM.Core
         {
             new Item { id = "cocoa", name = "Nâu ca cao", nameEn = "Cocoa", c = 0x6b4a2e }, new Item { id = "black", name = "Đen than", nameEn = "Charcoal", c = 0x2b2725, lv = 2, price = 150 },
             new Item { id = "honey", name = "Vàng mật ong", nameEn = "Honey", c = 0xd9a23a, lv = 3, price = 300 }, new Item { id = "ivory", name = "Trắng ngà", nameEn = "Ivory", c = 0xe9e0cc, lv = 5, price = 500 },
-            new Item { id = "lagoon", name = "Xanh đầm", nameEn = "Lagoon", c = 0x3f8f8a, lv = 7, price = 800 },
+            new Item { id = "lagoon", name = "Xanh đầm", nameEn = "Lagoon", c = 0x3f8f8a, lv = 7, price = 800, ads = 5 },
             // bản 14: lông thưởng cuối mùa xếp hạng (không bán, award = hạng thấp nhất được nhận)
+            // bản 15: lông quà (không bán)
+            new Item { id = "ngay7", name = "Huyền thoại", nameEn = "Legend", c = 0xb0302a, gift = "login7" },
+            new Item { id = "khoidau", name = "Tân binh", nameEn = "Rookie", c = 0x4a7a3a, gift = "starter" },
+            new Item { id = "banbe", name = "Bạn thân", nameEn = "Best buddy", c = 0xd77fb0, gift = "ref" },
             new Item { id = "s_bac", name = "Bạc mùa giải", nameEn = "Season Silver", c = 0xb8bcc4, award = "bac" },
             new Item { id = "s_vang", name = "Vàng mùa giải", nameEn = "Season Gold", c = 0xe2b23c, award = "vang" },
             new Item { id = "s_kc", name = "Kim cương mùa giải", nameEn = "Season Diamond", c = 0x6fe3ff, award = "kc" },
@@ -45,11 +49,21 @@ namespace TDM.Core
         {
             new Item { id = "base", name = "Mặc định", nameEn = "Default", c = 0xc01410 },
             new Item { id = "ember", name = "Than hồng", nameEn = "Ember", c = 0xff7a1a, lv = 2, price = 300 },
-            new Item { id = "frost", name = "Băng giá", nameEn = "Frost", c = 0x6fd8ff, lv = 3, price = 450 },
+            new Item { id = "frost", name = "Băng giá", nameEn = "Frost", c = 0x6fd8ff, lv = 3, price = 450, ads = 3 },
             new Item { id = "toxic", name = "Độc xanh", nameEn = "Toxic", c = 0x7dff3a, lv = 4, price = 550 },
             new Item { id = "void", name = "Hư không", nameEn = "Void", c = 0x9a4dff, lv = 5, price = 700 },
             new Item { id = "gold", name = "Vàng ròng", nameEn = "Pure gold", c = 0xffd23a, lv = 8, price = 1200 },
         };
+        // bản 15: biểu cảm (phím 1-5 trong ván, Q = vẫy tay). id theo thứ tự = số biểu cảm gửi lên máy chủ.
+        public static Item[] Emote =
+        {
+            new Item { id = "wave", name = "Vẫy tay", nameEn = "Wave", c = 0xe0c080 },
+            new Item { id = "dance", name = "Nhảy múa", nameEn = "Dance", c = 0xff7ac0, price = 300 },
+            new Item { id = "taunt", name = "Trêu quái", nameEn = "Taunt", c = 0xffb020, price = 400 },
+            new Item { id = "laugh", name = "Cười lăn", nameEn = "Laugh", c = 0x7ad0ff, price = 250 },
+            new Item { id = "point", name = "Chỉ mặt", nameEn = "Point", c = 0xa0ff70, price = 350 },
+        };
+        public static int EmoteIndex(string id) { for (int i = 0; i < Emote.Length; i++) if (Emote[i].id == id) return i; return -1; }
         // bản 12: kỹ năng riêng của từng thân quái (hiện ở cửa hàng và tủ đồ)
         // bản 14: chữ mô tả kỹ năng có thể đổi trong content.json (hiệu ứng thật vẫn nằm trong mã theo id thân quái)
         public static readonly System.Collections.Generic.Dictionary<string, string[]> PerkText = new System.Collections.Generic.Dictionary<string, string[]>();

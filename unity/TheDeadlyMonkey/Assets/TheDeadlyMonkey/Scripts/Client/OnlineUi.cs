@@ -36,12 +36,12 @@ namespace TDM.Client
         public void BuildOnline() { BuildAcct(); BuildHub(); BuildRoom(); BuildChatOverlay(); BuildToasts(); }
 
         // ---------------- tài khoản
-        Text aSt, aMsg; InputField aSrv, lUser, lPass, rUser, rName, rPass, rPass2, rDay, rMon, rYear; RectTransform aLogin, aReg; Button tLogin, tReg;
+        Text aSt, aMsg; InputField aSrv, lUser, lPass, rUser, rName, rPass, rPass2, rDay, rMon, rYear, rEmail, rRef; RectTransform aLogin, aReg; Button tLogin, tReg;
         void BuildAcct()
         {
-            var s = Scr("acct", true, 1000, 960);
-            var p = Panel(s, "panel"); At(p.rectTransform, 0.5f, 0.5f, 920, 940); VList(p, 8, 22);
-            H2(p.transform, "Chơi online", 40);
+            var s = Scr("acct", true, 1000, 1060);
+            var p = Panel(s, "panel"); At(p.rectTransform, 0.5f, 0.5f, 920, 1040); VList(p, 6, 18);
+            H2(p.transform, "Tài khoản", 36);
             var sr = Row(p.transform, 50);
             var sl = Txt(sr, "Địa chỉ máy chủ", 18, Theme.Mut, TextAnchor.MiddleLeft, true); LE(sl, 190, 48);
             aSrv = Field(sr, "ws://127.0.0.1:8787", 440, 48, false, 200);
@@ -52,10 +52,13 @@ namespace TDM.Client
             aLogin = New("login", p.transform); VList(aLogin, 10); LE(aLogin, -1, -1);
             lUser = Field(aLogin, "Tên đăng nhập", -1, 52, false, 16); lPass = Field(aLogin, "Mật khẩu", -1, 52, true, 128);
             Btn(aLogin, "Đăng nhập", () => DoLogin(), "main", 22, -1, 58);
+            Btn(aLogin, "Quên mật khẩu?", ForgotModal, "sec", 18, -1, 46);
             aReg = New("reg", p.transform); VList(aReg, 8); LE(aReg, -1, -1);
             rUser = Field(aReg, "Tên đăng nhập (3-16 ký tự: chữ thường không dấu, số, dấu _)", -1, 48, false, 16);
             rName = Field(aReg, "Tên hiển thị trong game", -1, 48, false, 20);
             rPass = Field(aReg, "Mật khẩu (ít nhất 8 ký tự)", -1, 48, true, 128); rPass2 = Field(aReg, "Nhập lại mật khẩu", -1, 48, true, 128);
+            rEmail = Field(aReg, "Email (không bắt buộc, chỉ để lấy lại mật khẩu)", -1, 48, false, 254); rEmail.contentType = InputField.ContentType.EmailAddress;
+            rRef = Field(aReg, L("Mã giới thiệu: tên đăng nhập người mời bạn (không bắt buộc)", "Invite code: the username of who invited you (optional)"), -1, 48, false, 16);
             var dr = Row(aReg, 48);
             var dl = Txt(dr, "Ngày sinh", 18, Theme.Mut, TextAnchor.MiddleLeft, true); LE(dl, 150, 46);
             rDay = Field(dr, I18n.En ? "Day" : "Ngày", 110, 46, false, 2); rMon = Field(dr, I18n.En ? "Month" : "Tháng", 110, 46, false, 2); rYear = Field(dr, I18n.En ? "Year" : "Năm", 150, 46, false, 4);
@@ -63,7 +66,9 @@ namespace TDM.Client
             Note(aReg, "Ngày sinh chỉ dùng để xác nhận tuổi một lần và không ai khác thấy. Dưới 13 tuổi không tạo được tài khoản. Từ 13 đến 17 tuổi: không dùng voice, trong phòng chỉ dùng câu chat nhanh, nhắn chữ tự do với bạn bè.", 16, null, 66);
             Btn(aReg, "Tạo tài khoản", () => DoRegister(), "main", 22, -1, 56);
             aMsg = Note(p.transform, "", 18, null, 30);
-            var br = Row(p.transform, 56); var sp = New("sp", br); LE(sp, -1, -1, 1);
+            var br = Row(p.transform, 56);
+            Btn(br, "Chơi bằng tài khoản khách", GuestModal, "sec", 20, 380, 52);
+            var sp = New("sp", br); LE(sp, -1, -1, 1);
             Btn(br, "Về menu", () => R.ToMenu(), "sec", 20, 220, 52);
             ATab(true);
         }
@@ -79,7 +84,7 @@ namespace TDM.Client
         {
             if (!Net.ready) { Msg(aMsg, "Chưa kết nối được máy chủ.", true); return; }
             Msg(aMsg, null);
-            Net.Login(lUser.text.Trim().ToLowerInvariant(), lPass.text, _ => { lPass.text = ""; OpenHub(); }, e => Msg(aMsg, e, true));
+            Net.Login(lUser.text.Trim().ToLowerInvariant(), lPass.text, _ => { lPass.text = ""; AfterAuth(); }, e => Msg(aMsg, e, true));
         }
         void DoRegister()
         {
@@ -87,9 +92,9 @@ namespace TDM.Client
             if (rPass.text != rPass2.text) { Msg(aMsg, "Hai lần nhập mật khẩu không khớp.", true); return; }
             if (!int.TryParse(rDay.text, out int d) || !int.TryParse(rMon.text, out int m) || !int.TryParse(rYear.text, out int y) || d < 1 || d > 31 || m < 1 || m > 12 || y < 1900) { Msg(aMsg, "Hãy nhập ngày sinh.", true); return; }
             string dob = y.ToString("0000") + "-" + m.ToString("00") + "-" + d.ToString("00");
-            var o = new JObj { ["username"] = rUser.text.Trim().ToLowerInvariant(), ["display"] = rName.text.Trim(), ["password"] = rPass.text, ["dob"] = dob, ["save"] = R.SaveJ() };
+            var o = new JObj { ["username"] = rUser.text.Trim().ToLowerInvariant(), ["display"] = rName.text.Trim(), ["password"] = rPass.text, ["dob"] = dob, ["save"] = R.SaveJ(), ["email"] = rEmail ? rEmail.text.Trim() : "", ["ref"] = rRef ? rRef.text.Trim().ToLowerInvariant() : "" };
             Msg(aMsg, null);
-            Net.Register(o, _ => { rPass.text = rPass2.text = ""; OpenHub(); }, e => Msg(aMsg, e, true));
+            Net.Register(o, _ => { rPass.text = rPass2.text = ""; AfterAuth(); }, e => Msg(aMsg, e, true));
         }
 
         // ---------------- sảnh online
@@ -112,8 +117,14 @@ namespace TDM.Client
             oCode = Field(cr, I18n.En ? "Room code" : "Mã phòng", 200, 54, false, 5); oCode.characterValidation = InputField.CharacterValidation.Alphanumeric;
             Btn(cr, "Vào phòng", () => { var c = oCode.text.Trim(); if (c.Length > 0) JoinRoom("room.join", c); }, "sec", 20, 200, 54);
             Btn(cr, L("Bảng xếp hạng", "Leaderboards"), LeaderModal, "sec", 20, 230, 54);
-            Note(left.transform, I18n.En ? "Public rooms rank you by season points and fill empty slots with bots. Private rooms: you set the rules, no rank points." : "Phòng công khai ghép theo điểm hạng, thiếu người thì bot vào. Phòng riêng: tự đặt luật, không tính điểm hạng.", 17, null, 50);
-            Gap(left.transform, 6);
+            // bản 15: nhiệm vụ, quà hằng ngày, danh hiệu, mã quà, giới thiệu bạn, khởi động 1 chọi 1
+            var xr = Row(left.transform, 52, 6);
+            oQuestB = Btn(xr, L("Nhiệm vụ", "Quests"), QuestModal, "sec", 15, 112, 50, false);
+            oDailyB = Btn(xr, L("Quà ngày", "Daily gift"), DailyModal, "sec", 15, 112, 50, false);
+            Btn(xr, L("Danh hiệu", "Titles"), TitleModal, "sec", 15, 112, 50, false);
+            Btn(xr, L("Nhập mã", "Code"), CodeModal, "sec", 15, 104, 50, false);
+            Btn(xr, L("Mời bạn", "Invite"), RefModal, "sec", 15, 104, 50, false);
+            Btn(xr, L("1 chọi 1", "1v1"), () => JoinRoom("room.duel", null), "main", 15, 104, 50, false);
             var hs = Txt(left.transform, "Hồ sơ", 22, Theme.Gold, TextAnchor.MiddleLeft, true); LE(hs, -1, 32);
             // bản 12: thống kê hồ sơ (số kiểu công nghiệp)
             var sr = Row(left.transform, 78, 8);
@@ -130,12 +141,13 @@ namespace TDM.Client
             var nr = Row(left.transform, 50);
             mName = Field(nr, "Tên hiển thị", 420, 48, false, 20);
             Btn(nr, "Lưu tên", () => Net.Req("profile", new JObj { ["display"] = mName.text }, r => { Net.user = r.GetValueOrDefault("user") as JObj ?? Net.user; RenderHub(); Msg(oMsg, "Đã đổi tên."); }, e => Msg(oMsg, e, true)), "sec", 18, 160, 48);
-            var pr = Row(left.transform, 50);
+            var pr = Row(left.transform, 50); oPwRow = pr;
             mOld = Field(pr, I18n.En ? "Old password" : "Mật khẩu cũ", 230, 48, true, 128); mNew = Field(pr, I18n.En ? "New password" : "Mật khẩu mới", 230, 48, true, 128);
             Btn(pr, "Đổi mật khẩu", () => Net.Req("password", new JObj { ["oldPassword"] = mOld.text, ["newPassword"] = mNew.text }, r => { Net.token = r.GetValueOrDefault("token") as string ?? Net.token; mOld.text = mNew.text = ""; Msg(oMsg, "Đã đổi mật khẩu. Các máy khác đã bị đăng xuất."); }, e => Msg(oMsg, e, true)), "sec", 16, 190, 48);
             oMsg = Note(left.transform, "", 18, null, 30);
             var br = Row(left.transform, 56);
             Btn(br, "Đăng xuất", () => { LeaveRoomNow(); Net.Logout(() => OpenAcct()); }, "red", 18, 180, 50);
+            oUpg = Btn(br, "Nâng cấp tài khoản", UpgradeModal, "main", 18, 260, 50);
             var sp = New("sp", br); LE(sp, -1, -1, 1);
             Btn(br, "Về menu", () => R.ToMenu(), "sec", 20, 200, 50);
 
@@ -160,6 +172,7 @@ namespace TDM.Client
         public void OpenHub()
         {
             if (!Net.LoggedIn) { OpenAcct(); return; }
+            if (Net.NeedTerms) { ShowTerms(false); return; }
             Show("onl"); Net.Req("friends", null, TakeFriends);
         }
         void RenderHub()
@@ -171,7 +184,8 @@ namespace TDM.Client
             oCoins.text = (I18n.En ? "Bananas: " : "Chuối: ") + (long)Json.Num(u.GetValueOrDefault("coins")) + RankLine(u)
                 + (grp != null && grp != "adult" ? (I18n.En ? " · under-18 account: no voice, quick chat in rooms" : " · tài khoản dưới 18 tuổi: không voice, chỉ chat nhanh trong phòng") : "");
             if (mName && !mName.isFocused) mName.text = Json.S(u.GetValueOrDefault("display"));
-            if (oNews) oNews.text = NewsLine();
+            if (oNews) oNews.text = NewsLine() + PlayLine();
+            RenderHub15();
             if (oStat != null)
             {
                 int g = Json.I(u.GetValueOrDefault("games")), w = Json.I(u.GetValueOrDefault("wins"));
@@ -200,6 +214,7 @@ namespace TDM.Client
                 var t = Txt(r.transform, name + "  <size=15><color=#a59a86>" + sub + "</color></size>", 18, Theme.Ink, TextAnchor.MiddleLeft, true, "n", false); LE(t, -1, 40, 1);
                 if (st == "in") Btn(r.transform, "Đồng ý", () => Net.Req("friend.accept", new JObj { ["id"] = id }, TakeFriends, e => Msg(oMsg, e, true)), "main", 15, 100, 38);
                 if (st == "ok") Btn(r.transform, dmUnread.Contains(id) ? "Nhắn tin •" : "Nhắn tin", () => OpenDm(id, name), "sec", 15, 120, 38);
+                if (st == "ok" && on && room == null && !inRoom) Btn(r.transform, L("Rủ chơi", "Play"), () => PlayWith(id), "main", 15, 100, 38, false);
                 if (st == "ok" && on && room != null) Btn(r.transform, "Mời", () => Net.Req("room.invite", new JObj { ["to"] = id }, _ => Toast(T("Đã gửi lời mời.")), e => Toast(T(e))), "sec", 15, 80, 38);
                 Btn(r.transform, "×", () => Net.Req("friend.remove", new JObj { ["id"] = id }, TakeFriends), "sec", 18, 44, 38, false);
             }
@@ -337,7 +352,7 @@ namespace TDM.Client
                 foreach (var o in opts) { var ov = o.v; var b = Btn(row, L(o.vi, o.en), () => SetRule(key, ov), "opt", 16, 128, 40, false); rRuleBtn.Add((b, key, ov)); }
             }
             RuleRow("Thời gian", "Time", "time", new (string, string, object)[] { ("Mặc định", "Default", 0), ("3 phút", "3 min", 180), ("5 phút", "5 min", 300), ("7 phút", "7 min", 420) });
-            RuleRow("Bản đồ", "Map", "map", new (string, string, object)[] { ("Tự chọn", "Auto", ""), ("Tầng 0", "Level 0", "tam"), ("Tầng 0 nhỏ", "Small", "nho") });
+            RuleRow("Bản đồ", "Map", "map", new (string, string, object)[] { ("Tự chọn", "Auto", ""), ("Tầng 0", "Level 0", "tam"), ("Tầng 0 nhỏ", "Small", "nho"), ("Kho tối", "Warehouse", "kho") });
             RuleRow("Số quái", "Monsters", "monsters", new (string, string, object)[] { ("1 quái", "1", 1), ("2 quái", "2", 2) });
             var pr = Row(rRules, 46, 6); var pl0 = Txt(pr, L("Mật khẩu", "Password"), 17, Theme.Mut, TextAnchor.MiddleLeft, true, "l", false); LE(pl0, 120, 40);
             roomPass = Field(pr, L("để trống = không khoá", "empty = open"), 300, 44, false, 12);
@@ -390,7 +405,8 @@ namespace TDM.Client
                 var p = o as JObj; if (p == null) continue; long id = Id(p); string name = Json.S(p.GetValueOrDefault("name")), v = Json.S(p.GetValueOrDefault("vote"));
                 if (v != null) { votes.TryGetValue(v, out int n); votes[v] = n + 1; } if (id == Net.MyId) myVote = v;
                 var r = Img(rPlayers, id == Net.MyId ? new Color(0.7f, 0.08f, 0.1f, 0.3f) : Theme.Card2, RoundS, "p"); HList(r, 6, 6); LE(r, -1, 48);
-                string tag = (id == host ? "★ " : "") + name + (VoiceSpeaking(id) ? "  🔊" : "") + (mutes.Contains(id) ? (I18n.En ? "  (muted)" : "  (đã tắt tiếng)") : "");
+                string ttl = Json.S(p.GetValueOrDefault("title"));
+                string tag = (id == host ? "★ " : "") + name + (ttl != null ? "  <size=14><color=#e8b84a>« " + ttl + " »</color></size>" : "") + (VoiceSpeaking(id) ? "  🔊" : "") + (mutes.Contains(id) ? (I18n.En ? "  (muted)" : "  (đã tắt tiếng)") : "");
                 var t = Txt(r.transform, tag, 18, id == Net.MyId ? Theme.Gold : Theme.Ink, TextAnchor.MiddleLeft, true, "n", false); LE(t, -1, 38, 1);
                 if (v != null) { var vt = Txt(r.transform, T(Catalog.Mode(v).name), 14, Theme.Mut, TextAnchor.MiddleRight, false, "v", false); LE(vt, 90, 38); }
                 if (id != Net.MyId) Btn(r.transform, "⋯", () => PersonMenu(id, name), "sec", 18, 44, 36, false);
@@ -622,6 +638,7 @@ namespace TDM.Client
                     if (R.online) { R.ToMenu(); Toast(T("Mất kết nối tới máy chủ.")); } else if (cur == "room") OpenHub();
                 }
                 if (Json.B(m.GetValueOrDefault("hello")) && Net.user == null && (cur == "onl" || cur == "room")) OpenAcct();
+                if (Net.user != null && Net.NeedTerms && !R.online && cur != "terms" && cur != "load") ShowTerms(false);
             });
             Net.On("kicked", m => { room = null; Toast(T(Json.S(m.GetValueOrDefault("reason")) ?? "Bạn đã bị ngắt kết nối.")); if (R.online) R.ToMenu(); else if (cur == "onl" || cur == "room") OpenAcct(); });
             Net.On("closed", _ => roomSeenAtClose = roomSeen);
@@ -644,6 +661,7 @@ namespace TDM.Client
                 if (Net.user != null && m.GetValueOrDefault("user") is JObj nu) foreach (var k in new[] { "games", "wins", "resc", "esc", "mg", "catch", "rp", "tier", "peak" }) if (nu.ContainsKey(k)) Net.user[k] = nu[k];
                 R.OnEnd(m); });
             Net.On("friends", TakeFriends);
+            WireNet15();
             Net.On("friendReq", m => { long id = (long)Json.Num(m.GetValueOrDefault("from")); Toast(Json.S(m.GetValueOrDefault("name")) + " " + T("muốn kết bạn với bạn") + ".", 10, "Đồng ý", () => Net.Req("friend.accept", new JObj { ["id"] = id }, TakeFriends)); });
             Net.On("invite", m => { var code = Json.S(m.GetValueOrDefault("code")); Toast(Json.S(m.GetValueOrDefault("name")) + (I18n.En ? " invites you to room " : " mời bạn vào phòng ") + code + ".", 15, "Vào", () => { if (!R.online) JoinRoom("room.join", code); }); });
             Net.On("dm", m =>

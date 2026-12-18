@@ -196,7 +196,7 @@ namespace TDM.Core
             var P = DiffFor(c); var HU = Tuning.Hunt;
             float mx = I.x, mz = I.z; float ml = Hyp2(mx, mz); float mag = MathF.Min(1, ml); if (ml > 1e-3f) { mx /= ml; mz /= ml; }
             float run = c.isPlayer ? HU.run : P.run, walk = c.isPlayer ? HU.walk : P.walk;
-            float spd = (I.sprint ? run : walk) * HunterTenseK * (c.infected ? 0.94f : 1) * (c.holding != null ? (c.killK != 0 ? 0.15f : c.hand2 ? 0.55f : 0.7f) : 1) * (c.roarT > 0 ? 0.45f : 1) * (c.blindT > 0 ? Tuning.BlindSlow : 1) * mag;
+            float spd = (I.sprint ? run : walk) * HunterTenseK * FrenzyK(c) * (c.infected ? 0.94f : 1) * (c.holding != null ? (c.killK != 0 ? 0.15f : c.hand2 ? 0.55f : 0.7f) : 1) * (c.roarT > 0 ? 0.45f : 1) * (c.blindT > 0 ? Tuning.BlindSlow : 1) * mag;
             bool hasN = c.hasWall; V3 n = c.wallN;
             float into = hasN ? -(mx * n.x + mz * n.z) : 0;
             float kf = I.kf ?? 0, ks = I.ks ?? 0;
@@ -263,7 +263,7 @@ namespace TDM.Core
             if (c.holding != null)
             {
                 // bản 14: đơn giản hoá: chuột trái = đập / bóp / ném theo góc nhìn; G (nút XÉ) = đòn kết liễu đặc biệt: xé đôi
-                if (I.drop && c.killK == 0 && mode != "nhiem") { c.hand2 = true; StartKill(c, Kill.Tear); }
+                if (I.drop && c.killK == 0 && mode != "nhiem") { c.hand2 = true; StartKill(c, opts.lowGore ? Kill.Slam : Kill.Tear); }
                 if (I.emote && c.killK == 0) LetGo(c); // Q / nút Thả: buông khỉ ra, không giết (khỉ giữ số tay còn lại)
                 if (I.slash) StartKill(c);
             }

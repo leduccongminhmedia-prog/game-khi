@@ -42,7 +42,7 @@ namespace TDM.Client
             AudioMgr.Create(); ApplyAudio(); ApplyQuality(); ApplyFull();
             charRoot = new GameObject("chars").transform;
             ui = new Ui(this); ui.Build(); ui.Show("load");
-            Net.LoadUrl();
+            Net.LoadUrl(); Net.dev = CrashReport.DevHash();
         }
         IEnumerator Start()
         {
@@ -56,7 +56,9 @@ namespace TDM.Client
             Mats.Backrooms();
             gore = new Gore { world = world, onSfx = (n, p) => Sfx.Play(n, p) };
             ShowSpot();
-            EnterMenu(); ui.Show("menu");
+            EnterMenu();
+            // bản 15: mở game xong là tới màn đăng nhập / đăng ký / khách, rồi đồng ý điều khoản, rồi vào menu
+            CrashReport.Init(); ui.gateToHub = false; OpenOnline();
         }
 
         // ---------------- nút trên giao diện gọi vào đây
@@ -130,16 +132,47 @@ namespace TDM.Client
         public void RefreshShow() { BuildShow(); }
 
         // ---------------- bản 12: đổi map trước khi vào ván
-        void UseMap(bool small)
+        MapSource srcKho; World worldKho; LevelView levelKho;
+        // ---------------- bản 15: ánh sáng theo sự kiện trong ván (mất điện, sương dày) và hình bẫy kẹp
+        string lookNow = ""; readonly List<GameObject> trapViews = new List<GameObject>();
+        void TickV15(float dt)
         {
+            string want = (level == levelKho ? "kho" : "l0") + ":" + (G != null && (state == St.Play || state == St.Pause) ? G.gevKind ?? "" : "");
+            if (want != lookNow)
+            {
+                lookNow = want; bool kho = want.StartsWith("kho"); string ev = want.Substring(want.IndexOf(':') + 1);
+                if (kho) Mats.Warehouse(); else Mats.Backrooms();
+                if (ev == "blackout") Mats.SetLook(new Vector4(0.03f, 0.03f, 0.05f, 1), new Vector4(0.01f, 0.01f, 0.012f, 1), Cv.Hex(0x020204), 4, 26);
+                else if (ev == "fog") Mats.SetLook(new Vector4(0.35f, 0.35f, 0.33f, 1), new Vector4(0.15f, 0.15f, 0.14f, 1), Cv.Hex(0x8f8f88), 2, 16);
+                if (camera) camera.backgroundColor = ev == "blackout" ? Cv.Hex(0x020204) : ev == "fog" ? Cv.Hex(0x8f8f88) : kho ? Cv.Hex(0x0c0d10) : Cv.Hex(0xb3a55f);
+            }
+            int n = G != null && (state == St.Play || state == St.Pause) ? G.traps.Count : 0;
+            while (trapViews.Count < n)
+            {
+                var t = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.Destroy(t.GetComponent<Collider>()); t.name = "trap";
+                t.transform.localScale = new Vector3(0.7f, 0.04f, 0.7f); var mr = t.GetComponent<MeshRenderer>(); mr.sharedMaterial = Mats.Lit(Cv.Hex(0x4a4640)); mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                for (int k = 0; k < 8; k++) { var th = GameObject.CreatePrimitive(PrimitiveType.Cube); Object.Destroy(th.GetComponent<Collider>()); th.transform.SetParent(t.transform, false); float a = k * Mathf.PI / 4; th.transform.localPosition = new Vector3(Mathf.Cos(a) * 0.45f, 2.5f, Mathf.Sin(a) * 0.45f); th.transform.localScale = new Vector3(0.08f, 5f, 0.08f); th.GetComponent<MeshRenderer>().sharedMaterial = mr.sharedMaterial; }
+                trapViews.Add(t);
+            }
+            for (int i = 0; i < trapViews.Count; i++) { bool on = i < n; if (trapViews[i].activeSelf != on) trapViews[i].SetActive(on); if (on) trapViews[i].transform.position = Cv.P(G.traps[i].p.x, G.traps[i].p.y + 0.03f, G.traps[i].p.z); }
+        }
+        void UseMap(bool small) => UseMap(small ? "nho" : "tam");
+        // bản 15: "tam" Tầng 0, "nho" Tầng 0 nhỏ, "kho" Kho tối
+        void UseMap(string id)
+        {
+            bool small = id == "nho", kho = id == "kho";
             if (small && srcSmall == null)
             {
                 srcSmall = Level0.Build(true); worldSmall = Game.SetupWorld(srcSmall);
                 levelSmall = LevelView.Build(srcSmall, ModelLib.level0, ModelLib.level0 != null ? ModelLib.Gfx(ModelLib.level0) : null, ModelLib.l0Paper, null);
             }
-            src = small ? srcSmall : srcBig; world = small ? worldSmall : worldBig; level = small ? levelSmall : levelBig;
-            if (levelBig?.root) levelBig.root.SetActive(!small);
+            if (kho && srcKho == null) { srcKho = Level1.Build(); worldKho = Game.SetupWorld(srcKho); levelKho = LevelView.Build(srcKho, null, null, null, null); }
+            src = kho ? srcKho : small ? srcSmall : srcBig; world = kho ? worldKho : small ? worldSmall : worldBig; level = kho ? levelKho : small ? levelSmall : levelBig;
+            if (levelBig?.root) levelBig.root.SetActive(!small && !kho);
             if (levelSmall?.root) levelSmall.root.SetActive(small);
+            if (levelKho?.root) levelKho.root.SetActive(kho);
+            if (kho) Mats.Warehouse(); else Mats.Backrooms();
+            if (camera) camera.backgroundColor = kho ? Cv.Hex(0x0c0d10) : Cv.Hex(0xb3a55f);
         }
 
         // ---------------- vào ván
@@ -171,7 +204,7 @@ namespace TDM.Client
         public void StartOnline(JObj init)
         {
             ClearMatch();
-            UseMap(Json.S(init.GetValueOrDefault("map")) == "nho");
+            UseMap(Json.S(init.GetValueOrDefault("map")) ?? "tam");
             RG = new RemoteGame(world, init); G = RG.G; demo = false; online = true;
             monName = null; acc = 0; sendT = 0; HideShow();
             foreach (var c in G.chars) AddView(c);
@@ -282,6 +315,7 @@ namespace TDM.Client
         void EnterMenu()
         {
             ClearMatch(); demo = false;
+            if (levelBig != null && level != levelBig) UseMap("tam");
             BuildShow(); show.init = false;
             state = St.Menu;
         }
@@ -335,7 +369,7 @@ namespace TDM.Client
             Net.Pump();
             if (netWired)
             {
-                ui.TickOnline(dt); SyncSave(dt);
+                ui.TickOnline(dt); SyncSave(dt); ui.TickV15();
                 bool canTalk = ui.room != null && Net.Adult && !ui.chatOpen && !TypingField();
                 Voice.Tick(canTalk, canTalk && (Input.GetKey(KeyCode.B) || Controls.voiceHeld));
             }
@@ -375,6 +409,7 @@ namespace TDM.Client
             level?.Tick(time, G != null ? G.Tension : 0);
             LookFx.level = level; LookFx.inGame = G != null; LookFx.tense = G != null ? G.Tension : 0;
             if (G != null && state == St.Play) ui.TickHud(G, cam, dt, Danger(), Controls.Locked || ui.chatOpen);
+            TickV15(dt);
             if (G != null) ui.Tags(G, cam, state == St.Play);
             if (AudioMgr.I)
             {
@@ -557,6 +592,10 @@ namespace TDM.Client
                 // ---- bản 14
                 case "noise": if (e.p.HasValue && P != null && P.monster) ui.Noise(e.p.Value, e.s); break;
                 case "door": props?.DoorAnim(e.id, e.s); break;
+                // bản 15: sự kiện trong ván, bẫy, đánh hơi
+                case "gevent": if (!string.IsNullOrEmpty(e.side)) { ui.Banner(Game.GevName(e.side, I18n.En) + "!", 3.5f); Sfx.Play("bell"); } break;
+                case "trap": if (e.p.HasValue) { props?.Puff(e.p.Value, 0x777777, 0.4f, 0.5f, 0.4f, 0.6f, 0.3f); Sfx.Play("thump", e.p.Value); } break;
+                case "sense": if (G?.player != null && e.id == G.player.id) ui.Banner(I18n.En ? "SNIFFING: cubs nearby show through walls" : "ĐANG ĐÁNH HƠI: thấy khỉ gần xuyên tường", 2.5f); break;
                 case "doorhit": props?.DoorAnim(e.id, -1); if (P != null && e.p.HasValue && V3.Dist(P.pos, e.p.Value) < 8) cam.shake = Mathf.Max(cam.shake, 0.12f); break;
                 case "locker":
                     {

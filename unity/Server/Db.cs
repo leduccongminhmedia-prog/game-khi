@@ -7,15 +7,19 @@ public class UserRow
 {
     public long id; public string username, pass, display, dob, agegrp, save, banReason, avatarType;
     public long coins, created, lastSeen, games, wins, bal, rescues, catches, escapes, monGames, rp = 1000, rpPeak = 1000; public int avatarVer; public bool banned;
-    public string owned = "", role = ""; public bool IsAdmin => role == "admin";
+    public string owned = "", role = "", email; public int terms; public bool guest; public long banUntil; public bool IsAdmin => role == "admin";
 }
+public record JObjRow(long id, string ver, string platform, string msg, string stack, long first, long last, long n, long users);
+public record ReportRow(long id, long at, long reporter, string reporterName, long target, string targetName, string targetDisplay, string reason, string note, string context, bool handled, bool banned, long total);
 public record FriendRow(long a, long b, bool ok, long id, string display, int avatarVer);
 
 public class Db : IDisposable
 {
     readonly SqliteConnection c;
+    public readonly string Dir;
     public Db(string dir)
     {
+        Dir = dir;
         Directory.CreateDirectory(dir);
         c = new SqliteConnection("Data Source=" + Path.Combine(dir, "tdm.sqlite"));
         c.Open();
@@ -78,10 +82,26 @@ CREATE TABLE IF NOT EXISTS reports (
         // bản 14: bảng cài đặt chung (thông báo, sự kiện, mùa, phiên bản cơ sở dữ liệu) và bảng xếp hạng tuần
         Exec(@"CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS weekly (week TEXT NOT NULL, uid INTEGER NOT NULL, catches INTEGER NOT NULL DEFAULT 0, rescues INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (week, uid));");
+        // bản 15: điều khoản đã đồng ý (số phiên bản), tài khoản khách, email để lấy lại mật khẩu, khoá có thời hạn
+        if (!cols.Contains("terms")) Exec("ALTER TABLE users ADD COLUMN terms INTEGER NOT NULL DEFAULT 0");
+        if (!cols.Contains("guest")) Exec("ALTER TABLE users ADD COLUMN guest INTEGER NOT NULL DEFAULT 0");
+        if (!cols.Contains("email")) Exec("ALTER TABLE users ADD COLUMN email TEXT");
+        if (!cols.Contains("ban_until")) Exec("ALTER TABLE users ADD COLUMN ban_until INTEGER NOT NULL DEFAULT 0");
+        // bản 15: danh hiệu đang đeo, quà đăng nhập, giới thiệu bạn bè, mã thiết bị (băm) để chống lạm dụng mã quà / giới thiệu
+        foreach (var (col, def) in new[] { ("title", "TEXT"), ("login_day", "TEXT"), ("login_streak", "INTEGER NOT NULL DEFAULT 0"), ("ref_by", "INTEGER NOT NULL DEFAULT 0"), ("ref_paid", "INTEGER NOT NULL DEFAULT 0"), ("dev", "TEXT") })
+            if (!cols.Contains(col)) Exec("ALTER TABLE users ADD COLUMN " + col + " " + def);
+        Exec(@"CREATE TABLE IF NOT EXISTS resets (uid INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, code TEXT NOT NULL, expires INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS crashes (id INTEGER PRIMARY KEY AUTOINCREMENT, sig TEXT NOT NULL UNIQUE, ver TEXT, platform TEXT, msg TEXT NOT NULL, stack TEXT, first INTEGER NOT NULL, last INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 1, users INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS users_guest ON users(guest, last_seen);
+CREATE TABLE IF NOT EXISTS quests (uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, day TEXT NOT NULL, qid TEXT NOT NULL, prog INTEGER NOT NULL DEFAULT 0, claimed INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (uid, day, qid));
+CREATE TABLE IF NOT EXISTS gift_codes (code TEXT PRIMARY KEY, bal INTEGER NOT NULL DEFAULT 0, item TEXT, max INTEGER NOT NULL DEFAULT 1, used INTEGER NOT NULL DEFAULT 0, until INTEGER NOT NULL DEFAULT 0, note TEXT, created INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS code_uses (code TEXT NOT NULL, uid INTEGER NOT NULL, dev TEXT, at INTEGER NOT NULL, PRIMARY KEY (code, uid));
+CREATE TABLE IF NOT EXISTS adviews (uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, key TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (uid, key));
+CREATE TABLE IF NOT EXISTS playtime (uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, day TEXT NOT NULL, secs REAL NOT NULL DEFAULT 0, PRIMARY KEY (uid, day));");
         SetMeta("schema", SCHEMA.ToString());
     }
     // phiên bản cấu trúc cơ sở dữ liệu: tăng mỗi lần thêm cột / bảng (các bước nâng cấp ở trên chạy lại được nhiều lần không hỏng)
-    public const int SCHEMA = 14;
+    public const int SCHEMA = 15; // bản 15 thêm cả nhiệm vụ, mã quà, giới thiệu
     public string GetMeta(string key) { using var k = Cmd("SELECT value FROM meta WHERE key = $1", key); var v = k.ExecuteScalar(); return v as string; }
     public void SetMeta(string key, string value) { if (value == null) Exec("DELETE FROM meta WHERE key = $1", key); else Exec("INSERT INTO meta (key, value) VALUES ($1, $2) ON CONFLICT(key) DO UPDATE SET value = $2", key, value); }
     public void AddRp(long id, int d) => Exec("UPDATE users SET rp = MAX(0, rp + $1), rp_peak = MAX(rp_peak, MAX(0, rp + $1)) WHERE id = $2", d, id);
@@ -126,12 +146,12 @@ CREATE TABLE IF NOT EXISTS weekly (week TEXT NOT NULL, uid INTEGER NOT NULL, cat
     public int Exec(string sql, params object[] args) { using var k = Cmd(sql, args); return k.ExecuteNonQuery(); }
     public long Scalar(string sql, params object[] args) { using var k = Cmd(sql, args); var v = k.ExecuteScalar(); return v == null || v is DBNull ? 0 : Convert.ToInt64(v); }
 
-    const string UCOLS = "id, username, pass, display, dob, agegrp, coins, save, avatar_type, avatar_ver, banned, ban_reason, created, last_seen, games, wins, bal, owned, role, rescues, catches, escapes, mon_games, rp, rp_peak";
+    const string UCOLS = "id, username, pass, display, dob, agegrp, coins, save, avatar_type, avatar_ver, banned, ban_reason, created, last_seen, games, wins, bal, owned, role, rescues, catches, escapes, mon_games, rp, rp_peak, terms, guest, email, ban_until";
     static UserRow ReadUser(SqliteDataReader r) => new()
     {
         id = r.GetInt64(0), username = r.GetString(1), pass = r.GetString(2), display = r.GetString(3), dob = r.GetString(4), agegrp = r.GetString(5),
         coins = r.GetInt64(6), save = r.GetString(7), avatarType = r.IsDBNull(8) ? null : r.GetString(8), avatarVer = r.GetInt32(9),
-        banned = r.GetInt64(10) != 0, banReason = r.IsDBNull(11) ? null : r.GetString(11), created = r.GetInt64(12), lastSeen = r.GetInt64(13), games = r.GetInt64(14), wins = r.GetInt64(15), bal = r.GetInt64(16), owned = r.GetString(17), role = r.GetString(18), rescues = r.GetInt64(19), catches = r.GetInt64(20), escapes = r.GetInt64(21), monGames = r.GetInt64(22), rp = r.GetInt64(23), rpPeak = r.GetInt64(24),
+        banned = r.GetInt64(10) != 0, banReason = r.IsDBNull(11) ? null : r.GetString(11), created = r.GetInt64(12), lastSeen = r.GetInt64(13), games = r.GetInt64(14), wins = r.GetInt64(15), bal = r.GetInt64(16), owned = r.GetString(17), role = r.GetString(18), rescues = r.GetInt64(19), catches = r.GetInt64(20), escapes = r.GetInt64(21), monGames = r.GetInt64(22), rp = r.GetInt64(23), rpPeak = r.GetInt64(24), terms = r.GetInt32(25), guest = r.GetInt64(26) != 0, email = r.IsDBNull(27) ? null : r.GetString(27), banUntil = r.GetInt64(28),
     };
     UserRow OneUser(string where, object arg)
     {
@@ -166,8 +186,93 @@ CREATE TABLE IF NOT EXISTS weekly (week TEXT NOT NULL, uid INTEGER NOT NULL, cat
         if (!r.Read() || r.IsDBNull(0)) return (null, null, 0);
         return ((byte[])r.GetValue(0), r.GetString(1), r.GetInt32(2));
     }
-    public void Ban(long id, string reason) => Exec("UPDATE users SET banned = 1, ban_reason = $1 WHERE id = $2", reason, id);
-    public void Unban(long id) => Exec("UPDATE users SET banned = 0, ban_reason = NULL WHERE id = $1", id);
+    // until = 0: khoá vĩnh viễn; > 0: tự mở khi tới giờ (ms)
+    public void Ban(long id, string reason, long until = 0) => Exec("UPDATE users SET banned = 1, ban_reason = $1, ban_until = $3 WHERE id = $2", reason, id, until);
+    public void Unban(long id) => Exec("UPDATE users SET banned = 0, ban_reason = NULL, ban_until = 0 WHERE id = $1", id);
+    // khoá có hạn đã hết giờ thì mở; trả về true nếu vẫn đang bị khoá
+    public bool StillBanned(UserRow r, long now) { if (!r.banned) return false; if (r.banUntil > 0 && r.banUntil <= now) { Unban(r.id); r.banned = false; return false; } return true; }
+    // ---- bản 15: điều khoản, khách, email, xoá tài khoản, lấy lại mật khẩu
+    public void SetTerms(long id, int v) => Exec("UPDATE users SET terms = $1 WHERE id = $2", v, id);
+    public void SetEmail(long id, string e) => Exec("UPDATE users SET email = $1 WHERE id = $2", e, id);
+    public long AddGuest(string username, string display, string dob, string grp, string save, long now)
+    {
+        Exec("INSERT INTO users (username, pass, display, dob, agegrp, save, created, last_seen, guest) VALUES ($1, '!', $2, $3, $4, $5, $6, $6, 1)", username, display, dob, grp, save, now);
+        return Scalar("SELECT last_insert_rowid()");
+    }
+    public void Upgrade(long id, string username, string pass, string display, string email) => Exec("UPDATE users SET username = $1, pass = $2, display = $3, email = $4, guest = 0 WHERE id = $5", username, pass, display, email, id);
+    public void DeleteUser(long id) { Exec("DELETE FROM weekly WHERE uid = $1", id); Exec("DELETE FROM users WHERE id = $1", id); }
+    public List<long> StaleGuests(long before) { var o = new List<long>(); using var k = Cmd("SELECT id FROM users WHERE guest = 1 AND last_seen < $1 LIMIT 500", before); using var r = k.ExecuteReader(); while (r.Read()) o.Add(r.GetInt64(0)); return o; }
+    public long CountGuests() => Scalar("SELECT COUNT(*) FROM users WHERE guest = 1");
+    public void SetReset(long uid, string codeHash, long expires) => Exec("INSERT INTO resets (uid, code, expires, tries) VALUES ($1, $2, $3, 0) ON CONFLICT(uid) DO UPDATE SET code = $2, expires = $3, tries = 0", uid, codeHash, expires);
+    public (string code, long expires, int tries)? GetReset(long uid) { using var k = Cmd("SELECT code, expires, tries FROM resets WHERE uid = $1", uid); using var r = k.ExecuteReader(); return r.Read() ? (r.GetString(0), r.GetInt64(1), r.GetInt32(2)) : null; }
+    public void ResetTry(long uid) => Exec("UPDATE resets SET tries = tries + 1 WHERE uid = $1", uid);
+    public void DelReset(long uid) => Exec("DELETE FROM resets WHERE uid = $1", uid);
+    public void CleanResets(long now) => Exec("DELETE FROM resets WHERE expires < $1", now);
+    // ---- bản 15: báo lỗi tự động. Lỗi giống nhau (cùng chữ ký) gộp thành một dòng và đếm số lần.
+    public void AddCrash(string sig, string ver, string platform, string msg, string stack, bool newUser, long now)
+    {
+        Exec("INSERT INTO crashes (sig, ver, platform, msg, stack, first, last, n, users) VALUES ($1, $2, $3, $4, $5, $6, $6, 1, 1) ON CONFLICT(sig) DO UPDATE SET n = n + 1, last = $6, ver = $2, platform = $3, users = users + $7",
+            sig, ver, platform, msg, stack, now, newUser ? 1 : 0);
+        Exec("DELETE FROM crashes WHERE id NOT IN (SELECT id FROM crashes ORDER BY last DESC LIMIT 300)");
+    }
+    public List<JObjRow> Crashes(int n)
+    {
+        var o = new List<JObjRow>(); using var k = Cmd("SELECT id, ver, platform, msg, stack, first, last, n, users FROM crashes ORDER BY n DESC, last DESC LIMIT $1", n); using var r = k.ExecuteReader();
+        while (r.Read()) o.Add(new JObjRow(r.GetInt64(0), r.IsDBNull(1) ? "" : r.GetString(1), r.IsDBNull(2) ? "" : r.GetString(2), r.GetString(3), r.IsDBNull(4) ? "" : r.GetString(4), r.GetInt64(5), r.GetInt64(6), r.GetInt64(7), r.GetInt64(8)));
+        return o;
+    }
+    public double PlaySecs(long uid, string day) { using var k = Cmd("SELECT secs FROM playtime WHERE uid = $1 AND day = $2", uid, day); var v = k.ExecuteScalar(); return v == null || v is DBNull ? 0 : Convert.ToDouble(v); }
+    public void AddPlay(long uid, string day, double s) { Exec("INSERT INTO playtime (uid, day, secs) VALUES ($1, $2, $3) ON CONFLICT(uid, day) DO UPDATE SET secs = secs + $3", uid, day, s); }
+    public void CleanPlay(string beforeDay) => Exec("DELETE FROM playtime WHERE day < $1", beforeDay);
+    // bản 15: quảng cáo có thưởng. key "day:YYYY-MM-DD" đếm số quảng cáo trong ngày, key "fur:lagoon" đếm lượt xem cho món đó.
+    public int AdCount(long uid, string key) => (int)Scalar("SELECT n FROM adviews WHERE uid = $1 AND key = $2", uid, key);
+    public void AdAdd(long uid, string key) => Exec("INSERT INTO adviews (uid, key, n) VALUES ($1, $2, 1) ON CONFLICT(uid, key) DO UPDATE SET n = n + 1", uid, key);
+    public Dictionary<string, int> AdCounts(long uid) { var o = new Dictionary<string, int>(); using var k = Cmd("SELECT key, n FROM adviews WHERE uid = $1 AND key NOT LIKE 'day:%'", uid); using var r = k.ExecuteReader(); while (r.Read()) o[r.GetString(0)] = r.GetInt32(1); return o; }
+    public void CleanAdDays(string beforeDay) => Exec("DELETE FROM adviews WHERE key LIKE 'day:%' AND key < $1", "day:" + beforeDay);
+    // ---- bản 15: cột phụ của người chơi (chỉ các cột trong danh sách)
+    static readonly HashSet<string> UX = new() { "title", "login_day", "login_streak", "ref_by", "ref_paid", "dev" };
+    public string UStr(long id, string col) { if (!UX.Contains(col)) return null; using var k = Cmd($"SELECT {col} FROM users WHERE id = $1", id); var v = k.ExecuteScalar(); return v == null || v is DBNull ? null : Convert.ToString(v); }
+    public long UInt(long id, string col) => UX.Contains(col) ? Scalar($"SELECT {col} FROM users WHERE id = $1", id) : 0;
+    public void USet(long id, string col, object v) { if (UX.Contains(col)) Exec($"UPDATE users SET {col} = $1 WHERE id = $2", v, id); }
+    public long CountRefPaid(long uid) => Scalar("SELECT COUNT(*) FROM users WHERE ref_by = $1 AND ref_paid = 1", uid);
+    public long CountRefs(long uid) => Scalar("SELECT COUNT(*) FROM users WHERE ref_by = $1", uid);
+    public int QuestProg(long uid, string day, string qid, out bool claimed)
+    {
+        using var k = Cmd("SELECT prog, claimed FROM quests WHERE uid = $1 AND day = $2 AND qid = $3", uid, day, qid); using var r = k.ExecuteReader();
+        if (r.Read()) { claimed = r.GetInt64(1) != 0; return r.GetInt32(0); } claimed = false; return 0;
+    }
+    public void QuestAdd(long uid, string day, string qid, int n) => Exec("INSERT INTO quests (uid, day, qid, prog) VALUES ($1, $2, $3, $4) ON CONFLICT(uid, day, qid) DO UPDATE SET prog = prog + $4", uid, day, qid, n);
+    public bool QuestClaim(long uid, string day, string qid) => Exec("UPDATE quests SET claimed = 1 WHERE uid = $1 AND day = $2 AND qid = $3 AND claimed = 0", uid, day, qid) == 1;
+    public void CleanQuests(string beforeDay) => Exec("DELETE FROM quests WHERE day < $1", beforeDay);
+    // mã quà tặng
+    public bool AddCode(string code, long bal, string item, int max, long until, string note, long now) => Exec("INSERT OR IGNORE INTO gift_codes (code, bal, item, max, until, note, created) VALUES ($1, $2, $3, $4, $5, $6, $7)", code, bal, item, max, until, note, now) == 1;
+    public (long bal, string item, int max, int used, long until)? Code(string code) { using var k = Cmd("SELECT bal, item, max, used, until FROM gift_codes WHERE code = $1", code); using var r = k.ExecuteReader(); return r.Read() ? (r.GetInt64(0), r.IsDBNull(1) ? null : r.GetString(1), r.GetInt32(2), r.GetInt32(3), r.GetInt64(4)) : null; }
+    public bool CodeUsedBy(string code, long uid, string dev) => Scalar("SELECT COUNT(*) FROM code_uses WHERE code = $1 AND (uid = $2 OR (dev IS NOT NULL AND dev = $3))", code, uid, dev ?? "") > 0;
+    public bool UseCode(string code, long uid, string dev, long now) { if (Exec("UPDATE gift_codes SET used = used + 1 WHERE code = $1 AND used < max", code) != 1) return false; Exec("INSERT INTO code_uses (code, uid, dev, at) VALUES ($1, $2, $3, $4)", code, uid, dev, now); return true; }
+    public List<object> Codes() { var o = new List<object>(); using var k = Cmd("SELECT code, bal, item, max, used, until, note, created FROM gift_codes ORDER BY created DESC LIMIT 100"); using var r = k.ExecuteReader(); while (r.Read()) o.Add(new TDM.Core.JObj { ["code"] = r.GetString(0), ["bal"] = r.GetInt64(1), ["item"] = r.IsDBNull(2) ? null : r.GetString(2), ["max"] = r.GetInt64(3), ["used"] = r.GetInt64(4), ["until"] = r.GetInt64(5), ["note"] = r.IsDBNull(6) ? null : r.GetString(6), ["created"] = r.GetInt64(7) }); return o; }
+    public void DelCode(string code) => Exec("DELETE FROM gift_codes WHERE code = $1", code);
+    public long CountNewUsers(long since) => Scalar("SELECT COUNT(*) FROM users WHERE created >= $1 AND guest = 0", since);
+    public long CountActive(long since) => Scalar("SELECT COUNT(*) FROM users WHERE last_seen >= $1", since);
+    public long AdsOn(string day) => Scalar("SELECT COALESCE(SUM(n), 0) FROM adviews WHERE key = $1", "day:" + day);
+    public void Bump(string key, long n = 1) => Exec("INSERT INTO meta (key, value) VALUES ($1, $2) ON CONFLICT(key) DO UPDATE SET value = CAST(value AS INTEGER) + $2", key, n.ToString());
+    public void ClearCrashes() => Exec("DELETE FROM crashes");
+    // ---- bản 15: sao lưu. VACUUM INTO ghi một bản sạch, nhất quán của cơ sở dữ liệu khi máy chủ vẫn chạy.
+    public void BackupTo(string file) { if (File.Exists(file)) File.Delete(file); Exec("VACUUM INTO $1", file); }
+    // ---- bản 15: danh sách báo cáo có cấu trúc cho trang quản trị
+    public List<ReportRow> Reports(bool open, int n)
+    {
+        var o = new List<ReportRow>();
+        using var k = Cmd("SELECT r.id, r.created, r.reporter, a.username, r.target, b.username, b.display, r.reason, r.note, r.context, r.handled, b.banned, (SELECT COUNT(*) FROM reports x WHERE x.target = r.target) FROM reports r LEFT JOIN users a ON a.id = r.reporter LEFT JOIN users b ON b.id = r.target WHERE r.handled = $1 ORDER BY r.id " + (open ? "ASC" : "DESC") + " LIMIT $2", open ? 0 : 1, n);
+        using var r = k.ExecuteReader();
+        while (r.Read()) o.Add(new ReportRow(r.GetInt64(0), r.GetInt64(1), r.GetInt64(2), r.IsDBNull(3) ? "(đã xoá)" : r.GetString(3), r.GetInt64(4), r.IsDBNull(5) ? "(đã xoá)" : r.GetString(5), r.IsDBNull(6) ? "" : r.GetString(6), r.GetString(7), r.IsDBNull(8) ? "" : r.GetString(8), r.IsDBNull(9) ? "[]" : r.GetString(9), r.GetInt64(10) != 0, !r.IsDBNull(11) && r.GetInt64(11) != 0, r.GetInt64(12)));
+        return o;
+    }
+    public void HandleReportsOf(long target) => Exec("UPDATE reports SET handled = 1 WHERE target = $1", target);
+    public List<UserRow> FindUsers(string q, int n)
+    {
+        var o = new List<UserRow>(); using var k = Cmd($"SELECT {UCOLS} FROM users WHERE username LIKE $1 OR display LIKE $1 ORDER BY last_seen DESC LIMIT $2", "%" + (q ?? "").Replace("%", "") + "%", n);
+        using var r = k.ExecuteReader(); while (r.Read()) o.Add(ReadUser(r)); return o;
+    }
 
     public void AddSession(string hash, long uid, long expires) => Exec("INSERT INTO sessions (token, user_id, expires) VALUES ($1, $2, $3)", hash, uid, expires);
     public (long uid, long expires)? Session(string hash)

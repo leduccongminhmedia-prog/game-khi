@@ -33,14 +33,14 @@ namespace TDM.Client
                 case "exitWall": m = Mats.Lit(Cv.Hex(0xd9cfa0), Tex.Get("paper"), vcol: true); break;
                 case "ceiling": m = Mats.Lit(Color.white, Tex.Get("ceiling")); break;
                 case "exitLight": m = Mats.Unlit(Cv.Hex(0xd8f0ff)); break;
-                case "wallTop": case "wallCap": case "partition": case "cardboard": case "carpet": m = Mats.Lit(Color.white, Tex.Get(k), vcol: true); break;
+                case "wallTop": case "wallCap": case "partition": case "cardboard": case "carpet": case "concrete": case "shelf": case "shelfTop": case "hazard": m = Mats.Lit(Color.white, Tex.Get(k), vcol: true); break;
                 default: m = Mats.Lit(Color.white, Tex.Get("paper"), vcol: true); break;
             }
             m.name = k; mats[k] = m; return m;
         }
 
         // ---- hộp của mình: mặt bên và mặt trên tách vật liệu, toạ độ ảnh và độ tối theo độ cao như finish()
-        static string Kind(string mat) => mat == "carpet" ? "floor" : mat == "cardboard" ? "prop" : mat == "l0paper" ? "paper" : mat == "l0base" ? "prop" : "side";
+        static string Kind(string mat) => mat == "carpet" || mat == "hazard" ? "floor" : mat == "concrete" ? "side" : mat == "cardboard" ? "prop" : mat == "l0paper" ? "paper" : mat == "l0base" ? "prop" : "side";
         static void Finish(MeshB b, V3 p, V3 n, string kind)
         {
             float x = p.x, y = p.y, z = p.z, ax = System.Math.Abs(n.x), az = System.Math.Abs(n.z), u, v, c = 1;
@@ -71,8 +71,8 @@ namespace TDM.Client
             Face(side, new V3(x0, y0, z1), new V3(o.w, 0, 0), new V3(0, o.h, 0), new V3(0, 0, 1), k);
             Face(side, new V3(x1, y0, z0), new V3(-o.w, 0, 0), new V3(0, o.h, 0), new V3(0, 0, -1), k);
             if (o.noTop) return;
-            string tm = o.top ?? (o.mat == "carpet" ? "carpet" : o.mat == "cardboard" ? "cardboard" : "wallTop");
-            Face(B(tm), new V3(x0, y1, z1), new V3(o.w, 0, 0), new V3(0, 0, -o.d), new V3(0, 1, 0), tm == "carpet" ? "floor" : tm == "cardboard" ? "prop" : "top");
+            string tm = o.top ?? (o.mat == "carpet" || o.mat == "concrete" || o.mat == "hazard" ? o.mat : o.mat == "cardboard" ? "cardboard" : "wallTop");
+            Face(B(tm), new V3(x0, y1, z1), new V3(o.w, 0, 0), new V3(0, 0, -o.d), new V3(0, 1, 0), tm == "carpet" || tm == "concrete" || tm == "hazard" ? "floor" : tm == "cardboard" ? "prop" : "top");
         }
         GameObject Add(string name, Mesh mesh, Material m)
         {
@@ -120,6 +120,10 @@ namespace TDM.Client
             var ex = new MeshB();
             foreach (var d in src.deco) if (d.type == "exitLight") ex.Box(d.p.x, d.p.y - 0.03f, d.p.z, 3.2f, 0.06f, 1.2f, Color.white, true, true);
             if (ex.Count > 0) L.Add("exit-lights", ex.Build("exitLights"), L.Mat("exitLight"));
+            // bản 15: đèn treo của map Kho tối (vừa là hình, vừa là vũng sáng cho LookFx)
+            var lp = new MeshB();
+            foreach (var d in src.deco) if (d.type == "lamp") { lp.Box(d.p.x, d.p.y, d.p.z, 1.6f, 0.12f, 0.5f, Color.white, true, true); lp.Box(d.p.x, d.p.y + 0.6f, d.p.z, 0.05f, 1.2f, 0.05f, Color.gray, true, true); L.lights.Add((Cv.P(d.p.x, d.p.y - 0.4f, d.p.z), -1)); }
+            if (lp.Count > 0) L.Add("lamps", lp.Build("lamps"), L.Mat("exitLight"));
             return L;
         }
 

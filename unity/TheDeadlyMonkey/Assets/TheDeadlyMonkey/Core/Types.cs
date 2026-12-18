@@ -6,11 +6,11 @@ namespace TDM.Core
     // phím bấm của một nhân vật trong một bước mô phỏng (máy chủ nhận từ máy khách rồi kiểm tra lại)
     public class Inp
     {
-        public float x, z; public bool sprint, jump, fire, grab, lunge, roar, use, drop, emote, slash, climb, fp, item, ping; // bản 11: item = dùng vật phẩm, ping = báo "Quái ở đây"
+        public float x, z; public bool sprint, jump, fire, grab, lunge, roar, use, drop, emote, slash, climb, fp, item, ping, skill; public int emoteId; // bản 15: skill = kỹ năng quái (K), emoteId = biểu cảm 0-4 // bản 11: item = dùng vật phẩm, ping = báo "Quái ở đây"
         public int mash;
         public V3? aim;
         public float? face, kf, ks, lookYaw, lookP;
-        public void ClearEdges() { jump = fire = grab = lunge = roar = drop = emote = slash = item = ping = false; mash = 0; }
+        public void ClearEdges() { jump = fire = grab = lunge = roar = drop = emote = slash = item = ping = skill = false; mash = 0; }
     }
     public class Mem { public V3 p; public float t; public Char m; }
     public class AiState
@@ -26,7 +26,7 @@ namespace TDM.Core
         public bool hasPlan, planRip, planTwo, slashPick;
         public float rescueT, noRescueT; // khỉ bot đang lao vào đấm quái để cứu bạn
     }
-    public class Stats { public float alive, tasks; public int coins, freed, catches, hits, rescues, rescued, items, hides, doors, swings; }
+    public class Stats { public float alive, tasks; public int coins, freed, catches, hits, rescues, rescued, items, hides, doors, swings, fixes; }
     public class Gun { public int ammo; }
 
     public class Char
@@ -52,6 +52,7 @@ namespace TDM.Core
         // bản 11: vật phẩm đang cầm (Item.*), quái bị đèn pin làm loá, khỉ trốn trong tủ (chỉ số tủ, -1 là không), hồi chiêu ping
         // bản 12: quái Quỷ Rỗng tàng hình một lúc sau cú vồ
         public int item, hideIn = -1; public float blindT, blindImm, invisT, pingCd, hideT, openCd; public bool usePrev;
+        public float skillCd = 8, senseT; public int emoteId; // bản 15
         // bản 14: đu xà (swing: số xà, -1 là không đu), tiếng động, mệt (hết thể lực: đi chậm tới khi hồi 30)
         public int swing = -1; public float swingS, swingTh, swingW, swingCd, noiseCd, noiseR; public bool tired, useEaten;
         public Inp inp = new Inp(); public AiState ai = new AiState(); public Stats st = new Stats();
@@ -87,5 +88,8 @@ namespace TDM.Core
         public List<BotLook> bots;
         public string fur = "cocoa", skin = "maw", weap = "saw", fx = "base"; public bool hat = true, scarf = true;
         public bool allBots;
+        public bool duel; // bản 15: khởi động 1 chọi 1
+        public bool events; // bản 15: sự kiện ngẫu nhiên trong ván (mất điện, sương, quái nổi điên)
+        public bool lowGore; // bản 15: vùng phát hành bật chế độ ít máu: không xé đôi, không nhổ tay
     }
 }

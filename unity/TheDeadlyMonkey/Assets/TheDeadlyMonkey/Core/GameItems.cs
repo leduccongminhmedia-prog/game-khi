@@ -200,7 +200,7 @@ namespace TDM.Core
                     if (s.who > 0 && Rng.F() < dt * 3) Sfx("work", s.p);
                     if (s.prog >= 1)
                     {
-                        s.done = true; s.prog = 1; Sfx("task", s.p);
+                        s.done = true; s.prog = 1; Sfx("task", s.p); foreach (var cc in chars) if (!cc.monster && Hyp2(cc.pos.x - s.p.x, cc.pos.z - s.p.z) < 1.9f) cc.st.fixes++;
                         int left = tasks.Count(x => !x.done);
                         if (brk)
                         {

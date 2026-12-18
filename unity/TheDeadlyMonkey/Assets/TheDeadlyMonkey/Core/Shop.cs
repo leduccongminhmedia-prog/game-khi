@@ -11,8 +11,8 @@ namespace TDM.Core
 
     public static class Shop
     {
-        public static readonly string[] Kinds = { "fur", "skin", "weap", "fx" };
-        public static Item[] List(string kind) => kind == "fur" ? Catalog.Fur : kind == "skin" ? Catalog.Skin : kind == "weap" ? Catalog.Weap : kind == "fx" ? Catalog.Fx : null;
+        public static readonly string[] Kinds = { "fur", "skin", "weap", "fx", "emo" };
+        public static Item[] List(string kind) => kind == "fur" ? Catalog.Fur : kind == "skin" ? Catalog.Skin : kind == "weap" ? Catalog.Weap : kind == "fx" ? Catalog.Fx : kind == "emo" ? Catalog.Emote : null;
         public static Item Get(string kind, string id) { var l = List(kind); if (l == null) return null; foreach (var i in l) if (i.id == id) return i; return null; }
         public static string Key(string kind, string id) => kind + ":" + id;
         // owned: "fur:black,skin:hollow,..."
@@ -23,7 +23,7 @@ namespace TDM.Core
             return s;
         }
         public static string Join(HashSet<string> s) => string.Join(",", s);
-        public static bool Owns(HashSet<string> owned, string kind, Item it) => it != null && ((it.price <= 0 && it.award == null) || (owned != null && owned.Contains(Key(kind, it.id))));
+        public static bool Owns(HashSet<string> owned, string kind, Item it) => it != null && ((it.price <= 0 && it.award == null && it.ads <= 0 && it.gift == null) || (owned != null && owned.Contains(Key(kind, it.id))));
         // đồ mặc được: có sẵn hoặc đã mua. Cấp chỉ là điều kiện để MUA (đã mua thì luôn mặc được).
         public static bool CanWear(HashSet<string> owned, string kind, Item it) => Owns(owned, kind, it);
         public static string Default(string kind) => kind == "fur" ? "cocoa" : kind == "skin" ? "maw" : kind == "weap" ? "saw" : "base";
@@ -43,9 +43,13 @@ namespace TDM.Core
             if (Owns(owned, kind, it)) return en ? "You already own it." : "Bạn đã có món này rồi.";
             // bản 14: không khoá đồ theo cấp nữa, chỉ cần đủ chuối (cấp để khoe và xếp hạng)
             if (it.award != null) return en ? "Season reward only: reach " + Ranks.Name(it.award, true) + " this season." : "Chỉ là quà cuối mùa: đạt hạng " + Ranks.Name(it.award, false) + " trong mùa này.";
+            if (it.gift != null) return it.gift == "login7" ? (en ? "Gift for logging in 7 days in a row." : "Quà khi vào game 7 ngày liền.") : it.gift == "starter" ? (en ? "Comes with the Starter pack." : "Có trong Gói khởi đầu.") : (en ? "Gift for inviting a friend." : "Quà khi mời được bạn chơi.");
+            if (it.price <= 0 && it.ads > 0) return en ? "Unlock it by watching " + it.ads + " ads." : "Mở món này bằng cách xem " + it.ads + " quảng cáo.";
             if (bal < it.price) return en ? "Not enough bananas." : "Không đủ chuối.";
             return null;
         }
+        // bản 15: quảng cáo có thưởng. Mỗi người xem tối đa AD_DAY quảng cáo một ngày, mỗi quảng cáo phải xem ít nhất AD_MIN_SEC giây.
+        public const int AD_DAY = 10, AD_MIN_SEC = 12;
         // gói nạp (chỉ hiển thị; giá là ví dụ, chưa thu tiền)
         public static readonly Pack[] Packs =
         {

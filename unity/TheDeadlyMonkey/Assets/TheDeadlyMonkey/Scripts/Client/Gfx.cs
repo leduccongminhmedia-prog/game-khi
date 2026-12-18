@@ -106,6 +106,13 @@ namespace TDM.Client
             float k = 2.3f / Mathf.PI, ka = 0.55f / Mathf.PI;
             SetLook(new Vector4(s.r * k + a.r * ka, s.g * k + a.g * ka, s.b * k + a.b * ka, 1), new Vector4(g.r * k + a.r * ka, g.g * k + a.g * ka, g.b * k + a.b * ka, 1), Cv.Hex(0xb3a55f), 14, 78);
         }
+        // bản 15: map Kho tối: ánh sáng lạnh, rất tối, sương đen gần hơn
+        public static void Warehouse()
+        {
+            Color s = Cv.Hex(0x9fb4d0).linear, g = Cv.Hex(0x2a2620).linear;
+            float k = 0.75f / Mathf.PI;
+            SetLook(new Vector4(s.r * k, s.g * k, s.b * k, 1), new Vector4(g.r * k, g.g * k, g.b * k, 1), Cv.Hex(0x0c0d10), 8, 46);
+        }
     }
 
     // ảnh vẽ bằng code (thay cho canvas của bản web)
@@ -155,6 +162,19 @@ namespace TDM.Client
                     p = new Pix(256, 256, C(0x8d7a45)); p.Noise(0.16f, 6500);
                     p.Radial(128, 128, 5, 160, A(255, 240, 180, 0.28f), A(40, 30, 10, 0.18f));
                     for (int i = 0; i < 3; i++) p.Blob(Rf * 256, Rf * 256, 15 + Rf * 30, 10 + Rf * 20, A(70, 55, 25, 0.22f)); break;
+                // bản 15: vật liệu map Kho tối
+                case "concrete":
+                    p = new Pix(256, 256, C(0x5b5a55)); p.Noise(0.14f, 7000);
+                    for (int i = 0; i < 4; i++) p.Blob(Rf * 256, Rf * 256, 20 + Rf * 40, 12 + Rf * 30, A(30, 28, 24, 0.25f));
+                    p.Rect(0, 0, 256, 2, A(20, 20, 20, 0.5f)); p.Rect(0, 0, 2, 256, A(20, 20, 20, 0.5f)); break;
+                case "shelf":
+                    p = new Pix(128, 128, C(0x2f3a4a)); p.Noise(0.1f, 900);
+                    for (int i = 0; i < 128; i += 32) p.Rect(0, i, 128, 6, C(0xd07a1e)); // xà ngang cam
+                    p.Rect(0, 0, 8, 128, C(0x23476e)); p.Rect(120, 0, 8, 128, C(0x23476e));
+                    for (int i = 8; i < 128; i += 32) for (int j = 12; j < 120; j += 28) p.Rect(j, i, 18, 16, A(150, 110, 70, 0.7f)); break; // hàng trên kệ
+                case "shelfTop": p = new Pix(64, 64, C(0x6b5a3a)); p.Noise(0.18f, 600); for (int i = 0; i < 64; i += 8) p.Rect(0, i, 64, 1, A(0, 0, 0, 0.3f)); break;
+                case "hazard":
+                    p = new Pix(128, 128, C(0x2a2a2a)); for (int i = -128; i < 128; i += 32) for (int j = 0; j < 128; j++) p.Rect(i + j, j, 14, 1, C(0xe0b020)); break;
                 case "ceiling":
                     p = new Pix(128, 128, C(0xcfc7a8)); p.Noise(0.08f, 1500); p.Rect(0, 0, 128, 3, A(80, 70, 40, 0.5f)); p.Rect(0, 0, 3, 128, A(80, 70, 40, 0.5f));
                     for (int i = 0; i < 60; i++) p.Rect(Rf * 128, Rf * 128, 2, 2, A(90, 80, 50, 0.25f)); break;

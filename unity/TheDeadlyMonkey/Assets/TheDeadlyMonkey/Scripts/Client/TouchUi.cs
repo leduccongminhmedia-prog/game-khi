@@ -114,7 +114,7 @@ namespace TDM.Client
     public partial class Ui
     {
         RectTransform tLayer; TouchPad tPad;
-        TouchBtn tAttack, tJump, tPrim, tLunge, tDash, tRoar, tRip, tRelease, tRun, tUse, tWave, tView, tPause, tChat, tVoice, tSpec, tItem, tPing;
+        TouchBtn tAttack, tJump, tPrim, tLunge, tDash, tRoar, tRip, tRelease, tRun, tUse, tWave, tView, tPause, tChat, tVoice, tSpec, tItem, tPing, tSkill;
         public bool nearUse; // có thứ để nhặt / sửa ngay cạnh (HUD tính)
         static Sprite TS(string n) => UiArt.Get("touch2/" + n + ".png");
         // chữ dưới nút (ảnh nút chỉ có biểu tượng, chữ theo ngôn ngữ do mã vẽ)
@@ -126,7 +126,7 @@ namespace TDM.Client
             ["drop"] = new[] { "Bỏ ná", "Drop" }, ["spec"] = new[] { "Đổi người", "Switch" }, ["run"] = new[] { "Chạy", "Run" }, ["use"] = new[] { "Nhặt · Sửa", "Use" },
             ["wave"] = new[] { "Vẫy tay", "Wave" }, ["view"] = new[] { "Góc nhìn", "View" }, ["pause"] = new[] { "", "" }, ["chat"] = new[] { "Chat", "Chat" }, ["voice"] = new[] { "Nói", "Talk" },
             ["light"] = new[] { "Đèn pin", "Flashlight" }, ["smoke"] = new[] { "Bom khói", "Smoke" }, ["bandage"] = new[] { "Băng", "Bandage" }, ["hide"] = new[] { "Trốn", "Hide" },
-            ["unhide"] = new[] { "Ra ngoài", "Get out" }, ["open"] = new[] { "Mở tủ", "Open" }, ["ping"] = new[] { "Quái ở đây", "Monster here" },
+            ["unhide"] = new[] { "Ra ngoài", "Get out" }, ["open"] = new[] { "Mở tủ", "Open" }, ["ping"] = new[] { "Quái ở đây", "Monster here" }, ["skill"] = new[] { "Kỹ năng", "Skill" }, ["emo"] = new[] { "Biểu cảm", "Emote" },
         };
         static string TL(string key) => TLAB.TryGetValue(key, out var v) ? v[I18n.En ? 1 : 0] : key;
         readonly Dictionary<TouchBtn, Text> tLab = new Dictionary<TouchBtn, Text>();
@@ -191,10 +191,12 @@ namespace TDM.Client
             // bản 11: vật phẩm đang cầm (đèn pin / bom khói / băng) và ping "Quái ở đây"
             tItem = TBtn("light", 140, -640, 300); tItem.down = () => Controls.Press(Controls.Act.Item);
             tPing = TBtn("ping", 110, 300, 780, 0, 0); tPing.down = () => Controls.Press(Controls.Act.Ping); AddCd(tPing);
+            // bản 15: kỹ năng riêng của mặt quái (đánh hơi / tàng hình / đặt bẫy)
+            tSkill = TBtn("skill", 130, -640, 470); tSkill.down = () => Controls.Press(Controls.Act.Skill); AddCd(tSkill);
             // hàng nút nhỏ trên cùng bên phải
             tPause = TBtn("pause", 110, -75, -75, 1, 1); tPause.down = () => R.PauseGame();
             tView = TBtn("view", 100, -190, -75, 1, 1); tView.down = () => Controls.Press(Controls.Act.ToggleView);
-            tWave = TBtn("wave", 100, -300, -75, 1, 1); tWave.down = () => Controls.Press(Controls.Act.Emote);
+            tWave = TBtn("wave", 100, -300, -75, 1, 1); tWave.down = () => { Controls.emoteId = Controls.NextEmote(); Controls.Press(Controls.Act.Emote); }; // bản 15: bấm liên tục đổi qua các biểu cảm đã có
             tChat = TBtn("chat", 100, -410, -75, 1, 1); tChat.down = () => { if (R.online) OpenChat(); };
             tVoice = TBtn("voice", 100, -520, -75, 1, 1); tVoice.down = () => Controls.voiceHeld = true; tVoice.up = () => Controls.voiceHeld = false;
             ApplyLayout();
@@ -204,7 +206,7 @@ namespace TDM.Client
         public class TDef { public RectTransform rt; public Vector2 pos; public float size, ax, ay; public string art; }
         readonly Dictionary<string, TDef> tDef = new Dictionary<string, TDef>();
         // tên nút hiện trong màn chỉnh (nút chỉ thấy khi trực tuyến vẫn chỉnh được)
-        static readonly string[] LayNames = { "stick", "attack", "jump", "grab", "lunge", "roar", "rip", "release", "run", "use", "light", "ping", "pause", "view", "wave", "chat", "voice" };
+        static readonly string[] LayNames = { "stick", "attack", "jump", "grab", "lunge", "roar", "rip", "release", "run", "use", "light", "ping", "skill", "pause", "view", "wave", "chat", "voice" };
         public static Dictionary<string, Vector3> ParseLay(string s)
         {
             var d = new Dictionary<string, Vector3>();
@@ -264,6 +266,7 @@ namespace TDM.Client
             Show(tRelease, alive && ((hold && p.killK == 0) || (!mon && !held && p.gun != null))); // khỉ chỉ thấy nút Thả khi đang cầm ná
             TSet(tRelease, "release", mon ? "release" : "drop");
             Show(tDash, alive && !mon);
+            var sk = Game.SkillOf(p); Show(tSkill, alive && mon && sk != null && !hold); if (sk != null) tSkill.Cd(p.skillCd / Game.SkillCdOf(sk));
             if (mon) { tLunge.Cd(p.lungeCd / Game.LungeCd(p)); tRoar.Cd(p.roarCd / Game.RoarCdOf(p)); }
             else tDash.Cd(p.dashCd / Tuning.Dash.cd);
             Show(tRun, alive && !held);

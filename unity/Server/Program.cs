@@ -18,6 +18,10 @@ void Log(params object[] a) => Console.WriteLine(DateTime.UtcNow.ToString("yyyy-
 if (args.Length > 0 && args[0] == "admin") { Admin.Run(new Db(dataDir), args.Skip(1).ToArray()); return; }
 
 var db = new Db(dataDir);
+// bản 15: vùng phát hành (nhãn tuổi, giới hạn giờ chơi dưới 18, chế độ ít máu) và gửi email lấy lại mật khẩu
+Hub.LoadRegion(dataDir); Mailer.Load();
+Log("Vùng phát hành:", Hub.Region.id, "nhãn", Hub.Region.label, Hub.Region.teenLimit ? $"giới hạn {Hub.Region.teenMin} phút/ngày cho dưới 18" : "không giới hạn giờ", Hub.Region.lowGore ? "ít máu" : "máu đầy đủ", "(sửa data/region.json)");
+Log(Mailer.On ? "Gửi email: bật" : "Gửi email: tắt (chưa đặt SMTP_HOST / SMTP_FROM), quên mật khẩu bằng email chưa dùng được");
 // bản 14: nội dung chỉnh bằng tệp (giá, đồ mới, thời gian chế độ...): data/content.json, chưa có thì ghi bản mẫu
 {
     var cf = Path.Combine(dataDir, "content.json");
@@ -115,6 +119,23 @@ app.MapMethods("/avatar", new[] { "POST", "DELETE" }, async (HttpContext ctx) =>
     int ver; lock (hub.L) { db.SetAvatar(row.id, b, type); hub.AfterAvatar(row.id); ver = db.GetAvatar(row.id).ver; }
     return Results.Text(Json.Write(new JObj { ["ok"] = true, ["av"] = ver }), "application/json");
 });
+// bản 15: báo lỗi tự động từ game (không cần đăng nhập, giới hạn 30 lần/giờ mỗi IP)
+app.MapPost("/crash", async (HttpContext ctx) =>
+{
+    if (!hub.limCrash.Take(IpOf(ctx))) return Results.StatusCode(429);
+    var ms = new MemoryStream(); var buf = new byte[8192]; int n;
+    while ((n = await ctx.Request.Body.ReadAsync(buf)) > 0) { ms.Write(buf, 0, n); if (ms.Length > 16384) return Results.StatusCode(413); }
+    if (!Json.TryParse(System.Text.Encoding.UTF8.GetString(ms.ToArray()), out var o)) return Results.StatusCode(400);
+    var row = UserFromAuth(ctx);
+    lock (hub.L) hub.Crash(IpOf(ctx), row?.id ?? 0, o);
+    return Results.Text("{\"ok\":true}", "application/json");
+});
+// bản 15: trang quản trị trên trình duyệt (đăng nhập bằng tài khoản admin). Trang chỉ là HTML tĩnh, mọi lệnh đi qua /ws như trong game.
+app.MapGet("/admin", (HttpContext ctx) =>
+{
+    var h = ctx.Response.Headers; h["Content-Security-Policy"] = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' ws: wss:; img-src 'self' data:"; h["X-Frame-Options"] = "DENY"; h["Referrer-Policy"] = "no-referrer"; h.CacheControl = "no-store";
+    return Results.Content(AdminPage.Html, "text/html; charset=utf-8");
+});
 app.Map("/ws", async (HttpContext ctx) =>
 {
     if (!ctx.WebSockets.IsWebSocketRequest) { ctx.Response.StatusCode = 400; return; }
@@ -125,12 +146,13 @@ app.Map("/ws", async (HttpContext ctx) =>
 // vòng lặp các phòng: 60 lần mỗi giây, một luồng riêng
 var loop = new Thread(() =>
 {
-    var sw = Stopwatch.StartNew(); double lastT = 0, next = 0, houseT = 60;
+    var sw = Stopwatch.StartNew(); double lastT = 0, next = 0, houseT = 60, secT = 1;
     while (!stop.IsCancellationRequested)
     {
         double t = sw.Elapsed.TotalSeconds; float dt = (float)Math.Min(0.1, t - lastT); lastT = t;
         hub.TickRooms(dt);
         houseT -= dt; if (houseT <= 0) { houseT = 60; hub.Housekeep(); }
+        secT -= dt; if (secT <= 0) { secT = 1; hub.TickSecond(); }
         next += 1.0 / 60; double wait = next - sw.Elapsed.TotalSeconds;
         if (wait > 0) Thread.Sleep(TimeSpan.FromSeconds(wait)); else if (wait < -0.25) next = sw.Elapsed.TotalSeconds;
     }

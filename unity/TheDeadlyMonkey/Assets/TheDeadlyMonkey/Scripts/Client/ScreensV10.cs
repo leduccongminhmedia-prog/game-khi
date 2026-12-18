@@ -395,7 +395,7 @@ namespace TDM.Client
 
         // ---------------- cửa hàng (mua bằng chuối trong game, máy chủ trừ ví) + mặc đồ
         string shTab = "khi"; RectTransform shList; Text shLv; Image shBar; readonly List<Button> shTabs = new List<Button>();
-        static readonly string[] TABS = { "khi", "Khỉ", "tp", "Phụ kiện", "quai", "Quái Khỉ", "vk", "Vũ khí", "fx", "Vệt lướt" };
+        static readonly string[] TABS = { "khi", "Khỉ", "tp", "Phụ kiện", "quai", "Quái Khỉ", "vk", "Vũ khí", "fx", "Vệt lướt", "emo", "Biểu cảm" };
         void BuildShop()
         {
             var s = Scr("shop", false, 1300, 1000);
@@ -438,25 +438,37 @@ namespace TDM.Client
                 ShopCard(Pic("shop/fur_" + Prefs.fur + "_scarf.png"), T("Khăn quàng sao"), Prefs.scarf ? T("Đang quàng · bấm để tháo") : T("Không quàng · bấm để quàng"), Prefs.scarf, Color.gray, () => { Prefs.scarf = !Prefs.scarf; R.PushSaveSoon(); RenderShop(); });
                 return;
             }
-            string kind = shTab == "khi" ? "fur" : shTab == "vk" ? "weap" : shTab == "fx" ? "fx" : "skin";
+            string kind = shTab == "khi" ? "fur" : shTab == "vk" ? "weap" : shTab == "fx" ? "fx" : shTab == "emo" ? "emo" : "skin";
             foreach (var f in Shop.List(kind))
             {
                 if (f.id == "none") continue;
-                string id = f.id; string curId = kind == "fur" ? Prefs.fur : kind == "weap" ? Prefs.weap : kind == "fx" ? Prefs.fx : Prefs.skin; bool on = curId == id;
+                string id = f.id; string curId = kind == "fur" ? Prefs.fur : kind == "weap" ? Prefs.weap : kind == "fx" ? Prefs.fx : kind == "emo" ? null : Prefs.skin; bool on = curId == id;
                 string pic = kind == "fur" ? "shop/fur_" + id + "_" + Prefs.GearPic + ".png" : kind == "weap" ? "shop/weap_" + id + ".png" : kind == "skin" ? "shop/skin_" + id + ".png" : null;
                 bool have = Prefs.Wear(kind, f); bool lvOk = true;
                 string nm = I18n.En && f.nameEn != null ? f.nameEn : f.name;
-                string sub = on ? L("Đang mặc", "Wearing") : have ? L("Mặc", "Wear") : f.award != null ? L("Quà mùa: hạng " + TierName(f.award), "Season reward: " + TierName(f.award)) : L(f.price + " chuối", f.price + " bananas");
+                // bản 15: món mở bằng quảng cáo có thưởng (bản điện thoại): hiện số lượt đã xem
+                bool adIt = f.ads > 0 && !have && f.award == null; int adSeen = adIt ? AdSeen(kind, id) : 0;
+                string adSub = L("Xem QC " + adSeen + "/" + f.ads, "Ads " + adSeen + "/" + f.ads) + (f.price > 0 ? L(" hoặc " + f.price + " chuối", " or " + f.price + " bananas") : "");
+                string sub = on ? L("Đang mặc", "Wearing") : have ? (kind == "emo" ? L("Đã có · phím " + (Catalog.EmoteIndex(id) + 1), "Owned · key " + (Catalog.EmoteIndex(id) + 1)) : L("Mặc", "Wear")) : f.gift != null ? L("Quà tặng", "Gift") : f.award != null ? L("Quà mùa: hạng " + TierName(f.award), "Season reward: " + TierName(f.award)) : adIt && AdsHere ? adSub : L(f.price + " chuối", f.price + " bananas");
                 ShopCard(Pic(pic), nm, sub, on, Cv.Hex((int)f.c), () =>
                 {
+                    if (have && kind == "emo") { int ei = Catalog.EmoteIndex(id); Toast(L("Trong ván bấm phím " + (ei + 1) + (ei == 0 ? " hoặc Q" : "") + " để dùng. Điện thoại: bấm nút Vẫy tay liên tục để đổi biểu cảm.", "In a round press " + (ei + 1) + (ei == 0 ? " or Q" : "") + ". On phones, tap the Wave button repeatedly to cycle emotes.")); return; }
                     if (have) { SetWear(kind, id); R.PushSaveSoon(); RenderShop(); return; }
+                    if (f.gift != null) { Toast(Shop.Why(kind, id, Prefs.owned, lv, Prefs.bal, I18n.En)); return; }
+                    if (adIt && AdsHere && Net.LoggedIn)
+                    {
+                        if (f.price <= 0 || Prefs.bal < f.price) { Toast(L("Xem quảng cáo " + (adSeen + 1) + "/" + f.ads + " để mở " + nm + "?", "Watch ad " + (adSeen + 1) + "/" + f.ads + " to unlock " + nm + "?"), 8, L("Xem", "Watch"), () => WatchAd(kind, id, nm)); return; }
+                        Toast(L("Mở " + nm + ": xem quảng cáo " + (adSeen + 1) + "/" + f.ads + ", hoặc mua " + f.price + " chuối.", "Unlock " + nm + ": watch ad " + (adSeen + 1) + "/" + f.ads + ", or buy for " + f.price + " bananas."), 9, L("Xem QC", "Watch ad"), () => WatchAd(kind, id, nm));
+                    }
                     var why = Shop.Why(kind, id, Prefs.owned, lv, Prefs.bal, I18n.En);
                     if (why != null) { Toast(why + (why.Contains("chuối") || why.Contains("bananas") ? L(" Chơi online để kiếm thêm.", " Play online to earn more.") : "")); return; }
                     Toast(L("Mua " + nm + " với " + f.price + " chuối? Ví còn " + (Prefs.bal - f.price) + ".", "Buy " + nm + " for " + f.price + " bananas? Wallet left: " + (Prefs.bal - f.price) + "."), 8, L("Mua", "Buy"),
                         () => Net.Req("shop.buy", new JObj { ["kind"] = kind, ["id"] = id, ["en"] = I18n.En }, res => { Net.TakeMe(res); Sfx.Play("win"); Toast(L("Đã mua và mặc " + nm + ".", "Bought and equipped " + nm + ".")); }, e => Toast(T(e))));
-                }, !have && (!lvOk || f.award != null), f.price > 0 && !have ? f.price : 0, kind == "skin" ? Catalog.Perk(id, I18n.En) : null);
+                }, !have && (!lvOk || f.award != null || f.gift != null), f.price > 0 && !have ? f.price : 0, kind == "skin" ? SkinPerk(id) : null);
             }
         }
+        // bản 15: dải dưới ảnh mặt quái: kỹ năng bị động + kỹ năng bấm K
+        static string SkinPerk(string id) { var c = new Char { monster = true, skin = id }; var k = Game.SkillOf(c); return Catalog.Perk(id, I18n.En) + (k != null ? " · K: " + Game.SkillName(k, I18n.En) : ""); }
         static void SetWear(string kind, string id) { if (kind == "fur") Prefs.fur = id; else if (kind == "weap") Prefs.weap = id; else if (kind == "fx") Prefs.fx = id; else Prefs.skin = id; }
         static Sprite Pic(string rel) => rel == null ? null : UiArt.Get(rel);
         void ShopCard(Sprite pic, string name, string sub, bool on, Color c, System.Action click, bool locked = false, int price = 0, string perk = null)
@@ -501,6 +513,16 @@ namespace TDM.Client
         void RenderTopup()
         {
             if (!tpList) return; RefreshWallet(); Clear(tpList);
+            // bản 15: gói khởi đầu (một lần cho mỗi tài khoản): lông Tân binh + 1.000 chuối. Thanh toán thật chưa mở.
+            {
+                var c = HasKit ? ArtPanel(tpList, "pack") : Panel(tpList, "pack"); VList(c, 6, 10, TextAnchor.UpperCenter); LE(c, 0, 370, 1);
+                var tag = HeadTxt(c.transform, L("MỘT LẦN DUY NHẤT", "ONE TIME ONLY"), 20, Theme.Blood2); LE(tag, -1, 26);
+                var nm = HeadTxt(c.transform, L("Gói khởi đầu", "Starter pack"), 30, Theme.Ink); LE(nm, -1, 40);
+                var n = HeadTxt(c.transform, L("Lông Tân binh", "Rookie fur"), 30, Theme.Gold); LE(n, -1, 50);
+                var bn = HeadTxt(c.transform, L("+ 1.000 chuối", "+ 1,000 bananas"), 26, Theme.Green); LE(bn, -1, 70);
+                var pr = HeadTxt(c.transform, "19.000đ", 28, Theme.Ink); LE(pr, -1, 40);
+                Btn(c.transform, L("Chưa mở", "Not open yet"), () => Net.Req("shop.starter", null, null, e => Toast(T(e))), "sec", 20, -1, 54);
+            }
             foreach (var pk in Shop.Packs)
             {
                 var c = HasKit ? ArtPanel(tpList, "pack") : Panel(tpList, "pack"); VList(c, 6, 10, TextAnchor.UpperCenter); LE(c, 0, 370, 1);

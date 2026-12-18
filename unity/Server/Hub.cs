@@ -10,11 +10,11 @@ namespace TDM.Server;
 public class User
 {
     public long id, coins, games, wins, bal, rescues, catches, escapes, monGames, rp = 1000, rpPeak = 1000; public string username, display, agegrp, role = ""; public int avatarVer; public Proto.SaveData save;
-    public HashSet<string> owned = new(); public bool IsAdmin => role == "admin";
+    public HashSet<string> owned = new(); public bool IsAdmin => role == "admin"; public int terms; public bool guest; public string email, title;
     public void Lock() => Shop.Lock(ref save.fur, ref save.skin, ref save.weap, ref save.fx, owned); // đồ chưa mua thì không cho mặc
-    public static User From(UserRow r) => new() { id = r.id, username = r.username, display = r.display, agegrp = r.agegrp, coins = r.coins, avatarVer = r.avatarVer, games = r.games, wins = r.wins, bal = r.bal, rescues = r.rescues, catches = r.catches, escapes = r.escapes, monGames = r.monGames, rp = r.rp, rpPeak = r.rpPeak, role = r.role ?? "", owned = Shop.Parse(r.owned), save = Proto.CleanSave(Json.TryParse(r.save, out var o) ? o : null) };
+    public static User From(UserRow r) => new() { id = r.id, username = r.username, display = r.display, agegrp = r.agegrp, coins = r.coins, avatarVer = r.avatarVer, games = r.games, wins = r.wins, bal = r.bal, rescues = r.rescues, catches = r.catches, escapes = r.escapes, monGames = r.monGames, rp = r.rp, rpPeak = r.rpPeak, role = r.role ?? "", terms = r.terms, guest = r.guest, email = r.email, owned = Shop.Parse(r.owned), save = Proto.CleanSave(Json.TryParse(r.save, out var o) ? o : null) };
     // thông tin gửi cho chính chủ (không có ngày sinh)
-    public JObj MeInfo() => new() { ["id"] = id, ["username"] = username, ["display"] = display, ["group"] = agegrp, ["coins"] = coins, ["lv"] = Progress.Level(coins), ["av"] = avatarVer, ["games"] = games, ["wins"] = wins, ["bal"] = bal, ["resc"] = rescues, ["catch"] = catches, ["esc"] = escapes, ["mg"] = monGames, ["owned"] = Shop.Join(owned), ["admin"] = IsAdmin, ["rp"] = rp, ["tier"] = Ranks.Id(rp), ["peak"] = Ranks.Id(rpPeak) };
+    public JObj MeInfo() => new() { ["id"] = id, ["username"] = username, ["display"] = display, ["group"] = agegrp, ["coins"] = coins, ["lv"] = Progress.Level(coins), ["av"] = avatarVer, ["games"] = games, ["wins"] = wins, ["bal"] = bal, ["resc"] = rescues, ["catch"] = catches, ["esc"] = escapes, ["mg"] = monGames, ["owned"] = Shop.Join(owned), ["admin"] = IsAdmin, ["rp"] = rp, ["tier"] = Ranks.Id(rp), ["peak"] = Ranks.Id(rpPeak), ["terms"] = terms, ["termsVer"] = Proto.TERMS_VER, ["guest"] = guest, ["mail"] = Hub.MaskEmail(email), ["title"] = title };
 }
 public record ChatRec(long from, long to, string text, long at);
 public class UserErr : Exception { public UserErr(string m) : base(m) { } }
@@ -24,7 +24,8 @@ public class Conn
     static int nextId = 1;
     public readonly int id = Interlocked.Increment(ref nextId);
     public readonly WebSocket ws; public readonly string ip;
-    public User user; public Room room; public bool replaced; public int strikes;
+    public User user; public Room room; public bool replaced, web; public int strikes; public string dev;
+    public long muteUntil, muteLen; public readonly Queue<long> overs = new(); public readonly Queue<(string key, long at)> recent = new();
     public readonly List<ChatRec> dms = new();
     public readonly Bucket limMsg = new(80, 60), limInput = new(45, 40), limChat = new(5, 1 / 1.2), limSocial = new(15, 15 / 60.0), limVoice = new(40, 30), limReport = new(5, 5 / 3600.0);
     record struct Out(byte[] data, WebSocketMessageType type, int closeCode, string reason);
@@ -76,7 +77,9 @@ public partial class Hub
     public readonly Limiter limAvatar = new(10, 10 / 3600.0);
 
     public Hub(Db db) { this.db = db; }
-    public void Housekeep() { lock (L) { foreach (var l in new[] { limRegister, limRegTry, limLoginIp, limLoginUser, limConn, limAvatar }) l.Sweep(); db.CleanSessions(Now); } }
+    public void Housekeep() { lock (L) { foreach (var l in new[] { limRegister, limRegTry, limLoginIp, limLoginUser, limConn, limAvatar }) l.Sweep(); db.CleanSessions(Now); Housekeep15(); } }
+    public void TickSecond() { lock (L) TickMaint(); }
+    static string CleanDev(object o) => o is string s && s.Length >= 8 && s.Length <= 64 && s.All(char.IsLetterOrDigit) ? s : null;
 
     public UserRow AddCoins(long uid, int n, bool won, int rescues = 0, int catches = 0, bool escaped = false, bool mon = false, int rpd = 0)
     {
@@ -95,7 +98,7 @@ public partial class Hub
 
     User Attach(Conn conn, UserRow row)
     {
-        var u = User.From(row); u.Lock();
+        var u = User.From(row); u.Lock(); u.title = db.UStr(u.id, "title"); if (conn.dev != null) db.USet(u.id, "dev", conn.dev);
         if (online.TryGetValue(u.id, out var old) && old != conn)
         {
             old.Send(new JObj("kicked") { ["reason"] = "Tài khoản vừa đăng nhập ở nơi khác." }); old.replaced = true; old.Close(4001, "replaced");
@@ -105,11 +108,15 @@ public partial class Hub
         // đang dở ván trong phòng nào thì vào lại phòng đó
         foreach (var r in rooms.Values) if (r.members.ContainsKey(u.id)) { r.Join(u, conn); break; }
         NotifyFriends(u.id);
+        AfterAttach15(conn);
         return u;
     }
+    // bản 15: trang quản trị trên trình duyệt đăng nhập riêng, không đá phiên chơi game của admin
+    User WebAttach(Conn conn, UserRow row) { var u = User.From(row); conn.user = u; conn.web = true; return u; }
     void Detach(Conn conn)
     {
         var u = conn.user; if (u == null) return;
+        if (conn.web) { conn.user = null; return; }
         if (online.TryGetValue(u.id, out var cur) && cur == conn)
         {
             online.Remove(u.id);
@@ -118,7 +125,7 @@ public partial class Hub
         }
         conn.user = null;
     }
-    string NewSession(long uid) { var t = Auth.NewToken(); db.AddSession(Auth.TokenHash(t), uid, Now + Auth.SESSION_DAYS * 86_400_000L); return t; }
+    string NewSession(long uid, double hours = Auth.SESSION_DAYS * 24) { var t = Auth.NewToken(); db.AddSession(Auth.TokenHash(t), uid, Now + (long)(hours * 3_600_000L)); return t; }
 
     // ---------------- bạn bè
     List<object> FriendList(long uid) => db.FriendsOf(uid).Select(r =>
@@ -145,17 +152,18 @@ public partial class Hub
                 int cp = Json.I(m.GetValueOrDefault("proto"), -1);
                 if (cp < Proto.PROTO) Fail("Bản game cũ (" + cp + "), máy chủ cần bản " + Proto.PROTO + ". Hãy tải bản mới.");
                 if (cp > Proto.PROTO) Fail("Máy chủ đang chạy bản cũ (" + Proto.PROTO + "), game là bản " + cp + ". Hãy cập nhật máy chủ (MayChu_Windows).");
+                c.dev = CleanDev(m.GetValueOrDefault("dev"));
                 if (m.GetValueOrDefault("token") is string tok && tok.Length > 0)
                 {
                     var s = db.Session(Auth.TokenHash(tok));
                     if (s != null && s.Value.expires > Now)
                     {
                         var row = db.UserById(s.Value.uid);
-                        if (row != null && !row.banned) { var u = Attach(c, row); return new JObj { ["user"] = u.MeInfo(), ["save"] = u.save.ToJ(), ["news"] = News(), ["content"] = ContentObj() }; }
-                        if (row != null && row.banned) return new JObj { ["banned"] = row.banReason ?? "Tài khoản đã bị khoá." };
+                        if (row != null && !db.StillBanned(row, Now)) { CheckMaint(c, row.IsAdmin); var u = Attach(c, row); return new JObj { ["user"] = u.MeInfo(), ["save"] = u.save.ToJ(), ["news"] = News(), ["content"] = ContentObj(), ["region"] = Region.ToJ() }; }
+                        if (row != null && row.banned) return new JObj { ["banned"] = BanText(row) };
                     }
                 }
-                return new JObj { ["user"] = null, ["content"] = ContentObj() };
+                return new JObj { ["user"] = null, ["content"] = ContentObj(), ["region"] = Region.ToJ(), ["mail"] = Mailer.On, ["maint"] = MaintObj() };
             },
             ["logout"] = (c, m) =>
             {
@@ -174,7 +182,7 @@ public partial class Hub
                 db.SetDisplay(u.id, d); u.display = d; NotifyFriends(u.id); c.room?.Sync();
                 return new JObj { ["user"] = u.MeInfo() };
             },
-            ["me"] = (c, m) => { var u = Need(c); var row = db.UserById(u.id); u.coins = row.coins; u.bal = row.bal; u.games = row.games; u.wins = row.wins; u.rescues = row.rescues; u.catches = row.catches; u.escapes = row.escapes; u.monGames = row.monGames; u.rp = row.rp; u.rpPeak = row.rpPeak; u.owned = Shop.Parse(row.owned); u.role = row.role; u.avatarVer = row.avatarVer; return new JObj { ["user"] = u.MeInfo(), ["save"] = u.save.ToJ(), ["news"] = News() }; },
+            ["me"] = (c, m) => { var u = Need(c); var row = db.UserById(u.id); u.coins = row.coins; u.bal = row.bal; u.games = row.games; u.wins = row.wins; u.rescues = row.rescues; u.catches = row.catches; u.escapes = row.escapes; u.monGames = row.monGames; u.rp = row.rp; u.rpPeak = row.rpPeak; u.owned = Shop.Parse(row.owned); u.role = row.role; u.avatarVer = row.avatarVer; u.terms = row.terms; u.guest = row.guest; u.email = row.email; return new JObj { ["user"] = u.MeInfo(), ["save"] = u.save.ToJ(), ["news"] = News() }; },
             ["friends"] = (c, m) => new JObj { ["list"] = FriendList(Need(c).id) },
             // ---- cửa hàng: máy chủ kiểm tra cấp + ví rồi mới trừ chuối
             ["shop.buy"] = (c, m) =>
@@ -187,7 +195,7 @@ public partial class Hub
                 if (!db.Buy(u.id, it.price, Shop.Join(nw))) Fail("Không đủ chuối.");
                 u.owned = nw; u.bal -= it.price;
                 // mua xong mặc luôn
-                if (kind == "fur") u.save.fur = id; else if (kind == "skin") u.save.skin = id; else if (kind == "weap") u.save.weap = id; else u.save.fx = id;
+                if (kind == "fur") u.save.fur = id; else if (kind == "skin") u.save.skin = id; else if (kind == "weap") u.save.weap = id; else if (kind == "fx") u.save.fx = id;
                 u.Lock(); db.SetSave(u.id, Json.Write(u.save.ToJ()));
                 Log("shop", u.username, kind, id, it.price);
                 return new JObj { ["user"] = u.MeInfo(), ["save"] = u.save.ToJ() };
@@ -218,12 +226,14 @@ public partial class Hub
                 bool on = m.GetValueOrDefault("on") is not false;
                 if (on)
                 {
-                    db.Ban(row.id, (m.GetValueOrDefault("reason") as string ?? "vi phạm luật chơi").Trim()); db.DelSessionsOf(row.id);
-                    if (online.TryGetValue(row.id, out var oc)) { oc.Send(new JObj("kicked") { ["reason"] = "Tài khoản đã bị khoá." }); oc.Close(4003, "ban"); }
+                    double days = Math.Clamp(Json.Num(m.GetValueOrDefault("days") ?? 0.0), 0, 3650);
+                    db.Ban(row.id, Proto.CleanChat((m.GetValueOrDefault("reason") as string ?? "").Trim()) ?? "vi phạm luật chơi", days > 0 ? Now + (long)(days * 86_400_000) : 0); db.DelSessionsOf(row.id);
+                    if (m.GetValueOrDefault("handle") is true) db.HandleReportsOf(row.id);
+                    if (online.TryGetValue(row.id, out var oc)) { oc.Send(new JObj("kicked") { ["reason"] = BanText(db.UserById(row.id)) }); oc.Close(4003, "ban"); }
                 }
                 else db.Unban(row.id);
-                Log("admin.ban", a.username, row.username, on);
-                return new JObj { ["ok"] = (on ? "Đã khoá " : "Đã mở khoá ") + row.username + "." };
+                Log("admin.ban", a.username, row.username, on, m.GetValueOrDefault("days"));
+                return new JObj { ["ok"] = (on ? "Đã khoá " : "Đã mở khoá ") + row.username + (on && Json.Num(m.GetValueOrDefault("days") ?? 0.0) > 0 ? $" trong {Json.Num(m["days"]):0.#} ngày." : ".") };
             },
             ["admin.reports"] = (c, m) => { NeedAdmin(c); return new JObj { ["list"] = db.ReportsOpen().Cast<object>().ToList() }; },
             ["admin.done"] = (c, m) => { var a = NeedAdmin(c); db.HandleReport(Id(m.GetValueOrDefault("id"))); return new JObj { ["ok"] = "Đã đánh dấu xong." }; },
@@ -235,6 +245,8 @@ public partial class Hub
                 var row = Json.IsInt(m.GetValueOrDefault("id")) ? db.UserById(Id(m["id"])) : Proto.OkUsername(name) ? db.UserByName(name) : null;
                 if (row == null || row.banned) Fail("Không tìm thấy người chơi này.");
                 if (row.id == u.id) Fail("Đây là tài khoản của bạn.");
+                if (u.guest) Fail("Tài khoản khách chưa kết bạn được. Hãy nâng cấp tài khoản trong mục Tài khoản.");
+                if (row.guest) Fail("Người này đang chơi bằng tài khoản khách nên chưa kết bạn được.");
                 if (Blocked(u.id, row.id)) Fail("Không gửi được lời mời.");
                 if (db.CountFriends(u.id) >= 200) Fail("Danh sách bạn bè đã đầy.");
                 var ex = db.FriendRowOf(u.id, row.id);
@@ -279,8 +291,9 @@ public partial class Hub
             // nhắn riêng: chỉ giữa hai người đã là bạn bè và không chặn nhau
             ["dm"] = (c, m) =>
             {
-                var u = Need(c); if (!c.limChat.Take()) Fail("Bạn nhắn nhanh quá.");
+                var u = Need(c); if (c.muteUntil > Now) Fail(MuteText(c)); if (!c.limChat.Take()) { ChatOver(c); Fail("Bạn nhắn nhanh quá."); }
                 long to = Id(m.GetValueOrDefault("to")); var text = Proto.CleanChat(m.GetValueOrDefault("text")); if (text == null) Fail("Tin nhắn trống.");
+                SpamCheck(c, text, false);
                 if (!IsFriend(u.id, to) || Blocked(u.id, to)) Fail("Chỉ nhắn được cho bạn bè.");
                 long at = Now; var rec = new ChatRec(u.id, to, text, at);
                 c.dms.Add(rec); if (c.dms.Count > 60) c.dms.RemoveAt(0);
@@ -293,10 +306,12 @@ public partial class Hub
             ["chat"] = (c, m) =>
             {
                 var u = Need(c); var r = c.room; if (r == null) Fail("Bạn chưa ở trong phòng nào.");
-                if (!c.limChat.Take()) Fail("Bạn nhắn nhanh quá.");
+                if (c.muteUntil > Now) Fail(MuteText(c));
+                if (!c.limChat.Take()) { ChatOver(c); Fail("Bạn nhắn nhanh quá."); }
                 string text; bool quick = false; var qv = m.GetValueOrDefault("quick");
                 if (Json.IsInt(qv) && Json.I(qv, -1) >= 0 && Json.I(qv, -1) < Proto.QUICK.Length) { text = Proto.QUICK[Json.I(qv)]; quick = true; }
                 else { if (u.agegrp != "adult") Fail("Tài khoản dưới 18 tuổi chỉ dùng được câu chat nhanh trong phòng."); text = Proto.CleanChat(m.GetValueOrDefault("text")); if (text == null) Fail("Tin nhắn trống."); }
+                SpamCheck(c, text, quick);
                 r.chat.Add(new ChatRec(u.id, 0, text, Now)); if (r.chat.Count > 80) r.chat.RemoveAt(0);
                 var msg = Json.Write(new JObj("chat") { ["from"] = u.id, ["name"] = u.display, ["text"] = text, ["quick"] = quick, ["qi"] = quick ? Json.I(qv) : (object)null, ["ghost"] = r.Side(u.id) == "ghost" });
                 foreach (var x in r.members.Values)
@@ -400,6 +415,7 @@ public partial class Hub
                 return new JObj { ["ok"] = $"Đã kết thúc mùa {Season() - 1}. {n} người nhận quà, điểm hạng đã hạ về gần 1000." };
             },
         };
+        AddHandlers15(); AddHandlersMeta();
     }
     // ---------------- bản 14: mùa giải, thông báo, sự kiện (giữ trong bảng meta của cơ sở dữ liệu)
     static object contentObj; static object ContentObj() => contentObj ??= (Content.Raw != null && Json.TryParse(Content.Raw, out var o) ? o : null);
@@ -441,20 +457,23 @@ public partial class Hub
     // ---------------- các yêu cầu có băm mật khẩu (băm ngoài khoá)
     async Task<JObj> Register(Conn c, JObj m)
     {
-        string username, pw, display, dob, grp; Proto.SaveData save;
+        string username, pw, display, dob, grp, email; Proto.SaveData save;
         lock (L)
         {
             if (c.user != null) Fail("Bạn đã đăng nhập.");
-            if (!limRegTry.Take(c.ip) || !limRegister.Can(c.ip)) Fail("Tạo tài khoản quá nhiều lần, hãy thử lại sau.");
+            CheckMaint(c, false);
+            if (!limRegTry.Take(c.ip) || !limRegister.Can(c.ip) || !limRegAll.Can("all")) Fail("Tạo tài khoản quá nhiều lần, hãy thử lại sau.");
             username = (m.GetValueOrDefault("username") as string ?? "").ToLowerInvariant();
             if (!Proto.OkUsername(username)) Fail("Tên đăng nhập 3-16 ký tự: chữ thường không dấu, số, dấu _.");
+            if (Proto.IsGuestName(username)) Fail("Tên bắt đầu bằng khach_ dành cho tài khoản khách.");
             if (!Proto.OkPassword(m.GetValueOrDefault("password"))) Fail("Mật khẩu cần ít nhất 8 ký tự.");
             pw = (string)m["password"];
+            email = m.GetValueOrDefault("email") is string es && es.Trim().Length > 0 ? Proto.CleanEmail(es) ?? Fail2("Email không hợp lệ.") : null;
             if (pw.ToLowerInvariant().Contains(username)) Fail("Mật khẩu không được chứa tên đăng nhập.");
             display = Proto.CleanName(m.GetValueOrDefault("display")); if (display == null) Fail("Tên hiển thị 2-20 ký tự.");
             dob = m.GetValueOrDefault("dob") as string; var age = Proto.AgeOf(dob); if (age == null || age > 120) Fail("Ngày sinh không hợp lệ.");
             grp = Proto.AgeGroup(age);
-            if (grp == "child") Fail("Bạn cần từ 13 tuổi trở lên để tạo tài khoản chơi online. Bạn vẫn chơi offline với máy được.");
+            if (grp == "child") Fail("Bạn cần từ 13 tuổi trở lên để chơi online.");
             if (db.UserByName(username) != null) Fail("Tên đăng nhập này đã có người dùng.");
             save = Proto.CleanSave(m.GetValueOrDefault("save"));
         }
@@ -463,12 +482,15 @@ public partial class Hub
         {
             if (db.UserByName(username) != null) Fail("Tên đăng nhập này đã có người dùng.");
             if (c.user != null) Fail("Bạn đã đăng nhập.");
-            limRegister.Take(c.ip);
+            limRegister.Take(c.ip); limRegAll.Take("all");
             long id = db.AddUser(username, pass, display, dob, grp, Json.Write(save.ToJ()), Now);
+            if (email != null) db.SetEmail(id, email);
+            if (c.dev != null) db.USet(id, "dev", c.dev);
+            var refErr = SetRef(id, m.GetValueOrDefault("ref"), c.dev);
             var row = db.UserById(id);
             Log("register", id, username, grp);
             var u = Attach(c, row);
-            return new JObj { ["token"] = NewSession(id), ["user"] = u.MeInfo(), ["save"] = u.save.ToJ(), ["news"] = News() };
+            return new JObj { ["token"] = NewSession(id), ["user"] = u.MeInfo(), ["save"] = u.save.ToJ(), ["news"] = News(), ["note"] = refErr };
         }
     }
     async Task<JObj> Login(Conn c, JObj m)
@@ -479,7 +501,7 @@ public partial class Hub
             if (c.user != null) Fail("Bạn đã đăng nhập.");
             username = (m.GetValueOrDefault("username") as string ?? "").ToLowerInvariant();
             if (!limLoginIp.Take(c.ip)) Fail("Đăng nhập quá nhiều lần, hãy đợi vài phút.");
-            if (!Proto.OkUsername(username) || !(m.GetValueOrDefault("password") is string p)) { Fail("Sai tên đăng nhập hoặc mật khẩu."); return null; }
+            if (!Proto.OkUsername(username) || Proto.IsGuestName(username) || !(m.GetValueOrDefault("password") is string p)) { Fail("Sai tên đăng nhập hoặc mật khẩu."); return null; }
             pw = p;
             if (!limLoginUser.Can(username)) Fail("Sai quá nhiều lần, hãy đợi 15 phút.");
             row = db.UserByName(username);
@@ -489,8 +511,15 @@ public partial class Hub
         {
             if (!ok) { limLoginUser.Take(username); Fail("Sai tên đăng nhập hoặc mật khẩu."); }
             row = db.UserById(row.id);
-            if (row.banned) Fail("Tài khoản đã bị khoá: " + (row.banReason ?? "vi phạm luật chơi") + ".");
+            if (db.StillBanned(row, Now)) Fail(BanText(row));
+            CheckMaint(c, row.IsAdmin);
             if (c.user != null) Fail("Bạn đã đăng nhập.");
+            if (m.GetValueOrDefault("web") is true)
+            {
+                if (!row.IsAdmin) Fail("Trang này chỉ dành cho tài khoản quản trị.");
+                var wu = WebAttach(c, row); Log("admin.web", row.username);
+                return new JObj { ["token"] = NewSession(row.id, 12), ["user"] = wu.MeInfo() };
+            }
             var u = Attach(c, row);
             return new JObj { ["token"] = NewSession(row.id), ["user"] = u.MeInfo(), ["save"] = u.save.ToJ(), ["news"] = News() };
         }
@@ -500,7 +529,7 @@ public partial class Hub
         long uid; string stored, oldPw, newPw;
         lock (L)
         {
-            var u = Need(c); uid = u.id; stored = db.UserById(u.id).pass;
+            var u = Need(c); if (u.guest) Fail("Tài khoản khách chưa có mật khẩu. Hãy nâng cấp tài khoản."); uid = u.id; stored = db.UserById(u.id).pass;
             if (!Proto.OkPassword(m.GetValueOrDefault("newPassword"))) Fail("Mật khẩu mới cần ít nhất 8 ký tự.");
             oldPw = m.GetValueOrDefault("oldPassword") as string ?? ""; newPw = (string)m["newPassword"];
         }
@@ -564,7 +593,7 @@ public partial class Hub
                 c.room.Input(c.user.id, m); return;
             }
             if (t == "ping") { c.Send(new JObj("pong") { ["c"] = m.GetValueOrDefault("c") }); return; }
-            if (t != "register" && t != "login" && t != "password")
+            if (!Async15.Contains(t))
             {
                 if (!handlers.TryGetValue(t, out var h)) { c.Strike(5); return; }
                 try { var res = h(c, m); Reply(c, rid, res); }
@@ -575,7 +604,7 @@ public partial class Hub
         }
         try
         {
-            var res = t == "register" ? await Register(c, m) : t == "login" ? await Login(c, m) : await Password(c, m);
+            var res = t == "register" ? await Register(c, m) : t == "login" ? await Login(c, m) : t == "password" ? await Password(c, m) : await Run15(t, c, m);
             lock (L) Reply(c, rid, res);
         }
         catch (UserErr e) { lock (L) ReplyErr(c, rid, e.Message); }

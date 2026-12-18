@@ -77,6 +77,8 @@ namespace TDM.Client
                 var bp = Json.A(g.GetValueOrDefault("bp"));
                 if (bp != null) for (int i = 0; i < bp.Count && i < G.bins.Count; i++) G.bins[i].pulse = Json.F(bp[i]);
                 if (g.GetValueOrDefault("dr") is string dr) for (int i = 0; i < G.world.doors.Count && i < dr.Length; i++) { var dd = G.world.doors[i]; dd.st = dr[i] - '0'; dd.b.on = dd.st == 1; }
+                var ge = Json.A(g.GetValueOrDefault("ge")); if (ge != null && ge.Count >= 2) { G.gevKind = Json.S(ge[0]); G.gevT = Json.F(ge[1]); } else G.gevKind = null;
+                var tr = Json.A(g.GetValueOrDefault("tr")); G.traps.Clear(); if (tr != null) for (int i = 0; i + 2 < tr.Count; i += 3) G.traps.Add(new Trap { p = new V3(Json.F(tr[i]), Json.F(tr[i + 1]), Json.F(tr[i + 2])) });
                 if (g.GetValueOrDefault("co") is string co) for (int i = 0; i < G.coins.Count && i < co.Length; i++) G.coins[i].on = co[i] == '1';
                 var pk = Json.A(g.GetValueOrDefault("pk"));
                 if (pk != null)
@@ -93,6 +95,7 @@ namespace TDM.Client
                 P.lungeCd = Json.F(me[3]); P.roarCd = Json.F(me[4]); myAmmo = Json.I(me[5]); P.escapeBar = Json.F(me[6]);
                 P.netFoe = me.Count >= 8 ? Json.F(me[7]) : -1;
                 if (me.Count >= 11) { P.item = Json.I(me[8]); P.pingCd = Json.F(me[9]); P.hideT = Json.F(me[10]); }
+                if (me.Count >= 12) P.skillCd = Json.F(me[11]);
             }
             var ev = Json.A(m.GetValueOrDefault("ev"));
             if (ev != null) foreach (var e in ev)
@@ -135,7 +138,7 @@ namespace TDM.Client
             c.hand2 = (f & Proto.F_HAND2) != 0; c.thrown = (f & Proto.F_THROWN) != 0; c.swing = (f & Proto.F_SWING) != 0 ? 0 : -1; c.tired = (f & Proto.F_TIRED) != 0;
             c.killK = (int)At(a, 28); float ku = At(a, 29); c.killD = 1; c.killT = c.killK != 0 ? 1 - ku : 0; c.limb = (int)At(a, 30);
             c.fearT = At(a, 31); c.spotT = At(a, 32); c.dashT = At(a, 33); c.roarT = At(a, 34); c.workT = At(a, 35);
-            c.hideIn = (int)At(a, 36) - 1; c.blindT = At(a, 37); c.invisT = At(a, 38); if (c != G.player) c.item = (int)At(a, 39);
+            c.hideIn = (int)At(a, 36) - 1; c.blindT = At(a, 37); c.invisT = At(a, 38); if (c != G.player) c.item = (int)At(a, 39); c.emoteId = (int)At(a, 40); c.senseT = At(a, 41);
             c.vel = new V3(At(a, 5), At(a, 6), At(a, 7));
         }
 

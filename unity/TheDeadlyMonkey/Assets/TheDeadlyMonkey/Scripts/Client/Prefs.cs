@@ -17,7 +17,8 @@ namespace TDM.Client
         // rung trên điện thoại, đã xem hướng dẫn, độ nhạy nhìn bằng cảm ứng, vị trí/cỡ nút cảm ứng ("tên:x:y:cỡ;")
         // bản 12: giảm máu me. Tài khoản dưới 18 tuổi (máy chủ báo nhóm khác "adult") luôn bật, không tắt được.
         public static bool lowGore;
-        public static bool GoreForced => Net.LoggedIn && !Net.Adult;
+        public static bool GoreForced => (Net.LoggedIn && !Net.Adult) || Net.RegionLowGore; // bản 15: vùng phát hành bật chế độ ít máu thì ai cũng bật
+        public static bool crash = true; // bản 15: gửi báo lỗi tự động khi game gặp lỗi (tắt được trong Cài đặt)
         public static bool LowGore => lowGore || GoreForced;
         public static bool vib = true, tut, aim = true; public static float tsens = 1f; public static string lay = "";
         // có tài khoản thì cấp tính từ tổng chuối máy chủ giữ; offline mở sẵn tất cả (không lưu gì xuống máy)

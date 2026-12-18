@@ -16,7 +16,7 @@ namespace TDM.Rig
     {
         public float? look, lookP; public V3? held; public bool two; public int killK; public float killU;
         public int gun; // 0 không, 1 cầm, 2 góc nhìn thứ nhất
-        public bool emote; public float al = 1, rip, slash;
+        public bool emote; public int emoteId; public float al = 1, rip, slash;
         public V3? lookAt; // nhân vật khác đáng để ý (khỉ nhìn quái, quái nhìn khỉ gần nhất)
     }
 
@@ -335,7 +335,18 @@ namespace TDM.Rig
                 ro += MathF.Sin(time * 41) * 0.045f * roarE; tw += MathF.Sin(time * 2.3f) * 0.18f * roarK; bY += (0.025f * roarE - 0.03f * inh) * H;
                 hY += MathF.Sin(time * 37) * 0.06f * roarE;
             }
-            if (o.emote) { hY = MathF.Sin(time * 3) * 0.25f; ro += MathF.Sin(time * 6) * 0.06f; }
+            if (o.emote)
+            {
+                // bản 15: 5 biểu cảm: 0 vẫy tay, 1 nhảy múa, 2 trêu quái, 3 cười lăn, 4 chỉ mặt
+                switch (o.emoteId)
+                {
+                    case 1: hY = MathF.Sin(time * 4) * 0.3f; ro += MathF.Sin(time * 8) * 0.14f; tw += MathF.Sin(time * 4) * 0.35f; bY += MathF.Abs(MathF.Sin(time * 8)) * 0.06f * H; break;
+                    case 2: hY = MathF.Sin(time * 10) * 0.35f; pi += 0.25f; ro += MathF.Sin(time * 10) * 0.05f; break;
+                    case 3: hP = -0.45f + MathF.Sin(time * 18) * 0.06f; ro += MathF.Sin(time * 19) * 0.07f; bY += MathF.Sin(time * 18) * 0.015f * H; break;
+                    case 4: hY = 0; pi += 0.1f; break;
+                    default: hY = MathF.Sin(time * 3) * 0.25f; ro += MathF.Sin(time * 6) * 0.06f; break;
+                }
+            }
             float sl = o.slash, slK = sl > 0 ? (sl < 0.3f ? -smooth(sl / 0.3f) : -1 + 2 * smooth(clamp((sl - 0.3f) / 0.35f, 0, 1))) : 0;
             // mỗi nhát chém đổi kiểu: 0 chém ngang, 1 bổ từ trên xuống, 2 chém trái tay (khỉ con: đấm phải, đấm trái, xô hai tay)
             if (sl > 0 && (lastSl <= 0 || sl < lastSl - 0.25f)) slashVar = (slashVar + 1) % 3;
@@ -486,7 +497,11 @@ namespace TDM.Rig
                     // sợ: hai tay co lên che mặt, run
                     tx = sgn * 0.2f * L; ty = shd.y + 0.32f * L + MathF.Sin(time * 29 + i) * 0.015f * L; tz = 0.32f * L; plant = 0; curl = 0.7f; poleUp = 0.9f;
                 }
-                else if (o.emote && i == 1) { tx = -0.38f * L + MathF.Sin(time * 11) * 0.16f * L; ty = shd.y + 0.55f * L; tz = 0.3f * L; plant = 0; poleUp = 1; }
+                else if (o.emote && o.emoteId == 1) { tx = sgn * (0.42f + MathF.Sin(time * 8 + i * MathF.PI) * 0.12f) * L; ty = shd.y + (0.5f + MathF.Sin(time * 8 + i) * 0.15f) * L; tz = 0.15f * L; plant = 0; poleUp = 1; curl = 0.2f; }
+                else if (o.emote && o.emoteId == 2) { tx = sgn * 0.22f * L; ty = shd.y + 0.62f * L + MathF.Sin(time * 14 + i * 2) * 0.05f * L; tz = 0.12f * L; plant = 0; poleUp = 1; curl = -0.3f; } // hai tay vẫy cạnh tai
+                else if (o.emote && o.emoteId == 3) { tx = sgn * 0.16f * L; ty = shd.y - 0.32f * L + MathF.Sin(time * 18 + i) * 0.03f * L; tz = 0.35f * L; plant = 0; curl = 0.8f; poleUp = 0.2f; } // ôm bụng cười
+                else if (o.emote && o.emoteId == 4 && i == 1) { tx = -0.1f * L; ty = shd.y + 0.12f * L; tz = 0.95f * L; plant = 0; curl = 0.6f; poleUp = 0.5f; } // chỉ thẳng
+                else if (o.emote && o.emoteId == 0 && i == 1) { tx = -0.38f * L + MathF.Sin(time * 11) * 0.16f * L; ty = shd.y + 0.55f * L; tz = 0.3f * L; plant = 0; poleUp = 1; }
                 else if (o.gun > 0 && i == 1 && (!air || o.gun == 2))
                 {
                     tx = -0.12f * L; ty = shd.y - 0.05f * L; tz = 0.78f * L; plant = 0; curl = 0.8f;

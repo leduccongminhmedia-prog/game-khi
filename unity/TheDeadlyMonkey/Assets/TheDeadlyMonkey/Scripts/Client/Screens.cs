@@ -19,9 +19,10 @@ namespace TDM.Client
         public string cur; public string from = "menu";
         public const string Version = "bản Unity 10";
 
+        public static Ui Me;
         public Ui(GameRunner r)
         {
-            R = r;
+            R = r; Me = this;
             var go = new GameObject("UI", typeof(RectTransform)); go.layer = 5;
             canvas = go.AddComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 10;
             var cs = go.AddComponent<CanvasScaler>(); cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; cs.referenceResolution = new Vector2(1920, 1080); cs.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand; // khung 1920x1080 luôn nằm gọn trong cửa sổ, tỉ lệ nào cũng vậy
@@ -36,7 +37,7 @@ namespace TDM.Client
             root.gameObject.AddComponent<SafeArea>(); // điện thoại: tránh tai thỏ / thanh vuốt; PC không đổi gì
             // mỗi màn dựng riêng: một màn lỗi thì ghi vào Console (tên màn) và các màn khác vẫn hiện
             Safe("HUD", BuildHud); Safe("menu", BuildMenu); Safe("lobby", BuildLobby); Safe("shop", BuildShop); Safe("help", BuildHelp); Safe("settings", BuildSettings);
-            Safe("pause", BuildPause); Safe("end", BuildEnd); Safe("reveal", BuildReveal); Safe("topup", BuildTopup); Safe("admin", BuildAdmin); Safe("load", BuildLoad); Safe("online", BuildOnline);
+            Safe("pause", BuildPause); Safe("end", BuildEnd); Safe("reveal", BuildReveal); Safe("topup", BuildTopup); Safe("admin", BuildAdmin); Safe("load", BuildLoad); Safe("online", BuildOnline); Safe("v15", BuildV15);
             lockHint = Txt(root, "Bấm chuột vào màn hình để điều khiển", 26, Theme.Ink, TextAnchor.MiddleCenter, true, "lock");
             At(lockHint.rectTransform, 0.5f, 0.5f, 900, 60, 0, -120); Outline(lockHint, 2); lockHint.gameObject.SetActive(false);
             fps = Txt(root, "", 16, Color.white, TextAnchor.UpperLeft, false, "fps", false); At(fps.rectTransform, 0, 1, 300, 30, 10, -8); fps.gameObject.SetActive(false); Outline(fps);
@@ -119,7 +120,7 @@ namespace TDM.Client
             else { var t = Txt(col, "THE DEADLY MONKEY", 60, Theme.Gold, TextAnchor.MiddleLeft, true, "logo", false); Outline(t, 3); LE(t, BW, 84); }
             var sub = Txt(col, "Đu bằng hai tay, trốn khỏi Quái Khỉ, tìm cửa thoát.", 22, Theme.Mut, TextAnchor.MiddleLeft, false, "sub"); LE(sub, BW, 36);
             // chỉ chơi online. Một nút chính: chưa đăng nhập thì mở màn đăng nhập, đã đăng nhập thì vào sảnh phòng
-            var play = PlankBtn(col, "menu_choi_online", "Choi_icon", "Chơi online", () => { from = "menu"; R.OpenOnline(); }, BW, 100);
+            var play = PlankBtn(col, "menu_choi_online", "Choi_icon", "Chơi online", () => { from = "menu"; gateToHub = true; R.OpenOnline(); }, BW, 100);
             { var pt = play.GetComponentInChildren<Text>(); if (pt) { pt.fontSize = Mathf.Max(pt.fontSize, 38); } }
             mPlayNote = Txt(col, "", 18, Theme.Mut, TextAnchor.MiddleLeft, false, "playnote", false); LE(mPlayNote, BW, 26);
             PlankBtn(col, "menu_tu_do", "Tu_do", "Tủ đồ", () => { shTab = "khi"; Show("shop"); }, BW, 76);
@@ -366,6 +367,14 @@ namespace TDM.Client
             // bản 14: giấy phép CC BY bắt buộc ghi tên tác giả: chỉ để ở đây, không hiện ở menu hay trong trận
             var cr = SetRow(c, "Giấy phép mô hình");
             Btn(cr, "Xem", CreditsModal, "sec", 19, 160, 50);
+            // bản 15: điều khoản, quyền riêng tư, tài khoản, báo lỗi
+            var lg = SetRow(c, "Điều khoản và quyền riêng tư");
+            Btn(lg, "Đọc", () => ShowTerms(true), "sec", 19, 160, 50);
+            var ac = SetRow(c, "Tài khoản");
+            Btn(ac, "Email lấy lại mật khẩu", EmailModal, "sec", 17, 280, 50);
+            Btn(ac, "Xoá tài khoản", DeleteModal, "red", 17, 220, 50);
+            oCrash = Check(SetRow(c, "Gửi báo lỗi tự động"), Prefs.crash, v => Prefs.crash = v);
+            var cn = Txt(c, "Khi game gặp lỗi, gửi câu báo lỗi, bản game và loại máy về máy chủ để sửa. Không gửi gì khác.", 16, Theme.Mut, TextAnchor.MiddleLeft); LE(cn, -1, 26);
             var note = Txt(c, "Đã đăng nhập thì cài đặt lưu vào tài khoản. Chưa đăng nhập thì chỉ giữ tới khi tắt game.", 16, Theme.Mut, TextAnchor.MiddleLeft); LE(note, -1, 30);
             var row = New("btns", p.transform); HList(row, 10, 0, TextAnchor.MiddleRight); LE(row, -1, 70);
             var sp = New("sp", row); LE(sp, -1, -1, 1);
@@ -405,7 +414,7 @@ namespace TDM.Client
             if (oSens) oSens.SetValueWithoutNotify(Prefs.sens); if (oTs) oTs.SetValueWithoutNotify(Prefs.tsens);
             foreach (var sl in new[] { oVol, oMus, oSens, oTs }) { if (!sl) continue; var f = sl.transform.Find("fill area/fill"); if (f) f.GetComponent<Image>().fillAmount = Mathf.InverseLerp(sl.minValue, sl.maxValue, sl.value); }
             oInv.SetIsOnWithoutNotify(Prefs.inv); oFp.SetIsOnWithoutNotify(Prefs.fp); if (oFull) oFull.SetIsOnWithoutNotify(Prefs.full); if (oVib) oVib.SetIsOnWithoutNotify(Prefs.vib); if (oAim) oAim.SetIsOnWithoutNotify(Prefs.aim);
-            if (oGore) { oGore.SetIsOnWithoutNotify(Prefs.LowGore); oGore.interactable = !Prefs.GoreForced; oGoreNote.text = Prefs.GoreForced ? L("Tài khoản dưới 18 tuổi luôn bật giảm máu me.", "Under-18 accounts always have reduced gore on.") : L("Khỉ vỡ ra thành bông trắng, không có vết máu.", "Cubs burst into white stuffing, no blood stains."); }
+            if (oGore) { oGore.SetIsOnWithoutNotify(Prefs.LowGore); oGore.interactable = !Prefs.GoreForced; oGoreNote.text = Net.RegionLowGore ? L("Máy chủ ở vùng này luôn bật chế độ ít máu.", "This server's region always uses less gore.") : Prefs.GoreForced ? L("Tài khoản dưới 18 tuổi luôn bật giảm máu me.", "Under-18 accounts always have reduced gore on.") : L("Khỉ vỡ ra thành bông trắng, không có vết máu.", "Cubs burst into white stuffing, no blood stains."); }
             int qe = Prefs.qual < 0 ? Platform.AutoQuality() : Prefs.qual;
             for (int i = 0; i < oQual.Count; i++) SetOn(oQual[i], qe == i);
             for (int i = 0; i < oFps.Count; i++) SetOn(oFps[i], Prefs.fps == FPSV[i]);

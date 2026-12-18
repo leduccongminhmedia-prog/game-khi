@@ -9,8 +9,8 @@ namespace TDM.Client
 {
     public static class Controls
     {
-        public static bool jump, fire, grab, lunge, roar, drop, emote, slash, item, ping; public static int mash;
-        static void ClearEdges() { jump = fire = grab = lunge = roar = drop = emote = slash = item = ping = false; mash = 0; }
+        public static bool jump, fire, grab, lunge, roar, drop, emote, slash, item, ping, skill; public static int mash, emoteId;
+        static void ClearEdges() { jump = fire = grab = lunge = roar = drop = emote = slash = item = ping = skill = false; mash = 0; }
         // xoá hết (vào ván, tạm dừng): cả nút cảm ứng đang chờ
         public static void ClearPend() { ClearEdges(); acts = 0; lookDelta = Vector2.zero; }
         // màn cảm ứng không khoá con trỏ: "đang điều khiển" chỉ là một cờ
@@ -25,7 +25,7 @@ namespace TDM.Client
 
         // ---------------- chỗ cắm cho điều khiển cảm ứng (giao diện nút / cần gạt làm sau chỉ cần ghi vào đây)
         // Cũng như phím, đây chỉ là "ý muốn" của người chơi; luật chơi / máy chủ vẫn tự quyết định tốc độ và kết quả.
-        public enum Act { Attack, Primary, Jump, Lunge, Roar, Drop, Emote, Slash, ToggleView, Item, Ping }
+        public enum Act { Attack, Primary, Jump, Lunge, Roar, Drop, Emote, Slash, ToggleView, Item, Ping, Skill }
         static int acts;
         public static Vector2 stick;      // cần gạt di chuyển, mỗi trục -1..1 (y = tiến)
         public static Vector2 lookDelta;  // điểm ảnh đã kéo để xoay máy quay từ lần đọc trước (cộng dồn)
@@ -61,13 +61,18 @@ namespace TDM.Client
             if (Input.GetKeyDown(KeyCode.C)) lunge = true;
             if (Input.GetKeyDown(KeyCode.R)) roar = true;
             if (Input.GetKeyDown(KeyCode.G)) drop = true;
-            if (Input.GetKeyDown(KeyCode.Q)) emote = true;
+            if (Input.GetKeyDown(KeyCode.Q)) { emote = true; emoteId = 0; }
+            // bản 15: biểu cảm 1-5 (phải có trong tủ đồ), K = kỹ năng quái
+            for (int k = 0; k < 5; k++) if (Input.GetKeyDown(KeyCode.Alpha1 + k)) { if (EmoteOwned(k)) { emote = true; emoteId = k; } else Ui.Me?.Toast(I18n.En ? "Buy this emote in the Shop first." : "Mua biểu cảm này trong Cửa hàng trước."); }
+            if (Input.GetKeyDown(KeyCode.K)) skill = true;
             if (Input.GetKeyDown(KeyCode.F)) Primary(G, cam);
             if (Input.GetKeyDown(KeyCode.Z)) item = true;
             if (Input.GetKeyDown(KeyCode.H) || Input.GetMouseButtonDown(2)) ping = true;
             if (Input.GetKeyDown(KeyCode.V)) onToggleView?.Invoke();
             if (Input.GetKeyDown(KeyCode.M)) onToggleMusic?.Invoke();
         }
+        static int emoCycle; public static int NextEmote() { for (int n = 0; n < Catalog.Emote.Length; n++) { emoCycle = (emoCycle + 1) % Catalog.Emote.Length; if (EmoteOwned(emoCycle)) return emoCycle; } return 0; }
+        public static bool EmoteOwned(int k) => k == 0 || (k < Catalog.Emote.Length && Shop.Owns(Prefs.owned, "emo", Catalog.Emote[k]));
         static void Look(CamRig cam, float dx, float dy)
         {
             cam.yaw -= dx;
@@ -93,6 +98,7 @@ namespace TDM.Client
             if (Took(Act.ToggleView)) onToggleView?.Invoke();
             if (Took(Act.Item)) item = true;
             if (Took(Act.Ping)) ping = true;
+            if (Took(Act.Skill)) skill = true;
         }
         static void Attack(Game G, CamRig cam)
         {
@@ -105,7 +111,7 @@ namespace TDM.Client
         static void Primary(Game G, CamRig cam)
         {
             var p = G.player;
-            if (!p.alive || p.escaped) { cam.CycleSpec(G, 1); return; }
+            if (!p.alive || p.escaped) { cam.CycleSpec(G, -1); return; } // bản 15: chuột phải xem người trước
             if (p.grabbedBy != null) return;
             if (!p.monster) fire = true; else grab = true;
         }
@@ -126,7 +132,7 @@ namespace TDM.Client
             I.lookYaw = y; I.lookP = cam.pitch; I.kf = fw; I.ks = st;
             I.sprint = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) || sprintHeld; I.use = Input.GetKey(KeyCode.E) || useHeld;
             I.face = (p.monster || p.gun != null || Prefs.fp) ? y : (float?)null; I.fp = Prefs.fp;
-            if (jump) I.jump = true; if (lunge) I.lunge = true; if (roar) I.roar = true; if (drop) I.drop = true; if (emote) I.emote = true;
+            if (jump) I.jump = true; if (lunge) I.lunge = true; if (roar) I.roar = true; if (drop) I.drop = true; if (emote) { I.emote = true; I.emoteId = emoteId; } if (skill) I.skill = true;
             if (grab) I.grab = true; if (slash) I.slash = true; if (item) I.item = true; if (ping) I.ping = true;
             if (mash > 0) I.mash = mash;
             if (fire) { I.fire = true; I.aim = AimDir(G, p, cam); }

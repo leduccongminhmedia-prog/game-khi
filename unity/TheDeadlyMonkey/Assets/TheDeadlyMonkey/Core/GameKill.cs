@@ -137,7 +137,7 @@ namespace TDM.Core
         public static int PitchKill(float p) => p <= PITCH_SLAM ? Kill.Slam : p >= PITCH_CRUSH ? Kill.Crush : Kill.Throw;
         public int KillChoice(Char c)
         {
-            if (c.bot) return c.hand2 ? Kill.Tear : c.ai.killPick == Kill.Throw ? Kill.Throw : Kill.Slam;
+            if (c.bot) return c.hand2 && !opts.lowGore ? Kill.Tear : c.ai.killPick == Kill.Throw ? Kill.Throw : Kill.Slam;
             return c.inp.lookP.HasValue ? PitchKill(c.inp.lookP.Value) : Kill.Throw;
         }
         // khoảng cách tới tường theo hướng quay mặt (ngang ngực), dùng chung cho luật chơi và gợi ý trên màn hình
@@ -312,6 +312,7 @@ namespace TDM.Core
         {
             var m = c.holding; if (m == null || c.ripCd > 0) return;
             c.ripCd = 0.7f;
+            if (opts.lowGore) { if (c.isPlayer) Banner(c.id, "CHẾ ĐỘ ÍT MÁU: KHÔNG NHỔ TAY"); return; }
             if (m.arms <= 0) { if (c.isPlayer) Banner(c.id, "KHỈ NÀY HẾT TAY ĐỂ NHỔ RỒI"); return; }
             m.arms--; c.limb = m.id + 1;
             string side = m.arms == 1 ? "L" : "R";

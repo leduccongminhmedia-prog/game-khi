@@ -148,13 +148,14 @@ namespace TDM.Client
         static void OnOpen()
         {
             connecting = false; tries = 0;
-            var h = new JObj { ["proto"] = Proto.PROTO }; if (token != null) h["token"] = token;
+            var h = new JObj { ["proto"] = Proto.PROTO }; if (token != null) h["token"] = token; if (dev != null) h["dev"] = dev;
             ready = true; // cho phép gửi hello
             Req("hello", h, r =>
             {
                 if (r.GetValueOrDefault("banned") is string b) { token = null; status = b; }
                 else status = "ok";
                 user = r.GetValueOrDefault("user") as JObj; save = r.GetValueOrDefault("save") as JObj; news = r.GetValueOrDefault("news") as JObj ?? news;
+                lastHello = r; if (r.GetValueOrDefault("region") is JObj rg) region = rg; mailOn = Json.B(r.GetValueOrDefault("mail")) || mailOn;
                 if (r.GetValueOrDefault("content") is JObj ct) Content.ApplyObj(ct); // bản 14: giá, đồ, thời gian chế độ theo máy chủ
                 if (user == null) token = null;
                 onStatus?.Invoke();
@@ -174,6 +175,7 @@ namespace TDM.Client
             if (t == "pong") { rtt = Time.unscaledTime * 1000 - Json.F(m.GetValueOrDefault("c")); return; }
             if (t == "me") user = m.GetValueOrDefault("user") as JObj ?? user;
             if (t == "news") news = m.GetValueOrDefault("news") as JObj ?? news;
+            if (t == "play") { play = m; if (m.GetValueOrDefault("region") is JObj rg) region = rg; }
             if (t == "kicked") { want = false; token = null; }
             if (t != null) Emit(t, m);
         }
@@ -208,7 +210,21 @@ namespace TDM.Client
         public static void Logout(Action done)
         {
             Req("logout", new JObj { ["token"] = token }, _ => Fin(), _ => Fin());
-            void Fin() { token = null; user = null; save = null; Emit("me", new JObj { ["user"] = null }); done?.Invoke(); }
+            void Fin() { Forget(); done?.Invoke(); }
         }
+        // xoá phiên trong bộ nhớ (sau khi đăng xuất hoặc xoá tài khoản)
+        public static void Forget() { token = null; user = null; save = null; play = null; Emit("me", new JObj { ["user"] = null }); }
+
+        // ---------------- bản 15: tài khoản khách, điều khoản, vùng phát hành, giờ chơi
+        public static JObj region, play, lastHello; public static bool mailOn; public static string dev; // dev: mã máy đã băm (chống dùng mã quà / giới thiệu nhiều lần trên một máy)
+        public static bool Guest => user != null && Json.B(user.GetValueOrDefault("guest"));
+        public static bool NeedTerms => user != null && Json.I(user.GetValueOrDefault("terms")) < Proto.TERMS_VER;
+        public static string AgeLabel => region != null && region.GetValueOrDefault("label") is string l ? l : "18+";
+        public static bool RegionLowGore => region != null && Json.B(region.GetValueOrDefault("lowGore"));
+        public static bool PlayLimited => play != null && Json.B(play.GetValueOrDefault("limited"));
+        public static int PlayLeft => play != null ? Json.I(play.GetValueOrDefault("left"), -1) : -1;
+        public static void Guest_(string dob, JObj save, Action<JObj> ok, Action<string> no) => Req("guest", new JObj { ["dob"] = dob, ["save"] = save }, r => { TakeAuth(r); ok?.Invoke(r); }, no);
+        public static void AcceptTerms(Action<JObj> ok, Action<string> no) => Req("terms.accept", new JObj { ["ver"] = (double)Proto.TERMS_VER }, r => { TakeMe(r); ok?.Invoke(r); }, no);
+        public static void Upgrade(JObj o, Action<JObj> ok, Action<string> no) => Req("guest.upgrade", o, r => { token = r.GetValueOrDefault("token") as string ?? token; TakeMe(r); ok?.Invoke(r); }, no);
     }
 }

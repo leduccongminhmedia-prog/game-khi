@@ -382,7 +382,7 @@ namespace TDM.Client
             float kU = c.killK != 0 && c.killD > 0 ? 1 - c.killT / c.killD : 0;
             var po = pose; // gán lại mọi trường mỗi khung (giống tạo mới, nhưng không cấp phát)
             po.look = me ? x.camYaw : (float?)null; po.lookP = me ? x.camPitch : (float?)null; po.held = held; po.two = c.hand2; po.killK = c.killK; po.killU = kU;
-            po.gun = c.gun != null ? (me && x.fp ? 2 : 1) : 0; po.emote = c.emoteT > 0; po.al = al;
+            po.gun = c.gun != null ? (me && x.fp ? 2 : 1) : 0; po.emote = c.emoteT > 0; po.emoteId = c.emoteId; po.al = al;
             po.rip = c.ripT > 0 && c.slashT <= 0 ? c.ripT / 1.1f : 0; po.slash = c.slashT > 0 ? 1 - c.slashT / (c.monster ? 0.5f : 0.32f) : 0;
             po.lookAt = me ? (V3?)null : Watch(all);
             if (trail) trail.emitting = po.slash > 0.22f && po.slash < 0.72f;

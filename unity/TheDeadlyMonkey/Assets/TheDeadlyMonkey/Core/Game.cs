@@ -86,16 +86,17 @@ namespace TDM.Core
         }
 
         // ---------------- tạo trận
+        public readonly GameOpts opts;
         public Game(World w, GameOpts opts)
         {
-            world = w; var nav = w.nav; var M = w.markers;
+            this.opts = opts; world = w; var nav = w.nav; var M = w.markers;
             mode = opts.mode ?? "song"; diff = opts.diff ?? "vua"; D = Tuning.DiffOf(diff); ND = opts.humans != null ? D : Tuning.Vua; // online: mọi bot cùng một độ khó
             var H = opts.humans; int mi = H != null ? opts.monsterIdx : -1;
             role = H != null ? "monkey" : opts.role == "random" ? (Rng.F() < 1f / Math.Max(2, opts.players) * 2 ? "monster" : "monkey") : (opts.role ?? "monkey");
             left = opts.time >= 120 ? Math.Min(opts.time, 420) : Catalog.Mode(mode).time;
             reachUnion = new byte[nav.N];
             foreach (var b in w.blockers) b.on = b.door == null; foreach (var d in w.doors) { d.st = 0; d.hp = 0; d.t = 0; d.cd = 0; } MarkGates(w);
-            int n = Clamp(opts.players, 4, 12);
+            int n = Clamp(opts.players, opts.duel ? 2 : 4, 12); // bản 15: khởi động 1 chọi 1 chỉ có 2 nhân vật
             if (mode == "song" && M.exit.Count > 0) door = Rng.I(M.exit.Count);
             V3 mSpawn = M.monster.Count > 0 ? M.monster[0] : M.monkey.Count > 0 ? M.monkey[0] : V3.Zero;
             var monster = MkChar(true, H != null ? mi >= 0 : role == "monster", Catalog.MonsterName);
@@ -242,7 +243,7 @@ namespace TDM.Core
                 if (!c.alive || c.escaped || c.thrown || c.hideIn >= 0) continue;
                 if (c.bot) { if (c.monster) AiHunter(c, dt); else AiMonkey(c, dt); }
             }
-            Step11(dt); Step14(dt);
+            Step11(dt); Step14(dt); Step15(dt);
             foreach (var c in chars)
             {
                 if (!c.alive || c.escaped) continue;
@@ -259,7 +260,7 @@ namespace TDM.Core
                 if (c.slashPend > 0) { c.slashPend -= dt; if (c.slashPend <= 0) SlashHit(c); }
                 if (c.inp.fire && c.gun != null) Fire(c, c.inp.aim);
                 if (c.inp.drop && c.gun != null) DropGun(c);
-                if (c.inp.emote && c.ground && c.holding == null) { c.emoteT = c.emoteT > 0 ? 0 : 3; if (c.emoteT > 0) Sfx("emote", c.pos); }
+                if (c.inp.emote && c.ground && c.holding == null) { c.emoteT = c.emoteT > 0 && c.emoteId == c.inp.emoteId ? 0 : 3; c.emoteId = c.inp.emoteId; if (c.emoteT > 0) Sfx("emote", c.pos); }
                 if (c.emoteT > 0 && (Hyp2(c.vel.x, c.vel.z) > 1.2f || !c.ground)) c.emoteT = 0;
             }
             // vật lý: di chuyển, tách nhau, rồi va chạm tường

@@ -5,6 +5,7 @@ namespace TDM.Server;
 
 public static class Admin
 {
+    static string dataDirOf(Db db) => db.Dir;
     public static void Run(Db db, string[] a)
     {
         string cmd = a.Length > 0 ? a[0] : "", arg = a.Length > 1 ? a[1] : "";
@@ -21,6 +22,15 @@ public static class Admin
                     break;
                 }
             case "ban": { var r = User(arg); db.Ban(r.id, a.Length > 2 ? string.Join(" ", a.Skip(2)) : "vi phạm luật chơi"); db.DelSessionsOf(r.id); Console.WriteLine("Đã khoá " + r.username); break; }
+            // bản 15: khoá có thời hạn, xem lỗi game, sao lưu ngay
+            case "ban-days":
+                {
+                    var r = User(arg); double d = a.Length > 2 ? double.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture) : 1;
+                    db.Ban(r.id, a.Length > 3 ? string.Join(" ", a.Skip(3)) : "vi phạm luật chơi", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + (long)(d * 86_400_000)); db.DelSessionsOf(r.id);
+                    Console.WriteLine($"Đã khoá {r.username} trong {d} ngày"); break;
+                }
+            case "crashes": { var rows = db.Crashes(30); if (rows.Count == 0) Console.WriteLine("Chưa có lỗi nào."); foreach (var x in rows) Console.WriteLine($"x{x.n} ({x.users} người) bản {x.ver} {x.platform}, lần cuối {When(x.last)}\n  {x.msg}\n  {string.Join("\n  ", x.stack.Split('\n').Take(4))}"); break; }
+            case "backup": { Hub.DataDir = dataDirOf(db); var hub = new Hub(db); Console.WriteLine("Đã sao lưu: " + hub.Backup()); break; }
             case "unban": { var r = User(arg); db.Unban(r.id); Console.WriteLine("Đã mở khoá " + r.username); break; }
             case "clear-avatar": { var r = User(arg); db.ClearAvatar(r.id); Console.WriteLine("Đã xoá ảnh của " + r.username); break; }
             case "stats":
@@ -44,7 +54,7 @@ public static class Admin
                     Console.WriteLine($"Sự kiện chuối x{Math.Min(mu, 3)} trong {Math.Min(h, 168)} giờ."); break;
                 }
             case "season": { var hub = new Hub(db); Console.WriteLine($"Đã kết thúc mùa, {hub.EndSeason()} người nhận quà."); break; }
-            default: Console.WriteLine("Lệnh: admin reports | done <mã> | user <tên> | ban <tên> [lý do] | unban <tên> | clear-avatar <tên> | stats | give <tên> <chuối> | set-pass <tên> <mật khẩu> | make-admin <tên> | remove-admin <tên> | announce [nội dung] | event <hệ số 1-3> <giờ> | season"); break;
+            default: Console.WriteLine("Lệnh: admin reports | ban-days <tên> <số ngày> [lý do] | crashes | backup | | done <mã> | user <tên> | ban <tên> [lý do] | unban <tên> | clear-avatar <tên> | stats | give <tên> <chuối> | set-pass <tên> <mật khẩu> | make-admin <tên> | remove-admin <tên> | announce [nội dung] | event <hệ số 1-3> <giờ> | season"); break;
         }
         db.Dispose();
     }

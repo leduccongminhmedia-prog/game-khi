@@ -19,6 +19,17 @@ Các bản mới **xoá và đổi tên nhiều file**, nên đừng chép đè 
 3. Mở lại bằng Unity Hub. Unity tự nạp lại.
 Máy chủ: thay cả thư mục `MayChu_Windows` (giữ lại thư mục `data` cũ nếu muốn giữ tài khoản; máy chủ tự thêm cột mới vào cơ sở dữ liệu).
 
+## Bản 15: tài khoản, pháp lý, vận hành, map thứ hai và giữ chân người chơi
+Cách chép vào: **xoá thư mục `Assets` cũ** rồi chép `Assets` mới. Chạy `MayChu_Windows\Chay_may_chu.bat` bản mới (máy chủ và game phải cùng bản 15), rồi bấm Play.
+- **Mở game:** màn tải → Tài khoản (đăng nhập / tạo tài khoản / chơi bằng tài khoản khách) → Điều khoản và Chính sách riêng tư (phải tick đồng ý) → menu. Khách vẫn khai ngày sinh (dưới 13 bị chặn), thoát game là mất, nâng cấp lên tài khoản thường giữ nguyên tiến trình.
+- **Pháp lý (bản nháp, cần bạn đọc lại, không phải tư vấn pháp lý):** `Assets/TheDeadlyMonkey/Resources/legal/` (privacy_vi, terms_vi, privacy_en, terms_en). Điền chỗ trong ngoặc vuông: tên người vận hành, email liên hệ. Đọc lại trong Cài đặt > Điều khoản và quyền riêng tư. Đổi nội dung thì tăng `Proto.TERMS_VER` để mọi người đồng ý lại.
+- **Tài khoản:** quên mật khẩu bằng mã 6 số qua email (cần cài SMTP trên máy chủ), email không bắt buộc, tự xoá tài khoản trong Cài đặt.
+- **Vận hành:** trang quản trị trên trình duyệt `/admin`; báo lỗi tự động khi game gặp lỗi (tắt được); sao lưu dữ liệu mỗi ngày; chặn tạo tài khoản hàng loạt, chặn spam chat (lặp lại, gửi link, nhắn dồn thì tắt chat 30 giây, tăng dần); bảo trì có đếm ngược.
+- **Theo vùng phát hành** (`data/region.json`, `REGION=vn`): nhãn tuổi luôn hiện góc trên (18+/16+/12+/00+), dưới 18 tuổi chơi tối đa 180 phút mỗi ngày (cảnh báo khi còn 15 và 5 phút), chế độ ít máu (không máu, không xé đôi, không nhổ tay).
+- **Lối chơi:** map thứ hai **Kho tối** (kệ sắt leo lên chạy trên cao, khe hở lách qua, văn phòng giữa kho, đèn treo lẻ loi; chủ phòng riêng chọn, phòng công khai 35%); sự kiện ngẫu nhiên trong ván (mất điện: quái chỉ thấy khỉ gần; sương dày; quái nổi điên chạy nhanh hơn 18 giây); kỹ năng riêng của mặt quái bấm **K** (Mõm Quỷ, Thợ Mỏ lưu huỳnh/bạc: đánh hơi thấy khỉ xuyên tường; Quỷ Rỗng: tàng hình; Thợ Mỏ đen/nâu: đặt bẫy kẹp); khởi động **1 chọi 1** 3 phút với bot.
+- **Giữ chân:** nhiệm vụ hằng ngày (3 việc/ngày), quà đăng nhập 7 ngày (ngày 7 lông Huyền thoại), danh hiệu hiện cạnh tên, nút Rủ chơi (tạo phòng riêng và mời bạn), xem trận khi đã chết (chuột trái/phải đổi người), 5 biểu cảm (phím 1–5, bán trong tab Biểu cảm của cửa hàng).
+- **Kinh doanh:** skin mở bằng quảng cáo có thưởng (Xanh đầm 5 lượt, Băng giá 3 lượt; tối đa 10 quảng cáo/ngày; chỉ bản điện thoại; **chưa gắn SDK AdMob**, xem `Scripts/Client/Ads.cs`), gói khởi đầu (giao diện mẫu, chưa thu tiền), mã quà tặng (tạo ở trang /admin), giới thiệu bạn bè (bạn mới nhập tên đăng nhập người mời; đủ 3 ván thì cả hai +300 chuối và lông Bạn thân; khác máy mới tính).
+
 ## Bản 14: gọn hơn, nhiều tính năng online, lối chơi mới, đẹp hơn
 Cách chép vào: **xoá thư mục `Assets` cũ** rồi chép `Assets` mới (không gộp đè). Chạy `MayChu_Windows\Chay_may_chu.bat` bản mới trước (máy chủ và game phải cùng bản 14), rồi bấm Play.
 - **Gọn lại:** Tủ đồ gộp với cửa hàng (có rồi thì Mặc, chưa có thì hiện giá); không khoá đồ theo cấp nữa; một chế độ chính Sống sót cho phòng công khai (bật đủ 3 cầu dao là cửa mở ngay); đang cầm khỉ: chuột trái đòn theo góc nhìn, G xé đôi; tính năng mở dần theo cấp (vật phẩm cấp 3, cứu bạn cấp 4, đu xà cấp 5).
