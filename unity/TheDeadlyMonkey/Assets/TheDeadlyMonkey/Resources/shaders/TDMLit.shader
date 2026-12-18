@@ -1,0 +1,86 @@
+// Vật liệu chung của game: ánh sáng bán cầu + môi trường như bản web (không dùng đèn của Unity),
+// màu đỉnh, ảnh, phát sáng, sương tuyến tính, nén màu Neutral. Chạy được ở Built-in và cả URP (không cần LightMode).
+Shader "TDM/Lit"
+{
+    Properties
+    {
+        _Color ("Color", Color) = (1,1,1,1)
+        _MainTex ("Texture", 2D) = "white" {}
+        _EmissionColor ("Emission", Color) = (0,0,0,0)
+        _Metallic ("Metallic", Range(0,1)) = 0
+        _Lit ("Lit", Float) = 1
+        _VCol ("Vertex color", Float) = 0
+        _ToneMap ("Tone map", Float) = 1
+        _Fog ("Fog", Float) = 1
+        _Cutoff ("Alpha cutoff", Float) = -1
+        _BaseBand ("Baseboard band (wallpaper)", Float) = 0
+        _Cull ("Cull", Float) = 2
+        _SrcBlend ("Src", Float) = 1
+        _DstBlend ("Dst", Float) = 0
+        _ZWrite ("ZWrite", Float) = 1
+        _ZTest ("ZTest", Float) = 4
+        _OffsetF ("Offset factor", Float) = 0
+        _OffsetU ("Offset units", Float) = 0
+    }
+    SubShader
+    {
+        Tags { "RenderType"="Opaque" "Queue"="Geometry" }
+        Pass
+        {
+            Cull [_Cull]
+            ZWrite [_ZWrite]
+            ZTest [_ZTest]
+            Blend [_SrcBlend] [_DstBlend]
+            Offset [_OffsetF], [_OffsetU]
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_instancing
+            #include "UnityCG.cginc"
+            sampler2D _MainTex; float4 _MainTex_ST;
+            float4 _Color, _EmissionColor;
+            float _Metallic, _Lit, _VCol, _ToneMap, _Fog, _Cutoff, _BaseBand;
+            float4 _TDM_Sky, _TDM_Ground, _TDM_FogColor, _TDM_FogParams; // fog: near, far, bật(1/0)
+            struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 wn : TEXCOORD1; float3 wp : TEXCOORD2; float4 col : COLOR; };
+            v2f vert (appdata v)
+            {
+                UNITY_SETUP_INSTANCE_ID(v);
+                v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.uv = TRANSFORM_TEX(v.uv, _MainTex);
+                o.wn = UnityObjectToWorldNormal(v.normal); o.wp = mul(unity_ObjectToWorld, v.vertex).xyz; o.col = v.color; return o;
+            }
+            float3 neutral(float3 c)
+            {
+                const float sc = 0.8 - 0.04; const float desat = 0.15;
+                float x = min(c.r, min(c.g, c.b)); float off = x < 0.08 ? x - 6.25 * x * x : 0.04; c -= off;
+                float peak = max(c.r, max(c.g, c.b)); if (peak < sc) return c;
+                float d = 1.0 - sc; float np = 1.0 - d * d / (peak + d - sc); c *= np / peak;
+                float g = 1.0 - 1.0 / (desat * (peak - np) + 1.0); return lerp(c, np.xxx, g);
+            }
+            float4 frag (v2f i, fixed facing : VFACE) : SV_Target
+            {
+                float4 tex = tex2D(_MainTex, i.uv);
+                float4 base = tex * _Color; if (_VCol > 0.5) base *= float4(i.col.rgb, 1);
+                if (_BaseBand > 0.5 && i.wp.y < 0.13) base.rgb = float3(0.36, 0.28, 0.16) * (0.85 + 0.15 * step(0.11, i.wp.y));
+                clip(base.a - _Cutoff);
+                float3 c = base.rgb;
+                if (_Lit > 0.5)
+                {
+                    float3 n = normalize(i.wn) * (facing > 0 ? 1 : -1);
+                    float3 irr = lerp(_TDM_Ground.rgb, _TDM_Sky.rgb, 0.5 * n.y + 0.5);
+                    c = c * (1 - _Metallic) * irr + c * _Metallic * irr * 0.3;
+                }
+                c += _EmissionColor.rgb;
+                if (_ToneMap > 0.5) c = neutral(c);
+                if (_Fog > 0.5 && _TDM_FogParams.z > 0.5)
+                {
+                    float d = distance(i.wp, _WorldSpaceCameraPos);
+                    float f = saturate((d - _TDM_FogParams.x) / max(0.001, _TDM_FogParams.y - _TDM_FogParams.x));
+                    c = lerp(c, _TDM_FogColor.rgb, f);
+                }
+                return float4(c, base.a);
+            }
+            ENDCG
+        }
+    }
+}

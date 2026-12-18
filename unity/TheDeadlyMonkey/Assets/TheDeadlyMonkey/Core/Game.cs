@@ -1,0 +1,297 @@
+// Luật chơi: tạo trận, vòng mô phỏng cố định 60 bước/giây. Không dùng UnityEngine, chạy được cả trên máy chủ.
+// Chuyển từ game.js bản web vòng 10.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using static TDM.Core.MathX;
+
+namespace TDM.Core
+{
+    public partial class Game
+    {
+        public const float DT = 1f / 60f;
+        public World world;
+        public string mode, role, diff;
+        public float t, left, releaseT = 7;
+        public bool over; public string overWin, overWhy; public float overAt;
+        public List<Char> chars = new List<Char>();
+        public List<Ev> ev = new List<Ev>();
+        public List<PeelItem> peelsOut = new List<PeelItem>(); int peelId;
+        public List<Pickup> pickups = new List<Pickup>();
+        public List<Coin> coins = new List<Coin>();
+        public List<TaskStation> tasks = new List<TaskStation>();
+        public List<Bin> bins = new List<Bin>();
+        public bool exitsOpen; public List<int> openIdx = new List<int>(); public int door = -1, escaped;
+        public List<Noise> noise = new List<Noise>();
+        public byte[] reachUnion; float reachT;
+        public Char player;
+        public float bellT = Tuning.BellEvery, revealT;
+        public float idleT; V3 idleP; bool hasIdleP;
+        public int frame; int thinks, pathIt; float farStep = -1;
+        Diff D, ND;
+        List<(int ver, byte[] set)> reachCache = new List<(int, byte[])>(); int reachVer = -1;
+
+        // ---------------- dựng thế giới: hộp chặn cổng thoát
+        public static World SetupWorld(MapSource src, float cell = 0.5f)
+        {
+            var w = new World(src);
+            w.nav = Nav.Build(w, src.bounds, cell, src.climbMax);
+            foreach (var e in src.markers.exit)
+            {
+                var tan = new V3(-e.outDir.z, 0, e.outDir.x);
+                var half = new V3(MathF.Abs(tan.x) * e.w / 2 + MathF.Abs(e.outDir.x) * 0.45f, 2.4f, MathF.Abs(tan.z) * e.w / 2 + MathF.Abs(e.outDir.z) * 0.45f);
+                var c = e.p; c.y += 2.4f;
+                w.blockers.Add(new Blocker { box = new Box(c - half, c + half), on = true, exit = e });
+            }
+            MarkGates(w);
+            return w;
+        }
+        public static void MarkGates(World w)
+        {
+            var nav = w.nav; Array.Clear(nav.blocked, 0, nav.blocked.Length); nav.blockVer++;
+            foreach (var g in w.blockers)
+            {
+                if (!g.on) continue; var b = g.box.Expand(0.35f);
+                for (int k = 0; k < nav.N; k++)
+                {
+                    float x = nav.X[k], z = nav.Z[k], y = nav.Y[k];
+                    if (x >= b.min.x && x <= b.max.x && z >= b.min.z && z <= b.max.z && y >= b.min.y - 1 && y <= b.max.y) nav.blocked[k] = 1;
+                }
+            }
+        }
+        // chọn các nút rải rác trong tập đến được
+        static List<V3> Spread(Nav nav, byte[] set, int n, float minD, Func<int, bool> filt = null)
+        {
+            var ids = new List<int>(); for (int k = 0; k < nav.N; k++) if (set[k] != 0 && (filt == null || filt(k))) ids.Add(k);
+            Rng.Shuffle(ids);
+            var o = new List<V3>();
+            foreach (int k in ids)
+            {
+                if (o.Count >= n) break;
+                float x = nav.X[k], y = nav.Y[k], z = nav.Z[k];
+                if (o.All(p => Hypot(p.x - x, p.z - z, (p.y - y) * 2) >= minD)) o.Add(new V3(x, y, z));
+            }
+            return o;
+        }
+
+        // ---------------- tạo trận
+        public Game(World w, GameOpts opts)
+        {
+            world = w; var nav = w.nav; var M = w.markers;
+            mode = opts.mode ?? "song"; diff = opts.diff ?? "vua"; D = Tuning.DiffOf(diff); ND = Tuning.Vua;
+            var H = opts.humans; int mi = H != null ? opts.monsterIdx : -1;
+            role = H != null ? "monkey" : opts.role == "random" ? (Rng.F() < 1f / Math.Max(2, opts.players) * 2 ? "monster" : "monkey") : (opts.role ?? "monkey");
+            left = Catalog.Mode(mode).time;
+            reachUnion = new byte[nav.N];
+            foreach (var b in w.blockers) b.on = true; MarkGates(w);
+            int n = Clamp(opts.players, 4, 12);
+            if (mode == "song" && M.exit.Count > 0) door = Rng.I(M.exit.Count);
+            V3 mSpawn = M.monster.Count > 0 ? M.monster[0] : M.monkey.Count > 0 ? M.monkey[0] : V3.Zero;
+            var monster = MkChar(true, H != null ? mi >= 0 : role == "monster", Catalog.MonsterName);
+            if (H != null && mi >= 0) { monster.uid = H[mi].uid; monster.name = H[mi].name; monster.skin = H[mi].skin ?? "maw"; monster.weap = H[mi].weap ?? "saw"; }
+            var hm = H?.Where((_, i) => i != mi).ToList();
+            monster.pos = mSpawn; monster.yaw = MathF.Atan2(-mSpawn.x, -mSpawn.z);
+            int startNode = nav.Nearest((M.monkey.Count > 0 ? M.monkey[0] : V3.Zero).WithY(0.5f), 8);
+            var monkeyReach = nav.ReachSet(startNode, Agent.Monkey);
+            var spawns = M.monkey.Count >= n - 1 ? M.monkey : M.monkey.Concat(Spread(nav, monkeyReach, n, 2, k => nav.Y[k] < 0.5f)).ToList();
+            var names = Catalog.Names.ToList(); Rng.Shuffle(names);
+            int bi = 0;
+            for (int i = 0; i < n - 1; i++)
+            {
+                var hu = hm != null && i < hm.Count ? hm[i] : null; bool isP = hm != null ? hu != null : role == "monkey" && i == 0;
+                var lb = !isP && opts.bots != null && bi < opts.bots.Count ? opts.bots[bi++] : null;
+                var c = MkChar(false, isP, hu != null ? hu.name : isP ? "Bạn" : lb != null ? lb.name : names[i % names.Count]);
+                if (isP) { c.fur = hu != null ? hu.fur : opts.fur; c.hat = hu != null ? hu.hat : opts.hat; c.scarf = hu != null ? hu.scarf : opts.scarf; }
+                else { c.fur = lb != null ? lb.fur : Catalog.BotFur[(i + Rng.I(5)) % Catalog.BotFur.Length]; c.hat = Rng.F() < 0.7f; c.scarf = Rng.F() < 0.7f; }
+                if (hu != null) c.uid = hu.uid;
+                c.pos = spawns.Count > 0 ? spawns[i % spawns.Count] : V3.Zero; c.pos.x += i >= spawns.Count ? Rng.F(-1, 1) : 0;
+                c.yaw = Rng.F(TAU);
+            }
+            if (role == "monster") monster.name = "Bạn";
+            if (!(H != null && mi >= 0))
+            {
+                monster.skin = role == "monster" ? opts.skin ?? "maw" : Rng.Pick(Catalog.BotSkins);
+                monster.weap = role == "monster" ? opts.weap ?? "saw" : Rng.Pick(Catalog.BotWeaps);
+            }
+            player = H != null ? null : chars.FirstOrDefault(c => c.isPlayer);
+            if (opts.allBots) foreach (var c in chars) c.bot = true;
+            // súng
+            var guns = (M.gun.Count > 0 ? M.gun : Spread(nav, monkeyReach, Tuning.Sling.max, 22)).Take(Tuning.Sling.max);
+            foreach (var p in guns) pickups.Add(new Pickup { p = p, on = true, ammo = Tuning.Sling.ammo });
+            // thùng gom chuối: dưới sàn, cách xa nhau
+            foreach (var p in Spread(nav, monkeyReach, Tuning.BinN, 26, k => nav.Y[k] < 0.5f && nav.HEAD[k] > 2.4f)) bins.Add(new Bin { p = p });
+            // chuối
+            float area = (w.play.max.x - w.play.min.x) * (w.play.max.z - w.play.min.z);
+            int nCoin = Clamp((int)MathF.Round(area / 95), 46, 120);
+            var coinPs = M.coin.Count >= 15 ? M.coin : M.coin.Concat(Spread(nav, monkeyReach, nCoin - M.coin.Count, 3.2f)).ToList();
+            foreach (var p in coinPs) coins.Add(new Coin { p = p.WithY(p.y + 0.6f), on = true });
+            if (mode == "thoat")
+            {
+                var mReach = nav.ReachSet(nav.Nearest(mSpawn.WithY(0.5f), 8), Agent.Monster);
+                var tp = M.task.Take(4).ToList();
+                if (tp.Count < 4) tp.AddRange(Spread(nav, mReach, 4 - tp.Count, 14, k => monkeyReach[k] != 0));
+                foreach (var p in tp) tasks.Add(new TaskStation { p = p });
+            }
+            foreach (var c in chars) { int k = nav.Nearest(c.pos.WithY(c.pos.y + 0.5f), 6); if (k >= 0) c.pos.y = MathF.Max(c.pos.y, nav.Y[k] + 0.02f); }
+            var md = Catalog.Mode(mode);
+            Feed(md.name + ": " + md.desc, "sys");
+            UpdateReach();
+        }
+        public Diff DiffFor(Char c) => (!c.monster) == (role == "monkey") ? ND : D;
+        public void ForceOpenExits() { foreach (var s in tasks) { s.done = true; s.prog = 1; } OpenExits(door >= 0 ? new List<int> { door } : null); }
+
+        Char MkChar(bool isMonster, bool isPlayer, string name)
+        {
+            var c = new Char
+            {
+                id = chars.Count, monster = isMonster, isPlayer = isPlayer, bot = !isPlayer, name = name,
+                r = isMonster ? 0.48f : 0.38f, h = isMonster ? 1.35f : 0.45f, peels = Tuning.Peel.max,
+            };
+            c.ai.t = Rng.F(0.3f); c.ai.strafe = Rng.F() < 0.5f ? 1 : -1;
+            chars.Add(c);
+            return c;
+        }
+        public static V3 Center(Char c) => new V3(c.pos.x, c.pos.y + c.r + c.h * 0.5f, c.pos.z);
+        public static V3 Eye(Char c) => new V3(c.pos.x, c.pos.y + c.r * 2 + c.h * 0.85f, c.pos.z);
+        public static V3 Fwd(Char c) => new V3(MathF.Sin(c.yaw), 0, MathF.Cos(c.yaw));
+        public static bool IsHunter(Char c) => c.alive && c.monster;
+        public static bool IsPrey(Char c) => c.alive && !c.escaped && !c.monster && !c.thrown;
+        void Push(Ev e) => ev.Add(e);
+        void Sfx(string n, V3? p) => ev.Add(new Ev("sfx") { n = n, p = p });
+        public void Feed(string text, string cls) => ev.Add(new Ev("feed") { text = text, cls = cls });
+        void Banner(int to, string text) => ev.Add(new Ev("banner") { to = to, text = text });
+
+        // vùng quái đến được (dùng chung khi nhiều quái đứng trong vùng của nhau)
+        void UpdateReach()
+        {
+            var nav = world.nav;
+            if (reachVer != nav.blockVer) { reachVer = nav.blockVer; reachCache.Clear(); }
+            var used = new List<byte[]>();
+            foreach (var h in chars)
+            {
+                if (!IsHunter(h)) continue;
+                int k = nav.Nearest(h.pos.WithY(h.pos.y + 0.4f), 4); if (k < 0) continue;
+                byte[] r = null; foreach (var x in reachCache) if (x.set[k] != 0) { r = x.set; break; }
+                if (r == null) { r = nav.ReachSet(k, Agent.Monster); reachCache.Add((reachVer, r)); if (reachCache.Count > 6) reachCache.RemoveAt(0); }
+                h.ai.reach = r; if (!used.Contains(r)) used.Add(r);
+            }
+            if (used.Count == 1) { Array.Copy(used[0], reachUnion, reachUnion.Length); return; }
+            Array.Clear(reachUnion, 0, reachUnion.Length);
+            foreach (var r in used) for (int i = 0; i < nav.N; i++) if (r[i] != 0) reachUnion[i] = 1;
+        }
+
+        // ---------------- vòng mô phỏng
+        public void Step(float dt)
+        {
+            if (over) { t += dt; return; }
+            t += dt; left -= dt; frame++;
+            thinks = 0; pathIt = 0;
+            foreach (var c in chars) { c.prev = c.pos; c.pyaw = c.yaw; c.pgait = c.gait; }
+            if (mode == "song" && !exitsOpen && door >= 0 && left <= Catalog.Mode("song").door) OpenExits(new List<int> { door });
+            if (releaseT > 0) { releaseT -= dt; if (releaseT <= 0) { Banner(-1, Catalog.MonsterName.ToUpperInvariant() + " ĐÃ ĐƯỢC THẢ!"); Sfx("roar", chars[0].pos); } }
+            reachT -= dt; if (reachT <= 0) { reachT = 1; UpdateReach(); }
+            if (revealT > 0) revealT -= dt;
+            bellT -= dt;
+            if (bellT <= 0)
+            {
+                bellT = Tuning.BellEvery; revealT = Tuning.BellShow;
+                Sfx("bell", null); Push(new Ev("bell"));
+                foreach (var p in chars) if (p.isPlayer && p.alive && !p.escaped) Banner(p.id, p.monster ? "CHUÔNG! THẤY KHỈ XUYÊN TƯỜNG" : "CHUÔNG! QUÁI ĐANG THẤY BẠN");
+            }
+            IdleRule(dt);
+            foreach (var c in chars)
+            {
+                if (!c.alive || c.escaped || c.thrown) continue;
+                if (c.bot) { if (c.monster) AiHunter(c, dt); else AiMonkey(c, dt); }
+            }
+            foreach (var c in chars)
+            {
+                if (!c.alive || c.escaped) continue;
+                c.st.alive += dt;
+                Tick(ref c.stunT, dt); Tick(ref c.stunImm, dt); Tick(ref c.lungeT, dt); Tick(ref c.lungeCd, dt); Tick(ref c.grabCd, dt); Tick(ref c.attackCd, dt);
+                Tick(ref c.roarCd, dt); Tick(ref c.fireCd, dt); Tick(ref c.invulnT, dt); Tick(ref c.climbCd, dt); Tick(ref c.leapT, dt); Tick(ref c.mantleT, dt);
+                Tick(ref c.emoteT, dt); Tick(ref c.ripT, dt); Tick(ref c.slashT, dt); Tick(ref c.slashCd, dt); Tick(ref c.wallJumpT, dt); Tick(ref c.vaultT, dt);
+                Tick(ref c.dashT, dt); Tick(ref c.dashCd, dt); Tick(ref c.flipT, dt); Tick(ref c.tauntCd, dt); Tick(ref c.climbBoostT, dt); Tick(ref c.glideT, dt); Tick(ref c.ripCd, dt);
+                if (c.grabbedBy != null || c.thrown) continue;
+                if (!c.monster) CtlMonkey(c, dt); else CtlHunter(c, dt);
+                // chuột trái: quái chém (trúng khỉ là nát xác), khỉ đấm vào không khí
+                if (c.inp.slash && c.slashCd <= 0 && c.holding == null && c.stunT <= 0 && !(c.ripT > 0) && !(c.monster && !c.infected && releaseT > 0)) Swing(c);
+                if (c.slashPend > 0) { c.slashPend -= dt; if (c.slashPend <= 0) SlashHit(c); }
+                if (c.inp.fire && c.gun != null) Fire(c, c.inp.aim);
+                if (c.inp.drop && c.gun != null) DropGun(c);
+                if (c.inp.emote && c.ground && c.holding == null) { c.emoteT = c.emoteT > 0 ? 0 : 3; if (c.emoteT > 0) Sfx("emote", c.pos); }
+                if (c.emoteT > 0 && (Hyp2(c.vel.x, c.vel.z) > 1.2f || !c.ground)) c.emoteT = 0;
+            }
+            // vật lý: di chuyển, tách nhau, rồi va chạm tường
+            foreach (var c in chars)
+            {
+                if (!c.alive || c.escaped || c.grabbedBy != null || c.thrown) continue;
+                if (!c.climbing) c.vel.y -= Tuning.Gravity * dt * (c.glideT > 0 ? 0.35f : 1);
+                if (c.vel.y < -20) c.vel.y = -20;
+                int sub = Math.Min(4, (int)MathF.Ceiling(c.vel.Length * dt / (c.r * 0.7f)));
+                if (sub > 1) for (int i = 1; i < sub; i++) { c.pos += c.vel * (dt / sub); world.Collide(c); }
+                c.pos += c.vel * (sub > 1 ? dt / sub : dt);
+            }
+            Separate();
+            foreach (var c in chars)
+            {
+                if (!c.alive || c.escaped || c.grabbedBy != null || c.thrown) continue;
+                bool wasG = c.ground; float vy = c.vel.y;
+                world.Collide(c);
+                if (!wasG && c.ground && vy < -3) { c.landT = 0.22f; c.landV = MathF.Min(1, -vy / 14); if (c.monster && vy < -7) Sfx("thud", c.pos); }
+                if (c.ground) c.airCap = 0;
+                if (c.landT > 0) c.landT -= dt;
+                c.stride += Hyp2(c.vel.x, c.vel.z) * dt;
+                if (c.hasWall && c.ground && !c.climbing && Hyp2(c.vel.x, c.vel.z) > 0.3f) world.StepUp(c, c.vel.x, c.vel.z, 0.6f);
+                if (((frame + c.id) % 20) == 0 && world.InsideSolid(Center(c))) Unstick(c);
+                var pl = world.play;
+                if (c.pos.y < pl.min.y - 6 || c.pos.x < pl.min.x || c.pos.x > pl.max.x || c.pos.z < pl.min.z || c.pos.z > pl.max.z || !c.pos.IsFinite) Respawn(c);
+            }
+            Grabs();
+            HoldKills(dt);
+            Flights(dt);
+            Items(dt);
+            Peels(dt);
+            foreach (var c in chars) c.inp.ClearEdges();
+            CheckEnd();
+        }
+        static void Tick(ref float v, float dt) { if (v > 0) v -= dt; }
+
+        void Unstick(Char c)
+        {
+            var nav = world.nav; int k = nav.Nearest(c.pos.WithY(c.pos.y + 0.3f), 6);
+            if (k < 0) { Respawn(c); return; }
+            c.pos = new V3(nav.X[k], nav.Y[k] + 0.05f, nav.Z[k]); c.vel = V3.Zero; c.climbing = false;
+        }
+        void Respawn(Char c)
+        {
+            var nav = world.nav; var M = world.markers;
+            V3 p = !c.monster && M.monkey.Count > 0 ? Rng.Pick(M.monkey) : M.monster.Count > 0 ? M.monster[0] : M.monkey.Count > 0 ? M.monkey[0] : V3.Zero;
+            int k = nav.Nearest(p.WithY(p.y + 0.4f), 10);
+            c.pos = k >= 0 ? new V3(nav.X[k], nav.Y[k] + 0.05f, nav.Z[k]) : p;
+            c.vel = V3.Zero; c.climbing = false; c.ai.path = null;
+        }
+        void Separate()
+        {
+            var cs = chars;
+            for (int i = 0; i < cs.Count; i++)
+            {
+                var a = cs[i]; if (!a.alive || a.escaped || a.grabbedBy != null || a.thrown) continue;
+                for (int j = i + 1; j < cs.Count; j++)
+                {
+                    var b = cs[j]; if (!b.alive || b.escaped || b.grabbedBy != null || b.thrown) continue;
+                    if (a.holding == b || b.holding == a) continue;
+                    float dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, R = a.r + b.r;
+                    if (MathF.Abs(dx) > R || MathF.Abs(dz) > R) continue;
+                    float ya = a.pos.y + a.r * 2 + a.h, yb = b.pos.y + b.r * 2 + b.h;
+                    if (a.pos.y > yb - 0.2f || b.pos.y > ya - 0.2f) continue;
+                    float d = Hyp2(dx, dz); if (d >= R) continue;
+                    float nx, nz; if (d < 1e-4f) { float an = Rng.F(TAU); nx = MathF.Cos(an); nz = MathF.Sin(an); d = 0; } else { nx = dx / d; nz = dz / d; }
+                    float ma = a.monster ? 3 : 1, mb = b.monster ? 3 : 1, ov = R - d;
+                    float fa = mb / (ma + mb), fb = ma / (ma + mb);
+                    a.pos.x -= nx * ov * fa; a.pos.z -= nz * ov * fa; b.pos.x += nx * ov * fb; b.pos.z += nz * ov * fb;
+                }
+            }
+        }
+    }
+}

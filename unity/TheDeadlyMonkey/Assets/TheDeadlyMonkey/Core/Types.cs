@@ -1,0 +1,75 @@
+// Dữ liệu nhân vật, phím bấm, trí khôn bot, sự kiện và vật phẩm.
+using System.Collections.Generic;
+
+namespace TDM.Core
+{
+    // phím bấm của một nhân vật trong một bước mô phỏng (máy chủ nhận từ máy khách rồi kiểm tra lại)
+    public class Inp
+    {
+        public float x, z; public bool sprint, jump, fire, grab, lunge, roar, use, drop, emote, slash, peel, climb, fp;
+        public int mash;
+        public V3? aim;
+        public float? face, kf, ks, lookYaw, lookP;
+        public void ClearEdges() { jump = fire = grab = lunge = roar = drop = emote = slash = peel = false; mash = 0; }
+    }
+    public class Mem { public V3 p; public float t; public Char m; }
+    public class AiState
+    {
+        public Dictionary<int, float> bad = new Dictionary<int, float>(), unreach = new Dictionary<int, float>();
+        public Dictionary<int, Mem> mem = new Dictionary<int, Mem>();
+        public float pBest = 1e9f, pT, t, stuckT, chkT, idleT, grabT, atkT = 0.6f, reachT, fireT = 0.4f, strafe = 1, campT;
+        public int pk = -1, pi, goal = -1, fails, fleeT, killPick;
+        public List<int> path; public string mode = "wander";
+        public V3 lastP, goalP, noiseP, campP; public bool hasGoalP, hasNoise, hasCamp;
+        public Char target; public byte[] reach;
+        public TaskStation task; public Pickup gunP;
+        public bool hasPlan, planRip, planTwo, slashPick;
+    }
+    public class Stats { public float alive, tasks; public int coins, freed, catches, hits, slips; }
+    public class Gun { public int ammo; }
+
+    public class Char
+    {
+        public int id; public bool monster, infected, isPlayer, bot; public string name, uid;
+        public string fur = "cocoa", skin = "maw", weap = "saw"; public bool hat, scarf;
+        public string Kind => monster ? "monster" : "monkey";
+        public V3 pos, vel, wallN, lastN, prev; public float yaw, pyaw, pgait; public float r, h;
+        public bool ground, hasWall, climbing, alive = true, escaped;
+        public float climbCd, gait, stride, landT, landV, stamina = 100, health = 100, escapeBar, mashAcc;
+        public int arms = 2, carry, peels, limb, killK, boostN;
+        public Char grabbedBy, holding;
+        public float stunT, stunImm, emoteT, slashT, slashCd, slashPend, ripT, wallJumpT, dashT, dashCd, peelRe, lungeT, lungeCd = 2, grabCd, attackCd, roarCd = 6, fireCd, invulnT, leapT;
+        public float mantleT, vaultT, vaultX, vaultZ, vaultF, flipT, tauntCd, climbBoostT, glideT, ripCd, killT, killD, airCap, jumpBuf, coyote, kickCd;
+        public bool hand2, autoGrip, hasBounce; public float bounceX, bounceZ;
+        public Gun gun;
+        public bool thrown; public int thrownBy = -1; public float thrownT;
+        public Inp inp = new Inp(); public AiState ai = new AiState(); public Stats st = new Stats();
+    }
+
+    // sự kiện cho máy khách vẽ hiệu ứng, phát tiếng, hiện chữ (to = -1: gửi mọi người)
+    public class Ev
+    {
+        public string type; public int to = -1, id = -1, by = -1, s;
+        public string text, cls, n, side, win, why;
+        public V3? p, dir, right, a, b; public bool hit; public int[] idx;
+        public Ev(string type) { this.type = type; }
+    }
+    public class Pickup { public V3 p; public bool on, temp; public int ammo; public float t; }
+    public class Coin { public V3 p; public bool on; public float t; }
+    public class Bin { public V3 p; public float pulse; }
+    public class TaskStation { public V3 p; public float prog; public bool done; public int who; }
+    public class PeelItem { public int id, by; public V3 p; public float life, arm; public bool used; }
+    public class Noise { public V3 p; public float t; }
+
+    public class HumanSlot { public string uid, name, fur = "cocoa", skin = "maw", weap = "saw"; public bool hat = true, scarf = true; }
+    public class BotLook { public string name, fur; }
+    public class GameOpts
+    {
+        public string mode = "song", diff = "vua", role = "monkey";
+        public int players = 10;
+        public List<HumanSlot> humans; public int monsterIdx = -1;
+        public List<BotLook> bots;
+        public string fur = "cocoa", skin = "maw", weap = "saw"; public bool hat = true, scarf = true;
+        public bool allBots;
+    }
+}
