@@ -17,7 +17,8 @@ namespace TDM.Client
 
         void BuildTut(RectTransform parent, bool touch)
         {
-            tutBox = Panel(parent, "tut"); At(tutBox.rectTransform, 0.5f, 1, touch ? 1080 : 900, touch ? 170 : 140, 0, touch ? -150 : -120, 0.5f, 1);
+            // trong ván: giữ khung tối gọn, không che màn
+            tutBox = Panel(parent, "tut", Theme.Card); At(tutBox.rectTransform, 0.5f, 1, touch ? 1080 : 900, touch ? 170 : 140, 0, touch ? -150 : -120, 0.5f, 1);
             tutN = Txt(tutBox.transform, "", touch ? 20 : 17, Theme.Gold, TextAnchor.UpperLeft, true, "n", false); At(tutN.rectTransform, 0, 1, 300, 26, 24, -14, 0, 1);
             tutTxt = Txt(tutBox.transform, "", touch ? 30 : 25, Theme.Ink, TextAnchor.MiddleCenter, true, "t", false); Fill(tutTxt.rectTransform, 24, 22, 24, 36);
             tutTxt.horizontalOverflow = HorizontalWrapMode.Wrap; Outline(tutTxt, 2);

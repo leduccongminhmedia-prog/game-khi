@@ -23,7 +23,7 @@ namespace TDM.Client
         static readonly Dictionary<string, string> LayLabel = new Dictionary<string, string>
         {
             ["stick"] = "Cần gạt", ["attack"] = "Tấn công", ["jump"] = "Nhảy", ["grab"] = "Tóm / Bắn", ["lunge"] = "Lao / Lướt",
-            ["roar"] = "Gầm / Vỏ chuối", ["rip"] = "Giật tay", ["release"] = "Thả", ["run"] = "Chạy", ["use"] = "Nhặt / Sửa",
+            ["roar"] = "Gầm", ["rip"] = "Giật tay", ["release"] = "Thả", ["run"] = "Chạy", ["use"] = "Nhặt / Sửa",
             ["pause"] = "Tạm dừng", ["view"] = "Góc nhìn", ["wave"] = "Vẫy", ["chat"] = "Trò chuyện", ["voice"] = "Nói",
         };
 
@@ -50,7 +50,7 @@ namespace TDM.Client
                 layPics[n] = im; PlaceLay(n);
             }
             // thanh công cụ ở giữa phía trên, nằm trên cùng
-            var bar = Panel(s, "panel"); At(bar.rectTransform, 0.5f, 1, 820, 250, 0, -24, 0.5f, 1); VList(bar, 8, 18);
+            var bar = Panel(s, "panel"); At(bar.rectTransform, 0.5f, 1, 860, 286, 0, -24, 0.5f, 1); VList(bar, 8, 18);
             var tip = Txt(bar.transform, "Kéo nút để dời chỗ. Chạm một nút rồi kéo thanh để đổi cỡ.", 19, Theme.Mut, TextAnchor.MiddleCenter); LE(tip, -1, 30);
             var r1 = New("r1", bar.transform); HList(r1, 12, 0, TextAnchor.MiddleLeft); LE(r1, -1, 56);
             layName = Txt(r1, "", 21, Theme.Gold, TextAnchor.MiddleLeft, true, "n", false); LE(layName, 240, 50);

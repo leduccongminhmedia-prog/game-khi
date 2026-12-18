@@ -15,7 +15,7 @@ namespace TDM.Client
         RectTransform hud, hFeed, hList, hArrow, hBot, tagsRoot;
         Image hBlood, hVig, hModeIc, hStam, hCross;
         Text hMode, hTime, hObj, hListN, hBanner, hPrompt, hEscW, hSpec, hArrowT;
-        Chip cArms, cStam, cAmmo, cLunge, cRoar, cDash, cPeel, cCoins;
+        Chip cArms, cStam, cAmmo, cLunge, cRoar, cDash, cCoins;
         float banT; float listT;
         readonly List<(Text t, float until)> feed = new List<(Text, float)>();
         readonly List<Text> tags = new List<Text>(); readonly Dictionary<int, (float t, bool vis)> tagLos = new Dictionary<int, (float, bool)>();
@@ -88,7 +88,7 @@ namespace TDM.Client
             var sw = Img(cStam.r, new Color(1, 1, 1, 0.1f), RoundS, "stw"); At(sw.rectTransform, 0.5f, 0, 180, 12, 0, 14);
             hStam = Img(sw.transform, Theme.Green, RoundS, "st"); var srt = hStam.rectTransform; srt.anchorMin = Vector2.zero; srt.anchorMax = new Vector2(1, 1); srt.pivot = new Vector2(0, 0.5f); srt.offsetMin = srt.offsetMax = Vector2.zero;
             cAmmo = MkChip("", "đạn", "F", 110); cLunge = MkChip(">>", "lao", "C", 96, true); cRoar = MkChip("!!", "gầm", "R", 96, true);
-            cDash = MkChip(">>", "lướt né", "C", 110, true); cPeel = MkChip("", "vỏ chuối", "Z", 120, true); cCoins = MkChip("", "chuối", null, 130);
+            cDash = MkChip(">>", "lướt né", "C", 110, true); cCoins = MkChip("", "chuối", null, 130);
             hBanner.color = new Color(Theme.Gold.r, Theme.Gold.g, Theme.Gold.b, 0);
             if (touch) BuildTouch(hud); else tLayer = null;
             BuildTut(hud, touch);
@@ -176,12 +176,8 @@ namespace TDM.Client
             hStam.rectTransform.anchorMax = new Vector2(meMon ? 1 : Mathf.Clamp01(p.stamina / 100f), 1); hStam.color = p.stamina < 25 && !meMon ? Theme.Red : Theme.Green;
             Show(cAmmo.r, p.gun != null);
             bool tc = tLayer != null; // điện thoại: hồi chiêu hiện ngay trên nút
-            Show(cLunge.r, meMon && !tc); Show(cRoar.r, meMon && !tc); Show(cDash.r, !meMon && !tc); Show(cPeel.r, !meMon && !tc);
-            if (!meMon)
-            {
-                cDash.cd.rectTransform.anchorMax = new Vector2(1, Mathf.Clamp01(p.dashCd / Tuning.Dash.cd));
-                cPeel.cd.rectTransform.anchorMax = new Vector2(1, p.peels < Tuning.Peel.max ? Mathf.Clamp01(1 - p.peelRe / Tuning.Peel.re) : 0);
-            }
+            Show(cLunge.r, meMon && !tc); Show(cRoar.r, meMon && !tc); Show(cDash.r, !meMon && !tc);
+            if (!meMon) cDash.cd.rectTransform.anchorMax = new Vector2(1, Mathf.Clamp01(p.dashCd / Tuning.Dash.cd));
             else { cLunge.cd.rectTransform.anchorMax = new Vector2(1, Mathf.Clamp01(p.lungeCd / 5)); cRoar.cd.rectTransform.anchorMax = new Vector2(1, Mathf.Clamp01(p.roarCd / 12)); }
             Show(hCross, alive && (meMon || p.gun != null || Prefs.fp));
             blood = Mathf.Max(0, blood - dt * 0.28f); SetA(hBlood, blood * 0.95f);
@@ -238,7 +234,6 @@ namespace TDM.Client
             Set(cArms.main, p.arms == 2 ? "II" : p.arms == 1 ? "I" : "X");
             Set(cStam.main, T(meMon ? "Quái" : "Sức"));
             if (p.gun != null) Set(cAmmo.main, p.gun.ammo.ToString());
-            if (!meMon) Set(cPeel.main, "x" + p.peels);
             Set(cCoins.main, meMon || p.carry == 0 ? p.st.coins.ToString() : p.st.coins + " + " + p.carry);
             // gợi ý thao tác: chỉ những câu thật cần (nhặt, sửa, hết tay, mang chuối); không dạy phím nữa
             string pr = ""; bool use = false;

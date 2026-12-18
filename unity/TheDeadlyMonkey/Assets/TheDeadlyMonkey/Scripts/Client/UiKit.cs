@@ -18,7 +18,8 @@ namespace TDM.Client
         public static string Dir => Path.Combine(Application.streamingAssetsPath, "ui");
         public static Sprite Get(string rel) => rel != null && S.TryGetValue(rel, out var s) ? s : null;
         static readonly string[] BTN = { "Choi_icon", "Tu_do", "Cach_choi", "Cai_dat", "Thoat", "Xong", "Thap", "Vua", "Cao", "blank", "en_Play", "en_Wardrobe", "en_Help", "en_Settings", "en_Quit", "en_Done", "en_Low", "en_Medium", "en_High" };
-        static readonly string[] TOUCH = { "attack", "jump", "pause", "roar", "run", "dash", "lunge", "grab", "fire", "peel", "use", "rip", "wave", "view", "spec", "chat", "voice", "hand2", "hand1", "release" };
+        static readonly string[] TOUCH = { "attack", "jump", "pause", "roar", "run", "dash", "lunge", "grab", "fire", "use", "rip", "wave", "view", "spec", "chat", "voice", "hand2", "hand1", "release" };
+        static readonly string[] KIT = { "plank_gold", "plank_steel", "plank_red", "frame", "wall" };
         static readonly string[] PLANK = { "menu_choi", "menu_choi_online", "menu_tu_do", "menu_cach_choi", "menu_cai_dat", "menu_thoat", "pause_choi_tiep", "pause_cai_dat", "pause_cach_choi", "pause_ve_menu" };
         static IEnumerable<string> All()
         {
@@ -28,6 +29,7 @@ namespace TDM.Client
             foreach (var a in new[] { "chien_thang", "defeat", "icon_chay_tron", "icon_lay_nhiem", "icon_song_sot", "lobby", "paused", "sanh_cho", "tam_dung" }) yield return "art/" + a + ".png";
             foreach (var b in PLANK) { yield return "plank/" + b + ".png"; yield return "plank/en_" + b + ".png"; }
             yield return "plank/panel_tam_dung.png";
+            foreach (var k in KIT) yield return "kit/" + k + ".png"; // khung sắt, giấy dán tường, tấm nút trơn cắt từ ảnh menu của bạn
             foreach (var f in TDM.Core.Catalog.Fur) foreach (var g in new[] { "gear", "hat", "plain", "scarf" }) yield return "shop/fur_" + f.id + "_" + g + ".png";
             foreach (var k in TDM.Core.Catalog.Skin) yield return "shop/skin_" + k.id + ".png";
             foreach (var w in new[] { "saw", "cleaver", "talons" }) yield return "shop/weap_" + w + ".png";
@@ -45,8 +47,10 @@ namespace TDM.Client
                 if (b == null) continue;
                 var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
                 if (!t.LoadImage(b)) continue;
-                t.wrapMode = TextureWrapMode.Clamp; t.filterMode = FilterMode.Bilinear; t.name = rel;
-                S[rel] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), 100);
+                t.wrapMode = rel == "kit/wall.png" ? TextureWrapMode.Repeat : TextureWrapMode.Clamp; t.filterMode = FilterMode.Bilinear; t.name = rel;
+                // ảnh cắt 9 mảnh: tấm nút giữ hai đầu có đinh tán, khung giữ bốn góc
+                var bd = rel.StartsWith("kit/plank") ? new Vector4(66, 0, 66, 0) : rel == "kit/frame.png" ? new Vector4(60, 60, 60, 60) : Vector4.zero;
+                S[rel] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect, bd);
             }
         }
         // nút ảnh theo ngôn ngữ (ảnh tiếng Anh có tên riêng)
@@ -62,7 +66,7 @@ namespace TDM.Client
     public static class Theme
     {
         public static readonly Color Ink = Cv.Hex(0xefe6d2), Mut = Cv.Hex(0xa59a86), Blood = Cv.Hex(0xb3141c), Blood2 = Cv.Hex(0xe2343c), Gold = Cv.Hex(0xffd23a),
-            Card = new Color(0.10f, 0.085f, 0.085f, 0.96f), Card2 = new Color(1, 1, 1, 0.045f), Line = new Color(1, 1, 1, 0.08f), Glass = new Color(0.07f, 0.06f, 0.05f, 0.78f),
+            Card = new Color(0.10f, 0.085f, 0.085f, 0.96f), Card2 = new Color(0, 0, 0, 0.34f), Line = new Color(1, 1, 1, 0.08f), Glass = new Color(0.07f, 0.06f, 0.05f, 0.78f),
             Dim = new Color(0.015f, 0.015f, 0.025f, 0.86f), Green = Cv.Hex(0x5ad06e), Red = Cv.Hex(0xe5533d), Sec = new Color(1, 1, 1, 0.07f);
     }
 
@@ -86,6 +90,20 @@ namespace TDM.Client
                 for (int x = 0; x < n; x++) { float u = x / (n - 1f); float a = u < 0.45f ? 1f : Mathf.SmoothStep(1f, 0f, (u - 0.45f) / 0.55f); px[x] = new Color(1, 1, 1, a); }
                 t.SetPixels(px); t.Apply();
                 return fadeR = Sprite.Create(t, new Rect(0, 0, n, 1), new Vector2(0.5f, 0.5f), 100);
+            }
+        }
+        // dải mờ hai đầu (gạch dưới tiêu đề)
+        static Sprite fadeC;
+        public static Sprite FadeC
+        {
+            get
+            {
+                if (fadeC) return fadeC;
+                const int n = 256; var t = new Texture2D(n, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+                var px = new Color[n];
+                for (int x = 0; x < n; x++) { float u = Mathf.Abs(x / (n - 1f) * 2 - 1); px[x] = new Color(1, 1, 1, Mathf.SmoothStep(1, 0, u)); }
+                t.SetPixels(px); t.Apply();
+                return fadeC = Sprite.Create(t, new Rect(0, 0, n, 1), new Vector2(0.5f, 0.5f), 100);
             }
         }
         // ô bo góc (9 mảnh) vẽ bằng code
@@ -127,11 +145,24 @@ namespace TDM.Client
             if (s == Round || s == RoundS || s == Circle) im.type = Image.Type.Sliced;
             return im;
         }
+        // khung sắt gỉ + giấy dán tường Backrooms tối (cùng kiểu bảng tạm dừng của bạn); tint: tô màu nền (vd. thẻ đang chọn)
+        public static bool HasKit => UiArt.Get("kit/frame.png") != null && UiArt.Get("kit/wall.png") != null;
+        public static Image ArtPanel(Transform parent, string name = "panel", Color? tint = null)
+        {
+            if (!HasKit) return Panel(parent, name, Theme.Card, true);
+            var im = Img(parent, tint ?? new Color(0.36f, 0.35f, 0.33f, 1), UiArt.Get("kit/wall.png"), name, true); im.type = Image.Type.Tiled;
+            var sh = im.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0, 0, 0, 0.7f); sh.effectDistance = new Vector2(0, -10);
+            var fr = Img(im.transform, Color.white, UiArt.Get("kit/frame.png"), "frame"); fr.type = Image.Type.Sliced; fr.pixelsPerUnitMultiplier = 1.5f;
+            Fill(fr.rectTransform, -4, -4, -4, -4); fr.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            return im;
+        }
+        static bool IsArt(Component c) => c.transform.Find("frame") != null;
         public static Image Panel(Transform parent, string name = "panel", Color? c = null, bool redTop = true)
         {
+            if (c == null && HasKit) return ArtPanel(parent, name);
             var im = Img(parent, c ?? Theme.Card, Round, name, true);
             var sh = im.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0, 0, 0, 0.6f); sh.effectDistance = new Vector2(0, -8);
-            if (redTop) { var top = Img(im.transform, Theme.Blood, RoundS, "top"); var r = top.rectTransform; r.anchorMin = new Vector2(0, 1); r.anchorMax = new Vector2(1, 1); r.pivot = new Vector2(0.5f, 1); r.sizeDelta = new Vector2(-16, 4); r.anchoredPosition = Vector2.zero; }
+            if (redTop) { var top = Img(im.transform, Theme.Blood, RoundS, "top"); top.gameObject.AddComponent<LayoutElement>().ignoreLayout = true; var r = top.rectTransform; r.anchorMin = new Vector2(0, 1); r.anchorMax = new Vector2(1, 1); r.pivot = new Vector2(0.5f, 1); r.sizeDelta = new Vector2(-16, 4); r.anchoredPosition = Vector2.zero; }
             return im;
         }
         public static Text Txt(Transform parent, string s, int size = 20, Color? c = null, TextAnchor a = TextAnchor.MiddleLeft, bool bold = false, string name = "text", bool translate = true)
@@ -152,12 +183,14 @@ namespace TDM.Client
         }
         public static VerticalLayoutGroup VList(Component c, float space = 8, int pad = 0, TextAnchor a = TextAnchor.UpperLeft, bool ctrlW = true, bool ctrlH = true)
         {
+            if (IsArt(c)) pad += 26; // chừa viền khung sắt
             var g = c.gameObject.AddComponent<VerticalLayoutGroup>(); g.spacing = space; g.padding = new RectOffset(pad, pad, pad, pad); g.childAlignment = a;
             // luôn để nhóm điều khiển bề rộng: con dùng bề rộng LayoutElement, không giữ 100 px mặc định
             g.childControlWidth = true; g.childControlHeight = ctrlH; g.childForceExpandWidth = ctrlW; g.childForceExpandHeight = false; return g;
         }
         public static HorizontalLayoutGroup HList(Component c, float space = 8, int pad = 0, TextAnchor a = TextAnchor.MiddleLeft, bool expandW = false)
         {
+            if (IsArt(c)) pad += 26;
             var g = c.gameObject.AddComponent<HorizontalLayoutGroup>(); g.spacing = space; g.padding = new RectOffset(pad, pad, pad, pad); g.childAlignment = a;
             g.childControlWidth = true; g.childControlHeight = true; g.childForceExpandWidth = expandW; g.childForceExpandHeight = false; return g;
         }
@@ -172,15 +205,22 @@ namespace TDM.Client
         // nút chữ: kind "main" (đỏ máu), "sec" (tối), "opt" (ô chọn), "red"
         public static Button Btn(Transform parent, string label, UnityAction onClick, string kind = "main", int size = 22, float w = -1, float h = 56, bool translate = true)
         {
-            var bg = Img(parent, kind == "main" || kind == "red" ? Theme.Blood : kind == "opt" ? Theme.Card2 : Theme.Sec, RoundS, "btn:" + label, true);
+            var ps = PlankSprite(kind);
+            var bg = ps != null ? Img(parent, Color.white, ps, "btn:" + label, true) : Img(parent, kind == "main" || kind == "red" ? Theme.Blood : kind == "opt" ? Theme.Card2 : Theme.Sec, RoundS, "btn:" + label, true);
+            if (ps != null) { bg.type = Image.Type.Sliced; bg.pixelsPerUnitMultiplier = ps.rect.height / Mathf.Max(30, h); bg.gameObject.AddComponent<PressPop>(); }
             var b = bg.gameObject.AddComponent<Button>(); b.targetGraphic = bg;
-            var cs = b.colors; cs.normalColor = Color.white; cs.highlightedColor = new Color(1.25f, 1.2f, 1.2f, 1); cs.pressedColor = new Color(0.75f, 0.7f, 0.7f, 1); cs.selectedColor = Color.white; cs.colorMultiplier = 1.2f; b.colors = cs;
-            var t = Txt(bg.transform, label, size, Theme.Ink, TextAnchor.MiddleCenter, true, "label", translate); Fill(t.rectTransform, 14, 4, 14, 4);
+            var cs = b.colors; cs.normalColor = Color.white; cs.highlightedColor = new Color(1.25f, 1.2f, 1.2f, 1); cs.pressedColor = new Color(0.75f, 0.7f, 0.7f, 1); cs.selectedColor = Color.white; cs.colorMultiplier = 1.2f;
+            if (ps != null) { cs.highlightedColor = new Color(1, 0.95f, 0.82f); cs.pressedColor = new Color(0.72f, 0.66f, 0.6f); cs.colorMultiplier = 1; cs.fadeDuration = 0.06f; }
+            b.colors = cs;
+            var t = Txt(bg.transform, label, size, Theme.Ink, TextAnchor.MiddleCenter, true, "label", translate); Fill(t.rectTransform, ps != null ? 34 : 14, 4, ps != null ? 34 : 14, 4);
+            if (ps != null) { Outline(t, 2, 0.9f); t.resizeTextForBestFit = true; t.resizeTextMinSize = Mathf.Max(12, size - 8); t.resizeTextMaxSize = size; }
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             if (onClick != null) b.onClick.AddListener(() => { OnClickSfx?.Invoke(); onClick(); });
             LE(bg, w, h);
             return b;
         }
+        // tấm nút trơn: vàng = nút chính / ô đang chọn, thép = nút phụ / ô chưa chọn, đỏ = thoát, về menu
+        public static Sprite PlankSprite(string kind) => UiArt.Get(kind == "main" ? "kit/plank_gold.png" : kind == "red" ? "kit/plank_red.png" : "kit/plank_steel.png");
         public static Text Label(Button b) => b.GetComponentInChildren<Text>();
         // nút bằng ảnh của bạn (ui/btn/<tên>_normal/hover/pressed.png); chưa có ảnh thì về nút chữ
         public static Button ImgBtn(Transform parent, string art, string fallback, UnityAction onClick, float w = 360, float h = 60)
@@ -211,6 +251,8 @@ namespace TDM.Client
         {
             var im = b.targetGraphic as Image; if (!im) return;
             if (im.sprite == RoundS) im.color = on ? Theme.Blood : Theme.Card2;
+            var gold = UiArt.Get("kit/plank_gold.png"); var steel = UiArt.Get("kit/plank_steel.png");
+            if (gold != null && (im.sprite == gold || im.sprite == steel)) { im.sprite = on ? gold : steel; im.color = Color.white; var lb = b.GetComponentInChildren<Text>(); if (lb) lb.color = on ? Color.white : Theme.Mut; }
             if (!b.TryGetComponent<Outline>(out var ol)) ol = b.gameObject.AddComponent<Outline>(); ol.effectColor = on ? Theme.Gold : new Color(0, 0, 0, 0); ol.effectDistance = new Vector2(2, -2);
         }
         public static Slider Slider(Transform parent, float min, float max, float v, Action<float> on)
@@ -260,6 +302,20 @@ namespace TDM.Client
             float dpi = Screen.dpi > 0 ? Screen.dpi : 96;
             es.GetComponent<EventSystem>().pixelDragThreshold = Mathf.Max(5, Mathf.RoundToInt(dpi / 160f * 10));
             UnityEngine.Object.DontDestroyOnLoad(es);
+        }
+    }
+    // điện thoại: phóng to cả màn hình giao diện (tối đa max lần) mà vẫn vừa khung need trong vùng an toàn
+    public class ScaleFit : MonoBehaviour
+    {
+        public Vector2 need = new Vector2(1500, 940); public float max = 1.2f; Vector2 last;
+        void LateUpdate()
+        {
+            var p = transform.parent as RectTransform; if (!p) return;
+            var sz = p.rect.size; if (sz == last) return; last = sz;
+            float k = Mathf.Max(0.5f, Mathf.Min(max, Mathf.Min(sz.x / need.x, sz.y / need.y)));
+            if (k < 1) k = 1; // màn nhỏ hơn khung thì giữ nguyên như bản PC (CanvasScaler đã lo)
+            var rt = (RectTransform)transform; rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = sz / k; rt.anchoredPosition = Vector2.zero; rt.localScale = new Vector3(k, k, 1);
         }
     }
     // nút phóng to nhẹ khi rê chuột, nhún xuống khi bấm

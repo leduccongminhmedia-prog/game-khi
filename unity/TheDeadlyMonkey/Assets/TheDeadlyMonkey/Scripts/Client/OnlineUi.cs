@@ -39,8 +39,8 @@ namespace TDM.Client
         Text aSt, aMsg; InputField aSrv, lUser, lPass, rUser, rName, rPass, rPass2, rDay, rMon, rYear; RectTransform aLogin, aReg; Button tLogin, tReg;
         void BuildAcct()
         {
-            var s = Scr("acct");
-            var p = Panel(s, "panel"); At(p.rectTransform, 0.5f, 0.5f, 900, 860); VList(p, 10, 30);
+            var s = Scr("acct", true, 1000, 960);
+            var p = Panel(s, "panel"); At(p.rectTransform, 0.5f, 0.5f, 920, 940); VList(p, 8, 22);
             H2(p.transform, "Chơi online", 40);
             var sr = Row(p.transform, 50);
             var sl = Txt(sr, "Địa chỉ máy chủ", 18, Theme.Mut, TextAnchor.MiddleLeft, true); LE(sl, 190, 48);
@@ -96,8 +96,8 @@ namespace TDM.Client
         Text oWho, oCoins, oMsg, dmTitle; InputField oCode, fAdd, mName, mOld, mNew, dmIn; RectTransform fList, dmBox, dmLines;
         void BuildHub()
         {
-            var s = Scr("onl");
-            var left = Panel(s, "left"); At(left.rectTransform, 0.5f, 0.5f, 760, 900, -400, 0); VList(left, 10, 28);
+            var s = Scr("onl", true, 1600, 960);
+            var left = Panel(s, "left"); At(left.rectTransform, 0.5f, 0.5f, 760, 940, -400, 0); VList(left, 10, 28);
             H2(left.transform, "Chơi online", 38);
             oWho = Txt(left.transform, "", 24, Theme.Gold, TextAnchor.MiddleLeft, true, "who", false); LE(oWho, -1, 34);
             oCoins = Note(left.transform, "", 18, null, 28);
@@ -122,7 +122,7 @@ namespace TDM.Client
             var sp = New("sp", br); LE(sp, -1, -1, 1);
             Btn(br, "Về menu", () => R.ToMenu(), "sec", 20, 200, 50);
 
-            var right = Panel(s, "right"); At(right.rectTransform, 0.5f, 0.5f, 600, 900, 330, 0); VList(right, 10, 24);
+            var right = Panel(s, "right"); At(right.rectTransform, 0.5f, 0.5f, 600, 940, 330, 0); VList(right, 10, 24);
             H2(right.transform, "Bạn bè", 32);
             var ar = Row(right.transform, 50);
             fAdd = Field(ar, "Tên đăng nhập", 360, 48, false, 16);
@@ -204,14 +204,14 @@ namespace TDM.Client
         Text rCode, rState, rMsg; RectTransform rPlayers, rModes, rChat, rQuick, rInv; InputField rChatIn; Button rStart; readonly Dictionary<string, Button> rModeBtn = new Dictionary<string, Button>();
         void BuildRoom()
         {
-            var s = Scr("room");
-            var left = Panel(s, "left"); At(left.rectTransform, 0.5f, 0.5f, 520, 900, -640, 0); VList(left, 8, 22);
+            var s = Scr("room", true, 1820, 960);
+            var left = Panel(s, "left"); At(left.rectTransform, 0.5f, 0.5f, 520, 940, -640, 0); VList(left, 8, 22);
             rCode = Txt(left.transform, "", 30, Theme.Gold, TextAnchor.MiddleLeft, true, "code", false); LE(rCode, -1, 42);
             rState = Note(left.transform, "", 18, null, 28);
             var pv = New("pv", left.transform); LE(pv, -1, -1, -1, 1);
             rPlayers = Scroll(pv, out _); Fill((RectTransform)rPlayers.parent); VList(rPlayers, 4); Fit(rPlayers);
 
-            var mid = Panel(s, "mid"); At(mid.rectTransform, 0.5f, 0.5f, 700, 900, -10, 0); VList(mid, 12, 24);
+            var mid = Panel(s, "mid"); At(mid.rectTransform, 0.5f, 0.5f, 700, 940, -10, 0); VList(mid, 12, 24);
             H2(mid.transform, I18n.En ? "Vote for the mode" : "Bỏ phiếu chọn chế độ", 30);
             rModes = New("modes", mid.transform); VList(rModes, 10); LE(rModes, -1, 360);
             foreach (var m in Catalog.Modes)
@@ -230,7 +230,7 @@ namespace TDM.Client
             var sp = New("sp", br); LE(sp, -1, -1, 1);
             rStart = Btn(br, "Bắt đầu", () => Net.Req("room.start", null, null, e => Msg(rMsg, e, true)), "main", 22, 240, 56);
 
-            var right = Panel(s, "right"); At(right.rectTransform, 0.5f, 0.5f, 520, 900, 630, 0); VList(right, 8, 20);
+            var right = Panel(s, "right"); At(right.rectTransform, 0.5f, 0.5f, 520, 940, 630, 0); VList(right, 8, 20);
             H2(right.transform, "Chat", 28);
             var cv = New("cv", right.transform); LE(cv, -1, -1, -1, 1);
             rChat = Scroll(cv, out _); Fill((RectTransform)rChat.parent); VList(rChat, 2); Fit(rChat);

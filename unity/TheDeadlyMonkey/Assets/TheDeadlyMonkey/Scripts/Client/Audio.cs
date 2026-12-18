@@ -62,7 +62,7 @@ namespace TDM.Client
         public void SetMusic(float v) { music = v; }
 
         // mức nguy hiểm 0..1: quái càng gần càng to tiếng tim đập
-        public void Tension(float level, bool inMenu)
+        public void Tension(float level, bool inMenu, bool holdQuiet = false)
         {
             float t = Time.unscaledTime;
             if (inMenu != lastMenu) lastMenu = inMenu;
@@ -77,7 +77,7 @@ namespace TDM.Client
             {
                 if (nextAmb == 0) nextAmb = t + 4 + Random.value * 5;
                 if (t > nextAmb) { nextAmb = t + 7 + Random.value * 11; PlayData(Ambient(0.5f + Random.value * 0.5f), 1); }
-                if (level > 0.55f && t > nextGrowl)
+                if (level > 0.55f && t > nextGrowl && !holdQuiet) // đang có khỉ bị cầm gần tai: không gầm, chỉ nghe tiếng hét
                 {
                     nextGrowl = t + 3.5f + Random.value * 4;
                     if (snd.ContainsKey("roar") && Random.value < 0.6f) Sample("roar", 0.18f + level * 0.25f, at: Random.value * 3, dur: 1.6f + Random.value, rate: 0.9f + Random.value * 0.15f);
@@ -294,7 +294,7 @@ namespace TDM.Client
                 case "climb": return Render(0.1f, o => Nz(o, 0, 0.05f, 0.07f * v, 1800, 2));
                 case "bell": return Render(4.5f, o => { for (int i = 0; i < 3; i++) foreach (var (f, a) in new[] { (880f, 0.12f), (2211f, 0.05f), (1320f, 0.04f) }) Tone(o, i * 1.4f, 1.6f, W.Sine, a, f, f * 0.995f); });
                 case "leap": return Render(0.3f, o => { Nz(o, 0, 0.2f, 0.12f * v, 1400, 1.2f, FT.Band, 2400); Tone(o, 0, 0.15f, W.Tri, 0.06f * v, 320, 620); });
-                case "grab": return Render(0.4f, o => { Tone(o, 0, 0.35f, W.Saw, 0.18f * v, 140, 70); Nz(o, 0, 0.1f, 0.25f * v, 900, 1); Tone(o, 0.02f, 0.2f, W.Square, 0.05f * v, 600, 300); });
+                case "grab": return Render(0.4f, o => { Tone(o, 0, 0.2f, W.Sine, 0.2f * v, 120, 70); Nz(o, 0, 0.1f, 0.25f * v, 900, 1); Tone(o, 0.02f, 0.2f, W.Square, 0.05f * v, 600, 300); });
                 case "hit": return Render(0.2f, o => { Tone(o, 0, 0.12f, W.Sine, 0.35f * v, 160, 60); Nz(o, 0, 0.06f, 0.25f * v, 1200, 1); });
                 case "free": return Render(0.4f, o => { var f = new[] { 392f, 523, 659 }; for (int i = 0; i < 3; i++) Tone(o, i * 0.05f, 0.14f, W.Tri, 0.13f * v, f[i]); Nz(o, 0, 0.15f, 0.15f * v, 2000, 1, FT.High); });
                 case "roar": return Render(1.3f, o => { for (int i = 0; i < 7; i++) { float t0 = i * 0.12f; Tone(o, t0, 0.1f, W.Saw, 0.09f * v, 420 - i * 28, 330 - i * 26); Nz(o, t0, 0.08f, 0.1f * v, 1300 - i * 60, 3); } foreach (var f in new[] { 70f, 74 }) Tone(o, 0, 1.1f, W.Saw, 0.1f * v, f, f * 0.7f); });

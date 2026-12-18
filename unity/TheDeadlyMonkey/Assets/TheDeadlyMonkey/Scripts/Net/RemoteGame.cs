@@ -81,10 +81,10 @@ namespace TDM.Client
                 }
             }
             var P = G.player; var me = Json.A(m.GetValueOrDefault("me"));
-            if (P != null && me != null && me.Count >= 9)
+            if (P != null && me != null && me.Count >= 7)
             {
-                P.stamina = Json.F(me[0]); P.slashCd = Json.F(me[1]); P.dashCd = Json.F(me[2]); P.peels = Json.I(me[3]); P.peelRe = Json.F(me[4]);
-                P.lungeCd = Json.F(me[5]); P.roarCd = Json.F(me[6]); myAmmo = Json.I(me[7]); P.escapeBar = Json.F(me[8]);
+                P.stamina = Json.F(me[0]); P.slashCd = Json.F(me[1]); P.dashCd = Json.F(me[2]);
+                P.lungeCd = Json.F(me[3]); P.roarCd = Json.F(me[4]); myAmmo = Json.I(me[5]); P.escapeBar = Json.F(me[6]);
             }
             var ev = Json.A(m.GetValueOrDefault("ev"));
             if (ev != null) foreach (var e in ev) G.ev.Add(Proto.ReadEvent(e));
@@ -105,7 +105,7 @@ namespace TDM.Client
             c.alive = (f & Proto.F_ALIVE) != 0; c.escaped = (f & Proto.F_ESCAPED) != 0;
             bool wasInf = c.infected; c.infected = (f & Proto.F_INFECTED) != 0;
             c.monster = (f & Proto.F_MONSTER) != 0;
-            if (c.infected && !wasInf) { c.r = 0.42f; c.h = 0.75f; }
+            if (c.infected && !wasInf) { c.r = 0.5f; c.h = 0.9f; }
             c.netHide = (f & Proto.F_HIDE) != 0;
             if (a.Count <= 2) return;
             c.climbing = (f & Proto.F_CLIMBING) != 0; c.ground = (f & Proto.F_GROUND) != 0; c.bot = (f & Proto.F_BOT) != 0;
@@ -120,6 +120,7 @@ namespace TDM.Client
             c.emoteT = At(a, 24); c.invulnT = At(a, 25); c.mantleT = At(a, 26); c.attackCd = At(a, 27);
             c.hand2 = (f & Proto.F_HAND2) != 0; c.thrown = (f & Proto.F_THROWN) != 0;
             c.killK = (int)At(a, 28); float ku = At(a, 29); c.killD = 1; c.killT = c.killK != 0 ? 1 - ku : 0; c.limb = (int)At(a, 30);
+            c.fearT = At(a, 31); c.spotT = At(a, 32); c.dashT = At(a, 33); c.roarT = At(a, 34); c.workT = At(a, 35);
             c.vel = new V3(At(a, 5), At(a, 6), At(a, 7));
         }
 

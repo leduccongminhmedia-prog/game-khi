@@ -92,7 +92,7 @@ namespace TDM.Core
                 var c = m.grabbedBy; if (c == null) continue;
                 if (!c.alive || !c.monster) { Release(m, false); continue; }
                 V3 hp = HoldPoint(c);
-                m.pos = new V3(hp.x, hp.y - (c.infected ? 0.75f : 0.6f), hp.z);
+                m.pos = new V3(hp.x, hp.y - (c.infected ? 0.9f : 0.72f), hp.z);
                 m.vel = V3.Zero; m.yaw = c.yaw + PI;
                 m.escapeBar = 0;
             }
@@ -105,7 +105,7 @@ namespace TDM.Core
             float k = c.infected ? 0.62f : 1, cy = MathF.Cos(c.yaw), sy = MathF.Sin(c.yaw);
             bool two = c.hand2 || c.killK == Kill.Tear;
             float side = two ? 0 : HO.side;
-            var sh = new V3(c.pos.x + cy * side * k, c.pos.y + (two ? 1.42f : HO.sh) * k, c.pos.z - sy * side * k);
+            var sh = new V3(c.pos.x + cy * side * k, c.pos.y + (two ? 1.7f : HO.sh) * k, c.pos.z - sy * side * k);
             var I = c.inp;
             float yw = c.isPlayer && I.lookYaw.HasValue ? I.lookYaw.Value : c.yaw;
             yw = c.yaw + Clamp(AngD(c.yaw, yw), -0.9f, 0.9f) + (two ? 0 : HO.outA);
@@ -192,7 +192,7 @@ namespace TDM.Core
                     foreach (var c in chars)
                     {
                         if (!IsPrey(c) || c.grabbedBy != null || !c.inp.use) continue;
-                        if (Hyp2(c.pos.x - s.p.x, c.pos.z - s.p.z) < 1.9f && MathF.Abs(c.pos.y - s.p.y) < 1.5f) { s.prog += dt / (brk ? Tuning.BreakerHold : 9); s.who++; c.st.tasks += dt; }
+                        if (Hyp2(c.pos.x - s.p.x, c.pos.z - s.p.z) < 1.9f && MathF.Abs(c.pos.y - s.p.y) < 1.5f) { s.prog += dt / (brk ? Tuning.BreakerHold : 9); s.who++; c.st.tasks += dt; c.workT = 0.2f; }
                     }
                     if (s.who > 0 && Rng.F() < dt * 3) Sfx("work", s.p);
                     if (s.prog >= 1)

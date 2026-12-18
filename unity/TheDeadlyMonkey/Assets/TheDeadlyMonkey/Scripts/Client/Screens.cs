@@ -15,8 +15,9 @@ namespace TDM.Client
         public GameRunner R;
         public Canvas canvas; public RectTransform root;
         readonly Dictionary<string, RectTransform> scr = new Dictionary<string, RectTransform>();
+        readonly Dictionary<RectTransform, RectTransform> scrIn = new Dictionary<RectTransform, RectTransform>();
         public string cur; public string from = "menu";
-        public const string Version = "bản Unity 8";
+        public const string Version = "bản Unity 9";
 
         public Ui(GameRunner r)
         {
@@ -60,13 +61,27 @@ namespace TDM.Client
             if (rt.GetComponent<Canvas>()) return;
             rt.gameObject.AddComponent<Canvas>(); rt.gameObject.AddComponent<GraphicRaycaster>();
         }
-        RectTransform Scr(string id, bool dim = true)
+        // nw × nh: khung màn hình cần (đơn vị 1920×1080). Điện thoại: phóng to tối đa 1,2 lần cho chữ và nút dễ bấm,
+        // nhưng không quá khung còn lại sau tai thỏ.
+        RectTransform Scr(string id, bool dim = true, float nw = 1500, float nh = 940)
         {
             var rt = Fill(New("scr-" + id, root));
             if (dim) { var d = Img(rt, new Color(0.01f, 0.01f, 0.02f, 0.72f), null, "dim", true); Fill(d.rectTransform); }
+            if (Platform.Mobile && id != "hud" && id != "layout")
+            {
+                var inner = Fill(New("fit", rt)); var sf = inner.gameObject.AddComponent<ScaleFit>(); sf.need = new Vector2(nw, nh); sf.max = 1.2f;
+                scr[id] = rt; rt.gameObject.SetActive(false); scrIn[rt] = inner; return inner;
+            }
             scr[id] = rt; rt.gameObject.SetActive(false); return rt;
         }
-        static Text H2(Transform p, string s, int size = 40) { var t = Txt(p, s, size, Theme.Ink, TextAnchor.MiddleLeft, true, "h2"); LE(t, -1, size + 18); return t; }
+        // tiêu đề bảng: chữ vàng viền tối ở giữa, gạch dưới đỏ máu mờ hai đầu
+        static Text H2(Transform p, string s, int size = 40)
+        {
+            var box = New("h2box", p); LE(box, -1, size + 30);
+            var t = Txt(box, s.ToUpperInvariant() == s ? s : T(s).ToUpperInvariant(), size, Theme.Gold, TextAnchor.MiddleCenter, true, "h2", false); Fill(t.rectTransform, 0, 8, 0, 0); Outline(t, 3, 0.95f);
+            var ln = Img(box, Theme.Blood2, FadeC, "rule"); var r = ln.rectTransform; r.anchorMin = new Vector2(0.15f, 0); r.anchorMax = new Vector2(0.85f, 0); r.sizeDelta = new Vector2(0, 3); r.anchoredPosition = new Vector2(0, 4);
+            return t;
+        }
         // ảnh tiêu đề theo ngôn ngữ; chưa có ảnh thì dùng chữ
         static Graphic TitleArt(Transform p, string vi, string en, string text, float h, Color? c = null)
         {
@@ -79,7 +94,7 @@ namespace TDM.Client
         Text mFoot;
         void BuildMenu()
         {
-            var s = Scr("menu", false);
+            var s = Scr("menu", false, 1300, 900);
             // nền mờ phía trái cho chữ dễ đọc, bên phải để lộ khỉ và Quái Khỉ đứng trong hành lang
             var shade = Img(s, new Color(0, 0, 0, 0.72f), FadeR, "shade"); shade.raycastTarget = false; shade.rectTransform.anchorMin = Vector2.zero; shade.rectTransform.anchorMax = new Vector2(0.6f, 1); shade.rectTransform.offsetMin = shade.rectTransform.offsetMax = Vector2.zero;
             var col = New("col", s); At(col, 0, 0.5f, 620, 1000, 110, 0, 0, 0.5f); VList(col, 14, 0, TextAnchor.MiddleLeft, false, true);
@@ -115,17 +130,19 @@ namespace TDM.Client
         void BuildLobby()
         {
             var s = Scr("lobby");
-            var top = New("top", s); At(top, 0.5f, 1, 1500, 110, 0, -40); HList(top, 20, 0, TextAnchor.MiddleLeft);
+            var top = New("top", s); top.anchorMin = new Vector2(0, 1); top.anchorMax = new Vector2(1, 1); top.pivot = new Vector2(0.5f, 1); top.sizeDelta = new Vector2(-120, 110); top.anchoredPosition = new Vector2(0, -30); HList(top, 20, 0, TextAnchor.MiddleLeft);
             TitleArt(top, "sanh_cho", "lobby", "SẢNH CHỜ", 92);
             var sp = New("sp", top); LE(sp, -1, -1, 1);
             lTimer = Txt(top, "12", 64, Theme.Gold, TextAnchor.MiddleRight, true, "timer", false); Outline(lTimer, 3); LE(lTimer, 140, 92);
             // danh sách người chơi
-            var pl = Panel(s, "players"); At(pl.rectTransform, 0.5f, 1, 330, 720, -585, -170, 0.5f, 1); VList(pl, 6, 18);
+            // thân: danh sách người chơi bên trái, thẻ chế độ + tuỳ chọn bên phải; co giãn theo màn (PC và điện thoại)
+            var body = New("body", s); Fill(body, 60, 30, 60, 160); HList(body, 22, 0, TextAnchor.UpperLeft); body.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = true;
+            var pl = Panel(body, "players"); LE(pl, 360, -1); VList(pl, 6, 14);
             lCount = Txt(pl.transform, "Người chơi", 22, Theme.Gold, TextAnchor.MiddleLeft, true); LE(lCount, -1, 34);
             lPlayers = New("list", pl.transform); VList(lPlayers, 4); LE(lPlayers, -1, -1, -1, 1);
             // thẻ chế độ
-            var mid = New("mid", s); At(mid, 0.5f, 1, 1130, 760, 180, -170, 0.5f, 1); VList(mid, 18, 0, TextAnchor.UpperLeft);
-            lCards = New("cards", mid); HList(lCards, 18, 0, TextAnchor.UpperLeft, true); LE(lCards, -1, 330);
+            var mid = New("mid", body); LE(mid, -1, -1, 1); VList(mid, 14, 0, TextAnchor.UpperLeft);
+            lCards = New("cards", mid); HList(lCards, 18, 0, TextAnchor.UpperLeft, true); LE(lCards, -1, 340);
             var opts = Panel(mid, "opts", null, false); VList(opts, 6, 18); LE(opts, -1, -1);
             OptRow(opts.transform, "Vai của bạn", "role", new[] { "random", "Ngẫu nhiên", "monkey", "Khỉ", "monster", "Quái Khỉ" });
             OptRow(opts.transform, "Độ khó máy", "diff", new[] { "de", "Dễ", "vua", "Vừa", "kho", "Khó" });
@@ -216,11 +233,11 @@ namespace TDM.Client
             foreach (var m in Catalog.Modes)
             {
                 string k = m.id; bool on = lbMe == k, win = lbWin >= 0 && lbWinMode == k;
-                var c = Panel(lCards, "card-" + k, on ? new Color(0.3f, 0.05f, 0.06f, 0.97f) : Theme.Card, true);
+                var c = HasKit ? ArtPanel(lCards, "card-" + k, on ? new Color(0.62f, 0.22f, 0.2f, 1) : (Color?)null) : Panel(lCards, "card-" + k, on ? new Color(0.3f, 0.05f, 0.06f, 0.97f) : Theme.Card, true);
                 var bt = c.gameObject.AddComponent<Button>(); bt.targetGraphic = c;
                 bt.onClick.AddListener(() => { if (lbDone) return; Sfx.Play("vote"); lbMe = k; RenderLobby(); });
                 if (on || win) { var o = c.gameObject.AddComponent<Outline>(); o.effectColor = win ? Theme.Green : Theme.Gold; o.effectDistance = new Vector2(3, -3); }
-                VList(c, 8, 18, TextAnchor.UpperCenter); LE(c, -1, 330, 1);
+                VList(c, 6, 4, TextAnchor.UpperCenter); LE(c, -1, 340, 1);
                 var ic = Img(c.transform, Color.white, ModeIcon(k), "ic"); ic.preserveAspect = true; LE(ic, -1, 96);
                 var nm = Txt(c.transform, m.name, 28, Theme.Ink, TextAnchor.MiddleCenter, true); LE(nm, -1, 38);
                 var ds = Txt(c.transform, m.desc + " " + (Mathf.Round(m.time / 60 * 10) / 10).ToString(System.Globalization.CultureInfo.InvariantCulture) + " phút.", 17, Theme.Mut, TextAnchor.UpperCenter); LE(ds, -1, 96);
@@ -317,7 +334,7 @@ namespace TDM.Client
         // ---------------- cách chơi
         void BuildHelp()
         {
-            var s = Scr("help");
+            var s = Scr("help", true, 1300, 920);
             var p = Panel(s, "panel"); At(p.rectTransform, 0.5f, 0.5f, 1240, 900); VList(p, 12, 28);
             H2(p.transform, "Cách chơi", 40);
             var sv = New("scroll", p.transform); LE(sv, -1, -1, -1, 1);
@@ -341,7 +358,7 @@ namespace TDM.Client
         Slider oVol, oMus, oSens, oTs; Toggle oInv, oFp, oFull, oVib; readonly List<Button> oQual = new List<Button>(), oLang = new List<Button>();
         void BuildSettings()
         {
-            var s = Scr("settings");
+            var s = Scr("settings", true, 1100, 940);
             var p = Panel(s, "panel"); At(p.rectTransform, 0.5f, 0.5f, 980, 920); VList(p, 12, 30);
             H2(p.transform, "Cài đặt", 40);
             var sv = New("scroll", p.transform); LE(sv, -1, -1, -1, 1);
@@ -394,7 +411,7 @@ namespace TDM.Client
         // ---------------- tạm dừng
         void BuildPause()
         {
-            var s = Scr("pause");
+            var s = Scr("pause", true, 700, 860);
             // tấm bảng vàng khung sắt của bạn làm nền; chưa có ảnh thì dùng khung tối như cũ
             var pnl = UiArt.Get("plank/panel_tam_dung.png");
             Graphic bgp = pnl != null ? Img(s, Color.white, pnl, "panel", true) : (Graphic)Panel(s, "panel");
@@ -413,7 +430,7 @@ namespace TDM.Client
         public int lvBefore = 1; // cấp trước khi máy chủ cộng chuối của ván vừa xong
         void BuildEnd()
         {
-            var s = Scr("end");
+            var s = Scr("end", true, 1300, 1010);
             var p = Panel(s, "panel"); At(p.rectTransform, 0.5f, 0.5f, 1240, 1000); VList(p, 10, 26, TextAnchor.UpperCenter);
             eTitle = New("title", p.transform); HList(eTitle, 0, 0, TextAnchor.MiddleCenter); LE(eTitle, -1, 130);
             eWhy = Txt(p.transform, "", 26, Theme.Ink, TextAnchor.MiddleCenter, false, "why", false); LE(eWhy, -1, 44);

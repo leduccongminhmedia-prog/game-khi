@@ -127,6 +127,48 @@ namespace TDM.Core
             if (ok) hit.point = o + d * hit.dist;
             return ok;
         }
+        // quét một quả cầu bán kính r (thân khỉ bị ném) dọc tia: va chạm thật với hộp map và cổng đóng.
+        // hit.point = điểm chạm trên mặt khối, hit.n = pháp tuyến mặt (hướng ra ngoài khối), hit.box = khối (-1 là cổng).
+        // edge = chạm vào cạnh / góc khối chứ không phải mặt phẳng (khỉ sượt qua đầu vách, không đập thẳng).
+        public bool SweepSphere(V3 o, V3 d, float maxD, float r, out RayHitInfo hit, out bool edge, out float top)
+        {
+            hit = default; edge = false; top = float.MaxValue; float best = maxD; bool ok = false; Box hb = default;
+            V3 e = o + d * MathF.Min(maxD, 400f);
+            var l = Query(MathF.Min(o.x, e.x) - r, MathF.Min(o.z, e.z) - r, MathF.Max(o.x, e.x) + r, MathF.Max(o.z, e.z) + r);
+            foreach (int k in l) if (SweepBox(boxes[k], o, d, r, out float t, out V3 n) && t <= best) { best = t; hit.dist = t; hit.n = n; hit.box = k; hb = boxes[k]; ok = true; }
+            foreach (var g in blockers)
+            {
+                if (!g.on) continue;
+                if (SweepBox(g.box, o, d, r, out float t, out V3 n) && t <= best) { best = t; hit.dist = t; hit.n = n; hit.box = -1; hb = g.box; ok = true; }
+            }
+            if (!ok) return false;
+            V3 c = o + d * hit.dist; hit.point = hb.Clamp(c);
+            top = hit.box < 0 ? float.MaxValue : hb.max.y;
+            // tâm cầu nằm ngoài mặt phẳng của mặt chạm theo cả hai trục còn lại = chạm cạnh / góc
+            int out_ = 0;
+            if (c.x < hb.min.x - 1e-3f || c.x > hb.max.x + 1e-3f) out_++;
+            if (c.y < hb.min.y - 1e-3f || c.y > hb.max.y + 1e-3f) out_++;
+            if (c.z < hb.min.z - 1e-3f || c.z > hb.max.z + 1e-3f) out_++;
+            edge = out_ >= 2;
+            if (edge) { V3 dn = c - hit.point; float L = dn.Length; if (L > 1e-4f) hit.n = dn / L; }
+            return true;
+        }
+        static bool SweepBox(in Box b0, V3 o, V3 d, float r, out float t, out V3 n)
+        {
+            var b = b0.Expand(r); t = 0; n = V3.Zero;
+            bool inside = o.x > b.min.x && o.x < b.max.x && o.y > b.min.y && o.y < b.max.y && o.z > b.min.z && o.z < b.max.z;
+            if (inside)
+            {
+                // đã lún vào (do bước trước): đẩy ra theo mặt gần nhất, chỉ tính khi đang đi vào khối
+                float[] pen = { o.x - b.min.x, b.max.x - o.x, o.y - b.min.y, b.max.y - o.y, o.z - b.min.z, b.max.z - o.z };
+                int bi = 0; for (int i = 1; i < 6; i++) if (pen[i] < pen[bi]) bi = i;
+                n = Axis(bi / 2, bi % 2 == 0 ? -1 : 1);
+                if (d.x * n.x + d.y * n.y + d.z * n.z >= 0) return false;
+                return true;
+            }
+            if (!RayBox(b, o, d, out t, out n)) return false;
+            return t >= 0;
+        }
         // tất cả các mặt trên/dưới mà tia thẳng đứng từ trên xuống chạm (cho lưới dẫn đường)
         public void ColumnHits(float x, float z, List<(float y, float ny)> outHits)
         {

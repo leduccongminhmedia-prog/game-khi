@@ -114,7 +114,7 @@ namespace TDM.Client
     public partial class Ui
     {
         RectTransform tLayer; TouchPad tPad;
-        TouchBtn tAttack, tJump, tPrim, tLunge, tDash, tRoar, tPeel, tRip, tRelease, tRun, tUse, tWave, tView, tPause, tChat, tVoice, tSpec;
+        TouchBtn tAttack, tJump, tPrim, tLunge, tDash, tRoar, tRip, tRelease, tRun, tUse, tWave, tView, tPause, tChat, tVoice, tSpec;
         public bool nearUse; // có thứ để nhặt / sửa ngay cạnh (HUD tính)
         static Sprite TS(string n)
         {
@@ -160,12 +160,11 @@ namespace TDM.Client
             tLunge = TBtn("lunge", 150, -215, 455); tLunge.down = () => Controls.Press(Controls.Act.Lunge);
             tDash = TBtn("dash", 150, -215, 455); tDash.down = () => Controls.Press(Controls.Act.Lunge);
             tRoar = TBtn("roar", 140, -640, 120); tRoar.down = () => Controls.Press(Controls.Act.Roar);
-            tPeel = TBtn("peel", 140, -640, 120); tPeel.down = () => Controls.Press(Controls.Act.Peel);
             tRip = TBtn("rip", 140, -620, 300); tRip.down = () => Controls.Press(Controls.Act.Drop); AddCount(tRip);
             tRelease = TBtn("release", 140, -800, 240); tRelease.down = () => Controls.Press(Controls.Act.Emote); // thả khỉ đang cầm
             tSpec = TBtn("spec", 200, -205, 205); tSpec.down = () => Controls.Press(Controls.Act.Attack);
             // bên trái, trên cần gạt: chạy (bấm bật / tắt để khỏi phải giữ thêm một ngón), nhặt / sửa (giữ)
-            AddCd(tLunge); AddCd(tDash); AddCd(tRoar); AddCd(tPeel); AddCount(tPeel);
+            AddCd(tLunge); AddCd(tDash); AddCd(tRoar);
             tRun = TBtn("run", 150, 130, 560, 0, 0); tRun.down = () => { Controls.sprintHeld = !Controls.sprintHeld; };
             tUse = TBtn("use", 150, 300, 600, 0, 0); tUse.down = () => Controls.useHeld = true; tUse.up = () => Controls.useHeld = false;
             // hàng nút nhỏ trên cùng bên phải
@@ -204,14 +203,14 @@ namespace TDM.Client
             }
             return sb.ToString();
         }
-        // dời / đổi cỡ các nút theo Prefs.lay; nút "dash" và "peel" đi theo "lunge" và "roar" (cùng chỗ, khác vai)
+        // dời / đổi cỡ các nút theo Prefs.lay; nút "dash" đi theo "lunge" (cùng chỗ, khác vai)
         public void ApplyLayout()
         {
             if (!tLayer) return;
             var d = ParseLay(Prefs.lay);
             foreach (var kv in tDef)
             {
-                string key = kv.Key == "dash" ? "lunge" : kv.Key == "peel" ? "roar" : kv.Key == "spec" ? "attack" : kv.Key;
+                string key = kv.Key == "dash" ? "lunge" : kv.Key == "spec" ? "attack" : kv.Key;
                 var v = d.TryGetValue(key, out var o) ? o : new Vector3(0, 0, 100);
                 var t = kv.Value; t.rt.anchoredPosition = t.pos + new Vector2(v.x, v.y); t.rt.sizeDelta = Vector2.one * t.size * v.z / 100f;
                 if (kv.Key == "stick") { tPad.home = t.pos + new Vector2(v.x, v.y); tPad.radius = 115 * v.z / 100f; tPad.knob.sizeDelta = Vector2.one * 140 * v.z / 100f; }
@@ -232,19 +231,14 @@ namespace TDM.Client
             bool prim = alive && !held && (mon || p.gun != null);
             Show(tPrim, prim);
             if (prim) tPrim.SetSprite(TS(!mon ? "fire" : hold && G.mode != "nhiem" ? (p.hand2 ? "hand1" : "hand2") : "grab"));
-            Show(tLunge, alive && mon); Show(tRoar, alive && mon && !p.infected);
+            Show(tLunge, alive && mon); Show(tRoar, alive && mon && !p.infected && !hold);
             // cầm 1 tay: nút này nhổ tay khỉ; cầm 2 tay: nút này xé đôi (chữ XÉ hiện trên nút)
             Show(tRip, alive && mon && ((hold && (p.holding.arms > 0 || (p.hand2 && G.mode != "nhiem"))) || (!hold && p.limb > 0)));
             tRip.Count(hold && p.hand2 && G.mode != "nhiem" ? (I18n.En ? "TEAR" : "XÉ") : "");
             Show(tRelease, alive && hold && p.killK == 0);
-            Show(tDash, alive && !mon); Show(tPeel, alive && !mon);
+            Show(tDash, alive && !mon);
             if (mon) { tLunge.Cd(p.lungeCd / 5); tRoar.Cd(p.roarCd / 12); }
-            else
-            {
-                tDash.Cd(p.dashCd / Tuning.Dash.cd);
-                tPeel.Cd(p.peels < Tuning.Peel.max ? 1 - p.peelRe / Tuning.Peel.re : 0);
-                tPeel.Count(p.peels > 0 ? "x" + p.peels : "");
-            }
+            else tDash.Cd(p.dashCd / Tuning.Dash.cd);
             Show(tRun, alive && !held);
             if (!alive && Controls.sprintHeld) Controls.sprintHeld = false;
             tRun.SetOn(Controls.sprintHeld);

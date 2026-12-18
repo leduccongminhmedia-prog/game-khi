@@ -10,7 +10,7 @@ namespace TDM.Client
     public class CamRig
     {
         public Camera cam;
-        public float yaw, pitch = -0.25f, dist = 4.6f, shake, fov = 70, cd = 4.6f, deathT, demoT;
+        public float yaw, pitch = -0.25f, dist = 5.2f, shake, fov = 70, cd = 5.2f, deathT, demoT, kick; // kick: góc nhìn mở rộng thoáng chốc khi lướt
         public V3 tp; public bool init; public int spec;
         public bool fpNow; // vừa đặt máy quay ở mắt người chơi
         public CamRig(Camera c) { cam = c; }
@@ -58,7 +58,7 @@ namespace TDM.Client
         void Fov(float want, float dt)
         {
             if (Mathf.Abs(fov - want) > 0.05f) fov += (want - fov) * (1 - Mathf.Exp(-dt * 6));
-            cam.fieldOfView = VFov(fov);
+            kick = Mathf.MoveTowards(kick, 0, Time.deltaTime * 2.2f); cam.fieldOfView = VFov(fov + 9 * Mathf.Sin(Mathf.Clamp01(kick) * Mathf.PI * 0.5f));
         }
         // three dùng góc dọc giống Unity: giữ nguyên số
         static float VFov(float f) => f;
@@ -114,12 +114,12 @@ namespace TDM.Client
             }
             var c = ViewChar(G, demo); var v = view(c.id);
             bool mon = c.monster && !c.infected;
-            float h = mon ? 2.2f : c.infected ? 1.35f : 1.15f;
+            float h = mon ? 2.6f : c.infected ? 1.6f : 1.4f;
             V3 P = v != null && v.rig != null ? v.rig.wrap.pos : c.pos;
             // góc nhìn thứ nhất
             if (c == G.player && fpWanted && !demo && c.alive && !c.escaped)
             {
-                float ht = v != null && v.rig != null ? v.rig.H : (mon ? 2.4f : 1.2f);
+                float ht = v != null && v.rig != null ? v.rig.H : (mon ? 2.9f : 1.75f);
                 var hb = v != null && v.rig != null ? v.rig.Bone("Head") : null;
                 V3 e = hb != null ? hb.WorldPos() : new V3(P.x, P.y + ht * 0.8f, P.z);
                 var D = new V3(Mathf.Sin(yaw) * Mathf.Cos(pitch), Mathf.Sin(pitch), Mathf.Cos(yaw) * Mathf.Cos(pitch));

@@ -16,7 +16,6 @@ namespace TDM.Core
         public bool over; public string overWin, overWhy; public float overAt;
         public List<Char> chars = new List<Char>();
         public List<Ev> ev = new List<Ev>();
-        public List<PeelItem> peelsOut = new List<PeelItem>(); int peelId;
         public List<Pickup> pickups = new List<Pickup>();
         public List<Coin> coins = new List<Coin>();
         public List<TaskStation> tasks = new List<TaskStation>();
@@ -158,7 +157,7 @@ namespace TDM.Core
             var c = new Char
             {
                 id = chars.Count, monster = isMonster, isPlayer = isPlayer, bot = !isPlayer, name = name,
-                r = isMonster ? 0.48f : 0.38f, h = isMonster ? 1.35f : 0.45f, peels = Tuning.Peel.max,
+                r = isMonster ? 0.56f : 0.45f, h = isMonster ? 1.6f : 0.55f, // bản 9: quái và khỉ con to hơn ~1,2 lần
             };
             c.ai.t = Rng.F(0.3f); c.ai.strafe = Rng.F() < 0.5f ? 1 : -1;
             chars.Add(c);
@@ -201,7 +200,7 @@ namespace TDM.Core
             thinks = 0; pathIt = 0;
             foreach (var c in chars) { c.prev = c.pos; c.pyaw = c.yaw; c.pgait = c.gait; }
             if (mode == "song" && !exitsOpen && door >= 0 && left <= Catalog.Mode("song").door) OpenExits(new List<int> { door });
-            if (releaseT > 0) { releaseT -= dt; if (releaseT <= 0) { Banner(-1, Catalog.MonsterName.ToUpperInvariant() + " ĐÃ ĐƯỢC THẢ!"); Sfx("roar", chars[0].pos); } }
+            if (releaseT > 0) { releaseT -= dt; if (releaseT <= 0) { Banner(-1, Catalog.MonsterName.ToUpperInvariant() + " ĐÃ ĐƯỢC THẢ!"); Sfx("roar", chars[0].pos); Push(new Ev("roar") { id = chars[0].id }); } }
             reachT -= dt; if (reachT <= 0) { reachT = 1; UpdateReach(); }
             if (revealT > 0) revealT -= dt;
             bellT -= dt;
@@ -222,10 +221,11 @@ namespace TDM.Core
                 if (!c.alive || c.escaped) continue;
                 c.st.alive += dt;
                 Tick(ref c.stunT, dt); Tick(ref c.stunImm, dt); Tick(ref c.lungeT, dt); Tick(ref c.lungeCd, dt); Tick(ref c.grabCd, dt); Tick(ref c.attackCd, dt);
-                Tick(ref c.roarCd, dt); Tick(ref c.fireCd, dt); Tick(ref c.invulnT, dt); Tick(ref c.climbCd, dt); Tick(ref c.leapT, dt); Tick(ref c.mantleT, dt);
+                Tick(ref c.roarCd, dt); Tick(ref c.fearT, dt); Tick(ref c.spotT, dt); Tick(ref c.roarT, dt); Tick(ref c.workT, dt); Tick(ref c.fireCd, dt); Tick(ref c.invulnT, dt); Tick(ref c.climbCd, dt); Tick(ref c.leapT, dt); Tick(ref c.mantleT, dt);
                 Tick(ref c.emoteT, dt); Tick(ref c.ripT, dt); Tick(ref c.slashT, dt); Tick(ref c.slashCd, dt); Tick(ref c.wallJumpT, dt); Tick(ref c.vaultT, dt);
                 Tick(ref c.dashT, dt); Tick(ref c.dashCd, dt); Tick(ref c.flipT, dt); Tick(ref c.tauntCd, dt); Tick(ref c.climbBoostT, dt); Tick(ref c.glideT, dt); Tick(ref c.ripCd, dt); Tick(ref c.rescueT, dt); Tick(ref c.grabT, dt);
                 if (c.grabbedBy != null || c.thrown) continue;
+                if (c.isPlayer) Buffer(c, dt);
                 if (!c.monster) CtlMonkey(c, dt); else CtlHunter(c, dt);
                 // chuột trái: quái chém (trúng khỉ là nát xác), khỉ đấm vào không khí
                 if (c.inp.slash && c.slashCd <= 0 && c.holding == null && c.stunT <= 0 && !(c.ripT > 0) && !(c.monster && !c.infected && releaseT > 0)) Swing(c);
@@ -264,9 +264,17 @@ namespace TDM.Core
             HoldKills(dt);
             Flights(dt);
             Items(dt);
-            Peels(dt);
             foreach (var c in chars) c.inp.ClearEdges();
             CheckEnd();
+        }
+        // bấm vồ / chém sớm hơn lúc hết hồi chiêu một chút thì vẫn ăn: giữ phím 0,18 giây rồi tự bấm hộ
+        void Buffer(Char c, float dt)
+        {
+            const float B = 0.18f; var I = c.inp;
+            if (I.grab && c.grabCd > 0 && c.grabCd < B && c.holding == null) c.grabBuf = B;
+            if (I.slash && c.slashCd > 0 && c.slashCd < B) c.slashBuf = B;
+            if (c.grabBuf > 0) { c.grabBuf -= dt; if (c.grabCd <= 0 && c.holding == null) { I.grab = true; c.grabBuf = 0; } }
+            if (c.slashBuf > 0) { c.slashBuf -= dt; if (c.slashCd <= 0) { I.slash = true; c.slashBuf = 0; } }
         }
         static void Tick(ref float v, float dt) { if (v > 0) v -= dt; }
 

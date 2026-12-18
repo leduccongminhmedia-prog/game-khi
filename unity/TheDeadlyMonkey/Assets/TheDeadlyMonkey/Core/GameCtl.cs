@@ -49,10 +49,8 @@ namespace TDM.Core
             if (I.jump) c.jumpBuf = MV.buffer;
             if (c.ground) c.coyote = MV.coyote;
             if (c.stunT > 0) { if (c.ground) { float f = MathF.Exp(-5 * dt); c.vel.x *= f; c.vel.z *= f; } c.climbing = false; return; }
-            if (c.peels < Tuning.Peel.max) { c.peelRe += dt; if (c.peelRe >= Tuning.Peel.re) { c.peelRe = 0; c.peels++; } }
-            if (I.peel && c.peels > 0 && !c.climbing) DropPeel(c);
             // lướt: phóng nhanh một đoạn ngắn, trong lúc lướt quái không tóm, không chém trúng
-            if (I.lunge && c.dashCd <= 0 && !c.climbing)
+            if (I.lunge && c.dashCd <= 0 && !c.climbing && c.fearT <= 0)
             {
                 float dx = mx, dz = mz; if (mag < 0.1f) { var fw = Fwd(c); dx = fw.x; dz = fw.z; }
                 var D = Tuning.Dash;
@@ -105,7 +103,7 @@ namespace TDM.Core
                     return;
                 }
             }
-            float top = (spr ? MV.sprint : MV.walk) * armsF;
+            float top = (spr ? MV.sprint : MV.walk) * armsF * (c.fearT > 0 ? Tuning.RoarSlow : 1);
             float sp0 = Hyp2(c.vel.x, c.vel.z);
             if (c.ground)
             {
@@ -194,7 +192,7 @@ namespace TDM.Core
             var P = DiffFor(c); var HU = Tuning.Hunt;
             float mx = I.x, mz = I.z; float ml = Hyp2(mx, mz); float mag = MathF.Min(1, ml); if (ml > 1e-3f) { mx /= ml; mz /= ml; }
             float run = c.isPlayer ? HU.run : P.run, walk = c.isPlayer ? HU.walk : P.walk;
-            float spd = (I.sprint ? run : walk) * (c.infected ? 0.94f : 1) * (c.holding != null ? (c.killK != 0 ? 0.15f : c.hand2 ? 0.55f : 0.7f) : 1) * mag;
+            float spd = (I.sprint ? run : walk) * (c.infected ? 0.94f : 1) * (c.holding != null ? (c.killK != 0 ? 0.15f : c.hand2 ? 0.55f : 0.7f) : 1) * (c.roarT > 0 ? 0.45f : 1) * mag;
             bool hasN = c.hasWall; V3 n = c.wallN;
             float into = hasN ? -(mx * n.x + mz * n.z) : 0;
             float kf = I.kf ?? 0, ks = I.ks ?? 0;
@@ -253,7 +251,7 @@ namespace TDM.Core
             }
             if (I.lunge && c.lungeCd <= 0 && c.ground && c.holding == null)
             {
-                var fw = Fwd(c); c.lungeT = 0.38f; c.lungeCd = 5; c.vel.x = fw.x * Tuning.Lunge; c.vel.z = fw.z * Tuning.Lunge; c.vel.y = 2.4f; Sfx("lunge", c.pos);
+                var fw = Fwd(c); c.lungeT = 0.38f; c.lungeCd = 5; c.vel.x = fw.x * Tuning.Lunge; c.vel.z = fw.z * Tuning.Lunge; c.vel.y = 2.4f; Sfx("lunge", c.pos); Push(new Ev("dash") { id = c.id });
             }
             // đang cầm khỉ: chuột trái luôn NÉM (1 hay 2 tay đều vậy), chuột phải đổi 1 tay / 2 tay,
             // G: cầm 1 tay thì nhổ tay khỉ, cầm 2 tay thì xé đôi. Trước đây bấm tóm 2 lần là lỡ sang cầm 2 tay,
@@ -270,7 +268,7 @@ namespace TDM.Core
                 if (I.drop && c.limb != 0) DropLimb(c);
                 if ((I.grab && c.grabCd <= 0) || c.lungeT > 0) TryGrab(c, !I.grab);
             }
-            if (I.roar && c.roarCd <= 0) Roar(c);
+            if (I.roar && c.roarCd <= 0 && c.holding == null) Roar(c); // đang cầm khỉ thì không gầm (chỉ nghe khỉ con hét)
         }
 
         // bám tường mà bấm nhảy: nhìn vào tường = leo vọt lên; nhìn chỗ khác = phóng theo hướng màn hình

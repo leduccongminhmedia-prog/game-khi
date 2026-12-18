@@ -185,8 +185,6 @@ namespace TDM.Client
             ["lao"] = "lunge",
             ["gầm"] = "roar",
             ["lướt né"] = "dash",
-            ["Z vỏ chuối"] = "Z peel",
-            ["vỏ chuối"] = "peel",
             ["NGƯỜI CHƠI"] = "PLAYERS",
             ["chuối"] = "bananas",
             ["Bấm chuột vào màn hình để điều khiển"] = "Click the screen to take control",
@@ -245,7 +243,7 @@ namespace TDM.Client
             ["Kéo nút để dời chỗ. Chạm một nút rồi kéo thanh để đổi cỡ."] = "Drag a button to move it. Tap a button, then drag the bar to resize it.",
             ["Về mặc định"] = "Reset", ["Huỷ"] = "Cancel", ["Lưu"] = "Save", ["Đã lưu vị trí nút."] = "Button layout saved.",
             ["Cần gạt"] = "Stick", ["Tấn công"] = "Attack", ["Nhảy"] = "Jump", ["Tóm / Bắn"] = "Grab / Shoot", ["Lao / Lướt"] = "Lunge / Dash",
-            ["Gầm / Vỏ chuối"] = "Roar / Peel", ["Giật tay"] = "Rip arm", ["Thả"] = "Let go", ["Chạy"] = "Run", ["Nhặt / Sửa"] = "Pick up / Repair",
+            ["Gầm"] = "Roar", ["Giật tay"] = "Rip arm", ["Thả"] = "Let go", ["Chạy"] = "Run", ["Nhặt / Sửa"] = "Pick up / Repair",
             ["Tạm dừng"] = "Pause", ["Góc nhìn"] = "View", ["Vẫy"] = "Wave", ["Trò chuyện"] = "Chat", ["Nói"] = "Talk",
             ["Bỏ qua"] = "Skip", ["Tab: bỏ qua"] = "Tab: skip", ["Xong hướng dẫn. Xem lại trong Cài đặt."] = "Tutorial done. Replay it in Settings.",
             ["Đã thoát"] = "Escaped", ["Còn sống"] = "Alive", ["Bị bắt"] = "Caught", ["Quái bắt được"] = "Monster catches", ["Lần cứu bạn"] = "Rescues",
@@ -465,7 +463,6 @@ namespace TDM.Client
             (new Regex("^Đã nạp model của bạn: (.+)\\.$"), "Loaded your models: {1}."),
             (new Regex("^Thiếu (\\d+) 🍌$"), "Need {1} more 🍌"),
             (new Regex("^(.+) chém nát (.+)!$"), "{1} shredded {2}!"),
-            (new Regex("^(.+) giẫm vỏ chuối(?: của (.+))?, trượt ngã!$"), "{1} stepped on {2}’s banana peel and slipped!"),
             (new Regex("^(.+) lộn qua đầu (.+), trêu tức quái!$"), "{1} flipped over {2}’s head. Nice taunt!"),
             (new Regex("^(.+) nhảy lên đầu (.+) rồi bật đi!$"), "{1} bounced off {2}’s head!"),
             (new Regex("^(.+) tóm được (.+)!$"), "{1} grabbed {2}!"),
@@ -486,7 +483,7 @@ namespace TDM.Client
             (new Regex("^ĐÃ CẤT (\\d+) CHUỐI VÀO THÙNG$"), "BANKED {1} BANANAS"),
         };
         public static readonly string[] HelpTitles = { "Ba chế độ (cả sảnh bỏ phiếu trước mỗi ván)", "Làm khỉ", "Làm Quái Khỉ", "Tiếng chuông", "Khác" };
-        public static readonly int[] HelpCounts = { 3, 10, 6, 2, 1 };
+        public static readonly int[] HelpCounts = { 3, 9, 6, 2, 1 };
         public static readonly string[] HelpVi = {
             "Sống sót: trốn Quái Khỉ. Khi còn 75 giây, một cửa thoát mở ở chỗ ngẫu nhiên. Có 3 cầu dao (chấm xanh dương trên bản đồ): giữ [E] bật mỗi cái thì cửa mở sớm hơn 25 giây. Quái Khỉ biết trước cửa ở đâu, khỉ thì thấy mũi tên xanh khi cửa đã mở. Chạy ra cửa hoặc sống tới hết giờ là thắng.",
             "Lây nhiễm: khỉ bị bắt hoá thành quái và đi săn cùng. Còn một con sống tới hết giờ là phe khỉ thắng.",
@@ -499,7 +496,6 @@ namespace TDM.Client
             "Bị Quái Khỉ tóm thì không tự giãy ra được, nhưng đồng đội cứu được: đấm quái 3 phát liền ([chuột trái] khi đứng sát) hoặc bắn ná trúng nó là quái phải thả bạn ra. Quái vừa thả xong thì choáng một chút, chạy ngay.",
             "Ná cao su: cả map chỉ có 3 cái, mỗi cái 3 viên, nhặt rồi phải đợi 60 giây mới có ná mới. Đứng cạnh, giữ [E] để nhặt, [chuột phải] hoặc [F] bắn (1 giây một phát). Trúng Quái Khỉ thì nó choáng 1.8 giây rồi miễn choáng 9 giây. Bắn trúng quái đang cầm khỉ là nó phải thả bạn bạn ra. [G] bỏ ná.",
             "[C] lướt né: phóng vọt một đoạn ngắn theo hướng đang đi, trong chớp mắt đó quái không tóm được (nghỉ 5 giây). Dùng khi quái sắp vồ tới.",
-            "[Z] thả vỏ chuối ra sau lưng: Quái Khỉ giẫm phải là trượt ngã, nằm choáng gần 2 giây. Mang tối đa 2 vỏ, cứ 16 giây hồi lại 1 vỏ.",
             "[Chuột trái] hoặc [X] đấm. [Q] vẫy tay chào. Tủ đồ không tốn tiền: chơi online để lên cấp, mỗi cấp mở thêm lông, mặt quái, vũ khí. Chơi offline thì mở sẵn tất cả.",
             "[W A S D] đi, [Shift] chạy, nhanh hơn khỉ. Đi thẳng vào tường là trèo lên như khỉ, nhưng không trèo được khi đang giữ khỉ. Đang bám tường: nhìn vào tường bấm [Space] là leo vọt lên, xoay màn hình ra hướng khác bấm [Space] là phóng vụt sang tường khác và tự bám. Thùng gỗ và bậc thấp (tới khoảng 2 m) thì phốc lên luôn.",
             "[Chuột phải] hoặc [F] tóm khỉ trước mặt. Khỉ bị tóm không thoát ra được. Đang cầm khỉ, [chuột trái] luôn là ném khỉ theo hướng bạn đang quay mặt (cầm 1 hay 2 tay đều vậy): khỉ chỉ nát khi đập trúng tường cao, rơi xuống sàn hay va thùng thấp thì nảy ra, còn sống. Muốn xé đôi: bấm [chuột phải] để cầm 2 tay rồi bấm [G].",
@@ -523,7 +519,6 @@ namespace TDM.Client
             "Once the Deadly Monkey grabs you, you can’t struggle free, but teammates can save you: punch the monster 3 times ([left click] up close) or hit it with a slingshot and it has to let go. It is dazed for a moment after, so run.",
             "Slingshot: only 3 on the whole map, 3 shots each, and a new one appears 60 seconds after one is picked up. Stand next to it and hold [E] to pick it up, [right click] or [F] to shoot (one shot per second). A hit stuns the Deadly Monkey for 1.8 seconds, then it is stun-proof for 9 seconds. Hit it while it holds a monkey and it has to let go. [G] drops the slingshot.",
             "[C] dash: a quick burst in the direction you are moving; during that instant the monster can’t grab you (5 second cooldown). Use it when the monster is about to pounce.",
-            "[Z] drop a banana peel behind you: if the Deadly Monkey steps on it, it slips and lies stunned for almost 2 seconds. Carry up to 2 peels; you get 1 back every 16 seconds.",
             "[Left click] or [X] punches. [Q] waves. The Wardrobe costs nothing: play online to level up, and each level unlocks more fur, monster faces and weapons. Offline, everything is open.",
             "[W A S D] to walk, [Shift] to run, faster than monkeys. Walk into a wall to climb it like a monkey, but you can’t climb while holding a monkey. On a wall: look at it and press [Space] to scramble up; turn the camera away and press [Space] to rocket to another wall and grab it. Crates and low ledges (up to about 2 m) you hop straight onto.",
             "[Right click] or [F] grabs the monkey in front of you. A grabbed monkey can’t get away. While holding it, [left click] always throws the monkey the way you are facing (one hand or two): it only splatters on a tall wall; landing on the floor or hitting a low crate it bounces off alive. To tear it in half: [right click] for a two-hand hold, then press [G].",
@@ -535,6 +530,6 @@ namespace TDM.Client
             "Monkeys always see a faint red shadow of the Deadly Monkey through walls.",
             "[V] switches first and third person. [M] toggles music. [Esc] pauses. [F3] shows the frame rate. After you are out, click to switch which player you watch.",
         };
-        public static readonly string KeysEn = "[Shift] run · [Space] jump; on a wall: look at it to scramble up, look away to rocket off · [E] pick up, fix · [C] dash · [Z] banana peel · [Q] wave · [V] view · [Esc] pause";
+        public static readonly string KeysEn = "[Shift] run · [Space] jump; on a wall: look at it to scramble up, look away to rocket off · [E] pick up, fix · [C] dash · [Q] wave · [V] view · [Esc] pause";
     }
 }

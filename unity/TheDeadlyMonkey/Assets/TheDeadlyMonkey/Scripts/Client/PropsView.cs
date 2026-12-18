@@ -1,4 +1,4 @@
-// Đồ vật trong ván: cổng lối ra, trạm điện, ná cao su để nhặt, thùng gom chuối, chuối, vỏ chuối, hiệu ứng nhỏ
+// Đồ vật trong ván: cổng lối ra, trạm điện, ná cao su để nhặt, thùng gom chuối, chuối, hiệu ứng nhỏ
 // (khói lướt né, đường đạn). Giống scene.js và drawWorld() của bản web. Hình dựng bằng MeshB (toạ độ three).
 using System.Collections.Generic;
 using UnityEngine;
@@ -16,11 +16,11 @@ namespace TDM.Client
         class BinV { public Material beam; public Transform ring; }
         class Fx { public GameObject go; public Material m; public float t, d, a; public bool puff; public Vector3 s0; }
         readonly List<Gate> gates = new List<Gate>(); readonly List<Station> stations = new List<Station>(); readonly List<Pick> picks = new List<Pick>();
-        readonly List<BinV> bins = new List<BinV>(); readonly List<GameObject> coins = new List<GameObject>(); readonly Dictionary<int, GameObject> peels = new Dictionary<int, GameObject>();
+        readonly List<BinV> bins = new List<BinV>(); readonly List<GameObject> coins = new List<GameObject>();
         readonly List<Fx> fx = new List<Fx>();
         GameObject keyGo, keyBeamGo; Transform keySpin; Material keyBeam;
-        static Material metal, red, green, gray, stripe, barMat, wood, band, banana, peelMat, standMat;
-        static Mesh peelMesh, bananaMesh, sphere, puffMesh;
+        static Material metal, red, green, gray, stripe, barMat, wood, band, banana, standMat;
+        static Mesh bananaMesh, sphere, puffMesh;
 
         static GameObject Part(string n, Transform p, Mesh m, Material mat, Vector3? pos = null)
         {
@@ -64,7 +64,6 @@ namespace TDM.Client
             gray = Mats.Lit(Cv.Hex(0x6d7377)); stripe = Mats.Lit(Cv.Hex(0xe0b020)); barMat = Mats.Unlit(Cv.Hex(0x33ff66));
             wood = Mats.Lit(Cv.Hex(0x6a4a2a)); band = Mats.Lit(Cv.Hex(0x3a3a3a)); band.SetFloat("_Cull", 0); standMat = Mats.Lit(Cv.Hex(0x55402a));
             banana = Mats.Lit(Cv.Hex(0xffd23a)); banana.SetColor("_EmissionColor", Cv.Hex(0x6a4a00));
-            peelMat = Mats.Lit(Color.white, null, true); peelMat.SetColor("_EmissionColor", Cv.Hex(0x3a2a00) * 0.35f);
             sphere = CharView.Sphere(1, 12, 8);
         }
         // biển chữ: nền tối, chữ màu (TextMesh)
@@ -168,39 +167,8 @@ namespace TDM.Client
             for (int i = 0; i < seg; i++) for (int j = 0; j < rs; j++) { int a = i * (rs + 1) + j, c = a + rs + 1; b.Quad(a, c, c + 1, a + 1); }
             return b.Build("banana");
         }
-        // vỏ chuối: ba cánh vỏ dài ngắn khác nhau, cong vểnh lên, đầu cánh thâm nâu, cuống nâu.
-        // (trước đây bốn cánh đều nhau nhìn từ trên xuống giống ngôi sao bốn cánh, nên đổi cho ra hình vỏ chuối)
-        static Mesh PeelMesh()
-        {
-            var b = new MeshB();
-            float[] RY = { 0.25f, 2.35f, 4.05f }, LEN = { 2.2f, 1.65f, 1.95f }, CURL = { -0.42f, -0.3f, -0.5f };
-            for (int k = 0; k < 3; k++)
-            {
-                float ry = RY[k], len = LEN[k]; int ws = 8, hs = 5; int s0 = b.Count;
-                for (int y = 0; y <= hs; y++) for (int x = 0; x <= ws; x++)
-                    {
-                        float th = y / (float)hs * Mathf.PI, ph = x / (float)ws * Mathf.PI * 2;
-                        var p = new V3(-0.1f * Mathf.Cos(ph) * Mathf.Sin(th), 0.1f * Mathf.Cos(th), 0.1f * Mathf.Sin(ph) * Mathf.Sin(th));
-                        var n = new V3(p.x / 1, p.y / 0.22f, p.z / len).Normalized; p = new V3(p.x, p.y * 0.22f + 0.025f, p.z * len + 0.18f);
-                        // cánh cong vểnh dần về phía đầu (nghiêng nhiều hơn khi xa cuống)
-                        float u = Mathf.Clamp01((p.z - 0.05f) / 0.35f), a = CURL[k] * u;
-                        float cx = Mathf.Cos(a), sx = Mathf.Sin(a); p = new V3(p.x, p.y * cx - p.z * sx, p.y * sx + p.z * cx); n = new V3(n.x, n.y * cx - n.z * sx, n.y * sx + n.z * cx);
-                        float cy = Mathf.Cos(ry), sy = Mathf.Sin(ry); p = new V3(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy); n = new V3(n.x * cy + n.z * sy, n.y, -n.x * sy + n.z * cy);
-                        float r = Mathf.Sqrt(p.x * p.x + p.z * p.z), tip = Mathf.Clamp01((r - 0.26f) / 0.14f);
-                        float spot = ((x * 7 + y * 13 + k * 5) % 9 == 0) ? 0.45f : 0; // vài đốm thâm
-                        float d = Mathf.Max(tip, spot);
-                        b.V(p, n, 0, 0, new Color(Mathf.Lerp(0.93f, 0.33f, d), Mathf.Lerp(0.8f, 0.21f, d), Mathf.Lerp(0.2f, 0.07f, d)).gamma);
-                    }
-                for (int y = 0; y < hs; y++) for (int x = 0; x < ws; x++) { int a = s0 + y * (ws + 1) + x, c = a + ws + 1; b.Quad(a, a + 1, c + 1, c); }
-            }
-            CharView.Cyl(b, 0.05f, 0.065f, 0.16f, 7, new V3(0, 0.07f, 0), 0, new Color(0.33f, 0.22f, 0.1f).gamma);
-            return b.Build("peel");
-        }
-
         // ---- sự kiện
         public void OpenGates(int[] idx) { for (int i = 0; i < gates.Count; i++) if (idx == null || System.Array.IndexOf(idx, i) >= 0) { gates[i].opening = true; gates[i].lamp.sharedMaterial = green; } }
-        public void AddPeel(int id, V3 p) { if (!peelMesh) peelMesh = PeelMesh(); var m = Part("peel", root.transform, peelMesh, peelMat, Cv.P(p)); m.transform.localRotation = Quaternion.Euler(0, Random.value * 360, 0); peels[id] = m; }
-        public void RemovePeel(int id) { if (peels.TryGetValue(id, out var m)) { Object.Destroy(m); peels.Remove(id); } }
         public void Puff(V3 p, int color, float r = 0.5f, float sy = 1, float d = 0.6f, float a = 0.7f, float dy = 0.6f)
         {
             var m = Mats.Transparent(Mats.Unlit(Cv.Hex(color, a)), false, false, 3000);

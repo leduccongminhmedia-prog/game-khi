@@ -6,11 +6,11 @@ namespace TDM.Core
     // phím bấm của một nhân vật trong một bước mô phỏng (máy chủ nhận từ máy khách rồi kiểm tra lại)
     public class Inp
     {
-        public float x, z; public bool sprint, jump, fire, grab, lunge, roar, use, drop, emote, slash, peel, climb, fp;
+        public float x, z; public bool sprint, jump, fire, grab, lunge, roar, use, drop, emote, slash, climb, fp;
         public int mash;
         public V3? aim;
         public float? face, kf, ks, lookYaw, lookP;
-        public void ClearEdges() { jump = fire = grab = lunge = roar = drop = emote = slash = peel = false; mash = 0; }
+        public void ClearEdges() { jump = fire = grab = lunge = roar = drop = emote = slash = false; mash = 0; }
     }
     public class Mem { public V3 p; public float t; public Char m; }
     public class AiState
@@ -26,7 +26,7 @@ namespace TDM.Core
         public bool hasPlan, planRip, planTwo, slashPick;
         public float rescueT, noRescueT; // khỉ bot đang lao vào đấm quái để cứu bạn
     }
-    public class Stats { public float alive, tasks; public int coins, freed, catches, hits, slips, rescues, rescued; }
+    public class Stats { public float alive, tasks; public int coins, freed, catches, hits, rescues, rescued; }
     public class Gun { public int ammo; }
 
     public class Char
@@ -38,9 +38,11 @@ namespace TDM.Core
         public bool ground, hasWall, climbing, alive = true, escaped;
         public bool netHide; // chơi online: máy chủ không cho thấy nhân vật này (sau tường)
         public float climbCd, gait, stride, landT, landV, stamina = 100, health = 100, escapeBar, mashAcc;
-        public int arms = 2, carry, peels, limb, killK, boostN;
+        public int arms = 2, carry, limb, killK, boostN;
         public Char grabbedBy, holding;
-        public float stunT, stunImm, emoteT, slashT, slashCd, slashPend, ripT, wallJumpT, dashT, dashCd, peelRe, lungeT, lungeCd = 2, grabCd, attackCd, roarCd = 6, fireCd, invulnT, leapT;
+        public float stunT, stunImm, emoteT, slashT, slashCd, slashPend, ripT, wallJumpT, dashT, dashCd, lungeT, lungeCd = 2, grabCd, attackCd, roarCd = 6, fireCd, invulnT, leapT;
+        // gầm: fearT khỉ con hoảng sợ (chạy chậm, không lướt), spotT khỉ con bị lộ vị trí cho quái, roarT quái đang gầm (đi chậm)
+        public float fearT, spotT, roarT, workT, grabBuf, slashBuf; // *Buf: đệm phím bấm sớm (đang hồi chiêu) để không bị nuốt phím // workT: đang sửa cầu dao / trạm (để vẽ tư thế)
         public float mantleT, vaultT, vaultX, vaultZ, vaultF, flipT, tauntCd, climbBoostT, glideT, ripCd, killT, killD, airCap, jumpBuf, coyote, kickCd;
         public bool hand2, autoGrip, hasBounce; public float grabT; public float bounceX, bounceZ;
         public Gun gun;
@@ -61,7 +63,6 @@ namespace TDM.Core
     public class Coin { public V3 p; public bool on; public float t; }
     public class Bin { public V3 p; public float pulse; }
     public class TaskStation { public V3 p; public float prog; public bool done; public int who; }
-    public class PeelItem { public int id, by; public V3 p; public float life, arm; public bool used; }
     public class Noise { public V3 p; public float t; }
 
     public class HumanSlot { public string uid, name, fur = "cocoa", skin = "maw", weap = "saw"; public bool hat = true, scarf = true; }

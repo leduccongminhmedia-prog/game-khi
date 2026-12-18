@@ -9,8 +9,8 @@ namespace TDM.Client
 {
     public static class Controls
     {
-        public static bool jump, fire, grab, lunge, roar, drop, emote, slash, peel; public static int mash;
-        static void ClearEdges() { jump = fire = grab = lunge = roar = drop = emote = slash = peel = false; mash = 0; }
+        public static bool jump, fire, grab, lunge, roar, drop, emote, slash; public static int mash;
+        static void ClearEdges() { jump = fire = grab = lunge = roar = drop = emote = slash = false; mash = 0; }
         // xoá hết (vào ván, tạm dừng): cả nút cảm ứng đang chờ
         public static void ClearPend() { ClearEdges(); acts = 0; lookDelta = Vector2.zero; }
         // màn cảm ứng không khoá con trỏ: "đang điều khiển" chỉ là một cờ
@@ -25,7 +25,7 @@ namespace TDM.Client
 
         // ---------------- chỗ cắm cho điều khiển cảm ứng (giao diện nút / cần gạt làm sau chỉ cần ghi vào đây)
         // Cũng như phím, đây chỉ là "ý muốn" của người chơi; luật chơi / máy chủ vẫn tự quyết định tốc độ và kết quả.
-        public enum Act { Attack, Primary, Jump, Lunge, Roar, Drop, Emote, Peel, Slash, ToggleView }
+        public enum Act { Attack, Primary, Jump, Lunge, Roar, Drop, Emote, Slash, ToggleView }
         static int acts;
         public static Vector2 stick;      // cần gạt di chuyển, mỗi trục -1..1 (y = tiến)
         public static Vector2 lookDelta;  // điểm ảnh đã kéo để xoay máy quay từ lần đọc trước (cộng dồn)
@@ -59,7 +59,6 @@ namespace TDM.Client
             if (Input.GetKeyDown(KeyCode.Space) && p.grabbedBy != null) mash++;
             if (Input.GetKeyDown(KeyCode.X)) SlashKey(G);
             if (Input.GetKeyDown(KeyCode.C)) lunge = true;
-            if (Input.GetKeyDown(KeyCode.Z)) peel = true;
             if (Input.GetKeyDown(KeyCode.R)) roar = true;
             if (Input.GetKeyDown(KeyCode.G)) drop = true;
             if (Input.GetKeyDown(KeyCode.Q)) emote = true;
@@ -86,7 +85,6 @@ namespace TDM.Client
             if (Took(Act.Jump)) { if (G.player.grabbedBy == null) jump = true; else mash++; }
             if (Took(Act.Slash)) SlashKey(G);
             if (Took(Act.Lunge)) lunge = true;
-            if (Took(Act.Peel)) peel = true;
             if (Took(Act.Roar)) roar = true;
             if (Took(Act.Drop)) drop = true;
             if (Took(Act.Emote)) emote = true;
@@ -124,7 +122,7 @@ namespace TDM.Client
             I.sprint = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) || sprintHeld; I.use = Input.GetKey(KeyCode.E) || useHeld;
             I.face = (p.monster || p.gun != null || Prefs.fp) ? y : (float?)null; I.fp = Prefs.fp;
             if (jump) I.jump = true; if (lunge) I.lunge = true; if (roar) I.roar = true; if (drop) I.drop = true; if (emote) I.emote = true;
-            if (grab) I.grab = true; if (slash) I.slash = true; if (peel) I.peel = true;
+            if (grab) I.grab = true; if (slash) I.slash = true;
             if (mash > 0) I.mash = mash;
             if (fire) { I.fire = true; I.aim = AimDir(G, p, cam); }
             ClearEdges();

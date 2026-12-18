@@ -278,7 +278,7 @@ namespace TDM.Client
         public void Splat(CharView cub, V3 pT, V3 dirT)
         {
             var p = Cv.P(pT); var D = Cv.P(dirT); if (D.sqrMagnitude < 1e-6f) D = ZP; D.Normalize();
-            bool hit = Cast(p - D * 0.6f, D, 2.2f, out _, out var n, out var wp); if (!hit) { n = -D; wp = p; }
+            bool hit = Cast(p - D * 0.6f, D, 1.6f, out _, out var n, out var wp); if (!hit) { n = -D; wp = p; } // lõi đã đặt p đúng trên mặt tường (va chạm cầu)
             var u = Vector3.Cross(UP, n); if (u.sqrMagnitude < 1e-4f) u = Vector3.right; u.Normalize(); var w = Vector3.Cross(n, u).normalized;
             Smash(cub, new SmashOpt { dir = n, K = 12, outR = new Vector2(0.8f, 2.8f), fwdR = new Vector2(1, 3), upR = new Vector2(0.2f, 2.5f), nP = 200, pOut = new Vector2(0.5f, 3), pUp = new Vector2(0, 3), nC = 24, nD = 6, dR = 0.7f, wallP = 0.15f });
             AddDecal(wp, n, rf(0.75f, 1f), 0.25f);
@@ -438,8 +438,29 @@ namespace TDM.Client
             if (chunks.Count >= MAXC) chunks.RemoveAt(0);
             chunks.Add(new Chunk { p = p, v = vel, s = size, rot = new Vector3(rf(0, 360), rf(0, 360), rf(0, 360)), av = new Vector3(rf(-9, 9), rf(-9, 9), rf(-9, 9)) * Mathf.Rad2Deg, fy = fy });
         }
+        // vệt máu trên tường phải nằm gọn trong mặt tường thật: tìm khối ngay sau điểm đặt, kẹp vệt vào trong
+        // mặt đó (thu nhỏ nếu mặt hẹp như đầu vách). Không có tường phía sau thì bỏ, để máu không treo giữa không trung.
+        bool FitDecal(ref Vector3 p, Vector3 n, ref float size, float stretch)
+        {
+            if (world == null || Mathf.Abs(n.y) > 0.5f) return true;
+            V3 o = Cv.V(p + n * 0.25f), d = Cv.V(-n);
+            if (!world.RayFirst(o, d, 0.6f, out var h) || h.dist > 0.6f) return false;
+            var b = world.boxes[h.box]; V3 q = h.point; V3 nc = h.n;
+            float sy = size * stretch;
+            bool ax = Mathf.Abs(nc.x) > Mathf.Abs(nc.z);
+            float lo = ax ? b.min.z : b.min.x, hi = ax ? b.max.z : b.max.x, w = hi - lo;
+            float hh = b.max.y - b.min.y;
+            size = Mathf.Min(size, w * 0.48f); if (size < 0.04f) return false;
+            sy = Mathf.Min(size * stretch, hh * 0.48f);
+            float c = Mathf.Clamp(ax ? q.z : q.x, lo + size, hi - size);
+            if (ax) q.z = c; else q.x = c;
+            q.y = Mathf.Clamp(q.y, b.min.y + sy, b.max.y - sy);
+            p = Cv.P(q);
+            return true;
+        }
         void AddDecal(Vector3 p, Vector3 n, float size, float grow = 0, float stretch = 1)
         {
+            if (!FitDecal(ref p, n, ref size, stretch)) return;
             int i = dNext; dNext = (dNext + 1) % MAXD; var d = decals[i] ?? (decals[i] = new Decal());
             d.p = p + n * (0.012f + Random.value * 0.006f);
             var q1 = Quaternion.FromToRotation(ZP, n);

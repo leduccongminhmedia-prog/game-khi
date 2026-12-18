@@ -52,12 +52,12 @@ namespace TDM.Client
             GltfModel m; float H;
             if (big)
             {
-                if (ModelLib.userMonster != null) { m = ModelLib.userMonster; H = 2.5f; }
-                else { m = ModelLib.Get("monster-" + (c.skin ?? "maw")) ?? ModelLib.Get("monster-maw") ?? ModelLib.Get("monster-black"); H = 2.4f; }
+                if (ModelLib.userMonster != null) { m = ModelLib.userMonster; H = 3.0f; }
+                else { m = ModelLib.Get("monster-" + (c.skin ?? "maw")) ?? ModelLib.Get("monster-maw") ?? ModelLib.Get("monster-black"); H = 2.9f; }
             }
             else
             {
-                m = ModelLib.userMonkey ?? ModelLib.Get("cub-" + (c.fur ?? "cocoa")) ?? ModelLib.Get("cub-cocoa"); H = c.infected ? 1.65f : 1.45f; // khỉ con to hơn một chút (trước 1,2 m)
+                m = ModelLib.userMonkey ?? ModelLib.Get("cub-" + (c.fur ?? "cocoa")) ?? ModelLib.Get("cub-cocoa"); H = c.infected ? 1.95f : 1.75f; // khỉ con to hơn một chút (trước 1,2 m)
             }
             if (m == null) { v.root = GameObject.CreatePrimitive(PrimitiveType.Capsule); Object.Destroy(v.root.GetComponent<Collider>()); return v; }
             v.rig = new Rigged(m, H);
@@ -77,9 +77,9 @@ namespace TDM.Client
             v.Dress(big, c.infected, big ? (bool?)null : c.hat, big ? (bool?)null : c.scarf);
             foreach (var r in v.view.renderers) v.body.Add(r);
             if (!c.monster || c.infected) v.MakeSling();
-            v.MakeStars(big ? 2.75f : c.infected ? 1.6f : 1.35f);
+            v.MakeStars(big ? 3.3f : c.infected ? 1.95f : 1.65f);
             v.MakeXray();
-            v.MakeBlob(c.monster ? 1.6f : 1.0f);
+            v.MakeBlob(c.monster ? 1.9f : 1.2f);
             if (big) v.MakeTrail();
             return v;
         }
@@ -213,6 +213,50 @@ namespace TDM.Client
             if (rig == null) return; rig.downD = rig.downT = Tuning.Throw.stun; rollD = rollT = 0.42f; spin = 0;
         }
         public void Flinch() { if (rig != null) rig.flinch = 1; }
+        // ---- lướt / vồ: bóng mờ nối đuôi (chụp lưới đúng tư thế) + vệt gió ở ngực, quái đỏ sẫm, khỉ con trắng
+        class Ghost { public GameObject go; public Mesh[] meshes; public Material mat; public float t, d; }
+        readonly List<Ghost> ghosts = new List<Ghost>(); float ghostT, dashFxT; TrailRenderer dashTrail; static Material dashTrailMat;
+        public void DashFx() { dashFxT = 0.4f; ghostT = 0; }
+        void DashTick(float dt, bool dashing)
+        {
+            if (dashing) dashFxT = Mathf.Max(dashFxT, 0.08f);
+            dashFxT -= dt;
+            bool on = dashFxT > 0 && root.activeSelf;
+            if (on && !dashTrail)
+            {
+                if (!dashTrailMat) dashTrailMat = Mats.Transparent(Mats.Lit(Color.white, null, vcol: true, lit: false, tone: false, fog: false, doubleSided: true), additive: true, depthWrite: false, queue: 3100);
+                var go = new GameObject("dash-trail"); go.transform.SetParent(root.transform, false);
+                dashTrail = go.AddComponent<TrailRenderer>(); dashTrail.sharedMaterial = dashTrailMat; dashTrail.time = 0.22f; dashTrail.minVertexDistance = 0.05f;
+                dashTrail.widthMultiplier = c.monster ? 1.1f : 0.6f; dashTrail.widthCurve = AnimationCurve.EaseInOut(0, 1, 1, 0); dashTrail.shadowCastingMode = ShadowCastingMode.Off; dashTrail.receiveShadows = false;
+                var col = c.monster ? new Color(0.75f, 0.08f, 0.06f) : new Color(0.85f, 0.92f, 1f);
+                var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(col, 0), new GradientColorKey(col, 1) }, new[] { new GradientAlphaKey(0.55f, 0), new GradientAlphaKey(0, 1) });
+                dashTrail.colorGradient = g;
+            }
+            if (dashTrail) { dashTrail.transform.position = root.transform.position + Vector3.up * (rig != null ? rig.H * 0.55f : 1); dashTrail.emitting = on; }
+            if (on) { ghostT -= dt; if (ghostT <= 0) { ghostT = 0.055f; SpawnGhost(); } }
+            for (int i = ghosts.Count - 1; i >= 0; i--)
+            {
+                var gh = ghosts[i]; gh.t += dt; float k = 1 - gh.t / gh.d;
+                if (k <= 0) { Object.Destroy(gh.go); foreach (var m in gh.meshes) Object.Destroy(m); Object.Destroy(gh.mat); ghosts.RemoveAt(i); continue; }
+                gh.mat.SetColor("_Color", new Color(gh.mat.color.r, gh.mat.color.g, gh.mat.color.b, 0.35f * k));
+            }
+        }
+        void SpawnGhost()
+        {
+            if (view == null || ghosts.Count > 8) return;
+            var col = c.monster ? new Color(0.9f, 0.1f, 0.08f, 0.35f) : new Color(0.8f, 0.9f, 1f, 0.35f);
+            var mat = Mats.Transparent(Mats.Unlit(col), additive: true, depthWrite: false, queue: 3050);
+            var root_ = new GameObject("dash-ghost"); var meshes = new List<Mesh>();
+            foreach (var (smr, name) in view.skinned)
+            {
+                if (!smr || !smr.enabled || SKIP.IsMatch(name)) continue;
+                var m = new Mesh(); smr.BakeMesh(m, true); meshes.Add(m);
+                var g = new GameObject("g"); g.transform.SetParent(root_.transform, false); g.transform.SetPositionAndRotation(smr.transform.position, smr.transform.rotation);
+                g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>();
+                var ms = new Material[m.subMeshCount]; for (int i = 0; i < ms.Length; i++) ms[i] = mat; r.sharedMaterials = ms; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false;
+            }
+            ghosts.Add(new Ghost { go = root_, meshes = meshes.ToArray(), mat = mat, d = 0.26f });
+        }
         // xoay cả người quanh tâm thân (lộn nhào): giữ tâm đứng yên
         static void Tumble(ref V3 pos, ref Q rot, float yaw, float a, float hc)
         {
@@ -262,6 +306,7 @@ namespace TDM.Client
             if (vis && P != null && c != P && P.alive && !P.escaped && !x.demo)
             {
                 if (!P.monster && c.monster) xm = "ghost";
+                else if (P.monster && !c.monster && c.spotT > 0 && x.revealT <= 0) { xm = "line"; xa = MathX.Clamp(Mathf.Min(c.spotT / 0.6f, (Tuning.RoarSpot - c.spotT) / 0.25f + 0.2f), 0, 1); }
                 else if (P.monster && !c.monster && x.revealT > 0) { xm = "line"; xa = MathX.Clamp(Mathf.Min(x.revealT / 0.6f, (Tuning.BellShow - x.revealT) / 0.25f + 0.2f), 0, 1); }
             }
             var cp = Cv.P(c.pos); bool far = vis && c != P && (cp - x.camPos).sqrMagnitude > (x.fogFar + 4) * (x.fogFar + 4);
@@ -307,7 +352,7 @@ namespace TDM.Client
             if (stars) { stars.SetActive(c.stunT > 0); if (c.stunT > 0) stars.transform.Rotate(0, -dt * 5 * Mathf.Rad2Deg, 0, Space.Self); }
             bool me = c == P && !x.demo;
             V3? held = null;
-            if (c.holding != null && all.TryGetValue(c.holding.id, out var ho) && ho.rig != null) { var hp = ho.rig.wrap.pos; held = new V3(hp.x, hp.y + (c.holding.infected ? 0.75f : 0.6f), hp.z); }
+            if (c.holding != null && all.TryGetValue(c.holding.id, out var ho) && ho.rig != null) { var hp = ho.rig.wrap.pos; held = new V3(hp.x, hp.y + (c.holding.infected ? 0.9f : 0.72f), hp.z); }
             float kU = c.killK != 0 && c.killD > 0 ? 1 - c.killT / c.killD : 0;
             var po = pose; // gán lại mọi trường mỗi khung (giống tạo mới, nhưng không cấp phát)
             po.look = me ? x.camYaw : (float?)null; po.lookP = me ? x.camPitch : (float?)null; po.held = held; po.two = c.hand2; po.killK = c.killK; po.killU = kU;
@@ -321,6 +366,7 @@ namespace TDM.Client
             var hb = rig.Bone("Head"); if (hb != null) { if (headS < 0) headS = hb.scale.x; float hs = me && x.fp ? 0.001f : headS; hb.scale = new V3(hs, hs, hs); }
             if (c.holding != null && c.weap == "saw" && c.monster && !c.infected) { sawT -= dt; if (sawT <= 0) { sawT = 0.9f + Random.value * 0.6f; Sfx.Play("saw", c.pos + new V3(0, 1.5f, 0)); } }
             if (rig.roarFx > 0) rig.roarFx -= dt;
+            DashTick(dt, c.dashT > 0 || c.lungeT > 0);
             if (grabFx > 0) grabFx -= dt;
             rig.wrap.UpdateWorld();
             view.Sync();

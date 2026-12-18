@@ -12,6 +12,12 @@ Dự án Unity của The Deadly Monkey, chuyển từ bản JavaScript vòng 10.
 
 Không thấy cảnh hoặc màn hình xanh trống: menu **The Deadly Monkey → Dựng lại cảnh Main**.
 
+## Cập nhật từ bản cũ (bản Unity 9)
+Bản 9 **xoá bớt file** (vỏ chuối, ảnh nút cũ), nên đừng chép đè lên thư mục cũ:
+1. Đóng Unity. Xoá thư mục `Assets` cũ trong dự án của bạn.
+2. Chép thư mục `Assets` mới từ zip vào. `Packages` và `ProjectSettings` chép đè cũng được.
+3. Mở lại bằng Unity Hub. Unity tự nạp lại.
+
 ## Cấu trúc
 - `Assets/TheDeadlyMonkey/Core/` – luật chơi bằng C# thuần (không dùng Unity): di chuyển, leo tường, bắt, giết một đòn,
   ba chế độ, bot, thưởng. Dùng chung cho máy chủ online sau này, nên máy chủ quyết mọi thứ, máy khách chỉ gửi phím.
@@ -55,13 +61,13 @@ Máy chủ viết bằng C# (.NET 8) và dùng chung thư mục `Core` với gam
 
 ## Phím
 Shift chạy · Space nhảy, trên tường nhìn vào tường để leo, nhìn ra ngoài để bật đi · Chuột trái đánh/giết · Chuột phải tóm (quái) hoặc bắn ná (khỉ) ·
-E nhặt, sửa · C lướt · Z vỏ chuối · R gầm · G nhổ tay khỉ · Q vẫy · V đổi góc nhìn · M nhạc · F3 FPS · F11 toàn màn hình · Esc tạm dừng.
-Đang cầm khỉ: game tự chọn kiểu giết theo hướng bạn quay. Có tường phía trước trong khoảng 14 m thì ném vào tường, không thì đập xuống sàn; cầm 2 tay thì xé đôi.
+E nhặt, sửa · C lướt · R gầm (làm khỉ gần đó hoảng sợ, chạy chậm, bị lộ; hồi 12 giây) · G nhổ tay khỉ · Q vẫy hoặc thả khỉ đang cầm · V đổi góc nhìn · M nhạc · F3 FPS · F11 toàn màn hình · Esc tạm dừng.
+Đang cầm khỉ: chuột trái ném (chỉ nát khi đập thẳng vào tường cao, rơi xuống sàn thì khỉ sống và choáng), chuột phải đổi cầm 1 tay / 2 tay, G nhổ tay (cầm 2 tay thì xé đôi), Q thả ra. Đang cầm khỉ thì không gầm được.
 
 ## Bản điện thoại (Android, iOS)
 Nút cảm ứng chỉ hiện ở bản điện thoại; bản máy tính vẫn dùng phím và chuột.
 - Chạm vào nửa trái màn hình: cần gạt hiện ngay dưới ngón tay để đi. Kéo ở phần còn lại để xoay máy quay.
-- Nút góc phải dưới: Tấn công, Nhảy (khi bị tóm thì bấm liên tục để giãy), Tóm / Bắn / Cầm 1-2 tay, Lao hoặc Lướt, Gầm hoặc Vỏ chuối, Nhổ tay.
+- Nút góc phải dưới: Tấn công, Nhảy (khi bị tóm thì bấm liên tục để giãy), Tóm / Bắn / Cầm 1-2 tay, Lao hoặc Lướt, Gầm (chỉ quái), Nhổ tay.
 - Bên trái: Chạy (bấm để bật, bấm lại để tắt), Nhặt · Sửa (hiện khi đứng cạnh súng ná hoặc trạm điện, giữ để làm).
 - Hàng trên phải: Tạm dừng, Góc nhìn, Vẫy tay, Chat và Nói (khi chơi online).
 - Ảnh nút ở `Assets/StreamingAssets/ui/touch`. Thay ảnh cùng tên là đổi nút; ảnh `en_*.png` dùng khi chọn tiếng Anh.

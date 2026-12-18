@@ -150,7 +150,7 @@ public class Room
         var I = Proto.SanitizeInput(msg);
         box.cur = I; var o = box.one;
         if (I.jump) o.jump = true; if (I.lunge) o.lunge = true; if (I.roar) o.roar = true; if (I.drop) o.drop = true;
-        if (I.emote) o.emote = true; if (I.grab) o.grab = true; if (I.slash) o.slash = true; if (I.peel) o.peel = true;
+        if (I.emote) o.emote = true; if (I.grab) o.grab = true; if (I.slash) o.slash = true;
         if (I.fire) { o.fire = true; o.aim = new V3(I.aim[0], I.aim[1], I.aim[2]); }
         // giãy thoát: tối đa 14 lần bấm mỗi giây, nhiều hơn là dùng phần mềm bấm hộ
         if (I.mash > 0) { if (G.t - box.mashT > 1) { box.mashT = G.t; box.mash = 0; } int ok = Math.Max(0, Math.Min(I.mash, 14 - box.mash)); box.mash += ok; o.mash += ok; }
@@ -166,7 +166,7 @@ public class Room
             I.face = (c.monster || c.gun != null || s.fp) ? s.lookYaw : null;
             var o = box.one;
             if (o.jump) I.jump = true; if (o.lunge) I.lunge = true; if (o.roar) I.roar = true; if (o.drop) I.drop = true;
-            if (o.emote) I.emote = true; if (o.grab) I.grab = true; if (o.slash) I.slash = true; if (o.peel) I.peel = true;
+            if (o.emote) I.emote = true; if (o.grab) I.grab = true; if (o.slash) I.slash = true;
             if (o.fire && o.aim.HasValue) { I.fire = true; I.aim = o.aim; }
             if (o.mash > 0) I.mash = o.mash;
             box.one = new Inp();
@@ -203,7 +203,7 @@ public class Room
         if (v == null || !v.alive || v.escaped || !v.monster || c.monster || c == v) return true;
         if (!c.alive || c.escaped) return true;
         if (v.holding == c || c.grabbedBy == v) return true;
-        if (G.revealT > 0) return true; // chuông: quái được thấy khỉ xuyên tường (đúng luật)
+        if (G.revealT > 0 || c.spotT > 0) return true; // khỉ bị tiếng gầm làm lộ vị trí cũng thấy được
         float d = V3.Dist(c.pos, v.pos);
         if (d < SEE_NEAR) return true;
         int key = v.id * 64 + c.id; float s = seen.TryGetValue(key, out var x) ? x : -9;

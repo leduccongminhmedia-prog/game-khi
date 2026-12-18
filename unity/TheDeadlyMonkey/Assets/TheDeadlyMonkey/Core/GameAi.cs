@@ -115,8 +115,8 @@ namespace TDM.Core
             }
             bool sprint = ai.mode == "flee" || ai.mode == "exit" || (ai.mode == "gun" && c.stamina > 60);
             bool moving = Follow(c, dt, sprint && c.stamina > 8);
-            // lướt né khi quái sát nút, thả vỏ chuối khi quái bám đuôi
-            if (c.ground && !c.climbing && (c.dashCd <= 0 || c.peels > 0))
+            // lướt né khi quái sát nút
+            if (c.ground && !c.climbing && c.dashCd <= 0)
             {
                 Char th = null; float td = 1e9f;
                 foreach (var h in chars) { if (!IsHunter(h) || h.stunT > 0) continue; float d = Hyp2(h.pos.x - c.pos.x, h.pos.z - c.pos.z); if (d < td && MathF.Abs(h.pos.y - c.pos.y) < 1.5f) { td = d; th = h; } }
@@ -129,7 +129,6 @@ namespace TDM.Core
                         if (ml < 0.1f || !behind) { I.x = -qz; I.z = qx; if (Rng.F() < 0.5f) { I.x = -I.x; I.z = -I.z; } }
                         I.lunge = true;
                     }
-                    else if (td > 2.2f && td < 6 && behind && c.peels > 0 && th.stunImm <= 0 && Rng.F() < dt * 2.5f) I.peel = true;
                 }
             }
             if (!moving)
@@ -321,7 +320,7 @@ namespace TDM.Core
                 foreach (var m in chars)
                 {
                     if (!IsPrey(m) || m.grabbedBy != null) continue;
-                    if (revealT > 0) { ai.mem[m.id] = new Mem { p = m.pos, t = t, m = m }; continue; }
+                    if (revealT > 0 || m.spotT > 0) { ai.mem[m.id] = new Mem { p = m.pos, t = t, m = m }; continue; }
                     float d = V3.Dist(m.pos, c.pos);
                     if (d > P.vision) continue;
                     float dx = m.pos.x - c.pos.x, dz = m.pos.z - c.pos.z, dl = Hyp2(dx, dz); if (dl < 1e-6f) dl = 1;

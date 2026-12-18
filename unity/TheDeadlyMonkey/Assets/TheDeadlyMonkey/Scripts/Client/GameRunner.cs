@@ -3,6 +3,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using TDM.Core;
+using TDM.Rig;
 using UnityEngine;
 using V3 = TDM.Core.V3;
 using Char = TDM.Core.Char;
@@ -272,7 +273,7 @@ namespace TDM.Client
             if (!show.on || show.cub == null) return;
             var cc = show.cc; var mc = show.mc;
             cc.emoteT -= dt; if (cc.emoteT < -6 - Random.value * 4) cc.emoteT = 2.4f;
-            show.roarT -= dt; if (show.roarT <= 0) { show.roarT = 9 + Random.value * 6; if (show.mon.rig != null) show.mon.rig.roarFx = 1.1f; }
+            show.roarT -= dt; if (show.roarT <= 0) { show.roarT = 9 + Random.value * 6; if (show.mon.rig != null) show.mon.rig.roarFx = Rigged.ROAR_D; }
             var cp = camera.transform.position; var cubP = Cv.P(cc.pos);
             float look = Mathf.Atan2(-(cp.x - cubP.x), cp.z - cubP.z); // về toạ độ three
             ctx.dt = dt; ctx.time = time; ctx.al = 1; ctx.fogFar = 1e9f; ctx.camPos = cp; ctx.world = world; ctx.G = null; ctx.revealT = 0; ctx.fp = false;
@@ -354,8 +355,9 @@ namespace TDM.Client
             if (AudioMgr.I)
             {
                 AudioMgr.I.listener = Cv.V(camera.transform.position);
-                AudioMgr.I.Tension(G != null ? Danger() : 0, G == null || state != St.Play);
-                AudioMgr.I.Held(G != null && state == St.Play ? HeldLoud() : 0);
+                float hl = G != null && state == St.Play ? HeldLoud() : 0;
+                AudioMgr.I.Tension(G != null ? Danger() : 0, G == null || state != St.Play, hl > 0.15f);
+                AudioMgr.I.Held(hl);
             }
         }
         // tiếng khỉ con hét khi đang bị cầm: lấy con gần tai nhất
@@ -468,13 +470,18 @@ namespace TDM.Client
                 case "feed": ui.Feed(e.text, e.cls); break;
                 case "sfx": if (e.p.HasValue) Sfx.Play(e.n, e.p.Value); else Sfx.Play(e.n); break;
                 case "banner": ui.Banner(e.text); break;
-                case "key": if (e.s == 0 && e.p.HasValue) Sfx.Play("thud", e.p.Value); break;
-                case "hit": if (P != null && e.id == P.id) { ui.flash = 0.5f; if (Prefs.vib) Platform.Vibrate(); } else if (P != null && P.holding != null && P.holding.id == e.id) cam.shake = Mathf.Max(cam.shake, 0.12f); break;
+                case "key": if (e.s == 0 && e.p.HasValue) Sfx.Play("thud", e.p.Value); else if (e.s == 1) { var kv = View(e.id); if (kv?.rig != null) kv.rig.pickT = Rigged.PICK_D; } break;
+                case "grabTry": { var gv = View(e.id); if (gv?.rig != null) gv.rig.reachT = Rigged.REACH_D; break; }
+                case "grabbed": { var gv = View(e.id); if (gv?.rig != null) gv.rig.snatchT = Rigged.SNATCH_D; if (P != null && e.id == P.id) cam.shake = Mathf.Max(cam.shake, 0.3f); break; }
+                case "release": { var gv = View(e.by); if (gv?.rig != null) gv.rig.openT = Rigged.OPEN_D; break; }
+                case "fear": if (P != null && e.id == P.id) { cam.shake = Mathf.Max(cam.shake, 0.45f); ui.flash = Mathf.Max(ui.flash, 0.3f); if (Prefs.vib) Platform.Vibrate(); } break;
+                case "hit": { var hc = Ch(e.id); if (hc != null && hc.monster && views.TryGetValue(hc.id, out var hv) && hv.rig != null) hv.rig.flinch = Mathf.Max(hv.rig.flinch, 0.6f); }
+                    if (P != null && e.id == P.id) { ui.flash = 0.5f; if (Prefs.vib) Platform.Vibrate(); } else if (P != null && P.holding != null && P.holding.id == e.id) cam.shake = Mathf.Max(cam.shake, 0.12f); break;
                 case "kill": KillFx(e, P); break;
                 case "shred": ShredFx(e, P); break;
                 case "crush": case "slam": case "splat": SmashFx(e, P); break;
                 case "throw": if (P != null && e.id == P.id) { cam.shake = Mathf.Max(cam.shake, 0.35f); ui.flash = 0.25f; } break;
-                case "limb": LimbFx(e, P); break;
+                case "limb": { LimbFx(e, P); var cv = View(e.id); if (cv?.rig != null) cv.rig.hurtT = Rigged.HURT_D; var mv = View(e.by); if (mv?.rig != null) mv.rig.yankT = Rigged.YANK_D; break; }
                 case "limbDrop": DropLimb(e.by); break;
                 case "gore": { var c = Ch(e.id); if (c == null) break; gore.Burst(Cv.P(c.pos.x, c.pos.y + 0.9f, c.pos.z), Vector3.up, 140); NearBlood(c.pos, 0.7f); break; }
                 case "caught":
@@ -487,7 +494,7 @@ namespace TDM.Client
                 case "roar":
                     {
                         var c = Ch(e.id); var v = View(e.id); if (c == null) break;
-                        if (v != null && v.rig != null) v.rig.roarFx = 1.1f;
+                        if (v != null && v.rig != null) v.rig.roarFx = Rigged.ROAR_D;
                         if ((camera.transform.position - Cv.P(c.pos)).magnitude < 14) cam.shake = Mathf.Max(cam.shake, 0.35f);
                         break;
                     }
@@ -502,16 +509,7 @@ namespace TDM.Client
                         if (P != null && c == P) cam.shake = Mathf.Max(cam.shake, 0.3f);
                         break;
                     }
-                case "dash": { var c = Ch(e.id); if (c == null) break; props?.Dash(c.pos); if (P != null && c == P) cam.shake = Mathf.Max(cam.shake, 0.08f); break; }
-                case "peel": if (e.p.HasValue) props?.AddPeel(e.id, e.p.Value); break;
-                case "peelGone": props?.RemovePeel(e.id); break;
-                case "slip":
-                    {
-                        var c = Ch(e.id); if (c == null) break;
-                        if (e.p.HasValue) props?.Puff(e.p.Value, 0xf2d13a); props?.Puff(new V3(c.pos.x, c.pos.y + 2, c.pos.z), 0xffe066);
-                        if (P != null && c == P) { cam.shake = Mathf.Max(cam.shake, 0.4f); ui.flash = 0.3f; }
-                        break;
-                    }
+                case "dash": { var c = Ch(e.id); if (c == null) break; props?.Dash(c.pos); View(e.id)?.DashFx(); if (P != null && c == P) { cam.shake = Mathf.Max(cam.shake, 0.08f); cam.kick = 1; } break; }
                 case "gates": props?.OpenGates(e.idx); break;
                 case "armlost": ui.ForceList(G); break;
                 case "idle":
@@ -564,7 +562,7 @@ namespace TDM.Client
             {
                 if (e.type == "splat" && e.p.HasValue)
                 {
-                    var pp = e.p.Value; v.rig.wrap.pos = new V3(pp.x, pp.y - 0.45f, pp.z); v.rig.wrap.UpdateWorld(); v.view.Sync();
+                    var pp = e.p.Value; var dd = e.dir ?? V3.Zero; float cr = Ch(e.id)?.r ?? 0.4f; v.rig.wrap.pos = new V3(pp.x - dd.x * cr, pp.y - 0.45f, pp.z - dd.z * cr); // thân khỉ áp sát mặt tường, không lọt vào trong v.rig.wrap.UpdateWorld(); v.view.Sync();
                 }
                 if (e.type == "crush")
                 {

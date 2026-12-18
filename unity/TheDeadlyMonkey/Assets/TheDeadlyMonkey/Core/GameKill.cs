@@ -1,4 +1,4 @@
-// Đòn đánh: chém, tóm, các đòn kết liễu khi đang cầm khỉ, nhổ tay, vỏ chuối, gầm.
+// Đòn đánh: chém, tóm, các đòn kết liễu khi đang cầm khỉ, nhổ tay, gầm.
 using System;
 using static TDM.Core.MathX;
 
@@ -87,7 +87,7 @@ namespace TDM.Core
             {
                 if (!IsPrey(m) || m.grabbedBy != null || m.invulnT > 0) continue;
                 V3 mc = Center(m); float dx = mc.x - a.x, dz = mc.z - a.z, dy = mc.y - a.y, d = Hyp2(dx, dz);
-                if (d > c.r + m.r + 1.45f || dy > 2.2f || dy < -1.7f) continue;
+                if (d > c.r + m.r + 1.7f || dy > 2.4f || dy < -1.7f) continue;
                 if (d > 0.8f && (dx * fw.x + dz * fw.z) / d < 0.4f) continue;
                 if (!world.Los(Eye(c), mc)) continue;
                 if (d < bd) { bd = d; best = m; }
@@ -103,42 +103,6 @@ namespace TDM.Core
             if (mm.isPlayer) Banner(mm.id, "BẠN ĐÃ BỊ CHÉM NÁT");
             Push(new Ev("caught") { id = mm.id });
         }
-        // thả vỏ chuối ngay sau lưng; quái giẫm phải là trượt ngã
-        void DropPeel(Char c)
-        {
-            V3 fw = Fwd(c);
-            var p = new V3(c.pos.x - fw.x * (c.r + 0.35f), c.pos.y + 0.05f, c.pos.z - fw.z * (c.r + 0.35f));
-            if (world.RayHit(Center(c), new V3(-fw.x, 0, -fw.z), c.r + 0.4f) < c.r + 0.35f) p = new V3(c.pos.x, c.pos.y + 0.05f, c.pos.z);
-            var o = new V3(p.x, p.y + 0.4f, p.z); float dd = world.RayHit(o, V3.Down, 12); if (dd < 12) p.y = o.y - dd + 0.02f;
-            c.peels--; c.peelRe = c.peels < Tuning.Peel.max ? c.peelRe : 0;
-            var pe = new PeelItem { id = peelId++, p = p, by = c.id, life = Tuning.Peel.life, arm = 0.12f };
-            peelsOut.Add(pe); Push(new Ev("peel") { id = pe.id, p = p }); Sfx("emote", c.pos);
-            if (peelsOut.Count > 24) { var old = peelsOut[0]; peelsOut.RemoveAt(0); Push(new Ev("peelGone") { id = old.id }); }
-        }
-        void Peels(float dt)
-        {
-            if (peelsOut.Count == 0) return;
-            var PL = Tuning.Peel;
-            foreach (var pe in peelsOut)
-            {
-                pe.life -= dt; if (pe.arm > 0) pe.arm -= dt;
-                if (pe.life <= 0 || pe.used || pe.arm > 0) continue;
-                foreach (var h in chars)
-                {
-                    if (!IsHunter(h) || h.holding != null || h.stunImm > 0) continue;
-                    float dx = h.pos.x - pe.p.x, dz = h.pos.z - pe.p.z, dy = h.pos.y - pe.p.y;
-                    if (dx * dx + dz * dz > PL.r * PL.r || dy > 0.7f || dy < -0.5f) continue;
-                    pe.used = true;
-                    h.stunT = MathF.Max(h.stunT, PL.stun); h.stunImm = PL.imm; h.climbing = false; h.lungeT = 0;
-                    float sp = Hyp2(h.vel.x, h.vel.z); if (sp < 1e-6f) sp = 1; h.vel = new V3(h.vel.x / sp * 4, 3.2f, h.vel.z / sp * 4);
-                    Sfx("thud", h.pos); Push(new Ev("slip") { id = h.id, p = pe.p });
-                    var by = pe.by >= 0 && pe.by < chars.Count ? chars[pe.by] : null; if (by != null) by.st.slips++;
-                    Feed(h.name + " giẫm vỏ chuối" + (by != null ? " của " + by.name : "") + ", trượt ngã!", "good");
-                    break;
-                }
-            }
-            peelsOut.RemoveAll(pe => { bool keep = pe.life > 0 && !pe.used; if (!keep) Push(new Ev("peelGone") { id = pe.id }); return !keep; });
-        }
         void TryGrab(Char c, bool auto)
         {
             V3 a = Center(c), fw = Fwd(c);
@@ -148,14 +112,15 @@ namespace TDM.Core
                 if (!IsPrey(m) || m.grabbedBy != null || m.invulnT > 0) continue;
                 if (m.flipT > 0 && m.pos.y > c.pos.y + 1.1f) continue;
                 V3 mc = Center(m); float dx = mc.x - a.x, dz = mc.z - a.z, dy = mc.y - a.y, d = Hyp2(dx, dz);
-                float reach = auto ? c.r + m.r + 0.45f : 1.55f + c.r;
+                float reach = auto ? c.r + m.r + 0.5f : 1.85f + c.r;
                 if (d > reach || dy > 2.5f || dy < -1.6f) continue;
                 if (d > 0.9f && (dx * fw.x + dz * fw.z) / d < 0.35f) continue;
                 if (!world.Los(Eye(c), mc)) continue;
                 if (d < bd) { bd = d; best = m; }
             }
-            if (!auto) c.grabCd = best != null ? 0.9f : 0.55f;
+            if (!auto) { c.grabCd = best != null ? 0.9f : 0.55f; Push(new Ev("grabTry") { id = c.id }); }
             if (best == null) { if (!auto) Sfx("swipe", c.pos); return; }
+            Push(new Ev("grabbed") { id = best.id, by = c.id });
             c.holding = best; c.hand2 = false; c.grabT = 0.6f; best.grabbedBy = c; best.health = 100; best.escapeBar = 0; best.climbing = false; best.mashAcc = 0;
             c.lungeT = 0; c.vel.x *= 0.2f; c.vel.z *= 0.2f; c.attackCd = c.isPlayer ? 0.3f : DiffFor(c).atk * Rng.F(0.9f, 1.2f); c.climbing = false;
             if (best.gun != null) DropGun(best);
@@ -254,40 +219,72 @@ namespace TDM.Core
             }
             return best;
         }
+        // khỉ bay: mô phỏng vật lý thật cho thân khỉ (quả cầu bán kính r, trọng lực, nảy, trượt, ma sát),
+        // quét va chạm liên tục với từng khối map nên không xuyên tường, không nổ giữa không trung.
+        // Chỉ nát khi đập THẲNG vào MẶT một bức tường cao: góc tới đủ chính diện, điểm chạm nằm trên mặt tường
+        // (không phải cạnh / đầu vách), tốc độ đập đủ mạnh. Sượt cạnh, đập thùng thấp, rơi xuống sàn: nảy ra, sống.
+        public const float SPLAT_V = 6.5f, SPLAT_FACE = 0.45f, SPLAT_EDGE = 0.25f;
         void Flights(float dt)
         {
             foreach (var m in chars)
             {
                 if (!m.thrown || !m.alive) continue;
                 m.thrownT += dt;
-                m.vel.y -= 11 * dt;
-                V3 a = Center(m);
-                float sp = m.vel.Length, st = sp * dt;
-                V3 dir = m.vel / (sp > 1e-6f ? sp : 1);
-                float d = world.RayHitN(a, dir, st + m.r, out V3 n, out float top);
-                if (d < st + m.r)
-                {
-                    float go = MathF.Max(0, d - m.r * 0.6f);
-                    m.pos += dir * MathF.Min(go, st); m.thrownD += MathF.Min(go, st);
-                    if (n.y > 0.6f) { Land(m, dir); continue; }                       // rơi xuống sàn / nóc tủ: sống
-                    if (n.y < -0.6f) { m.vel.y = -MathF.Abs(m.vel.y) * 0.3f; continue; } // đụng trần: rơi xuống
-                    // chỉ tường thật (cao hơn hẳn người khỉ) mới làm khỉ nát; thùng, kệ thấp: nảy ra rồi rơi xuống sống
-                    if (top < Center(m).y + WALL_ABOVE)
-                    {
-                        float vn = m.vel.x * n.x + m.vel.z * n.z;
-                        m.vel = new V3((m.vel.x - 2 * vn * n.x) * 0.35f, MathF.Max(m.vel.y, 2.5f), (m.vel.z - 2 * vn * n.z) * 0.35f);
-                        m.pos += new V3(n.x, 0, n.z) * 0.05f;
-                        continue;
-                    }
-                    var by = m.thrownBy >= 0 && m.thrownBy < chars.Count ? chars[m.thrownBy] : m; m.thrown = false;
-                    var p = m.pos + dir * m.r; p.y = m.pos.y + m.r + m.h * 0.5f;
-                    SplatKill(m, by, p, n.Length > 0.5f ? -n : dir);
-                    continue;
-                }
-                if (m.thrownT > Tuning.Throw.max) { Land(m, dir); continue; }
-                m.pos += m.vel * dt; m.thrownD += st;
-                m.yaw += dt * 9;
+                int sub = Math.Max(1, (int)MathF.Ceiling(m.vel.Length * dt / (m.r * 0.5f))); if (sub > 8) sub = 8;
+                float h = dt / sub; bool done = false;
+                for (int it = 0; it < sub && !done; it++) done = FlyStep(m, h);
+                if (done || !m.thrown) continue;
+                if (m.thrownT > Tuning.Throw.max) { V3 vd = m.vel; vd.y = 0; float L = vd.Length; Land(m, L > 1e-3f ? vd / L : Fwd(m)); continue; }
+                m.yaw += dt * MathX.Clamp(m.vel.Length * 0.6f, 2, 10);
             }
+        }
+        // một bước con; trả về true nếu chuyến bay kết thúc (nát hoặc tiếp đất)
+        bool FlyStep(Char m, float h)
+        {
+            m.vel.y -= 11 * h;
+            V3 a = Center(m);
+            float sp = m.vel.Length, st = sp * h; if (st < 1e-5f) { m.thrownT = MathF.Max(m.thrownT, Tuning.Throw.max + 1); return false; }
+            V3 dir = m.vel / sp;
+            if (!world.SweepSphere(a, dir, st, m.r, out var hit, out bool edge, out float top)) { m.pos += m.vel * h; m.thrownD += st; return false; }
+            float go = MathF.Max(0, hit.dist - 0.01f);
+            m.pos += dir * go; m.thrownD += go;
+            V3 n = hit.n;
+            float vn = m.vel.x * n.x + m.vel.y * n.y + m.vel.z * n.z; // < 0: đang lao vào mặt
+            if (n.y > 0.6f)
+            {
+                // chạm sàn / nóc tủ: nảy nhẹ, trượt; chậm hẳn thì đứng dậy
+                m.vel = new V3(m.vel.x * 0.72f, -vn * 0.28f, m.vel.z * 0.72f);
+                if (MathF.Abs(vn) < 3.2f || m.thrownT > 0.25f && Hyp2(m.vel.x, m.vel.z) < 3) { V3 vd = new V3(m.vel.x, 0, m.vel.z); float L = vd.Length; Land(m, L > 1e-3f ? vd / L : Fwd(m)); return true; }
+                return false;
+            }
+            if (n.y < -0.6f) { m.vel.y = -MathF.Abs(m.vel.y) * 0.3f; return false; } // đụng trần
+            V3 nh = new V3(n.x, 0, n.z); float nl = nh.Length; if (nl > 1e-4f) nh /= nl;
+            float hs = Hyp2(m.vel.x, m.vel.z);
+            float head = hs > 1e-3f ? -(m.vel.x * nh.x + m.vel.z * nh.z) / hs : 0; // 1 = đập thẳng vào mặt
+            bool tall = top >= Center(m).y + WALL_ABOVE;
+            bool onFace = !edge && FaceRoom(hit, nh) >= SPLAT_EDGE;
+            if (tall && onFace && head >= SPLAT_FACE && -vn >= SPLAT_V)
+            {
+                var by = m.thrownBy >= 0 && m.thrownBy < chars.Count ? chars[m.thrownBy] : m; m.thrown = false;
+                V3 p = hit.point; p.y = MathX.Clamp(Center(m).y, 0.3f, top - 0.2f);
+                SplatKill(m, by, p, -nh);
+                return true;
+            }
+            // nảy ra (phản xạ có mất năng lượng), sượt cạnh thì trượt theo tường
+            float e = tall && onFace ? 0.3f : 0.4f;
+            m.vel -= n * ((1 + e) * vn);
+            m.vel.x *= 0.8f; m.vel.z *= 0.8f; if (!tall) m.vel.y = MathF.Max(m.vel.y, 2f);
+            m.pos += n * 0.02f;
+            return false;
+        }
+        // khoảng trống ngang trên mặt tường quanh điểm chạm (tới mép trái/phải gần nhất)
+        float FaceRoom(in RayHitInfo hit, V3 nh)
+        {
+            Box b = hit.box >= 0 ? world.boxes[hit.box] : default;
+            if (hit.box < 0) return 1;
+            V3 p = hit.point;
+            if (MathF.Abs(nh.x) > MathF.Abs(nh.z)) return MathF.Min(p.z - b.min.z, b.max.z - p.z);
+            return MathF.Min(p.x - b.min.x, b.max.x - p.x);
         }
         // khỉ bị ném mà không trúng tường: lăn ra sàn, choáng chốc lát rồi chạy được
         void Land(Char m, V3 dir)
@@ -343,6 +340,7 @@ namespace TDM.Core
         {
             var c = m.grabbedBy; if (c == null) return;
             c.holding = null; m.grabbedBy = null; c.hand2 = false; c.killK = 0; c.killT = 0; V3 fw = Fwd(c);
+            Push(new Ev("release") { id = m.id, by = c.id });
             float want = c.r + m.r + 0.2f, hit = world.RayHit(Center(c), fw, want + m.r);
             float d = MathF.Max(0, MathF.Min(want, hit - m.r - 0.05f));
             m.pos = new V3(c.pos.x + fw.x * d, c.pos.y + 0.3f, c.pos.z + fw.z * d);
@@ -378,7 +376,7 @@ namespace TDM.Core
             if (m.gun != null) DropGun(m);
             if (mode == "nhiem")
             {
-                m.monster = true; m.infected = true; m.r = 0.42f; m.h = 0.75f; m.health = 100; m.climbing = false; m.stamina = 100; m.arms = 2;
+                m.monster = true; m.infected = true; m.r = 0.5f; m.h = 0.9f; m.health = 100; m.climbing = false; m.stamina = 100; m.arms = 2;
                 SafeSpot(by, m); m.vel = new V3(0, 3, 0); m.invulnT = 0; m.stunT = 1.5f; m.lungeCd = 3; m.roarCd = 10;
                 m.ai.path = null; m.ai.mode = "patrol"; m.ai.t = 0;
                 Feed(by.name + " cắn " + m.name + ", " + m.name + " bị nhiễm và thành quái!", "bad"); Sfx("infect", m.pos); Sfx("bite", m.pos);
@@ -412,21 +410,28 @@ namespace TDM.Core
             }
             Push(new Ev("caught") { id = m.id });
         }
+        // gầm: khỉ trong 14 m (thấy được) hoặc 7 m (sau tường) hoảng sợ 2,5 giây: chạy chậm 35%, không lướt được,
+        // bị lộ vị trí cho quái 4 giây; khỉ đang leo / trên cao rơi xuống; khỉ sát bên (5 m) choáng nửa giây.
+        // Đổi lại quái phải đứng gầm, đi chậm hơn nửa trong 1,2 giây. Hồi chiêu 12 giây.
         void Roar(Char c)
         {
-            c.roarCd = c.isPlayer ? 12 : 14; Sfx("roar", c.pos); Push(new Ev("roar") { id = c.id });
-            V3 a = Eye(c); int n = 0;
+            c.roarCd = c.isPlayer ? 12 : 14; c.roarT = Tuning.RoarSelf; Sfx("roar", c.pos); Push(new Ev("roar") { id = c.id });
+            V3 a = Eye(c); int n = 0, fell = 0;
             foreach (var m in chars)
             {
                 if (!IsPrey(m) || m.grabbedBy != null) continue;
-                V3 b = Center(m); float d = V3.Dist(a, b); if (d > 8) continue;
-                if (!world.Los(a, b)) continue;
+                V3 b = Center(m); float d = V3.Dist(a, b); if (d > Tuning.RoarR) continue;
+                bool los = world.Los(a, b);
+                if (!los && d > Tuning.RoarRWall) continue;
+                m.fearT = MathF.Max(m.fearT, Tuning.RoarFear); m.spotT = MathF.Max(m.spotT, Tuning.RoarSpot); n++;
+                if (m.isPlayer) Banner(m.id, "QUÁI GẦM! BẠN HOẢNG SỢ, CHẠY CHẬM VÀ BỊ LỘ");
+                Push(new Ev("fear") { id = m.id, by = c.id });
                 bool high = m.climbing || m.pos.y - c.pos.y > 1.1f;
                 float dx = m.pos.x - c.pos.x, dz = m.pos.z - c.pos.z, l = Hyp2(dx, dz); if (l < 1e-6f) l = 1;
-                if (high) { m.climbing = false; m.climbCd = 1.5f; m.stunT = 0.9f; m.vel = new V3(-dx / l * 3.5f, 2.5f, -dz / l * 3.5f); n++; }
-                else if (d < 5) { m.stunT = 0.5f; m.vel.x += dx / l * 3; m.vel.z += dz / l * 3; n++; }
+                if (high && los && d < 10) { m.climbing = false; m.climbCd = 1.5f; m.stunT = 0.9f; m.vel = new V3(-dx / l * 3.5f, 2.5f, -dz / l * 3.5f); fell++; }
+                else if (d < 5 && los) { m.stunT = MathF.Max(m.stunT, 0.6f); m.vel.x += dx / l * 3; m.vel.z += dz / l * 3; }
             }
-            if (n > 0) Feed(c.name + " gầm lên, khỉ trên cao rơi xuống!", "bad");
+            if (n > 0) Feed(c.name + " gầm lên: " + n + " khỉ hoảng sợ" + (fell > 0 ? ", " + fell + " khỉ rơi xuống" : "") + "!", "bad");
         }
     }
 }
