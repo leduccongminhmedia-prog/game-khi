@@ -92,7 +92,8 @@ function spread(nav, set, n, minD, filt) {
 export function createGame(world, opts) {
   const nav = world.nav, M = world.markers;
   const mode = opts.mode || 'song', D = DIFF[opts.diff || 'vua'], ND = DIFF.vua;
-  const role = opts.role === 'random' ? (Math.random() < 1 / Math.max(2, opts.players || 10) * 2 ? 'monster' : 'monkey') : (opts.role || 'monkey');
+  const H = opts.humans || null, mi = H ? (opts.monsterIdx ?? -1) : -1;
+  const role = H ? 'monkey' : opts.role === 'random' ? (Math.random() < 1 / Math.max(2, opts.players || 10) * 2 ? 'monster' : 'monkey') : (opts.role || 'monkey');
   const G = {
     world, mode, role, diff: opts.diff || 'vua', t: 0, left: MODES[mode].time, releaseT: 7, phase: 'play', over: null,
     chars: [], ev: [], peelsOut: [], peelId: 0, pickups: [], coins: [], tasks: [], bins: [], exitsOpen: false, openIdx: [], door: -1, escaped: 0, noise: [], reachUnion: new Uint8Array(nav.N), reachT: 0, player: null,
@@ -103,7 +104,9 @@ export function createGame(world, opts) {
   if (mode === 'song' && M.exit.length) G.door = (Math.random() * M.exit.length) | 0;
   // quái
   const mSpawn = (M.monster[0] || M.monkey[0] || new THREE.Vector3()).clone();
-  const monster = mkChar(G, 'monster', role === 'monster', MONSTER_NAME);
+  const monster = mkChar(G, 'monster', H ? mi >= 0 : role === 'monster', MONSTER_NAME);
+  if (H && mi >= 0) { monster.uid = H[mi].uid; monster.name = H[mi].name; monster.skin = H[mi].skin || 'maw'; monster.weap = H[mi].weap || 'saw'; }
+  const hm = H ? H.filter((_, i) => i !== mi) : null;
   monster.pos.copy(mSpawn); monster.yaw = Math.atan2(-mSpawn.x, -mSpawn.z);
   // khỉ
   const startNode = nearest(nav, (M.monkey[0] || new THREE.Vector3()).clone().setY(0.5), 8);
@@ -113,18 +116,22 @@ export function createGame(world, opts) {
   const names = NAMES.slice().sort(() => Math.random() - 0.5);
   let bi = 0;
   for (let i = 0; i < n - 1; i++) {
-    const isP = role === 'monkey' && i === 0;
+    const hu = hm ? hm[i] : null, isP = hm ? !!hu : role === 'monkey' && i === 0;
     const lb = !isP && opts.bots ? opts.bots[bi++] : null;
-    const c = mkChar(G, 'monkey', isP, isP ? 'Bạn' : lb ? lb.name : names[i]);
-    c.fur = isP ? (opts.fur || 'cocoa') : lb ? lb.fur : BOTFUR[(i + ((Math.random() * 5) | 0)) % BOTFUR.length];
-    c.hat = isP ? opts.hat !== false : Math.random() < 0.7; c.scarf = isP ? opts.scarf !== false : Math.random() < 0.7;
+    const c = mkChar(G, 'monkey', isP, hu ? hu.name : isP ? 'Bạn' : lb ? lb.name : names[i]);
+    const o = hu || opts;
+    c.fur = isP ? (o.fur || 'cocoa') : lb ? lb.fur : BOTFUR[(i + ((Math.random() * 5) | 0)) % BOTFUR.length];
+    c.hat = isP ? o.hat !== false : Math.random() < 0.7; c.scarf = isP ? o.scarf !== false : Math.random() < 0.7;
+    if (hu) c.uid = hu.uid;
     c.pos.copy(spawns[i % spawns.length]); c.pos.x += (i >= spawns.length ? rnd(-1, 1) : 0);
     c.yaw = rnd(TAU);
   }
   if (role === 'monster') { monster.name = 'Bạn'; }
-  monster.skin = role === 'monster' ? (opts.skin || 'maw') : pick(['maw', 'maw', 'hollow', 'hollow', 'black', 'umber', 'sulfur', 'ivory']);
-  monster.weap = role === 'monster' ? (opts.weap || 'saw') : pick(['saw', 'saw', 'cleaver', 'cleaver', 'talons']);
-  G.player = G.chars.find(c => c.isPlayer);
+  if (!(H && mi >= 0)) {
+    monster.skin = role === 'monster' ? (opts.skin || 'maw') : pick(['maw', 'maw', 'hollow', 'hollow', 'black', 'umber', 'sulfur', 'ivory']);
+    monster.weap = role === 'monster' ? (opts.weap || 'saw') : pick(['saw', 'saw', 'cleaver', 'cleaver', 'talons']);
+  }
+  G.player = H ? null : G.chars.find(c => c.isPlayer);
   if (opts.allBots) for (const c of G.chars) c.bot = true;
   // súng
   const guns = (M.gun.length ? M.gun : spread(nav, monkeyReach, SLING.max, 22)).slice(0, SLING.max);
@@ -210,7 +217,7 @@ function step(G, dt) {
   if (G.bellT <= 0) {
     G.bellT = BELL.every; G.revealT = BELL.show;
     sfx(G, 'bell'); G.ev.push({ t: 'bell' });
-    if (G.player && G.player.alive && !G.player.escaped) G.ev.push({ t: 'banner', text: G.player.kind === 'monster' ? 'CHUÔNG! THẤY KHỈ XUYÊN TƯỜNG' : 'CHUÔNG! QUÁI ĐANG THẤY BẠN' });
+    for (const p of G.chars) if (p.isPlayer && p.alive && !p.escaped) G.ev.push({ t: 'banner', to: p.id, text: p.kind === 'monster' ? 'CHUÔNG! THẤY KHỈ XUYÊN TƯỜNG' : 'CHUÔNG! QUÁI ĐANG THẤY BẠN' });
   }
   idleRule(G, dt);
   for (const c of G.chars) {
@@ -606,7 +613,7 @@ function slashHit(G, c) {
   sfx(G, 'hitcub', m.pos); sfx(G, 'split', m.pos);
   G.ev.push({ t: 'shred', id: m.id, by: c.id, p: m.pos.clone(), dir: tB.clone() });
   G.feed(c.name + ' chém nát ' + m.name + '!', 'bad');
-  if (m.isPlayer) G.ev.push({ t: 'banner', text: 'BẠN ĐÃ BỊ CHÉM NÁT' });
+  if (m.isPlayer) G.ev.push({ t: 'banner', to: m.id, text: 'BẠN ĐÃ BỊ CHÉM NÁT' });
   G.ev.push({ t: 'caught', id: m.id });
 }
 // thả vỏ chuối ngay sau lưng; quái giẫm phải là trượt ngã (khỉ không trượt)
@@ -662,7 +669,7 @@ function tryGrab(G, c, auto) {
   if (best.gun) dropGun(G, best);
   sfx(G, 'grab', best.pos);
   G.feed(c.name + ' tóm được ' + best.name + '!', 'bad');
-  if (best.isPlayer) G.ev.push({ t: 'banner', text: 'BỊ TÓM RỒI, KHÔNG THOÁT ĐƯỢC NỮA!' });
+  if (best.isPlayer) G.ev.push({ t: 'banner', to: best.id, text: 'BỊ TÓM RỒI, KHÔNG THOÁT ĐƯỢC NỮA!' });
 }
 // một đòn là chết: quái xé đôi khỉ đang cầm
 function attack(G, c) {
@@ -684,7 +691,7 @@ function release(G, m, escaped) {
     sfx(G, 'free', m.pos);
     G.feed(m.name + ' thoát được! ' + (m.arms === 1 ? 'Mất tay trái!' : 'Mất cả hai tay!'), 'good');
     G.ev.push({ t: 'armlost', id: m.id });
-    if (m.isPlayer) G.ev.push({ t: 'banner', text: m.arms === 1 ? 'THOÁT! MẤT TAY TRÁI' : 'THOÁT! HẾT TAY RỒI' });
+    if (m.isPlayer) G.ev.push({ t: 'banner', to: m.id, text: m.arms === 1 ? 'THOÁT! MẤT TAY TRÁI' : 'THOÁT! HẾT TAY RỒI' });
   }
 }
 // đặt khỉ vừa hoá quái cạnh quái nhưng không lọt vào tường: thử 8 hướng, chọn hướng thoáng nhất
@@ -702,14 +709,14 @@ function safeSpot(G, by, m) {
 }
 function caught(G, m, by) {
   by.holding = null; m.grabbedBy = null; by.st.catches++;
-  if (m.carry) { if (m.isPlayer) G.feed('Mất ' + m.carry + ' chuối đang mang vì chưa kịp cất vào thùng.', 'bad'); m.carry = 0; }
+  if (m.carry) { if (m.isPlayer) G.ev.push({ t: 'feed', to: m.id, text: 'Mất ' + m.carry + ' chuối đang mang vì chưa kịp cất vào thùng.', cls: 'bad' }); m.carry = 0; }
   if (m.gun) dropGun(G, m);
   if (G.mode === 'nhiem') {
     m.kind = 'monster'; m.infected = true; m.r = 0.42; m.h = 0.75; m.health = 100; m.climbing = false; m.stamina = 100; m.arms = 2;
     safeSpot(G, by, m); m.vel.set(0, 3, 0); m.invulnT = 0; m.stunT = 1.5; m.lungeCd = 3; m.roarCd = 10;
     m.ai.path = null; m.ai.mode = 'patrol'; m.ai.t = 0;
     G.feed(by.name + ' cắn ' + m.name + ', ' + m.name + ' bị nhiễm và thành quái!', 'bad'); sfx(G, 'infect', m.pos); sfx(G, 'bite', m.pos);
-    if (m.isPlayer) G.ev.push({ t: 'banner', text: 'BẠN BỊ NHIỄM! GIỜ ĐI BẮT KHỈ' });
+    if (m.isPlayer) G.ev.push({ t: 'banner', to: m.id, text: 'BẠN BỊ NHIỄM! GIỜ ĐI BẮT KHỈ' });
     G.ev.push({ t: 'gore', id: m.id, by: by.id });
   } else {
     // vị trí lúc chết (để cảnh xé xác bắt đầu đúng chỗ) và hướng ngang của quái (hai nửa văng sang hai bên)
@@ -717,7 +724,7 @@ function caught(G, m, by) {
     fwd(by, tA);
     G.ev.push({ t: 'kill', id: m.id, by: by.id, p: m.pos.clone(), right: new THREE.Vector3(tA.z, 0, -tA.x) });
     G.feed(by.name + ' đã xé xác ' + m.name + '!', 'bad');
-    if (m.isPlayer) G.ev.push({ t: 'banner', text: 'BẠN ĐÃ BỊ XÉ XÁC' });
+    if (m.isPlayer) G.ev.push({ t: 'banner', to: m.id, text: 'BẠN ĐÃ BỊ XÉ XÁC' });
   }
   G.ev.push({ t: 'caught', id: m.id });
 }
@@ -761,14 +768,14 @@ function fire(G, c, dir) {
   if (hit) {
     c.st.hits++;
     // quái đang cầm khỉ, hoặc vừa bị choáng xong, thì không choáng nữa (bắn liên tục không làm quái thua được)
-    if (hit.stunImm > 0 || hit.holding) { sfx(G, 'hit', hit.pos); if (c.isPlayer) G.ev.push({ t: 'banner', text: hit.holding ? 'QUÁI ĐANG CẦM KHỈ, BẮN KHÔNG ĂN THUA' : 'QUÁI CÒN ĐANG LỲ ĐÒN' }); }
+    if (hit.stunImm > 0 || hit.holding) { sfx(G, 'hit', hit.pos); if (c.isPlayer) G.ev.push({ t: 'banner', to: c.id, text: hit.holding ? 'QUÁI ĐANG CẦM KHỈ, BẮN KHÔNG ĂN THUA' : 'QUÁI CÒN ĐANG LỲ ĐÒN' }); }
     else {
       hit.stunT = SLING.stun; hit.stunImm = SLING.imm; G.feed(c.name + ' bắn trúng ' + hit.name + ', quái khựng lại!', 'good');
       sfx(G, 'stun', hit.pos); G.ev.push({ t: 'stun', id: hit.id });
       hit.lungeT = 0; hit.climbing = false;
     }
   }
-  if (c.gun.ammo <= 0) { c.gun = null; sfx(G, 'break', c.pos); if (c.isPlayer) G.ev.push({ t: 'banner', text: 'SÚNG HẾT ĐẠN, GÃY RỒI' }); }
+  if (c.gun.ammo <= 0) { c.gun = null; sfx(G, 'break', c.pos); if (c.isPlayer) G.ev.push({ t: 'banner', to: c.id, text: 'SÚNG HẾT ĐẠN, GÃY RỒI' }); }
 }
 function dropGun(G, c) {
   if (!c.gun) return;
@@ -814,7 +821,7 @@ function items(G, dt) {
       if (!(c.inp.use || c.bot)) continue;
       if (Math.hypot(c.pos.x - p.p.x, c.pos.z - p.p.z) < 1.5 && Math.abs(c.pos.y - p.p.y) < 1.3) {
         c.gun = { ammo: p.ammo }; p.on = false; p.t = SLING.respawn; sfx(G, 'pick', c.pos);
-        if (c.isPlayer) G.ev.push({ t: 'banner', text: 'NHẶT SÚNG CAO SU (' + p.ammo + ' VIÊN)' });
+        if (c.isPlayer) G.ev.push({ t: 'banner', to: c.id, text: 'NHẶT SÚNG CAO SU (' + p.ammo + ' VIÊN)' });
         break;
       }
     }
@@ -825,7 +832,7 @@ function items(G, dt) {
     for (const c of cs) {
       if (!isPrey(c) || c.grabbedBy) continue;
       const dx = c.pos.x - k.p.x, dz = c.pos.z - k.p.z, dy = c.pos.y + 0.5 - k.p.y;
-      if (dx * dx + dz * dz < 1.1 && Math.abs(dy) < 1.2) { k.on = false; k.t = 30; c.carry++; if (c.isPlayer) sfx(G, 'coin'); break; }
+      if (dx * dx + dz * dz < 1.1 && Math.abs(dy) < 1.2) { k.on = false; k.t = 30; c.carry++; if (c.isPlayer) G.ev.push({ t: 'sfx', n: 'coin', to: c.id, x: null, y: null, z: null }); break; }
     }
   }
   // cất chuối vào thùng gom
@@ -834,7 +841,7 @@ function items(G, dt) {
     for (const c of cs) {
       if (!isPrey(c) || c.grabbedBy || !c.carry) continue;
       if (Math.hypot(c.pos.x - b.p.x, c.pos.z - b.p.z) < BIN.r && Math.abs(c.pos.y - b.p.y) < 1.4) {
-        c.st.coins += c.carry; if (c.isPlayer) { sfx(G, 'bank', b.p); G.ev.push({ t: 'banner', text: 'ĐÃ CẤT ' + c.carry + ' CHUỐI VÀO THÙNG' }); }
+        c.st.coins += c.carry; if (c.isPlayer) { sfx(G, 'bank', b.p); G.ev.push({ t: 'banner', to: c.id, text: 'ĐÃ CẤT ' + c.carry + ' CHUỐI VÀO THÙNG' }); }
         c.carry = 0; b.pulse = 0.6;
       }
     }
@@ -862,7 +869,7 @@ function items(G, dt) {
         const ex = e.p.x + e.out.x * 2.4, ez = e.p.z + e.out.z * 2.4;
         if (Math.hypot(c.pos.x - ex, c.pos.z - ez) < 2.1 && Math.abs(c.pos.y - e.p.y) < 2) {
           c.escaped = true; G.escaped++; c.st.coins += c.carry; c.carry = 0; sfx(G, 'escape', c.pos); G.feed(c.name + ' đã chạy thoát ra ngoài!', 'good');
-          if (c.isPlayer) G.ev.push({ t: 'banner', text: 'BẠN ĐÃ THOÁT!' });
+          if (c.isPlayer) G.ev.push({ t: 'banner', to: c.id, text: 'BẠN ĐÃ THOÁT!' });
           break;
         }
       }

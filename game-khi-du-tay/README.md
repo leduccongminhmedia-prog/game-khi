@@ -1,13 +1,28 @@
 # The Deadly Monkey (vòng 9, trước đây là Khỉ Đu Tay)
 
-Game khỉ đu tay chạy trốn Quái Khỉ, chạy offline trên Windows. Có tiếng Việt và tiếng Anh.
+Game khỉ đu tay chạy trốn Quái Khỉ trên Windows, chơi với máy hoặc online. Có tiếng Việt và tiếng Anh.
 
 - Tải bản chơi: `TheDeadlyMonkey_Windows.zip` (giải nén, chạy `TheDeadlyMonkey.exe`).
-  Đồ đã lưu từ bản Khỉ Đu Tay vẫn giữ nguyên.
-- Mã nguồn: `src/` (three.js), `exe/` (Go, nhúng web vào file .exe; biểu tượng ở
-  `exe/rsrc_windows_amd64.syso`).
-- Dựng lại: cài Node 22 và Go, chạy `npm i three three-mesh-bvh esbuild` rồi `sh build.sh`.
+- Mã nguồn: `src/` (three.js), `src/net/` (giao thức và phần online của máy người chơi),
+  `server/` (máy chủ online, Node 22.13+), `exe/` (Go, nhúng web vào file .exe).
+- Dựng lại: cài Node 22.13+ và Go, chạy `npm install` rồi `sh build.sh`.
+- Máy chủ: `npm run server`; cách đưa lên mạng ở `server/README.md`, giao thức ở `server/PROTOCOL.md`.
 - Hướng dẫn chơi: `package/HUONG_DAN.txt`.
+
+## Vòng 9 (online) có gì mới
+
+- Tài khoản: đăng ký, đăng nhập, đổi mật khẩu, đăng xuất. Mật khẩu băm bằng scrypt, mã phiên 30 ngày
+  (máy chủ chỉ giữ bản băm). Máy người chơi chỉ giữ mã phiên và địa chỉ máy chủ, không lưu gì khác.
+- Hỏi ngày sinh khi tạo nick: dưới 13 tuổi không tạo được; 13–17 tuổi không có giọng nói, trong phòng
+  chỉ dùng câu chat nhanh và chỉ thấy chữ của bạn bè. Ngày sinh không gửi cho người chơi khác.
+- Chuối, đồ đang mặc, cài đặt và danh sách tắt tiếng lưu trên máy chủ.
+- Phòng: chơi nhanh, tạo phòng có mã, vào bằng mã, bỏ phiếu chế độ, mời bạn; thiếu người thì bot vào.
+- Máy chủ chạy toàn bộ luật chơi 60 bước/giây, gửi ảnh chụp 20 lần/giây; máy người chơi chỉ gửi phím.
+  Chống gian lận: làm sạch phím, giới hạn tần suất, quái chỉ nhận vị trí khỉ nó thấy, giọng nói chỉ tới
+  người trong 35 m, ma chỉ nói với ma.
+- Chat chữ (T/Enter), giọng nói giữ B, bạn bè, nhắn riêng, ảnh đại diện, tên hiển thị,
+  tắt tiếng, chặn, báo cáo (có công cụ `server/admin.mjs` để xem báo cáo và khoá nick).
+- Kiểm thử: `server/test/bots.mjs` (79 kiểm tra), `server/test/match_test.mjs` (một ván đầy đủ).
 
 ## Vòng 9 có gì mới
 

@@ -19,6 +19,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0d0f14;color:#f2efe
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .scr{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(ellipse at center,rgba(20,24,32,.55),rgba(5,6,10,.92));z-index:20}
 .scr.show{display:flex}
+#mOnline{width:384px;height:64px;font-size:22px}
 h1.logo{font-size:86px;font-weight:900;letter-spacing:4px;color:#ffd23a;text-shadow:0 6px 0 #7a4a12,0 10px 30px rgba(0,0,0,.7);transform:rotate(-2deg)}
 h1.brandlogo{margin:0;line-height:0}
 h1.brandlogo img{height:min(180px,23vh);width:auto;display:block;filter:drop-shadow(0 8px 18px rgba(0,0,0,.75))}
@@ -255,6 +256,7 @@ h1.logo.ttl,.lobTop h2{line-height:0}
     <div class="sub">Đu bằng hai tay, trốn khỏi Quái Khỉ, tìm cửa thoát.</div>
     <div class="col">
       <button class="img" id="mPlay" style="--n:url(ui/btn/Choi_icon_normal.webp);--h:url(ui/btn/Choi_icon_hover.webp);--p:url(ui/btn/Choi_icon_pressed.webp)" aria-label="Chơi">▶ Chơi</button>
+      <button class="online" id="mOnline">🌐 Chơi online</button>
       <button class="img" id="mShop" style="--n:url(ui/btn/Tu_do_normal.webp);--h:url(ui/btn/Tu_do_hover.webp);--p:url(ui/btn/Tu_do_pressed.webp)" aria-label="Tủ đồ">Tủ đồ</button>
       <button class="img" id="mHelp" style="--n:url(ui/btn/Cach_choi_normal.webp);--h:url(ui/btn/Cach_choi_hover.webp);--p:url(ui/btn/Cach_choi_pressed.webp)" aria-label="Cách chơi">Cách chơi</button>
       <button class="img" id="mSet" style="--n:url(ui/btn/Cai_dat_normal.webp);--h:url(ui/btn/Cai_dat_hover.webp);--p:url(ui/btn/Cai_dat_pressed.webp)" aria-label="Cài đặt">Cài đặt</button>
@@ -361,8 +363,10 @@ h1.logo.ttl,.lobTop h2{line-height:0}
   <div class="col" style="margin-top:24px">
     <button id="pResume">Chơi tiếp</button>
     <button class="sec" id="pSet">Cài đặt</button>
+    <button class="sec" id="pPl" style="display:none">Người chơi</button>
     <button class="red" id="pMenu">Về menu</button>
   </div>
+  <div class="onote" id="pNote" style="margin-top:10px"></div>
 </div>
 
 <div id="end" class="scr">

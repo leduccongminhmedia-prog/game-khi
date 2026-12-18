@@ -14,31 +14,47 @@ import { makeMaterials, buildMapVisual, tickMapVisual, makeBlob, makeGates, make
 import { Audio } from './audio.js';
 import { rayHit, los } from './phys.js';
 import { clamp, lerp, mmss, angD, TAU } from './util.js';
+import { computeReward } from './rewards.js';
+import { Net } from './net/client.js';
+import { Online, ONLINE_SCR } from './online.js';
+import { makeRemoteGame, onSnapshot, tickRemote } from './net/remote.js';
 
 const $ = id => document.getElementById(id);
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
-// ---------------- lưu tiến độ
-const SAVE_KEY = 'khiDuTay.v2';
-const save = Object.assign({ coins: 0, owned: ['cocoa', 'black'], fur: 'cocoa', ownedSkin: ['maw'], skin: 'maw', weap: 'saw', fp: false, gear: true, vol: 0.8, mus: 0.5, sens: 1, inv: false, qual: 1, lang: 'vi', last: { mode: 'song', role: 'random', diff: 'vua', pl: '10', map: 'tam' } }, readSave());
-function readSave() {
+// ---------------- cài đặt và đồ
+// Không lưu dữ liệu người chơi trên máy (localStorage). Đã đăng nhập thì cài đặt, đồ và chuối nằm trên máy chủ;
+// chưa đăng nhập thì chỉ giữ trong lúc mở game. Bản cũ từng lưu trên máy: đọc một lần để giữ đồ đang mặc rồi xoá.
+const save = Object.assign({ coins: 0, fur: 'cocoa', skin: 'maw', weap: 'saw', hat: true, scarf: true, fp: false, vol: 0.8, mus: 0.5, sens: 1, inv: false, qual: 1, lang: 'vi', mutes: [], last: { mode: 'song', role: 'random', diff: 'vua', pl: '10', map: 'tam' } }, takeOldSave());
+function takeOldSave() {
+  const out = {};
   try {
-    const v = JSON.parse(localStorage.getItem(SAVE_KEY)); if (v) return v;
-    // giữ chuối từ bản trước
-    const old = JSON.parse(localStorage.getItem('khiDuTay.v1')); if (old) return { coins: old.coins || 0, vol: old.vol, mus: old.mus, sens: old.sens, inv: old.inv, qual: old.qual };
+    const v = JSON.parse(localStorage.getItem('khiDuTay.v2') || 'null') || JSON.parse(localStorage.getItem('khiDuTay.v1') || 'null');
+    if (v) {
+      for (const k of ['fur', 'skin', 'weap', 'hat', 'scarf', 'fp', 'vol', 'mus', 'sens', 'inv', 'qual', 'lang']) if (v[k] != null) out[k] = v[k];
+      if (v.hat == null && v.gear != null) out.hat = out.scarf = v.gear !== false;
+    }
+    localStorage.removeItem('khiDuTay.v2'); localStorage.removeItem('khiDuTay.v1');
   } catch (e) { }
-  return {};
+  return out;
 }
-// bản vòng 3: mọi thứ trong cửa hàng miễn phí, Quái Khỉ mặc định là Mõm Quỷ cầm cưa đĩa
-if (!save.v3) { save.v3 = true; save.skin = 'maw'; save.weap = 'saw'; }
-save.owned = FUR.map(f => f.id); save.ownedSkin = SKIN.map(k => k.id); save.ownedWeap = WEAP.map(w => w.id);
-if (!SKIN.some(k => k.id === save.skin)) save.skin = 'maw';
-if (!WEAP.some(w => w.id === save.weap)) save.weap = 'saw';
-// bản 8: mũ và khăn chọn riêng (bản cũ chỉ có một ô "đội mũ và quàng khăn")
-if (save.hat == null) save.hat = save.gear !== false;
-if (save.scarf == null) save.scarf = save.gear !== false;
+function fixSave() {
+  save.owned = FUR.map(f => f.id); save.ownedSkin = SKIN.map(k => k.id); save.ownedWeap = WEAP.map(w => w.id);
+  if (!FUR.some(f => f.id === save.fur)) save.fur = 'cocoa';
+  if (!SKIN.some(k => k.id === save.skin)) save.skin = 'maw';
+  if (!WEAP.some(w => w.id === save.weap)) save.weap = 'saw';
+  if (!Array.isArray(save.mutes)) save.mutes = [];
+}
+fixSave();
 const gearPic = () => save.hat && save.scarf ? 'gear' : save.hat ? 'hat' : save.scarf ? 'scarf' : 'plain';
-function store() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { } }
+function store() { Online.saveSoon(); }
+// cài đặt từ máy chủ sau khi đăng nhập
+function applySave(sv, user) {
+  for (const k in sv) if (k in save) save[k] = sv[k];
+  fixSave(); if (user) save.coins = user.coins;
+  Audio.setVol(save.vol); Audio.setMusic(save.mus); setLang(save.lang); applyQuality();
+  if (S.state === 'menu' && !S.G) refreshShow();
+}
 const furOf = id => (FUR.find(f => f.id === id) || FUR[0]).c;
 const css = n => '#' + n.toString(16).padStart(6, '0');
 
@@ -276,9 +292,9 @@ function syncPicks(G, vis) {
 }
 
 // ---------------- bắt đầu ván
-function startGame(opts, demo) {
-  const m = getMap(opts.map); useMap(m); S.map = m;
-  const G = createGame(m.world, { mode: opts.mode, diff: opts.diff, role: opts.role, players: +opts.pl, fur: save.fur, hat: save.hat, scarf: save.scarf, skin: save.skin, weap: save.weap, allBots: demo });
+function startGame(opts, demo, init) {
+  const m = getMap(init ? 'tam' : opts.map); useMap(m); S.map = m;
+  const G = init ? makeRemoteGame(m.world, init) : createGame(m.world, { mode: opts.mode, diff: opts.diff, role: opts.role, players: +opts.pl, fur: save.fur, hat: save.hat, scarf: save.scarf, skin: save.skin, weap: save.weap, allBots: demo });
   S.monName = !demo && opts.bots && opts.bots.length && G.player && G.player.kind === 'monkey' ? opts.bots[opts.bots.length - 1].name : null;
   S.G = G; S.demo = demo; S.opts = opts; S.acc = 0; S.endT = 0; S.flash = 0;
   S.vis = buildVis(G); domC.clear();
@@ -459,10 +475,10 @@ function finishLobby() {
 function lock() { if (canvas.requestPointerLock && !document.pointerLockElement) { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } } }
 document.addEventListener('pointerlockchange', () => {
   S.locked = document.pointerLockElement === canvas;
-  if (!S.locked && S.state === 'play') pause(true);
+  if (!S.locked && S.state === 'play' && !Online.busy) pause(true);
 });
 canvas.addEventListener('mousedown', e => {
-  if (S.state !== 'play') return;
+  if (S.state !== 'play' || Online.busy) return;
   if (!S.locked && document.pointerLockElement !== undefined && canvas.requestPointerLock) { lock(); return; }
   // chuột trái: chém hoặc đấm vào không khí (quái đang cầm khỉ thì xé xác luôn)
   if (e.button === 0) attackKey();
@@ -494,6 +510,7 @@ function primary() {
 }
 const CODE = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r' };
 window.addEventListener('keydown', e => {
+  if (Online.key(e, true)) return; // đang gõ chữ, mở chat, giữ B để nói
   const code = e.code || '', k = (e.key || '').toLowerCase();
   if (code === 'F11' || k === 'f11') { e.preventDefault(); toggleFull(); return; }
   if (code === 'F3' || k === 'f3') { e.preventDefault(); S.fpsShow = !S.fpsShow; const f = $('fps'); if (f) f.style.display = S.fpsShow ? 'block' : 'none'; return; }
@@ -516,7 +533,7 @@ window.addEventListener('keydown', e => {
   if (code === 'KeyV') toggleView();
   if (code === 'KeyM') toggleMusic();
 });
-window.addEventListener('keyup', e => { const code = e.code || ''; keys[code] = false; if (code === 'ShiftLeft' || code === 'ShiftRight') keys.Shift = keys.ShiftLeft || keys.ShiftRight; });
+window.addEventListener('keyup', e => { Online.key(e, false); const code = e.code || ''; keys[code] = false; if (code === 'ShiftLeft' || code === 'ShiftRight') keys.Shift = keys.ShiftLeft || keys.ShiftRight; });
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 function toggleView() {
   save.fp = !save.fp; store();
@@ -566,7 +583,8 @@ function frame(now) {
   if (S.state === 'play' && dt > 0) tickDynRes(dt, dt * 1000);
   if (S.fpsShow && Math.floor(S.t * 4) !== S.fpsT) { S.fpsT = Math.floor(S.t * 4); const f = $('fps'); if (f) f.textContent = Math.round(S.fps) + ' FPS' + (dynRes.k < 1 ? ' · ' + Math.round(dynRes.k * 100) + '%' : ''); }
   const G = S.G;
-  if (G && (S.state === 'play' || S.state === 'menu' || S.state === 'end')) {
+  if (G && G.online) onlineFrame(G, dt);
+  else if (G && (S.state === 'play' || S.state === 'menu' || S.state === 'end')) {
     if (S.state === 'play') keyTurn(dt);
     S.acc += dt; let n = 0;
     while (S.acc >= 1 / 60 && n < 4) { if (S.state === 'play') feedInput(G); G.step(1 / 60); S.acc -= 1 / 60; n++; }
@@ -585,10 +603,48 @@ function frame(now) {
   if (G && S.vis) tagsUpdate(G);
 }
 
+// ---------------- ván online: máy chủ chạy luật chơi, máy này gửi phím 30 lần mỗi giây và vẽ theo ảnh chụp
+function onlineFrame(G, dt) {
+  if (S.state === 'play') keyTurn(dt);
+  S.netT = (S.netT || 0) + dt;
+  if (S.netT >= 1 / 30) { S.netT = Math.min(S.netT - 1 / 30, 1 / 30); sendInput(G); }
+  tickRemote(G); events(G);
+}
+const r3 = v => Math.round((v || 0) * 1000) / 1000;
+function sendInput(G) {
+  const p = G.player; if (!p || !p.inp) return;
+  const I = p.inp;
+  if (S.state === 'play' && !Online.busy) feedInput(G);
+  else { I.x = I.z = 0; I.kf = I.ks = 0; I.sprint = I.use = false; for (const k in pend) pend[k] = k === 'mash' ? 0 : false; }
+  const m = { t: 'in', x: r3(I.x), z: r3(I.z), ly: r3(I.lookYaw), lp: r3(I.lookP), kf: I.kf || 0, ks: I.ks || 0 };
+  if (I.sprint) m.sp = 1; if (I.use) m.use = 1; if (I.fp) m.fp = 1;
+  const one = { jump: 'j', lunge: 'lu', roar: 'ro', drop: 'dr', emote: 'em', grab: 'gr', slash: 'sl', peel: 'pe' };
+  for (const k in one) if (I[k]) { m[one[k]] = 1; I[k] = false; }
+  if (I.fire && I.aim) { m.fi = 1; m.aim = [r3(I.aim.x), r3(I.aim.y), r3(I.aim.z)]; }
+  I.fire = false; I.aim = null;
+  if (I.mash) { m.ma = Math.min(10, I.mash | 0); I.mash = 0; }
+  Net.send(m);
+}
+function startOnline(init) {
+  if (init.me < 0) return;
+  closeOverlays();
+  try { startGame({ mode: init.mode, diff: init.diff }, false, init); }
+  catch (e) { console.error(e); return; }
+  S.netT = 0;
+}
+function onSnap(m) { if (S.G && S.G.online) onSnapshot(S.G, m); }
+function onEnd(m) {
+  const G = S.G; if (!G || !G.online) return;
+  G.online.result = m; if (!G.over) G.over = { why: m.why, at: G.t };
+  if (S.state === 'play' || S.state === 'pause' || S.state === 'reveal') { $('reveal').classList.remove('show'); endScreen(G); }
+}
+function closeOverlays() { $('reveal').classList.remove('show'); leaveLobby(); }
+
 // ---------------- sự kiện từ luật chơi
 function events(G) {
   const P = G.player;
   for (const e of G.ev) {
+    if (e.to != null && (!P || e.to !== P.id)) continue; // sự kiện riêng của người khác
     if (S.demo && !['gates', 'shot', 'stun', 'roar', 'kill', 'gore', 'shred'].includes(e.t)) continue;
     switch (e.t) {
       case 'feed': addFeed(e.text, e.cls); break;
@@ -704,7 +760,7 @@ function drawChars(G, dt) {
   for (const c of G.chars) {
     let o = v.objs[c.id];
     if (o.userData.key !== c.kind + (c.infected ? 'i' : '')) { swapObj(G, c); o = v.objs[c.id]; }
-    o.visible = c.alive && !c.escaped;
+    o.visible = c.alive && !c.escaped && !c.netHide;
     // nhìn xuyên tường: khỉ luôn thấy bóng đỏ của quái; quái thấy viền trắng của khỉ lúc chuông kêu
     const P = G.player; let xm = 'none', xa = 1;
     if (o.visible && P && c !== P && P.alive && !P.escaped && !S.demo) {
@@ -1066,27 +1122,10 @@ function playerWon(G) {
 }
 function endScreen(G) {
   S.state = 'end'; if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock();
-  const p = G.player, won = playerWon(G), st = p.st;
-  // chuối đang mang mà còn sống hoặc đã thoát thì vẫn giữ được
-  const kept = p.alive && p.kind === 'monkey' && p.carry ? p.carry : 0;
-  st.coins += kept; p.carry = 0;
-  let earn = st.coins;
-  const lines = [];
-  if (S.role0 === 'monkey') {
-    lines.push('Sống được: ' + mmss(st.alive));
-    if (p.escaped) { earn += 15; lines.push('Chạy thoát ra ngoài: +15 🍌'); }
-    else if (p.alive && p.kind === 'monkey') { earn += 10; lines.push('Sống sót đến cuối: +10 🍌'); }
-    if (st.freed) { earn += st.freed * 2; lines.push('Giãy thoát khỏi ' + MONSTER_NAME + ': ' + st.freed + ' lần, +' + st.freed * 2 + ' 🍌'); }
-    if (st.hits) { earn += st.hits; lines.push('Bắn trúng ' + MONSTER_NAME + ': ' + st.hits + ' lần, +' + st.hits + ' 🍌'); }
-    const mk = G.chars.filter(c => c.kind === 'monkey' || c.infected);
-    if (G.chars.some(c => !c.alive || c.infected) && mk.every(c => c === p || c.st.alive <= st.alive + 0.01)) { earn += 3; lines.push('SỐNG LÂU NHẤT! +3 🍌'); }
-    if (st.tasks > 1) lines.push('Thời gian sửa trạm: ' + Math.round(st.tasks) + ' giây');
-  }
-  if (st.catches) { earn += st.catches * 3; lines.push('Bắt được khỉ: ' + st.catches + ' con, +' + st.catches * 3 + ' 🍌'); }
-  if (won) { earn += 5; lines.push('Phe bạn thắng: +5 🍌'); }
-  lines.unshift('Chuối giữ được trong ván: ' + st.coins + ' 🍌');
-  lines.push('Tổng chuối nhận: ' + earn + ' 🍌');
-  save.coins += earn; store();
+  const p = G.player;
+  let won, lines;
+  if (G.online) ({ won, lines } = G.online.result || { won: playerWon(G), lines: [] }); // online: máy chủ tính và cộng chuối
+  else { const r = computeReward(G, p, S.role0); won = r.won; lines = r.lines.concat(['Chơi offline nên chuối không được cộng vào tài khoản.']); }
   // tiêu đề bằng ảnh của bạn theo ngôn ngữ; cặp nào chưa có ảnh (VICTORY tiếng Anh, THẤT BẠI tiếng Việt) thì dùng chữ cùng kiểu
   const et = $('eTitle'), en = LANG === 'en'; et.textContent = ''; et.style.color = '';
   if (won && !en) { const i = document.createElement('img'); i.className = 'ttlimg'; i.src = 'ui/art/chien_thang.webp'; i.alt = 'CHIẾN THẮNG'; et.appendChild(i); }
@@ -1094,11 +1133,14 @@ function endScreen(G) {
   else { const t = document.createElement('span'); t.className = 'ttxt' + (won ? '' : ' red'); t.textContent = won ? 'VICTORY' : 'THẤT BẠI'; et.appendChild(t); }
   $('eWhy').textContent = G.over.why + '.';
   const es = $('eStats'); es.innerHTML = ''; for (const l of lines) { const d = document.createElement('div'); d.textContent = l; es.appendChild(d); }
+  $('eAgain').textContent = G.online ? 'Về phòng chờ' : 'Chơi lại'; $('eMenu').textContent = G.online ? 'Rời phòng' : 'Về menu';
   const tb = $('eTable'); tb.innerHTML = '';
   const tr = (cells, cls, tag = 'td') => { const r = document.createElement('tr'); if (cls) r.className = cls; for (const [t, c] of cells) { const e = document.createElement(tag); e.textContent = t; if (c) e.className = c; r.appendChild(e); } tb.appendChild(r); };
   tr([['Tên'], ['Vai'], ['Kết quả'], ['Thời gian sống']], '', 'th');
+  const R = G.online && G.online.result;
+  if (R && R.table) for (const r of R.table) tr([[r.name], [r.role], [r.res, r.cls], [r.alive]], G.player && r.id === G.player.id ? 'me' : '');
   const rank = c => c.escaped ? 0 : (c.kind === 'monkey' && c.alive) ? 1 : (c.kind === 'monster' && !c.infected) ? 3 : 2;
-  for (const c of G.chars.slice().sort((a, b) => rank(a) - rank(b) || b.st.alive - a.st.alive)) {
+  if (!(R && R.table)) for (const c of G.chars.slice().sort((a, b) => rank(a) - rank(b) || b.st.alive - a.st.alive)) {
     const big = c.kind === 'monster' && !c.infected;
     const res = c.escaped ? ['Đã thoát', 'g'] : big ? ['Bắt ' + c.st.catches + ' con', 'y'] : c.infected ? ['Bị nhiễm', 'b'] : !c.alive ? ['Bị bắt', 'b'] : ['Còn sống', 'g'];
     tr([[c.name], [big ? MONSTER_NAME : c.infected ? 'Khỉ nhiễm' : 'Khỉ'], res, [big ? '' : mmss(c.st.alive)]], c.isPlayer ? 'me' : '');
@@ -1108,14 +1150,17 @@ function endScreen(G) {
 }
 
 // ---------------- màn hình và menu
-const SCR = ['menu', 'setup', 'shop', 'help', 'settings', 'pause', 'end'];
+const SCR = ['menu', 'setup', 'shop', 'help', 'settings', 'pause', 'end', ...ONLINE_SCR];
 let setFrom = 'menu';
 function setScreen(id) { domC.clear(); for (const s of SCR) $(s).classList.toggle('show', s === id); $('lock').style.display = 'none'; }
 function click(id, f) { $(id).addEventListener('click', () => { Audio.init(); Audio.sfx('click'); f(); }); }
 function backToMenuScreen() { if (['setup', 'shop', 'help', 'settings'].some(s => $(s).classList.contains('show'))) { leaveLobby(); SHOW.focus = 'menu'; setScreen(setFrom === 'pause' ? 'pause' : 'menu'); if (setFrom !== 'pause') refreshMenu(); } }
-function refreshMenu() { $('mCoins').textContent = save.coins; $('mFoot').textContent = glbNote.length ? 'Đã nạp model của bạn: ' + glbNote.join(', ') + '.' : 'Chơi một mình với máy, không cần mạng. Bấm M để bật hoặc tắt nhạc. Bỏ model của bạn vào thư mục models để thay hình.'; }
+function refreshMenu() { save.coins = Net.user ? Net.user.coins : 0; $('mCoins').textContent = Net.user ? save.coins : '–'; $('mFoot').textContent = glbNote.length ? 'Đã nạp model của bạn: ' + glbNote.join(', ') + '.' : 'Chơi một mình với máy, không cần mạng. Bấm M để bật hoặc tắt nhạc. Bỏ model của bạn vào thư mục models để thay hình.'; }
 function pause(on) {
-  if (on && S.state === 'play') { S.state = 'pause'; S.pauseAt = performance.now(); setScreen('pause'); for (const k in keys) keys[k] = false; if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); }
+  if (on && S.state === 'play') {
+    S.state = 'pause'; S.pauseAt = performance.now(); setScreen('pause');
+    const onl = !!(S.G && S.G.online); $('pMenu').textContent = onl ? 'Rời phòng' : 'Về menu'; $('pPl').style.display = onl ? '' : 'none';
+    $('pNote').textContent = onl ? 'Ván online vẫn đang chạy trong lúc bạn mở menu này.' : ''; for (const k in keys) keys[k] = false; if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); }
   else if (!on && S.state === 'pause') { S.state = 'play'; setScreen(null); last = 0; lock(); }
 }
 function toMenu() {
@@ -1203,9 +1248,11 @@ function wireUI() {
   click('oBack', () => { setScreen(setFrom === 'pause' ? 'pause' : 'menu'); });
   click('pResume', () => pause(false));
   click('pSet', () => { setFrom = 'pause'; settingsUI(); setScreen('settings'); });
-  click('pMenu', () => toMenu());
-  click('eMenu', () => toMenu());
-  click('eAgain', () => { enterMenu(); openLobby(); });
+  click('pMenu', () => { if (S.G && S.G.online) Online.leaveRoom(); else toMenu(); });
+  click('pPl', () => Online.playersModal());
+  click('mOnline', () => { leaveLobby(); Online.open(); });
+  click('eMenu', () => { if (S.G && S.G.online) Online.leaveRoom(); else toMenu(); });
+  click('eAgain', () => { if (S.G && S.G.online) { enterMenu(); Online.backToRoom(); } else { enterMenu(); openLobby(); } });
   for (const [r, k] of [['sRole', 'role'], ['sDiff', 'diff'], ['sPl', 'pl'], ['sMap', 'map']]) opts(r, k);
   $('sPl').addEventListener('click', () => { if (!LB.done) { const old = LB.bots; makeLobbyBots(); LB.bots.forEach((b, i) => { if (old[i]) Object.assign(b, old[i]); }); renderLobby(); } });
   $('oVol').addEventListener('input', e => { save.vol = +e.target.value; Audio.setVol(save.vol); store(); });
@@ -1241,11 +1288,18 @@ async function boot() {
   resize(); applyQuality();
   Audio.setVol(save.vol); Audio.setMusic(save.mus);
   try { await loadModels(); } catch (e) { }
+  Online.init({
+    save, store, applySave, setScreen, refreshMenu, startOnline, onSnap, onEnd, lock,
+    toMenu: () => { if (S.G && S.G.online) S.G = null; toMenu(); },
+    getG: () => S.G, state: () => S.state, inOnlineGame: () => !!(S.G && S.G.online),
+    unlock: () => { if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); },
+  });
+  Net.loadUrl().then(() => { if (Net.token) Net.connect(); });
   wireUI(); refreshMenu(); setLang(save.lang);
   try { enterMenu(); } catch (e) { console.error(e); }
   const l = $('load'); if (l) l.remove();
   setScreen('menu'); S.state = 'menu';
   requestAnimationFrame(frame);
 }
-window.__khi = { S, save, get G() { return S.G; }, startGame, toMenu, pause, keys, pend, GLB, MDL, MAPS, SHOW, gore };
+window.__khi = { S, save, Net, Online, get G() { return S.G; }, startGame, toMenu, pause, keys, pend, GLB, MDL, MAPS, SHOW, gore };
 boot();

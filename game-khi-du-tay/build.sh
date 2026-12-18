@@ -1,6 +1,6 @@
 #!/bin/sh
 # Dựng lại game: gói mã JS, chép vào exe/web, biên dịch TheDeadlyMonkey.exe cho Windows và nén thành zip.
-# Cần: node_modules (three, three-mesh-bvh, esbuild) ở $NODE_PATH, Go 1.22+.
+# Cần: npm install (three, three-mesh-bvh, ws, esbuild), Go 1.22+.
 set -e
 cd "$(dirname "$0")"
 npx esbuild src/main.js --bundle --format=iife --minify --target=es2020 --outfile=dist/game.js --log-level=warning
@@ -12,6 +12,13 @@ rm -rf exe/web && mkdir -p exe/web && cp -r dist/* exe/web/
 mkdir -p package/TheDeadlyMonkey/models
 cp package/HUONG_DAN.txt package/TheDeadlyMonkey/
 cp package/HUONG_DAN_MODEL.txt package/TheDeadlyMonkey/models/
+# máy chủ online gói thành một tệp, kèm hướng dẫn
+node server/build.mjs
+mkdir -p package/TheDeadlyMonkey/MayChu
+cp server/dist/tdm-server.mjs package/TheDeadlyMonkey/MayChu/
+cp server/README.md package/TheDeadlyMonkey/MayChu/HUONG_DAN_MAY_CHU.md
+cp package/MayChu/chay_may_chu.bat package/TheDeadlyMonkey/MayChu/
+[ -f package/TheDeadlyMonkey/server.txt ] || cp package/server.txt package/TheDeadlyMonkey/
 rm -f TheDeadlyMonkey_Windows.zip
 (cd package && zip -qr ../TheDeadlyMonkey_Windows.zip TheDeadlyMonkey)
 echo "Xong: TheDeadlyMonkey_Windows.zip"

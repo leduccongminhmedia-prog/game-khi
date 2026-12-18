@@ -1,4 +1,4 @@
-THE DEADLY MONKEY  ·  bản chơi offline cho Windows 10/11 (trước đây tên là Khỉ Đu Tay)
+THE DEADLY MONKEY  ·  bản Windows 10/11, chơi một mình hoặc online (trước đây tên là Khỉ Đu Tay)
 ====================================================================================
 
 CÁCH MỞ GAME
@@ -6,11 +6,14 @@ CÁCH MỞ GAME
 2. Bấm đúp TheDeadlyMonkey.exe (biểu tượng là mặt con khỉ quái).
 3. Lần đầu Windows có thể hiện bảng xanh "Windows protected your PC" (vì tệp .exe chưa có chữ ký số).
    Bấm "More info" (Thông tin thêm) rồi "Run anyway" (Vẫn chạy).
-4. Game mở trong một cửa sổ riêng, không cần mạng. F11 để bật/tắt toàn màn hình.
+4. Game mở trong một cửa sổ riêng. Chơi với máy thì không cần mạng. F11 để bật/tắt toàn màn hình.
 
 Game dùng Microsoft Edge WebView2, có sẵn trong Windows 10/11. Nếu máy thiếu, game tự mở bằng
 trình duyệt và hiện một hộp thông báo; chơi xong bấm OK ở hộp đó để tắt.
-Chuối và đồ bạn chọn được lưu trong máy, lần sau mở lại vẫn còn (giữ cả đồ đã lưu từ bản Khỉ Đu Tay).
+Từ bản 9, chuối, đồ đang mặc và cài đặt được lưu trên máy chủ theo tài khoản, không lưu trong máy nữa.
+Lần đầu mở bản 9, game đọc đồ và cài đặt cũ trong máy rồi xoá khỏi máy. Hãy tạo nick ngay trong lần mở
+đó để đưa chúng vào tài khoản; tắt game trước khi tạo nick thì đồ cũ mất (tủ đồ vẫn miễn phí hết).
+Chưa đăng nhập thì vẫn chơi với máy được, nhưng đồ và cài đặt đổi lúc đó sẽ không được giữ khi tắt game.
 
 NGÔN NGỮ
 Cài đặt > Ngôn ngữ: chọn Tiếng Việt hoặc English. Chữ trên màn hình, nút bấm và phần Cách chơi đổi
@@ -21,6 +24,21 @@ BẢN 9 CÓ GÌ MỚI
   trèo qua nhẹ nhàng, không còn bắn vọt khỏi tường.
 - Bật xa từ tường này sang tường khác cũng hãm lại, ở khoảng giữa bản 7 và bản 8 (bay khoảng 10 m
   trong nửa giây đầu, bản 8 là 12–13 m).
+- CHƠI ONLINE (nút "🌐 Chơi online" ở màn hình chính):
+  · Tạo tài khoản: tên đăng nhập, tên hiển thị, mật khẩu, ngày sinh. Ngày sinh chỉ máy chủ giữ,
+    không ai khác thấy. Dưới 13 tuổi không tạo được. Từ 13 đến 17 tuổi: không có giọng nói, trong
+    phòng chỉ dùng câu chat nhanh, chỉ đọc được chữ của bạn bè.
+  · Chơi nhanh (vào phòng đang chờ), Tạo phòng (có mã 5 chữ để rủ bạn), Vào bằng mã.
+    Trong phòng: bỏ phiếu chế độ, chủ phòng bấm Bắt đầu, thiếu người thì bot vào cho đủ 10.
+  · Chat chữ: T hoặc Enter để mở trong ván, có sẵn câu chat nhanh. Giọng nói: giữ B để nói,
+    chỉ người ở gần (khoảng 35 m) nghe thấy. Lần đầu Windows sẽ hỏi quyền dùng micro.
+  · Bạn bè: kết bạn theo tên đăng nhập, nhắn riêng, mời vào phòng. Ảnh đại diện và tên ở mục Hồ sơ.
+  · Bấm vào tên một người (hoặc Esc > Người chơi trong ván) để tắt tiếng, chặn hoặc báo cáo.
+  · Máy chủ quyết định mọi thứ: di chuyển, đòn đánh, bắt khỉ, chuối, đồ trong tủ. Máy bạn chỉ gửi
+    phím bấm, nên sửa game trong máy không gian lận được.
+  · Địa chỉ máy chủ nằm trong tệp server.txt cạnh game (mặc định là chính máy này), hoặc sửa
+    trong màn hình đăng nhập. Muốn tự chạy máy chủ: xem thư mục MayChu.
+  · Chuối nhận được khi chơi online mới được cộng vào tài khoản; chơi với máy không cộng chuối.
 
 BẢN 8 CÓ GÌ MỚI
 - Bám tường: nhìn vào tường rồi bấm Space là vọt lên tường thật nhanh (leo nhanh hơn trèo thường).
