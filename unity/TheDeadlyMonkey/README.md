@@ -156,6 +156,19 @@ Nút cảm ứng chỉ hiện ở bản điện thoại; bản máy tính vẫn 
 - Nhập mã quà và Mời bạn chuyển vào bảng Hồ sơ. Đăng xuất tài khoản khách sẽ hỏi lại vì sẽ mất tài khoản.
 - Chơi thử offline vẫn ở menu chính.
 
+## Bản 29 (map Tầng 0 mới từ mô hình Original Backrooms: rộng hơn, trần cao, tường tới trần)
+
+- **Map mới dựng từ mô hình "Original Backrooms" (Huuxloc, CC BY 4.0) bạn gửi.** Phòng gốc 25 x 25 m, trần 2,7 m được phóng to (ngang x2,4, cao x2,8): mỗi phòng 60 x 60 m, **trần 7,6 m, tường cao tới trần**.
+- **Rộng hơn:** ghép 2 x 3 phòng thành map 121 x 180 m (bản lật / xoay 180 độ cho đỡ giống nhau), 14 cửa nối rộng 7 m giữa các phòng, 2 lối ra ở hai đầu (bắc bên trái, nam bên phải), 2 cửa sập đóng mở được ở hàng giữa.
+- **Không lỗi:** hộp va chạm được đo lại từ chính hình sau khi ghép và khoét cửa nên hình và va chạm khớp nhau; mép cửa được ốp lại (tường trong mô hình là hai mặt mỏng). Đã kiểm: khỉ tới được 97% sàn (phần còn lại là ruột các khối tường đặc), tới được cả hai lối ra và 4 trạm điện; không điểm xuất phát, trạm hay súng nào nằm trong tường; 18 ván luật và 50 ván bot không ai kẹt trong tường hay rơi khỏi map.
+- Giữ đồ để leo như trước (bục, gác, tháp, chồng thùng, 10 giàn xà), thang máy, nắp cống, thùng gỗ, vũng nước, tủ trốn.
+- Hình: level0.glb mới (3,7 MB, ảnh 1024 x 1024 cho nhẹ điện thoại, bỏ lưới trần riêng vì ảnh tấm trần đã có lưới), đèn trần của mô hình làm vũng sáng.
+- Công cụ: Tools/tao_map_backrooms/tao_map.py dựng lại map từ mô hình (đổi tỉ lệ, số phòng, độ rộng cửa ở đầu file). Sơ đồ map: game-khi-du-tay/ban29/so_do_map_tang0.png.
+- Map Tầng 0 cũ (bản 1–28) vẫn trong lịch sử GitHub.
+- Ghi công trong Cài đặt > Giấy phép mô hình 3D.
+
+Chưa kiểm được nếu không có Unity: hình thật trong game (đã xem thử bằng ảnh dựng ngoài Unity), FPS trên máy yếu với map mới.
+
 ## Bản 28 (chỉ giữ map gốc, cầm 1 tay / 2 tay, rơi tay và xác, bảng chơi offline gọn, màn Hồ sơ mới)
 
 Bản đồ:

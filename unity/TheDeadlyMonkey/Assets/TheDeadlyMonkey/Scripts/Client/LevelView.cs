@@ -263,7 +263,7 @@ namespace TDM.Client
                 var m = gfx.Mat(b.mat, false);
                 if (ModelLib.newPaper && paperTex && (mname == "paper0" || mname == "paper1")) { m = new Material(m); m.SetTexture("_MainTex", paperTex); } // bản 14: giấy dán tường mới
                 if (b.fail) { m = new Material(m); flick.Add(new Flick { m = m, baseC = m.GetVector("_Color"), ph = (float)rnd.NextDouble() * 10, sp = 0.6f + (float)rnd.NextDouble() }); }
-                if (mname.StartsWith("Diffuser")) GatherLights(pos, tris, b.fail ? flick.Count - 1 : -1);
+                if (mname.StartsWith("Diffuser") || mname == "Ceiling_Lights") GatherLights(pos, tris, b.fail ? flick.Count - 1 : -1); // bản 29: đèn trần của map Original Backrooms
                 Add("l0-" + key, me, m);
             }
         }
