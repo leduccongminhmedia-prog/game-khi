@@ -12,6 +12,7 @@ namespace TDM.Client
     public partial class Ui
     {
         public float blood, flash;
+        UiZoom hcZoom; // bản 23
         RectTransform hud, hFeed, hList, hArrow, hBot, tagsRoot; Text listArrow; bool listOpen = true;
         Image hBlood, hVig, hModeIc, hStam, hCross, hObjBg; Text hKillIc;
         Text hMode, hTime, hObj, hListN, hBanner, hPrompt, hEscW, hSpec, hArrowT;
@@ -57,24 +58,24 @@ namespace TDM.Client
             tagsRoot = Fill(New("tags", hud)); tags.Clear(); OwnCanvas(tagsRoot); // tên trên đầu di chuyển mỗi khung
             bool touch = Platform.Touch;
             // điện thoại: chữ và bảng phóng to 1,3 lần cho dễ đọc (nút cảm ứng đặt riêng, không phóng)
-            var hc = touch ? UiZoom.Make(hud, 1.15f) : hud; // bản 20: chữ, bảng trong ván 1,15 lần (bản 18: 1,3; bản 19 quá to)
+            var hc = touch ? UiZoom.Make(hud, Prefs.hud) : hud; hcZoom = touch ? hc.GetComponent<UiZoom>() : null; // bản 23: chữ, bảng trong ván 1,0 lần × "Cỡ nút và chữ trong ván" (bản 20: 1,15 vẫn chiếm chỗ)
             // trên cùng giữa: chế độ, thời gian
-            var top = Glass(hc, "top"); At(top.rectTransform, 0.5f, 1, 440, 86, 0, -18); HList(top, 14, 10, TextAnchor.MiddleCenter);
+            var top = Glass(hc, "top"); At(top.rectTransform, 0.5f, 1, 440, 86, 0, touch ? -10 : -18); HList(top, 14, 10, TextAnchor.MiddleCenter); if (touch) top.transform.localScale = new Vector3(0.8f, 0.8f, 1);
             hModeIc = Img(top.transform, Color.white, null, "ic"); hModeIc.preserveAspect = true; LE(hModeIc, 62, 62);
             var tc = New("tc", top.transform); VList(tc, 0, 0, TextAnchor.MiddleLeft); LE(tc, 320, 66);
             hMode = Txt(tc, "", 20, Cv.Hex(0xE6C27A), TextAnchor.MiddleLeft, true, "mode", false); LE(hMode, -1, 24); hMode.font = FHead;
             hTime = Txt(tc, "", 38, Cv.Hex(0xF2EDE0), TextAnchor.MiddleLeft, true, "time", false); LE(hTime, -1, 40); hTime.font = FNum; Outline(hTime, 1.5f);
-            hObjBg = Glass(hc, "objbg"); At(hObjBg.rectTransform, 0.5f, 1, touch ? 660 : 1000, 52, 0, -114); hObjBg.raycastTarget = false;
-            hObj = Txt(hc, "", 21, Cv.Hex(0xE6E1D3), TextAnchor.MiddleCenter, false, "obj", false); At(hObj.rectTransform, 0.5f, 1, touch ? 630 : 960, 52, 0, -114); hObj.resizeTextForBestFit = true; hObj.resizeTextMinSize = 16; hObj.resizeTextMaxSize = 24; Outline(hObj, 1.5f); hObj.font = FHead; hObj.fontSize = 24;
+            hObjBg = Glass(hc, "objbg"); At(hObjBg.rectTransform, 0.5f, 1, touch ? 500 : 1000, touch ? 44 : 52, 0, touch ? -84 : -114); hObjBg.raycastTarget = false;
+            hObj = Txt(hc, "", 21, Cv.Hex(0xE6E1D3), TextAnchor.MiddleCenter, false, "obj", false); At(hObj.rectTransform, 0.5f, 1, touch ? 476 : 960, touch ? 44 : 52, 0, touch ? -84 : -114); hObj.resizeTextForBestFit = true; hObj.resizeTextMinSize = 16; hObj.resizeTextMaxSize = 24; Outline(hObj, 1.5f); hObj.font = FHead; hObj.fontSize = 24;
             // mũi tên cửa thoát
-            hArrow = New("arrow", hc); At(hArrow, 0.5f, 1, 300, 90, 0, -170);
+            hArrow = New("arrow", hc); At(hArrow, 0.5f, 1, 300, 90, 0, touch ? -136 : -170);
             var arT = Txt(hArrow, "▲", 48, Theme.Green, TextAnchor.MiddleCenter, true, "i", false); At(arT.rectTransform, 0.5f, 1, 60, 60, 0, 0, 0.5f, 0.5f); arT.rectTransform.anchoredPosition = new Vector2(0, -30); Outline(arT, 2); arrowTxt = arT;
             hArrowT = Txt(hArrow, "", 20, Theme.Green, TextAnchor.MiddleCenter, true, "t", false); At(hArrowT.rectTransform, 0.5f, 0, 300, 28, 0, 0); Outline(hArrowT, 2);
             // danh sách người chơi
             // bản 16: điện thoại đặt bảng người chơi bên trái dưới bản đồ nhỏ và thu gọn sẵn (chạm tiêu đề để mở),
             // không còn đè lên các nút Nói / Chat / Vẫy tay / Góc nhìn / Tạm dừng / Lướt ở góc phải.
             var lw = Glass(hc, "list");
-            if (touch) At(lw.rectTransform, 0, 1, 300, 10, 18, -18 - MAP - 12); else At(lw.rectTransform, 1, 1, 300, 10, -18, -18);
+            if (touch) At(lw.rectTransform, 0, 1, 300, 10, 18, -208); else At(lw.rectTransform, 1, 1, 300, 10, -18, -18);
             VList(lw, 3, 12); Fit(lw);
             var lh = New("lh", lw.transform); HList(lh, 6); LE(lh, -1, 26);
             var lt = Txt(lh, "NGƯỜI CHƠI", 16, Theme.Gold, TextAnchor.MiddleLeft, true); LE(lt, -1, 24, 1);
@@ -89,20 +90,20 @@ namespace TDM.Client
             }
             // bản đồ nhỏ góc trái trên, tin tức ngay dưới
             BuildMinimap(hc);
-            hFeed = New("feed", hc); At(hFeed, 0, 1, touch ? 420 : 560, 300, 18, -18 - MAP - 14 - (touch ? 62 : 0)); VList(hFeed, 4, 0, TextAnchor.UpperLeft);
+            hFeed = New("feed", hc); At(hFeed, 0, 1, touch ? 360 : 560, 300, 18, touch ? -266 : -18 - MAP - 14); VList(hFeed, 4, 0, TextAnchor.UpperLeft);
             if (touch) lw.transform.SetAsLastSibling();
             // giữa màn hình
             hCross = Img(hc, new Color(1, 1, 1, 0.85f), Circle, "cross"); At(hCross.rectTransform, 0.5f, 0.5f, 7, 7);
             var ol = hCross.gameObject.AddComponent<Outline>(); ol.effectColor = new Color(0, 0, 0, 0.7f);
             // dấu nhỏ dưới tâm khi đang cầm khỉ: ▼ đập sàn, ▲ bóp nát, ► ném (không có bảng chữ)
             hKillIc = Txt(hc, "", 26, Theme.Ink, TextAnchor.MiddleCenter, true, "killic", false); At(hKillIc.rectTransform, 0.5f, 0.5f, 60, 34, 0, -34); Outline(hKillIc, 2);
-            hBanner = Txt(hc, "", 46, Theme.Gold, TextAnchor.MiddleCenter, true, "banner", false); At(hBanner.rectTransform, 0.5f, 0.5f, touch ? 760 : 1500, 64, 0, touch ? 90 : 190); Outline(hBanner, 3);
+            hBanner = Txt(hc, "", 46, Theme.Gold, TextAnchor.MiddleCenter, true, "banner", false); At(hBanner.rectTransform, 0.5f, 0.5f, touch ? 680 : 1500, 64, 0, touch ? 90 : 190); Outline(hBanner, 3);
             hBanner.resizeTextForBestFit = true; hBanner.resizeTextMinSize = 22; hBanner.resizeTextMaxSize = touch ? 40 : 46; // bản 20: chữ dài tự nhỏ lại, không tràn
-            hPrompt = Txt(hc, "", 22, Theme.Ink, TextAnchor.MiddleCenter, true, "prompt", false); At(hPrompt.rectTransform, 0.5f, 0, touch ? 500 : 1300, 40, 0, touch ? 330 : 170); Outline(hPrompt, 2);
+            hPrompt = Txt(hc, "", 22, Theme.Ink, TextAnchor.MiddleCenter, true, "prompt", false); At(hPrompt.rectTransform, 0.5f, 0, touch ? 380 : 1300, 40, 0, touch ? 130 : 170); hPrompt.resizeTextForBestFit = true; hPrompt.resizeTextMinSize = 16; hPrompt.resizeTextMaxSize = 22; Outline(hPrompt, 2);
             hEscW = Txt(hc, "BỊ TÓM RỒI, KHÔNG THOÁT ĐƯỢC NỮA…", 40, Theme.Red, TextAnchor.MiddleCenter, true, "esc"); At(hEscW.rectTransform, 0.5f, 0.5f, 1400, 60, 0, -150); Outline(hEscW, 3);
             hSpec = Txt(hc, "", 22, Theme.Ink, TextAnchor.MiddleCenter, true, "spec", false); At(hSpec.rectTransform, 0.5f, 0, touch ? 900 : 1300, 40, 0, 110); Outline(hSpec, 2);
             // ô kỹ năng dưới cùng
-            hBot = New("bot", hc); At(hBot, 0.5f, 0, 1200, 84, 0, 20); HList(hBot, 10, 0, TextAnchor.MiddleCenter);
+            hBot = New("bot", hc); At(hBot, 0.5f, 0, 1200, 84, 0, touch ? 14 : 20); if (touch) hBot.localScale = new Vector3(0.8f, 0.8f, 1); // bản 23: thanh vai / sức / chuối mỏng hơn HList(hBot, 10, 0, TextAnchor.MiddleCenter);
             cArms = MkChip("", "tay", null, 96); cStam = MkChip("Sức", "", null, 220);
             var sw = Img(cStam.r, new Color(1, 1, 1, 0.1f), RoundS, "stw"); At(sw.rectTransform, 0.5f, 0, 180, 12, 0, 14);
             hStam = Img(sw.transform, Theme.Green, RoundS, "st"); var srt = hStam.rectTransform; srt.anchorMin = Vector2.zero; srt.anchorMax = new Vector2(1, 1); srt.pivot = new Vector2(0, 0.5f); srt.offsetMin = srt.offsetMax = Vector2.zero;
@@ -133,9 +134,9 @@ namespace TDM.Client
         public void Feed(string text, string cls)
         {
             var c = cls == "bad" ? Cv.Hex(0xff6a5a) : cls == "good" ? Cv.Hex(0x7be08c) : cls == "kill" ? Cv.Hex(0xff4a32) : Theme.Ink;
-            var t = Txt(hFeed, StripEmoji(T(text)), 18, c, TextAnchor.MiddleLeft, true, "f", false); Outline(t, 1.5f); LE(t, Platform.Touch ? 420 : 620, -1); t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            var t = Txt(hFeed, StripEmoji(T(text)), 18, c, TextAnchor.MiddleLeft, true, "f", false); Outline(t, 1.5f); LE(t, Platform.Touch ? 360 : 620, -1); t.horizontalOverflow = HorizontalWrapMode.Wrap;
             feed.Add((t, now + 5f));
-            while (feed.Count > 3) // bản 16: tối đa 3 dòng cho đỡ rối
+            while (feed.Count > (Platform.Touch ? 2 : 3)) // bản 16: tối đa 3 dòng cho đỡ rối (bản 23: điện thoại 2 dòng)
                  { if (feed[0].t) Object.Destroy(feed[0].t.gameObject); feed.RemoveAt(0); }
         }
         public void Banner(string text, float sec = 2.4f) { hBanner.text = StripEmoji(T(text)); banT = sec; SetA(hBanner, 1); }

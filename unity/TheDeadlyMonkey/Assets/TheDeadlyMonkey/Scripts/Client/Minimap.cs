@@ -23,7 +23,7 @@ namespace TDM.Client
 
         void BuildMinimap(RectTransform parent)
         {
-            var frame = Glass(parent, "minimap"); At(frame.rectTransform, 0, 1, MAP, MAP, 18, -18);
+            var frame = Glass(parent, "minimap"); At(frame.rectTransform, 0, 1, MAP, MAP, 18, -18); if (Platform.Touch) frame.transform.localScale = new Vector3(0.78f, 0.78f, 1); // bản 23: điện thoại bản đồ nhỏ hơn ~25%
             var mask = Img(frame.transform, Color.white, Round, "mask"); Fill(mask.rectTransform, 5, 5, 5, 5);
             mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
             mapRot = New("rot", mask.transform); At(mapRot, 0.5f, 0.5f, 0, 0, 0, 0, 0.5f, 0.5f);

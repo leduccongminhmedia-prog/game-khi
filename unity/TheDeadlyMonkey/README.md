@@ -156,6 +156,17 @@ Nút cảm ứng chỉ hiện ở bản điện thoại; bản máy tính vẫn 
 - Nhập mã quà và Mời bạn chuyển vào bảng Hồ sơ. Đăng xuất tài khoản khách sẽ hỏi lại vì sẽ mất tài khoản.
 - Chơi thử offline vẫn ở menu chính.
 
+## Bản 23 (giao diện trong ván gọn hơn, bụng quái chạm sàn)
+- Nút chạm nhỏ hơn khoảng 30%: cần gạt 230 sát góc trái dưới, Chạy ngay cạnh cần gạt, Nhặt/Sửa dưới Chạy; "Quái ở đây" lên hàng nút nhỏ góc phải trên (cùng Tạm dừng, Góc nhìn, Vẫy, Trò chuyện, Nói); cụm Tấn công, Nhảy, Tóm, Lao/Lướt, Gầm, Kỹ năng, Đèn/Nhổ tay, Thả xếp sát góc phải dưới.
+- Bản đồ nhỏ thu 22%, bảng người chơi thu gọn ngay dưới, tin tức tối đa 2 dòng không đè bảng; ô thời gian thu nhỏ và thanh nhiệm vụ nằm sát dưới; thanh vai/sức/chuối mỏng hơn; dòng gợi ý nhỏ và tự co chữ.
+- Cài đặt > Điều khiển: thanh "Cỡ nút và chữ trong ván" 70–130% (máy chủ lưu); màn "Chỉnh vị trí, cỡ nút" vẽ đúng theo cỡ này.
+- Đã đo bằng hình khung ở 1920x1080, 2340x1080, 2400x1080, 2520x1080 (trừ tai thỏ), cả vai quái và khỉ, ở cỡ 70%, 100%, 130%: không mục nào đè nhau (hình trong game-khi-du-tay/ban23).
+- Núm thanh trượt: một hàm Knob dùng chung cho Cài đặt và màn chỉnh nút, núm tròn đúng tỉ lệ.
+- Nhãn tuổi: dùng ảnh 18+ trong gói menu của bạn; trong ván trên điện thoại là một mục dời được, đổi cỡ được (thấp nhất 80%), không tắt được.
+- Quái: đứng yên thì bụng nằm sát sàn, đi thì hai tay chống đẩy người lên theo từng bước, chạy nhanh nâng cao nhất (chỉ là hình, vị trí và va chạm do máy chủ giữ như cũ). Khỉ con giữ dáng cũ.
+- Màn giới thiệu vai: tiêu đề và băng rôn nhỏ lại, hiệu ứng phóng 1,25 thay vì 1,6, không tràn mép phải.
+- Sửa lỗi bản 22: máy chủ chưa biết "gaunt" nên mặc Ma Đói bị trả về Mõm Quỷ.
+
 ## Bản 22 (quái mới "Ma Đói")
 - Mặt quái mới "Ma Đói" (Hungry Ghost), dựng từ model Mõm Quỷ: tay dài hơn (cẳng tay +20%, ngón tay dài gần gấp rưỡi), thân gầy và bụng hóp, đầu chúi về trước, răng dài hơn, lông bết có mảng lở và vết máu, ngực nhạt có vệt sườn, da tay và mặt xám tái, mắt xanh bệnh. Màu lông không để đen tuyệt đối nên phòng tối vẫn thấy rõ dáng.
 - Giữ nguyên khung xương 25 xương và số tam giác như Mõm Quỷ (khoảng 40 nghìn) nên tóm, leo, gầm, chém dùng chung. Đã nạp thử bằng trình đọc glb và khung xương của game (dotnet): đọc được, tạo khung, tạo dáng 120 khung không lỗi.

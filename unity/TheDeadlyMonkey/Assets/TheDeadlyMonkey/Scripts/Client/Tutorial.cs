@@ -20,7 +20,7 @@ namespace TDM.Client
         {
             tutTouch = touch;
             // trong ván: giữ khung tối gọn, không che màn
-            tutBox = Panel(parent, "tut", Theme.Card); At(tutBox.rectTransform, 0.5f, 1, touch ? 960 : 900, touch ? 150 : 140, 0, touch ? -205 : -120, 0.5f, 1); // bản 20: điện thoại nằm dưới thanh nhiệm vụ
+            tutBox = Panel(parent, "tut", Theme.Card); At(tutBox.rectTransform, 0.5f, 1, 900, touch ? 130 : 140, 0, touch ? -140 : -120, 0.5f, 1); // bản 23 // bản 20: điện thoại nằm dưới thanh nhiệm vụ
             tutN = Txt(tutBox.transform, "", touch ? 20 : 17, Theme.Gold, TextAnchor.UpperLeft, true, "n", false); At(tutN.rectTransform, 0, 1, 300, 26, 24, -14, 0, 1);
             tutTxt = Txt(tutBox.transform, "", touch ? 30 : 25, Theme.Ink, TextAnchor.MiddleCenter, true, "t", false); Fill(tutTxt.rectTransform, 24, 22, 24, 36);
             tutTxt.horizontalOverflow = HorizontalWrapMode.Wrap; Outline(tutTxt, 2);

@@ -18,18 +18,20 @@ namespace TDM.Client
         {
             BuildTerms(); BuildMeta();
             // nhãn tuổi: luôn hiện ở góc trên, mọi màn (theo vùng phát hành, máy chủ gửi; mặc định 18+)
-            var box = Img(root, new Color(0.05f, 0.03f, 0.02f, 0.8f), Round, "age", false); At(box.rectTransform, 1, 1, 62, 34, -330, -18, 1, 1); box.raycastTarget = false;
-            var ol = box.gameObject.AddComponent<UnityEngine.UI.Outline>(); ol.effectColor = Theme.Gold; ol.effectDistance = new Vector2(1.5f, -1.5f);
-            ageTag = Txt(box.transform, Net.AgeLabel, 18, Theme.Gold, TextAnchor.MiddleCenter, true, "t", false); Fill(ageTag.rectTransform); ageTag.raycastTarget = false;
+            // bản 23: dùng ảnh nhãn 18+ của bạn (gói menu chính); vùng có nhãn khác thì vẽ chữ trên nền tối
+            var box = Img(root, new Color(0.08f, 0.08f, 0.08f, 0.9f), Round, "age", false); At(box.rectTransform, 1, 1, 44, 41, -330, -18, 1, 1); box.raycastTarget = false; box.preserveAspect = true;
+            ageTag = Txt(box.transform, Net.AgeLabel, 18, Theme.Ink, TextAnchor.MiddleCenter, true, "t", false); Fill(ageTag.rectTransform); ageTag.raycastTarget = false;
         }
         public void TickV15()
         {
             TickMeta();
             if (ageTag)
             {
-                var l = Net.AgeLabel; if (ageTag.text != l) ageTag.text = l; ageTag.transform.parent.SetAsLastSibling();
+                var l = Net.AgeLabel; var bxI = ageTag.transform.parent.GetComponent<Image>(); var a18 = l == "18+" ? UiArt.Get("lobby/m_18.png") : null;
+                if (bxI.sprite != (a18 ?? Round)) { bxI.sprite = a18 ?? Round; bxI.color = a18 ? Color.white : new Color(0.08f, 0.08f, 0.08f, 0.9f); }
+                var lt = a18 ? "" : l; if (ageTag.text != lt) ageTag.text = lt; ageTag.transform.parent.SetAsLastSibling(); TickAge();
                 // bản 18: menu chính có nhãn 18+ của bạn ở góc trái; sảnh và màn đăng nhập có thanh trên riêng nên ẩn nhãn nhỏ này
-                bool show = cur != "menu" && cur != "onl" && cur != "acct"; var bx = ageTag.transform.parent.gameObject; if (bx.activeSelf != show) bx.SetActive(show);
+                bool show = cur != "menu" && cur != "onl" && cur != "acct" && !(cur == "hud" && tAge); // bản 23: trong ván điện thoại có nhãn riêng dời được var bx = ageTag.transform.parent.gameObject; if (bx.activeSelf != show) bx.SetActive(show);
                 if (mAge && mAge.text != l) mAge.text = l;
             }
         }

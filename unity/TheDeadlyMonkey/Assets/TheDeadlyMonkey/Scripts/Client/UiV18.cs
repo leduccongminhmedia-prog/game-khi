@@ -60,8 +60,7 @@ namespace TDM.Client
             var fa = New("fa", rt); fa.anchorMin = new Vector2(0, 0.5f); fa.anchorMax = new Vector2(1, 0.5f); fa.offsetMin = new Vector2(4, -9); fa.offsetMax = new Vector2(-4, 9);
             var fi = Img(fa, fl ? Color.white : Cv.Hex(0xB91C1C), fl ? fl : RoundS, "fill"); if (fl) fi.type = Image.Type.Sliced; fi.rectTransform.offsetMin = fi.rectTransform.offsetMax = Vector2.zero;
             // bản 20: Slider kéo núm theo chiều cao vùng núm → để vùng núm cao 0 (giữa thanh) thì núm giữ đúng 38x38, không bị kéo dài thành hình bầu dục
-            var ha = New("ha", rt); ha.anchorMin = new Vector2(0, 0.5f); ha.anchorMax = new Vector2(1, 0.5f); ha.offsetMin = new Vector2(18, 0); ha.offsetMax = new Vector2(-18, 0);
-            var kb = Img(ha, kn ? Color.white : Cv.Hex(0x7A7F85), kn ? kn : Circle, "knob", true); kb.preserveAspect = true; kb.rectTransform.sizeDelta = new Vector2(38, 38);
+            var kb = Knob(rt, kn ? kn : Circle, 18, 38); if (!kn) kb.color = Cv.Hex(0x7A7F85);
             var sl = rt.gameObject.AddComponent<UnityEngine.UI.Slider>(); sl.fillRect = fi.rectTransform; sl.handleRect = kb.rectTransform; sl.targetGraphic = kb; sl.direction = UnityEngine.UI.Slider.Direction.LeftToRight;
             sl.minValue = min; sl.maxValue = max; sl.SetValueWithoutNotify(v);
             var pt = Txt(row, label(v), 24, Bone, TextAnchor.MiddleRight, false, "pct", false); LE(pt, 90, 44);
@@ -131,6 +130,7 @@ namespace TDM.Client
             if (tch)
             {
                 SLabel(R1, T("Độ nhạy vuốt nhìn"), CW); oTs = ASlider(R1, CW, 0.3f, 3, Prefs.tsens, v => Prefs.tsens = Mathf.Round(v * 10) / 10, x => Mathf.RoundToInt((x - 0.3f) / 2.7f * 100) + "%");
+                SLabel(R1, L("Cỡ nút và chữ trong ván", "In-match button and text size"), CW); ASlider(R1, CW, 0.7f, 1.3f, Prefs.hud, v => { Prefs.hud = Mathf.Round(v * 20) / 20; ApplyLayout(); }, x => Mathf.RoundToInt(Mathf.Round(x * 20) / 20 * 100) + "%"); // bản 23
                 oVib = AToggle(SRow(R1, T("Rung khi quái ở gần"), CW), Prefs.vib, v => Prefs.vib = v);
                 oAim = AToggle(SRow(R1, T("Hỗ trợ nhắm khi tóm, chém"), CW), Prefs.aim, v => Prefs.aim = v);
             }

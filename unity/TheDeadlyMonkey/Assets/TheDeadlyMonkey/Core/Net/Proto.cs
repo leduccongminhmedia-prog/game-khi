@@ -14,7 +14,7 @@ namespace TDM.Core
         public const int PROTO = 15, TERMS_VER = 1, TICK = 60, SNAP_HZ = 20, INPUT_HZ = 30, ROOM_MAX = 10, MAX_CHAT = 200, MIN_AGE = 13, ADULT_AGE = 18;
         public const float VOICE_RANGE = 35;
         public static readonly string[] FUR_IDS = { "cocoa", "black", "honey", "ivory", "lagoon" };
-        public static readonly string[] SKIN_IDS = { "maw", "hollow", "black", "umber", "sulfur", "ivory" };
+        public static readonly string[] SKIN_IDS = { "maw", "hollow", "black", "umber", "sulfur", "ivory", "gaunt" }; // bản 23: thêm Ma Đói (bản 22 quên, mặc vào bị trả về Mõm Quỷ)
         public static readonly string[] WEAP_IDS = { "saw", "cleaver", "talons" };
         public static readonly string[] FX_IDS = { "base", "ember", "frost", "toxic", "void", "gold" };
         public static readonly string[] MODE_IDS = { "song", "nhiem", "thoat" };
@@ -126,9 +126,9 @@ namespace TDM.Core
             public string fur = "cocoa", skin = "maw", weap = "saw", fx = "base", lang = "vi"; public bool hat = true, scarf = true, inv, fp;
             public double vol = 0.8, mus = 0.5, sens = 1; public int qual = -1, fps = 0; public List<int> mutes = new List<int>();
             // bản 7: rung máy, độ nhạy xoay cảm ứng, vị trí/cỡ nút cảm ứng ("tên:x:y:cỡ;..."), đã xem hướng dẫn lần đầu
-            public bool vib = true, tut, aim = true, gore; public double tsens = 1; public string lay = "";
+            public bool vib = true, tut, aim = true, gore; public double tsens = 1, hud = 1; public string lay = ""; // bản 23: hud = cỡ giao diện trong ván (0,7–1,3)
             public SaveData Clone() { var s = (SaveData)MemberwiseClone(); s.mutes = new List<int>(mutes); return s; }
-            public JObj ToJ() => new JObj { ["fur"] = fur, ["skin"] = skin, ["weap"] = weap, ["fx"] = fx, ["hat"] = hat, ["scarf"] = scarf, ["vol"] = vol, ["mus"] = mus, ["sens"] = sens, ["inv"] = inv, ["qual"] = qual, ["fps"] = fps, ["fp"] = fp, ["lang"] = lang, ["mutes"] = mutes.ToList(), ["vib"] = vib, ["tut"] = tut, ["aim"] = aim, ["gore"] = gore, ["tsens"] = tsens, ["lay"] = lay };
+            public JObj ToJ() => new JObj { ["fur"] = fur, ["skin"] = skin, ["weap"] = weap, ["fx"] = fx, ["hat"] = hat, ["scarf"] = scarf, ["vol"] = vol, ["mus"] = mus, ["sens"] = sens, ["inv"] = inv, ["qual"] = qual, ["fps"] = fps, ["fp"] = fp, ["lang"] = lang, ["mutes"] = mutes.ToList(), ["vib"] = vib, ["tut"] = tut, ["aim"] = aim, ["gore"] = gore, ["tsens"] = tsens, ["hud"] = hud, ["lay"] = lay };
         }
         static readonly Regex LayRe = new Regex(@"^([a-z0-9_]{1,12}:-?\d{1,4}:-?\d{1,4}:\d{2,3};){0,40}$");
         static double Clamp(object v, double a, double b, double d) => Json.IsNum(v) ? Math.Min(b, Math.Max(a, Json.Num(v))) : d;
@@ -148,7 +148,7 @@ namespace TDM.Core
                 fp = Json.Get(o, "fp") is bool f ? f : b.fp,
                 lang = Json.Get(o, "lang") as string == "en" ? "en" : Json.Get(o, "lang") as string == "vi" ? "vi" : b.lang,
                 vib = Json.Get(o, "vib") is bool vb ? vb : b.vib, aim = Json.Get(o, "aim") is bool am ? am : b.aim, gore = Json.Get(o, "gore") is bool gr ? gr : b.gore, tut = Json.Get(o, "tut") is bool tu ? tu : b.tut,
-                tsens = Clamp(Json.Get(o, "tsens"), 0.3, 3, b.tsens),
+                tsens = Clamp(Json.Get(o, "tsens"), 0.3, 3, b.tsens), hud = Clamp(Json.Get(o, "hud"), 0.7, 1.3, b.hud),
                 lay = Json.Get(o, "lay") is string ly && ly.Length <= 900 && LayRe.IsMatch(ly) ? ly : b.lay,
             };
             var mu = Json.A(Json.Get(o, "mutes"));

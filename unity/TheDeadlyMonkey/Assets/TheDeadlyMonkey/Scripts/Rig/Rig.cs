@@ -32,7 +32,7 @@ namespace TDM.Rig
         public float s, H, l1, l2, L, spineY;
         public V3[] shoulder = new V3[2], palm = new V3[2], pole = new V3[2]; public Q[] palmQ = new Q[2];
         public Hand[] hands = { new Hand(), new Hand() };
-        public float bodyY, pitch, roll, twist, headY, headP, turn; float? lastYaw;
+        public float bodyY, pitch, roll, twist, headY, headP, turn; float? lastYaw; float liftV = 1; // bản 23: độ nâng thân quái (0 bụng chạm sàn, 1 chống thẳng tay)
         public float roarFx, wallOff; public int tap;
         // bản 9: hoạt ảnh theo sự kiện (chỉ để nhìn). roarFx đếm ngược từ ROAR_D, khớp với tiếng gầm roar2 (đường bao âm lượng ROAR_ENV, mỗi ô 0,1 giây)
         public const float ROAR_D = 3.3f;
@@ -362,6 +362,17 @@ namespace TDM.Rig
             float rip = o.rip, ripK = rip > 0 ? smooth(clamp((1 - rip - 0.05f) / 0.3f, 0, 1)) : 0;
             if (rip > 0) { pi = lerp(0.15f, -0.3f, ripK); hP = lerp(0.2f, -0.6f, ripK); ro = MathF.Sin(time * 17) * 0.05f * ripK; bY = 0.02f * H * ripK; }
             if (o.look != null && !stun && !flail) { hY = clamp(MathX.AngD(yaw, o.look.Value), -1, 1) * 0.85f; if (o.lookP != null) hP += clamp(-o.lookP.Value, -0.5f, 0.6f) * 0.6f; }
+            // bản 23: quái đứng yên thì bụng nằm sát sàn; đi thì hai tay chống đẩy người lên theo từng bước (chạy nhanh nâng cao nhất).
+            // Chỉ là hình: vị trí, va chạm và luật chơi do máy chủ quyết định vẫn như cũ.
+            if (monster && !c.infected)
+            {
+                bool free = ground && !stun && !flail && c.holding == null && c.lungeT <= 0 && c.dashT <= 0 && roarK < 0.05f && sl <= 0 && rip <= 0 && downT <= 0 && c.swing < 0 && !o.emote && reachT <= 0 && c.landT <= 0;
+                float push = moving ? MathF.Max(0, MathF.Sin(TAU * 2 * gait)) : 0;
+                float want = !free ? 1 : moving ? lerp(0.55f, 0.95f, runK) + 0.15f * push : 0;
+                liftV = lerp(liftV, want, kexp(want > liftV ? 9 : 2.2f, dt)); // chống lên nhanh, hạ bụng xuống chậm
+                float down = 1 - clamp(liftV, 0, 1);
+                bY -= down * 0.27f * H; pi += down * 0.28f; hP -= down * 0.25f;
+            }
             float kb = kexp(12, dt);
             bodyY = lerp(bodyY, bY, kexp(18, dt)); pitch = lerp(pitch, pi, kb); roll = lerp(roll, ro, kb); twist = lerp(twist, tw, kb);
             headY = lerp(headY, hY, kexp(8, dt)); headP = lerp(headP, hP, kexp(8, dt));

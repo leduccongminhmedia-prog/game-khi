@@ -307,12 +307,12 @@ namespace TDM.Client
         Image rvIc, rvArrow, rvBanner, rvTagIm; Text rvRole, rvSub, rvTag; Image rvTitleIm; float rvT; RectTransform rvCol;
         void BuildReveal()
         {
-            var s = Scr("reveal", false, 1300, 900);
-            rvCol = New("col", s); At(rvCol, 0.5f, 0.5f, 1200, 760); VList(rvCol, 12, 0, TextAnchor.MiddleCenter, false, true);
+            var s = Scr("reveal", false, 1500, 900); // bản 23: chừa rộng hơn để tiêu đề không chạm mép phải trên điện thoại
+            rvCol = New("col", s); At(rvCol, 0.5f, 0.5f, 1100, 760); VList(rvCol, 12, 0, TextAnchor.MiddleCenter, false, true);
             rvArrow = ArtImg(rvCol, UiArt.Get("role/arrow.png"), "arrow", 150, 104); rvArrow.color = rvArrow.sprite ? Color.white : Color.clear;
             var bs = UiArt.Get("role/banner.png");
-            rvBanner = bs != null ? ArtImg(rvCol, bs, "banner", 1000, 1000 * bs.rect.height / bs.rect.width) : Img(rvCol, new Color(0, 0, 0, 0.6f), Round, "banner");
-            if (bs == null) LE(rvBanner, 1000, 200);
+            rvBanner = bs != null ? ArtImg(rvCol, bs, "banner", 880, 880 * bs.rect.height / bs.rect.width) : Img(rvCol, new Color(0, 0, 0, 0.6f), Round, "banner");
+            if (bs == null) LE(rvBanner, 880, 176);
             rvTitleIm = Img(rvBanner.transform, Color.white, UiArt.Get("role/title_monster.png"), "tim"); rvTitleIm.preserveAspect = true;
             var tr = rvTitleIm.rectTransform; tr.anchorMin = new Vector2(0.07f, 0.2f); tr.anchorMax = new Vector2(0.93f, 0.8f); tr.offsetMin = tr.offsetMax = Vector2.zero;
             rvRole = BoxTxt(rvBanner.transform, "", FNum, 96, Theme.Gold, 0.06f, 0.16f, 0.94f, 0.84f);
@@ -320,7 +320,7 @@ namespace TDM.Client
             var tg = UiArt.Get("role/banner.png");
             rvTagIm = ArtImg(rvCol, UiArt.Get("role/tag_survival.png") ?? tg, "tag", 560, 88);
             rvTag = BoxTxt(rvTagIm.transform, "", FHead, 44, Cv.Hex(0xd8d2c5), 0.06f, 0.14f, 0.94f, 0.86f); StyleTag(rvTag);
-            var srow = New("srow", rvCol); HList(srow, 18, 0, TextAnchor.MiddleCenter); LE(srow, 1150, 150);
+            var srow = New("srow", rvCol); HList(srow, 18, 0, TextAnchor.MiddleCenter); LE(srow, 1050, 150);
             rvIc = ArtImg(srow, null, "ic", 140, 140);
             rvSub = HeadTxt(srow, "", 32, Theme.Ink, TextAnchor.MiddleLeft); LE(rvSub, 0, 140, 1); StyleBody(rvSub);
         }
@@ -357,7 +357,7 @@ namespace TDM.Client
             float k = a(0.15f);
             rvBanner.transform.localScale = new Vector3(Mathf.Lerp(0.2f, 1, k), 1, 1); SetA(rvBanner, k);
             var big = a(0.45f); var tt = rvTitleIm.enabled ? (Graphic)rvTitleIm : rvRole;
-            tt.transform.localScale = Vector3.one * Mathf.Lerp(1.6f, 1, big); SetA(tt, big);
+            tt.transform.localScale = Vector3.one * Mathf.Lerp(1.25f, 1, big); // bản 23: phóng nhỏ hơn lúc hiện (trước 1,6 lần tràn mép) SetA(tt, big);
             SetA(rvArrow, a(0.7f)); rvArrow.rectTransform.anchoredPosition = new Vector2(0, Mathf.Sin(rvT * 5) * 8);
             SetA(rvTagIm, a(0.8f)); SetA(rvTag, a(0.8f)); SetA(rvIc, a(1.05f)); SetA(rvSub, a(1.1f));
             rvIc.transform.localScale = Vector3.one * Mathf.Lerp(0.6f, 1, a(1.05f));

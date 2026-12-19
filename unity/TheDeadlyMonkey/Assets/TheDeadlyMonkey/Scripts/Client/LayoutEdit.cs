@@ -25,8 +25,10 @@ namespace TDM.Client
             ["stick"] = "Cần gạt", ["attack"] = "Tấn công", ["jump"] = "Nhảy", ["grab"] = "Tóm / Bắn", ["lunge"] = "Lao / Lướt",
             ["roar"] = "Gầm", ["rip"] = "Giật tay", ["release"] = "Thả", ["run"] = "Chạy", ["use"] = "Nhặt / Sửa",
             ["pause"] = "Tạm dừng", ["view"] = "Góc nhìn", ["wave"] = "Vẫy", ["chat"] = "Trò chuyện", ["voice"] = "Nói",
+            ["light"] = "Vật phẩm", ["ping"] = "Quái ở đây", ["skill"] = "Kỹ năng", ["age"] = "Nhãn tuổi",
         };
 
+        const float AGE_MIN = 80; // bản 23: nhãn tuổi dời được, đổi cỡ được nhưng không nhỏ quá và không tắt được (luật dán nhãn tuổi)
         public void OpenLayoutEditor()
         {
             if (tDef.Count == 0) { Toast(T("Chỉ bản điện thoại mới có nút trên màn hình.")); return; }
@@ -39,14 +41,14 @@ namespace TDM.Client
             {
                 if (!tDef.TryGetValue(n, out var d)) continue;
                 string name = n;
-                var im = Img(s, Color.white, n == "stick" ? (UiArt.Get("touch2/stick_base.png") ?? Circle) : TS(d.art), "e-" + n, true); im.preserveAspect = true;
+                var im = Img(s, Color.white, n == "stick" ? (UiArt.Get("touch2/stick_base.png") ?? Circle) : n == "age" ? (UiArt.Get("lobby/m_18.png") ?? Round) : TS(d.art), "e-" + n, true); im.preserveAspect = true;
                 if (!im.sprite) im.sprite = Circle;
                 At(im.rectTransform, d.ax, d.ay, d.size, d.size, 0, 0, 0.5f, 0.5f);
                 var lb = Txt(im.transform, LayLabel.TryGetValue(n, out var ll) ? ll : n, 18, Theme.Ink, TextAnchor.UpperCenter, true);
                 At(lb.rectTransform, 0.5f, 0, 220, 28, 0, -30); Outline(lb, 2);
                 var dr = im.gameObject.AddComponent<LayDrag>();
                 dr.pick = () => SelLay(name);
-                dr.drag = dl => { var v = Get(name); v.x += dl.x / sf; v.y += dl.y / sf; layEdit[name] = v; PlaceLay(name); };
+                dr.drag = dl => { var v = Get(name); v.x += dl.x / (sf * Prefs.hud); v.y += dl.y / (sf * Prefs.hud); layEdit[name] = v; PlaceLay(name); };
                 layPics[n] = im; PlaceLay(n);
             }
             // thanh công cụ ở giữa phía trên, nằm trên cùng
@@ -55,7 +57,7 @@ namespace TDM.Client
             var r1 = New("r1", bar.transform); HList(r1, 12, 0, TextAnchor.MiddleLeft); LE(r1, -1, 56);
             layName = Txt(r1, "", 21, Theme.Gold, TextAnchor.MiddleLeft, true, "n", false); LE(layName, 240, 50);
             var box = New("sz", r1); HList(box, 6, 0, TextAnchor.MiddleLeft); LE(box, -1, 54, 1);
-            laySize = Slider(box, 50, 200, 100, v => { if (laySel == null) return; var g = Get(laySel); g.z = Mathf.Round(v / 5) * 5; layEdit[laySel] = g; PlaceLay(laySel); });
+            laySize = Slider(box, 50, 200, 100, v => { if (laySel == null) return; var g = Get(laySel); g.z = Mathf.Round(v / 5) * 5; if (laySel == "age") g.z = Mathf.Max(AGE_MIN, g.z); layEdit[laySel] = g; PlaceLay(laySel); });
             var r2 = New("r2", bar.transform); HList(r2, 12, 0, TextAnchor.MiddleCenter); LE(r2, -1, 64);
             Btn(r2, "Về mặc định", () => { layEdit.Clear(); foreach (var k in layPics.Keys) PlaceLay(k); SelLay(laySel); }, "sec", 19, 220, 56);
             Btn(r2, "Huỷ", () => Show("settings"), "sec", 19, 160, 56);
@@ -70,12 +72,13 @@ namespace TDM.Client
             var v = Get(n);
             // giữ nút trong màn hình (khung thật, màn dài hơn 16:9 thì rộng hơn 1920)
             var sz = ((RectTransform)im.transform.parent).rect.size; if (sz.x < 100 || sz.y < 100) sz = new Vector2(1920, 1080);
-            var p = d.pos + new Vector2(v.x, v.y);
-            float half = d.size * v.z / 200f;
+            float hk = Prefs.hud; // bản 23: cùng cỡ với trong ván
+            var p = (d.pos + new Vector2(v.x, v.y)) * hk;
+            float half = d.size * v.z / 200f * hk;
             float bx = d.ax * sz.x, by = d.ay * sz.y; // điểm neo tính từ góc trái dưới
             p.x = Mathf.Clamp(p.x, half - bx, sz.x - half - bx); p.y = Mathf.Clamp(p.y, half - by, sz.y - half - by);
-            v.x = p.x - d.pos.x; v.y = p.y - d.pos.y; layEdit[n] = v;
-            im.rectTransform.anchoredPosition = p; im.rectTransform.sizeDelta = Vector2.one * d.size * v.z / 100f;
+            v.x = p.x / hk - d.pos.x; v.y = p.y / hk - d.pos.y; layEdit[n] = v;
+            im.rectTransform.anchoredPosition = p; im.rectTransform.sizeDelta = Vector2.one * d.size * v.z / 100f * hk;
         }
         void SelLay(string n)
         {

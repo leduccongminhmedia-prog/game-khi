@@ -76,14 +76,14 @@ namespace TDM.Client
         public JObj SaveJ()
         {
             var mu = new List<object>(); foreach (var m in ui.mutes) mu.Add((double)m);
-            return new JObj { ["fur"] = Prefs.fur, ["skin"] = Prefs.skin, ["weap"] = Prefs.weap, ["fx"] = Prefs.fx, ["hat"] = Prefs.hat, ["scarf"] = Prefs.scarf, ["vol"] = (double)Prefs.vol, ["mus"] = (double)Prefs.mus, ["sens"] = (double)Prefs.sens, ["inv"] = Prefs.inv, ["qual"] = (double)Prefs.qual, ["fps"] = (double)Prefs.fps, ["fp"] = Prefs.fp, ["lang"] = Prefs.lang, ["mutes"] = mu, ["vib"] = Prefs.vib, ["tut"] = Prefs.tut, ["aim"] = Prefs.aim, ["gore"] = Prefs.lowGore, ["tsens"] = (double)Prefs.tsens, ["lay"] = Prefs.lay };
+            return new JObj { ["fur"] = Prefs.fur, ["skin"] = Prefs.skin, ["weap"] = Prefs.weap, ["fx"] = Prefs.fx, ["hat"] = Prefs.hat, ["scarf"] = Prefs.scarf, ["vol"] = (double)Prefs.vol, ["mus"] = (double)Prefs.mus, ["sens"] = (double)Prefs.sens, ["inv"] = Prefs.inv, ["qual"] = (double)Prefs.qual, ["fps"] = (double)Prefs.fps, ["fp"] = Prefs.fp, ["lang"] = Prefs.lang, ["mutes"] = mu, ["vib"] = Prefs.vib, ["tut"] = Prefs.tut, ["aim"] = Prefs.aim, ["gore"] = Prefs.lowGore, ["tsens"] = (double)Prefs.tsens, ["hud"] = (double)Prefs.hud, ["lay"] = Prefs.lay };
         }
         public void ApplySave(JObj sv)
         {
             var d = Proto.CleanSave(sv);
             Prefs.fur = d.fur; Prefs.skin = d.skin; Prefs.weap = d.weap; Prefs.fx = d.fx; Prefs.hat = d.hat; Prefs.scarf = d.scarf;
             Prefs.vol = (float)d.vol; Prefs.mus = (float)d.mus; Prefs.sens = (float)d.sens; Prefs.inv = d.inv; Prefs.qual = d.qual; Prefs.fps = d.fps; Prefs.fp = d.fp;
-            Prefs.vib = d.vib; Prefs.aim = d.aim; Prefs.lowGore = d.gore; Prefs.tut = d.tut; Prefs.tsens = (float)d.tsens; Prefs.lay = d.lay; ui.ApplyLayout();
+            Prefs.vib = d.vib; Prefs.aim = d.aim; Prefs.lowGore = d.gore; Prefs.tut = d.tut; Prefs.tsens = (float)d.tsens; Prefs.hud = (float)d.hud; Prefs.lay = d.lay; ui.ApplyLayout();
             ui.mutes.Clear(); foreach (var m in d.mutes) ui.mutes.Add(m);
             Prefs.Fix(); ApplyAudio(); ApplyQuality();
             saveSig = Json.Write(SaveJ());

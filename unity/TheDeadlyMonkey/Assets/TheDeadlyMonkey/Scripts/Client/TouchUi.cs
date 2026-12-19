@@ -103,6 +103,7 @@ namespace TDM.Client
             var z = rt.gameObject.AddComponent<UiZoom>(); z.k = k; z.Fit();
             return rt;
         }
+        public void SetK(float nk) { if (Mathf.Abs(k - nk) < 1e-4f) return; k = nk; Fit(); }
         void Fit()
         {
             var rt = (RectTransform)transform; var pr = (RectTransform)transform.parent; var sz = pr.rect.size;
@@ -169,45 +170,52 @@ namespace TDM.Client
             var padImg = Img(tLayer, new Color(0, 0, 0, 0), null, "pad", true); Fill(padImg.rectTransform);
             tPad = padImg.gameObject.AddComponent<TouchPad>(); tPad.area = tLayer;
             var sb = Img(tLayer, new Color(1, 1, 1, 0.82f), UiArt.Get("touch2/stick_base.png") ?? Circle, "stick"); sb.preserveAspect = true;
-            tPad.stickBase = sb.rectTransform; At(tPad.stickBase, 0, 0, 300, 300, 0, 0, 0.5f, 0.5f); tPad.stickBase.anchoredPosition = tPad.home = new Vector2(260, 250);
+            tPad.stickBase = sb.rectTransform; At(tPad.stickBase, 0, 0, 230, 230, 0, 0, 0.5f, 0.5f); tPad.stickBase.anchoredPosition = tPad.home = new Vector2(170, 170); // bản 23: nhỏ hơn, sát góc
             var kn = Img(sb.transform, Color.white, UiArt.Get("touch2/stick_knob.png") ?? Circle, "knob"); kn.preserveAspect = true;
-            tPad.knob = kn.rectTransform; At(tPad.knob, 0.5f, 0.5f, 140, 140, 0, 0, 0.5f, 0.5f); tPad.radius = 115;
-            tDef.Clear(); tDef["stick"] = new TDef { rt = tPad.stickBase, pos = tPad.home, size = 300, ax = 0, ay = 0, art = "stick_base" };
+            tPad.knob = kn.rectTransform; At(tPad.knob, 0.5f, 0.5f, 107, 107, 0, 0, 0.5f, 0.5f); tPad.radius = 88;
+            tDef.Clear(); tDef["stick"] = new TDef { rt = tPad.stickBase, pos = tPad.home, size = 230, ax = 0, ay = 0, art = "stick_base" };
 
             // cụm nút góc phải dưới (toạ độ là tâm nút tính từ góc phải dưới)
-            tAttack = TBtn("attack", 235, -205, 205); tAttack.down = () => Controls.Press(Controls.Act.Attack);
-            tJump = TBtn("jump", 175, -455, 130); tJump.down = () => Controls.Press(Controls.Act.Jump);
-            tPrim = TBtn("grab", 160, -430, 345); tPrim.down = () => Controls.Press(Controls.Act.Primary);
-            tLunge = TBtn("lunge", 150, -215, 455); tLunge.down = () => Controls.Press(Controls.Act.Lunge);
-            tDash = TBtn("dash", 150, -215, 455); tDash.down = () => Controls.Press(Controls.Act.Lunge);
-            tRoar = TBtn("roar", 140, -640, 120); tRoar.down = () => Controls.Press(Controls.Act.Roar);
-            tRip = TBtn("rip", 140, -620, 300); tRip.down = () => Controls.Press(Controls.Act.Drop); AddCount(tRip);
-            tRelease = TBtn("release", 140, -800, 240); tRelease.down = () => { var pl = R.G?.player; Controls.Press(pl != null && !pl.monster ? Controls.Act.Drop : Controls.Act.Emote); }; // quái: thả khỉ đang cầm; khỉ: bỏ ná xuống
-            tSpec = TBtn("spec", 200, -205, 205); tSpec.down = () => Controls.Press(Controls.Act.Attack);
+            tAttack = TBtn("attack", 150, -135, 140); // bản 23: cụm nút nhỏ hơn ~30%, xếp vòng quanh nút chính ở góc phải dưới tAttack.down = () => Controls.Press(Controls.Act.Attack);
+            tJump = TBtn("jump", 104, -300, 90); tJump.down = () => Controls.Press(Controls.Act.Jump);
+            tPrim = TBtn("grab", 100, -280, 235); tPrim.down = () => Controls.Press(Controls.Act.Primary);
+            tLunge = TBtn("lunge", 96, -120, 300); tLunge.down = () => Controls.Press(Controls.Act.Lunge);
+            tDash = TBtn("dash", 96, -120, 300); tDash.down = () => Controls.Press(Controls.Act.Lunge);
+            tRoar = TBtn("roar", 92, -470, 90); tRoar.down = () => Controls.Press(Controls.Act.Roar);
+            tRip = TBtn("rip", 92, -500, 215); tRip.down = () => Controls.Press(Controls.Act.Drop); AddCount(tRip);
+            tRelease = TBtn("release", 92, -580, 345); tRelease.down = () => { var pl = R.G?.player; Controls.Press(pl != null && !pl.monster ? Controls.Act.Drop : Controls.Act.Emote); }; // quái: thả khỉ đang cầm; khỉ: bỏ ná xuống
+            tSpec = TBtn("spec", 140, -135, 140); tSpec.down = () => Controls.Press(Controls.Act.Attack);
             // bên trái, trên cần gạt: chạy (bấm bật / tắt để khỏi phải giữ thêm một ngón), nhặt / sửa (giữ)
             AddCd(tLunge); AddCd(tDash); AddCd(tRoar);
-            tRun = TBtn("run", 130, 500, 330, 0, 0); // bản 20: cạnh phải cần gạt (bản 19 bị đè lên bản đồ nhỏ) tRun.down = () => { Controls.sprintHeld = !Controls.sprintHeld; };
-            tUse = TBtn("use", 140, 520, 150, 0, 0); tUse.down = () => Controls.useHeld = true; tUse.up = () => Controls.useHeld = false;
+            tRun = TBtn("run", 92, 340, 300, 0, 0); // bản 20: cạnh phải cần gạt (bản 19 bị đè lên bản đồ nhỏ) tRun.down = () => { Controls.sprintHeld = !Controls.sprintHeld; };
+            tUse = TBtn("use", 96, 360, 95, 0, 0); tUse.down = () => Controls.useHeld = true; tUse.up = () => Controls.useHeld = false;
             // bản 11: vật phẩm đang cầm (đèn pin / bom khói / băng) và ping "Quái ở đây"
-            tItem = TBtn("light", 140, -640, 300); tItem.down = () => Controls.Press(Controls.Act.Item);
-            tPing = TBtn("ping", 110, 600, 510, 0, 0); tPing.down = () => Controls.Press(Controls.Act.Ping); AddCd(tPing);
+            tItem = TBtn("light", 92, -500, 215); tItem.down = () => Controls.Press(Controls.Act.Item);
+            tPing = TBtn("ping", 72, -450, -48, 1, 1); // bản 23: lên hàng nút nhỏ góc phải trên tPing.down = () => Controls.Press(Controls.Act.Ping); AddCd(tPing);
             // bản 15: kỹ năng riêng của mặt quái (đánh hơi / tàng hình / đặt bẫy)
-            tSkill = TBtn("skill", 130, -560, 530); tSkill.down = () => Controls.Press(Controls.Act.Skill); AddCd(tSkill);
+            tSkill = TBtn("skill", 88, -400, 310); tSkill.down = () => Controls.Press(Controls.Act.Skill); AddCd(tSkill);
             { var sim = tSkill.GetComponent<Image>(); var sp0 = TS("skill_sense"); if (sp0) { sim.sprite = sp0; sim.color = Color.white; } }
             // hàng nút nhỏ trên cùng bên phải
-            tPause = TBtn("pause", 110, -75, -75, 1, 1); tPause.down = () => R.PauseGame();
-            tView = TBtn("view", 100, -190, -75, 1, 1); tView.down = () => Controls.Press(Controls.Act.ToggleView);
-            tWave = TBtn("wave", 100, -300, -75, 1, 1); tWave.down = () => { Controls.emoteId = Controls.NextEmote(); Controls.Press(Controls.Act.Emote); }; // bản 15: bấm liên tục đổi qua các biểu cảm đã có
-            tChat = TBtn("chat", 100, -410, -75, 1, 1); tChat.down = () => { if (R.online) OpenChat(); };
-            tVoice = TBtn("voice", 100, -520, -75, 1, 1); tVoice.down = () => Controls.voiceHeld = true; tVoice.up = () => Controls.voiceHeld = false;
+            tPause = TBtn("pause", 72, -50, -48, 1, 1); tPause.down = () => R.PauseGame();
+            tView = TBtn("view", 72, -130, -48, 1, 1); tView.down = () => Controls.Press(Controls.Act.ToggleView);
+            tWave = TBtn("wave", 72, -210, -48, 1, 1); tWave.down = () => { Controls.emoteId = Controls.NextEmote(); Controls.Press(Controls.Act.Emote); }; // bản 15: bấm liên tục đổi qua các biểu cảm đã có
+            tChat = TBtn("chat", 72, -290, -48, 1, 1); tChat.down = () => { if (R.online) OpenChat(); };
+            tVoice = TBtn("voice", 72, -370, -48, 1, 1); tVoice.down = () => Controls.voiceHeld = true; tVoice.up = () => Controls.voiceHeld = false;
+            // bản 23: nhãn tuổi trong ván là một mục dời được như các nút (ảnh 18+ của bạn), luôn hiện
+            { var asp = UiArt.Get("lobby/m_18.png"); tAge = Img(tLayer, Color.white, asp ?? Round, "t-age"); tAge.preserveAspect = true; tAge.raycastTarget = false; if (!asp) tAge.color = new Color(0.08f, 0.08f, 0.08f, 0.9f);
+              At(tAge.rectTransform, 1, 1, 46, 46, -30, -146, 0.5f, 0.5f); tDef["age"] = new TDef { rt = tAge.rectTransform, pos = new Vector2(-30, -146), size = 46, ax = 1, ay = 1, art = "age" };
+              tAgeT = Txt(tAge.transform, "", 20, Theme.Ink, TextAnchor.MiddleCenter, true, "t", false); Fill(tAgeT.rectTransform); tAgeT.raycastTarget = false; }
             ApplyLayout();
         }
+        Image tAge; Text tAgeT;
+        // nhãn tuổi: ảnh "18+" có sẵn chữ; vùng khác (ví dụ 16+) thì vẽ chữ lên nền tối
+        void TickAge() { if (!tAge) return; string l = Net.AgeLabel; bool art = l == "18+" && UiArt.Get("lobby/m_18.png") != null; if (tAge.sprite != (art ? UiArt.Get("lobby/m_18.png") : Round)) { tAge.sprite = art ? UiArt.Get("lobby/m_18.png") : Round; tAge.color = art ? Color.white : new Color(0.08f, 0.08f, 0.08f, 0.9f); } var tt = art ? "" : l; if (tAgeT.text != tt) tAgeT.text = tt; }
 
         // ---------------- vị trí / cỡ nút do người chơi chỉnh (Prefs.lay = "tên:dx:dy:phần trăm cỡ;")
         public class TDef { public RectTransform rt; public Vector2 pos; public float size, ax, ay; public string art; }
         readonly Dictionary<string, TDef> tDef = new Dictionary<string, TDef>();
         // tên nút hiện trong màn chỉnh (nút chỉ thấy khi trực tuyến vẫn chỉnh được)
-        static readonly string[] LayNames = { "stick", "attack", "jump", "grab", "lunge", "roar", "rip", "release", "run", "use", "light", "ping", "skill", "pause", "view", "wave", "chat", "voice" };
+        static readonly string[] LayNames = { "stick", "attack", "jump", "grab", "lunge", "roar", "rip", "release", "run", "use", "light", "ping", "skill", "pause", "view", "wave", "chat", "voice", "age" };
         public static Dictionary<string, Vector3> ParseLay(string s)
         {
             var d = new Dictionary<string, Vector3>();
@@ -233,14 +241,17 @@ namespace TDM.Client
         // dời / đổi cỡ các nút theo Prefs.lay; nút "dash" đi theo "lunge" (cùng chỗ, khác vai)
         public void ApplyLayout()
         {
+            if (hcZoom) hcZoom.SetK(Prefs.hud);
             if (!tLayer) return;
             var d = ParseLay(Prefs.lay);
             foreach (var kv in tDef)
             {
                 string key = kv.Key == "dash" ? "lunge" : kv.Key == "spec" ? "attack" : kv.Key;
-                var v = d.TryGetValue(key, out var o) ? o : new Vector3(0, 0, 100);
-                var t = kv.Value; t.rt.anchoredPosition = t.pos + new Vector2(v.x, v.y); t.rt.sizeDelta = Vector2.one * t.size * v.z / 100f;
-                if (kv.Key == "stick") { tPad.home = t.pos + new Vector2(v.x, v.y); tPad.radius = 115 * v.z / 100f; tPad.knob.sizeDelta = Vector2.one * 140 * v.z / 100f; }
+                var v = d.TryGetValue(key, out var o) ? o : new Vector3(0, 0, 100); if (key == "age") v.z = Mathf.Max(80, v.z);
+                float hk = Prefs.hud; // bản 23: "Cỡ nút và chữ trong ván" phóng cả cỡ lẫn khoảng cách tới góc
+                var t = kv.Value; t.rt.anchoredPosition = (t.pos + new Vector2(v.x, v.y)) * hk; t.rt.sizeDelta = Vector2.one * t.size * v.z / 100f * hk;
+                var lab = t.rt.Find("lab"); if (lab) lab.localScale = Vector3.one * Mathf.Clamp(t.size * v.z / 100f * hk / 110f, 0.7f, 1.1f);
+                if (kv.Key == "stick") { tPad.home = (t.pos + new Vector2(v.x, v.y)) * hk; tPad.radius = 88 * v.z / 100f * hk; tPad.knob.sizeDelta = Vector2.one * 107 * v.z / 100f * hk; }
             }
         }
         static bool NearPick(Game G, Char p) { foreach (var k in G.pickups) if (k.on && (k.kind != 0 ? p.item == 0 : p.gun == null) && Near(p, k.p, 1.6f, 1.3f)) return true; foreach (var s in G.tasks) if (!s.done && Near(p, s.p, 1.9f)) return true; return false; }

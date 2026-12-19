@@ -274,6 +274,14 @@ namespace TDM.Client
             if (!b.TryGetComponent<Outline>(out var ol)) ol = b.gameObject.AddComponent<Outline>(); ol.effectColor = on ? Theme.Gold : new Color(0, 0, 0, 0); ol.effectDistance = new Vector2(2, -2);
         }
         // thanh trượt bằng ảnh cài đặt của bạn (bản 10): rãnh sắt, thanh vàng chạy bên trong, núm đồng
+        // bản 23: núm thanh trượt dùng chung. Slider kéo giãn núm theo chiều cao vùng núm, nên vùng núm cao 0 (nằm giữa thanh)
+        // để núm luôn tròn đúng cỡ "size", giữ tỉ lệ ảnh (trước đây núm bị kéo thành hình bầu dục ở Cài đặt và màn chỉnh nút)
+        public static Image Knob(RectTransform track, Sprite sp, float padX, float size)
+        {
+            var ha = New("handle area", track); ha.anchorMin = new Vector2(0, 0.5f); ha.anchorMax = new Vector2(1, 0.5f); ha.offsetMin = new Vector2(padX, 0); ha.offsetMax = new Vector2(-padX, 0);
+            var kn = Img(ha, Color.white, sp, "knob", true); kn.preserveAspect = true; kn.rectTransform.sizeDelta = new Vector2(size, size);
+            return kn;
+        }
         public static Slider Slider(Transform parent, float min, float max, float v, Action<float> on)
         {
             var rt = New("slider", parent); LE(rt, 380, 40);
@@ -284,8 +292,7 @@ namespace TDM.Client
             var fill = Img(fa, Color.white, UiArt.Get("btn/slider_100.png") ?? RoundS, "fill"); if (fill.sprite == RoundS) fill.color = Theme.Gold;
             fill.type = Image.Type.Filled; fill.fillMethod = Image.FillMethod.Horizontal; fill.fillOrigin = 0;
             Fill(fill.rectTransform);
-            var ha = New("handle area", rt); Fill(ha, art ? 26 : 12, 0, art ? 26 : 12, 0);
-            var kn = Img(ha, Color.white, UiArt.Get("btn/knob.png") ?? Circle, "knob", true); kn.rectTransform.sizeDelta = new Vector2(art ? 46 : 30, art ? 46 : 30);
+            var kn = Knob(rt, UiArt.Get("btn/knob.png") ?? Circle, art ? 26 : 12, art ? 46 : 30);
             var s = rt.gameObject.AddComponent<Slider>(); s.minValue = min; s.maxValue = max; s.handleRect = kn.rectTransform; s.targetGraphic = kn; s.direction = UnityEngine.UI.Slider.Direction.LeftToRight;
             s.value = v; fill.fillAmount = Mathf.InverseLerp(min, max, v);
             s.onValueChanged.AddListener(x => { fill.fillAmount = Mathf.InverseLerp(min, max, x); on?.Invoke(x); });
