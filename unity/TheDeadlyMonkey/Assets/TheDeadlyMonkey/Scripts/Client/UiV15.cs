@@ -31,7 +31,9 @@ namespace TDM.Client
                 if (bxI.sprite != (a18 ?? Round)) { bxI.sprite = a18 ?? Round; bxI.color = a18 ? Color.white : new Color(0.08f, 0.08f, 0.08f, 0.9f); }
                 var lt = a18 ? "" : l; if (ageTag.text != lt) ageTag.text = lt; ageTag.transform.parent.SetAsLastSibling(); TickAge();
                 // bản 18: menu chính có nhãn 18+ của bạn ở góc trái; sảnh và màn đăng nhập có thanh trên riêng nên ẩn nhãn nhỏ này
-                bool show = cur != "menu" && cur != "onl" && cur != "acct" && !(cur == "hud" && tAge); // bản 23: trong ván điện thoại có nhãn riêng dời được var bx = ageTag.transform.parent.gameObject; if (bx.activeSelf != show) bx.SetActive(show);
+                // bản 24: lệnh ẩn / hiện trước nằm sau dấu // nên nhãn nhỏ này luôn hiện (trùng với nhãn của menu, đè lên nhãn trong ván)
+                bool show = cur != "menu" && cur != "onl" && !(cur == "hud" && tAge); // menu và sảnh có nhãn 18+ to riêng; trong ván điện thoại có nhãn riêng dời được
+                var bx = ageTag.transform.parent.gameObject; if (bx.activeSelf != show) bx.SetActive(show);
                 if (mAge && mAge.text != l) mAge.text = l;
             }
         }

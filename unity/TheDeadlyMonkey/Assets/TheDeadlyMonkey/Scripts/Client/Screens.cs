@@ -17,7 +17,7 @@ namespace TDM.Client
         readonly Dictionary<string, RectTransform> scr = new Dictionary<string, RectTransform>();
         readonly Dictionary<RectTransform, RectTransform> scrIn = new Dictionary<RectTransform, RectTransform>();
         public string cur; public string from = "menu";
-        public const string Version = "Bản Unity 23";
+        public const string Version = "Bản Unity 24";
 
         public static Ui Me;
         public Ui(GameRunner r)
@@ -25,7 +25,7 @@ namespace TDM.Client
             R = r; Me = this;
             var go = new GameObject("UI", typeof(RectTransform)); go.layer = 5;
             canvas = go.AddComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 10;
-            var cs = go.AddComponent<CanvasScaler>(); cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; cs.referenceResolution = Platform.Mobile ? new Vector2(1600, 900) : new Vector2(1920, 1080); // bản 19: điện thoại phóng to cả giao diện ×1,2 cs.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand; // khung 1920x1080 luôn nằm gọn trong cửa sổ, tỉ lệ nào cũng vậy
+            var cs = go.AddComponent<CanvasScaler>(); cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; cs.referenceResolution = Platform.Mobile ? new Vector2(1600, 900) : new Vector2(1920, 1080); cs.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand; // bản 19: điện thoại phóng to cả giao diện ×1,2; khung tham chiếu luôn nằm gọn trong màn, tỉ lệ nào cũng vậy (bản 24: lệnh Expand trước nằm sau dấu // nên máy 20:9 bị co theo bề ngang, giao diện tràn trên dưới)
             go.AddComponent<GraphicRaycaster>();
             EnsureEventSystem();
         }
@@ -40,7 +40,7 @@ namespace TDM.Client
             Safe("pause", BuildPause); Safe("end", BuildEnd); Safe("reveal", BuildReveal); Safe("topup", BuildTopup); Safe("admin", BuildAdmin); Safe("load", BuildLoad); Safe("online", BuildOnline); Safe("v15", BuildV15);
             lockHint = Txt(root, "Bấm chuột vào màn hình để điều khiển", 26, Theme.Ink, TextAnchor.MiddleCenter, true, "lock");
             At(lockHint.rectTransform, 0.5f, 0.5f, 900, 60, 0, -120); Outline(lockHint, 2); lockHint.gameObject.SetActive(false);
-            fps = Txt(root, "", 16, Color.white, TextAnchor.UpperLeft, false, "fps", false); At(fps.rectTransform, 0, 1, 300, 30, 10, -8); fps.gameObject.SetActive(false); Outline(fps);
+            fps = Txt(root, "", 16, Color.white, TextAnchor.UpperLeft, false, "fps", false); At(fps.rectTransform, 0, 1, 620, 30, 10, -8); fps.raycastTarget = false; fps.gameObject.SetActive(false); Outline(fps);
             Show(cur ?? "menu");
         }
         public Text lockHint, fps;
@@ -111,7 +111,7 @@ namespace TDM.Client
 
         // ---------------- menu
         Text mFoot, mPlayNote; Button mAdmin;
-        readonly List<Button> oFps = new List<Button>(); Text oQualNote; static readonly int[] FPSV = { 0, 30, 60, 90, 120, -1 };
+        readonly List<Button> oFps = new List<Button>(); Text oQualNote; Toggle oShowFps; static readonly int[] FPSV = { 0, 30, 60, 90, 120, -1 };
         void BuildMenu()
         {
             BuildMenu18(); return; // bản 18: menu chính theo mẫu của bạn (UiV18.cs)
@@ -273,7 +273,7 @@ namespace TDM.Client
             ("[chuột trái]", "[nút đánh]", ""), ("[left click]", "", "[Attack]"), ("[chuột phải]", "[nút Tóm]", ""), ("[right click]", "", "[Grab]"),
             ("[W A S D]", "[cần gạt]", "[the stick]"), ("[A]/[D]", "[gạt ngang]", "[stick sideways]"), ("[W]", "[gạt lên]", "[stick up]"), ("[S]", "[gạt xuống]", "[stick down]"),
             ("[Shift]", "[nút Chạy]", "[Run]"), ("[Space]", "[nút Nhảy]", "[Jump]"), ("[E]", "[nút Dùng]", "[Use]"), ("[C]", "[nút Lướt/Vồ]", "[Dash/Lunge]"),
-            ("[R]", "[nút Gầm]", "[Roar]"), ("[G]", "[nút Xé]", "[Tear]"), ("[Q]", "[nút Thả]", "[Release]"), ("[Z]", "[nút Vật phẩm]", "[Item]"),
+            ("[R]", "[nút Gầm]", "[Roar]"), ("[Q]", "[nút Thả]", "[Release]"), ("[Z]", "[nút Vật phẩm]", "[Item]"),
             ("[H] (hoặc bấm nút giữa chuột)", "[nút Ping]", ""), ("[H] (or the middle mouse button)", "", "[Ping]"),
         };
         static string HelpLine(string l)
@@ -340,13 +340,14 @@ namespace TDM.Client
             var t = Txt(r, label, 22, Theme.Ink, TextAnchor.MiddleLeft); LE(t, 330, 50);
             var box = New("ctl", r); HList(box, 10, 0, TextAnchor.MiddleLeft); LE(box, -1, 60, 1); return box;
         }
+        public void RefreshSettingsIfOpen() { if (oShowFps) oShowFps.SetIsOnWithoutNotify(Prefs.showFps); }
         public void RefreshSettings()
         {
             if (!oVol) return;
             oVol.SetValueWithoutNotify(Prefs.vol); oMus.SetValueWithoutNotify(Prefs.mus);
             if (oSens) oSens.SetValueWithoutNotify(Prefs.sens); if (oTs) oTs.SetValueWithoutNotify(Prefs.tsens);
             foreach (var sl in new[] { oVol, oMus, oSens, oTs }) { if (!sl) continue; var f = sl.transform.Find("fill area/fill"); if (f) f.GetComponent<Image>().fillAmount = Mathf.InverseLerp(sl.minValue, sl.maxValue, sl.value); }
-            oInv.SetIsOnWithoutNotify(Prefs.inv); oFp.SetIsOnWithoutNotify(Prefs.fp); if (oFull) oFull.SetIsOnWithoutNotify(Prefs.full); if (oVib) oVib.SetIsOnWithoutNotify(Prefs.vib); if (oAim) oAim.SetIsOnWithoutNotify(Prefs.aim);
+            oInv.SetIsOnWithoutNotify(Prefs.inv); oFp.SetIsOnWithoutNotify(Prefs.fp); if (oFull) oFull.SetIsOnWithoutNotify(Prefs.full); if (oVib) oVib.SetIsOnWithoutNotify(Prefs.vib); if (oAim) oAim.SetIsOnWithoutNotify(Prefs.aim); if (oShowFps) oShowFps.SetIsOnWithoutNotify(Prefs.showFps);
             if (oGore) { oGore.SetIsOnWithoutNotify(Prefs.LowGore); oGore.interactable = !Prefs.GoreForced; oGoreNote.text = Net.RegionLowGore ? L("Máy chủ ở vùng này luôn bật chế độ ít máu.", "This server's region always uses less gore.") : Prefs.GoreForced ? L("Tài khoản dưới 18 tuổi luôn bật giảm máu me.", "Under-18 accounts always have reduced gore on.") : L("Khỉ vỡ ra thành bông trắng, không có vết máu.", "Cubs burst into white stuffing, no blood stains."); }
             int qe = Prefs.qual < 0 ? Platform.AutoQuality() : Prefs.qual;
             for (int i = 0; i < oQual.Count; i++) SetOn(oQual[i], qe == i);

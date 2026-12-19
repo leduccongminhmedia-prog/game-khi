@@ -34,7 +34,7 @@ public class Room
     public Game G; public Dictionary<long, Char> byUid = new();
     class InBox { public V3 lastPos; public bool hasPos; public int burst; public float burstT; public Proto.NetIn cur = Proto.SanitizeInput(null); public Inp one = new(); public bool any; public int mash; public float mashT; public float actT, yaw; public bool warned; }
     readonly Dictionary<long, InBox> inputs = new(); readonly Dictionary<long, string> role0 = new();
-    readonly Dictionary<int, float> seen = new(); readonly Dictionary<long, (string coins, string picks)> last = new();
+    readonly Dictionary<int, float> seen = new(); readonly Dictionary<long, (string coins, string picks, string bods)> last = new();
     readonly List<Ev> pendingEv = new(); readonly HashSet<long> afk = new();
     float endT, acc; int snapK; bool rewarded;
 
@@ -322,6 +322,21 @@ public class Room
         if (ok) seen[key] = G.t;
         return ok;
     }
+    // bản 24: xác và cánh tay rời [id, loại, khỉ, bên, mất tay, người cầm, x, y, z, hướng].
+    // Xác đang bị quái cầm mà người xem không thấy quái thì không gửi (không lộ vị trí quái sau tường).
+    readonly StringBuilder sbB = new();
+    string BodiesFor(Char v)
+    {
+        sbB.Clear(); sbB.Append('['); bool first = true;
+        foreach (var b in G.bodies)
+        {
+            if (b.by >= 0 && b.by < G.chars.Count && !VisibleTo(v, G.chars[b.by])) continue;
+            if (!first) sbB.Append(','); first = false;
+            sbB.Append('[').Append(b.id).Append(',').Append(b.kind).Append(',').Append(b.cub).Append(',').Append(b.side).Append(',').Append(b.off).Append(',').Append(b.by).Append(',');
+            Json.Num(sbB, Proto.R2(b.p.x)); sbB.Append(','); Json.Num(sbB, Proto.R2(b.p.y)); sbB.Append(','); Json.Num(sbB, Proto.R2(b.p.z)); sbB.Append(','); Json.Num(sbB, Proto.R2(b.yaw)); sbB.Append(']');
+        }
+        sbB.Append(']'); return sbB.ToString();
+    }
     void Snapshot()
     {
         var ev = pendingEv.ToList(); pendingEv.Clear();
@@ -354,6 +369,8 @@ public class Room
             { bool first = true; foreach (var tr in G.traps) { if (!v.monster && V3.Dist(tr.p, v.pos) > 4.5f) continue; sb.Append(first ? ",\"tr\":[" : ","); first = false; Json.Num(sb, Proto.R2(tr.p.x)); sb.Append(','); Json.Num(sb, Proto.R2(tr.p.y)); sb.Append(','); Json.Num(sb, Proto.R2(tr.p.z)); } if (!first) sb.Append(']'); } // bẫy: quái thấy hết, khỉ chỉ thấy khi đến gần
             if (L.coins != coins) { sb.Append(",\"co\":"); Json.Q(sb, coins); L.coins = coins; }
             if (L.picks != picks) { sb.Append(",\"pk\":").Append(picks); L.picks = picks; }
+            var bods = BodiesFor(v);
+            if (L.bods != bods) { sb.Append(",\"bd\":").Append(bods); L.bods = bods; }
             last[m.user.id] = L;
             sb.Append('}');
             bool any = false;

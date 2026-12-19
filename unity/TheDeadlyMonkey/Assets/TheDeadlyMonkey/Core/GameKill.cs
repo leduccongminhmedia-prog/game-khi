@@ -100,11 +100,12 @@ namespace TDM.Core
             mm.alive = false; mm.carry = 0; c.ripT = 0.35f;
             Sfx("hitcub", mm.pos); Sfx("split", mm.pos);
             Push(new Ev("shred") { id = mm.id, by = c.id, p = mm.pos, dir = fw });
+            LeaveBody(mm, c, -1, mm.pos, fw);
             Feed(c.name + " chém nát " + mm.name + "!", "bad");
             if (mm.isPlayer) Banner(mm.id, "BẠN ĐÃ BỊ CHÉM NÁT");
             Push(new Ev("caught") { id = mm.id });
         }
-        void TryGrab(Char c, bool auto)
+        bool TryGrab(Char c, bool auto, bool dry = false)
         {
             V3 a = Center(c), fw = Fwd(c);
             Char best = null; float bd = 1e9f;
@@ -119,8 +120,10 @@ namespace TDM.Core
                 if (!world.Los(Eye(c), mc)) continue;
                 if (d < bd) { bd = d; best = m; }
             }
+            if (dry) return best != null;
             if (!auto) { c.grabCd = best != null ? 0.9f : 0.55f; Push(new Ev("grabTry") { id = c.id }); }
-            if (best == null) { if (!auto) Sfx("swipe", c.pos); return; }
+            if (best == null) { if (!auto) Sfx("swipe", c.pos); return false; }
+            if (c.limb != 0) DropBody(c, false); // bản 24: đang cầm xác mà tóm được khỉ thì bỏ xác xuống
             Push(new Ev("grabbed") { id = best.id, by = c.id });
             c.holding = best; c.hand2 = false; c.grabT = 0.6f; best.grabbedBy = c; best.health = 100; best.escapeBar = 0; best.climbing = false; best.mashAcc = 0;
             c.lungeT = 0; c.vel.x *= 0.2f; c.vel.z *= 0.2f; c.attackCd = c.isPlayer ? 0.3f : DiffFor(c).atk * Rng.F(0.9f, 1.2f); c.climbing = false;
@@ -128,6 +131,7 @@ namespace TDM.Core
             Sfx("grab", best.pos);
             Feed(c.name + " tóm được " + best.name + "!", "bad");
             if (best.isPlayer) Banner(best.id, "BỊ TÓM RỒI, KHÔNG THOÁT ĐƯỢC NỮA!");
+            return true;
         }
         // cầm khỉ mà bấm chuột trái: chọn đòn theo góc nhìn lúc bấm (máy chủ cũng tính y hệt từ góc nhìn gửi lên).
         // Cúi hẳn xuống (qua PITCH_SLAM) = đập xuống sàn; ngẩng hẳn lên (qua PITCH_CRUSH) = bóp nát trên tay;
@@ -137,7 +141,7 @@ namespace TDM.Core
         public static int PitchKill(float p) => p <= PITCH_SLAM ? Kill.Slam : p >= PITCH_CRUSH ? Kill.Crush : Kill.Throw;
         public int KillChoice(Char c)
         {
-            if (c.bot) return c.hand2 && !opts.lowGore ? Kill.Tear : c.ai.killPick == Kill.Throw ? Kill.Throw : Kill.Slam;
+            if (c.bot) return c.ai.killPick == Kill.Throw ? Kill.Throw : c.ai.killPick == Kill.Crush ? Kill.Crush : Kill.Slam;
             return c.inp.lookP.HasValue ? PitchKill(c.inp.lookP.Value) : Kill.Throw;
         }
         // khoảng cách tới tường theo hướng quay mặt (ngang ngực), dùng chung cho luật chơi và gợi ý trên màn hình
@@ -303,41 +307,20 @@ namespace TDM.Core
             Push(new Ev("hit") { id = m.id });
             Sfx("wallsplat", p);
             Push(new Ev("splat") { id = m.id, by = by.id, p = p, dir = dir });
+            LeaveBody(m, by, -2, p, dir);
             Feed(by.name + " ném " + m.name + " nát bét vào tường!", "bad");
             if (m.isPlayer) Banner(m.id, "BẠN BỊ NÉM NÁT VÀO TƯỜNG");
             Push(new Ev("caught") { id = m.id });
         }
-        // G: nhổ một tay khỉ đang cầm (tay trái trước). Quái cầm luôn cánh tay đó thay vũ khí.
-        void RipArm(Char c)
-        {
-            var m = c.holding; if (m == null || c.ripCd > 0) return;
-            c.ripCd = 0.7f;
-            if (opts.lowGore) { if (c.isPlayer) Banner(c.id, "CHẾ ĐỘ ÍT MÁU: KHÔNG NHỔ TAY"); return; }
-            if (m.arms <= 0) { if (c.isPlayer) Banner(c.id, "KHỈ NÀY HẾT TAY ĐỂ NHỔ RỒI"); return; }
-            m.arms--; c.limb = m.id + 1;
-            string side = m.arms == 1 ? "L" : "R";
-            Sfx("armrip", m.pos);
-            Push(new Ev("limb") { id = m.id, by = c.id, side = side });
-            Feed(c.name + " nhổ phăng " + (side == "L" ? "tay trái" : "tay phải") + " của " + m.name + "!", "bad");
-            if (m.isPlayer) Banner(m.id, side == "L" ? "BỊ NHỔ MẤT TAY TRÁI" : "BỊ NHỔ MẤT CẢ HAI TAY");
-        }
-        void DropLimb(Char c)
-        {
-            c.limb = 0;
-            Push(new Ev("limbDrop") { by = c.id });
-            Sfx("thump", c.pos);
-        }
-        // quái tự buông khỉ đang cầm. Khỉ đã bị nhổ tay thì sống tiếp với số tay còn lại (chạy, leo chậm hơn).
+        // quái tự buông khỉ đang cầm (bản 24: khỉ không bao giờ mất tay)
         void LetGo(Char c)
         {
             var m = c.holding; if (m == null || m.grabbedBy != c) return;
             Release(m, false);
             c.grabCd = MathF.Max(c.grabCd, 1.2f);
             Sfx("grab", m.pos);
-            Push(new Ev("armlost") { id = m.id });
-            string arms = m.arms == 2 ? "" : m.arms == 1 ? " (còn một tay)" : " (không còn tay)";
-            Feed(c.name + " thả " + m.name + " ra" + arms + ".", "good");
-            if (m.isPlayer) Banner(m.id, m.arms == 2 ? "ĐƯỢC THẢ RA! CHẠY NGAY" : m.arms == 1 ? "ĐƯỢC THẢ RA, CÒN MỘT TAY: CHẠY CHẬM HƠN" : "ĐƯỢC THẢ RA, HẾT TAY: CHẠY CHẬM, KHÔNG LEO ĐƯỢC");
+            Feed(c.name + " thả " + m.name + " ra.", "good");
+            if (m.isPlayer) Banner(m.id, "ĐƯỢC THẢ RA! CHẠY NGAY");
         }
         void Release(Char m, bool escaped)
         {
@@ -350,11 +333,11 @@ namespace TDM.Core
             m.vel = new V3(fw.x * 5, 4.5f, fw.z * 5); m.invulnT = escaped ? 2.4f : 1.6f;
             if (escaped)
             {
-                m.arms = Math.Max(0, m.arms - 1); m.st.freed++; c.stunT = MathF.Max(c.stunT, 1.1f);
+                m.st.freed++; c.stunT = MathF.Max(c.stunT, 1.1f);
+                m.stamina = MathF.Min(m.stamina, 25); m.fearT = MathF.Max(m.fearT, 3.5f); // bản 24: thay cho mất tay: hụt hơi và choáng váng 3,5 giây (chạy chậm, không lướt)
                 Sfx("free", m.pos);
-                Feed(m.name + " thoát được! " + (m.arms == 1 ? "Mất tay trái!" : "Mất cả hai tay!"), "good");
-                Push(new Ev("armlost") { id = m.id });
-                if (m.isPlayer) Banner(m.id, m.arms == 1 ? "THOÁT! MẤT TAY TRÁI" : "THOÁT! HẾT TAY RỒI");
+                Feed(m.name + " thoát được!", "good");
+                if (m.isPlayer) Banner(m.id, "THOÁT RỒI! CHẠY NGAY");
             }
         }
         // đặt khỉ vừa hoá quái cạnh quái nhưng không lọt vào tường
@@ -410,6 +393,7 @@ namespace TDM.Core
                     Feed(by.name + " đã xé xác " + m.name + "!", "bad");
                     if (m.isPlayer) Banner(m.id, "BẠN ĐÃ BỊ XÉ XÁC");
                 }
+                LeaveBody(m, by, how, m.pos, fw);
             }
             Push(new Ev("caught") { id = m.id });
         }

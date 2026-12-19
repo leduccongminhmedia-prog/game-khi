@@ -16,13 +16,13 @@ namespace TDM.Client
         public St state = St.Boot;
         public Ui ui; public CamRig cam; public Camera camera;
         public Game G; public bool demo;
-        public MapSource src; public World world; LevelView level; PropsView props; Gore gore;
+        public MapSource src; public World world; LevelView level; PropsView props; Gore gore; readonly BodiesView bodiesV = new BodiesView();
         // bản 12: hai map (Tầng 0 và Tầng 0 nhỏ). Map nhỏ dựng lần đầu khi cần.
         MapSource srcBig, srcSmall; World worldBig, worldSmall; LevelView levelBig, levelSmall;
         readonly Dictionary<int, CharView> views = new Dictionary<int, CharView>();
         readonly DrawCtx ctx = new DrawCtx();
         Transform charRoot;
-        float acc, time, revealT, fpsAvg = 60, fpsT; int fpsShown = -1; bool showFps;
+        float acc, time, revealT, fpsAvg = 60, fpsT, ftWorst, slowT; int fpsShown = -1, worstShown = -1; bool showFps => Prefs.showFps;
         string role0 = "monkey", monName;
         public bool onlineAvailable => true;
         // chơi online: máy chủ chạy luật chơi, máy này chỉ gửi phím và vẽ lại ảnh chụp máy chủ gửi về
@@ -76,14 +76,14 @@ namespace TDM.Client
         public JObj SaveJ()
         {
             var mu = new List<object>(); foreach (var m in ui.mutes) mu.Add((double)m);
-            return new JObj { ["fur"] = Prefs.fur, ["skin"] = Prefs.skin, ["weap"] = Prefs.weap, ["fx"] = Prefs.fx, ["hat"] = Prefs.hat, ["scarf"] = Prefs.scarf, ["vol"] = (double)Prefs.vol, ["mus"] = (double)Prefs.mus, ["sens"] = (double)Prefs.sens, ["inv"] = Prefs.inv, ["qual"] = (double)Prefs.qual, ["fps"] = (double)Prefs.fps, ["fp"] = Prefs.fp, ["lang"] = Prefs.lang, ["mutes"] = mu, ["vib"] = Prefs.vib, ["tut"] = Prefs.tut, ["aim"] = Prefs.aim, ["gore"] = Prefs.lowGore, ["tsens"] = (double)Prefs.tsens, ["hud"] = (double)Prefs.hud, ["lay"] = Prefs.lay };
+            return new JObj { ["fur"] = Prefs.fur, ["skin"] = Prefs.skin, ["weap"] = Prefs.weap, ["fx"] = Prefs.fx, ["hat"] = Prefs.hat, ["scarf"] = Prefs.scarf, ["vol"] = (double)Prefs.vol, ["mus"] = (double)Prefs.mus, ["sens"] = (double)Prefs.sens, ["inv"] = Prefs.inv, ["qual"] = (double)Prefs.qual, ["fps"] = (double)Prefs.fps, ["fp"] = Prefs.fp, ["lang"] = Prefs.lang, ["mutes"] = mu, ["vib"] = Prefs.vib, ["tut"] = Prefs.tut, ["aim"] = Prefs.aim, ["gore"] = Prefs.lowGore, ["tsens"] = (double)Prefs.tsens, ["hud"] = (double)Prefs.hud, ["lay"] = Prefs.lay, ["sfps"] = Prefs.showFps };
         }
         public void ApplySave(JObj sv)
         {
             var d = Proto.CleanSave(sv);
             Prefs.fur = d.fur; Prefs.skin = d.skin; Prefs.weap = d.weap; Prefs.fx = d.fx; Prefs.hat = d.hat; Prefs.scarf = d.scarf;
             Prefs.vol = (float)d.vol; Prefs.mus = (float)d.mus; Prefs.sens = (float)d.sens; Prefs.inv = d.inv; Prefs.qual = d.qual; Prefs.fps = d.fps; Prefs.fp = d.fp;
-            Prefs.vib = d.vib; Prefs.aim = d.aim; Prefs.lowGore = d.gore; Prefs.tut = d.tut; Prefs.tsens = (float)d.tsens; Prefs.hud = (float)d.hud; Prefs.lay = d.lay; ui.ApplyLayout();
+            Prefs.vib = d.vib; Prefs.aim = d.aim; Prefs.lowGore = d.gore; Prefs.tut = d.tut; Prefs.tsens = (float)d.tsens; Prefs.hud = (float)d.hud; Prefs.lay = d.lay; Prefs.showFps = d.sfps; ui.ApplyLayout();
             ui.mutes.Clear(); foreach (var m in d.mutes) ui.mutes.Add(m);
             Prefs.Fix(); ApplyAudio(); ApplyQuality();
             saveSig = Json.Write(SaveJ());
@@ -102,6 +102,17 @@ namespace TDM.Client
         public void Quit() { Application.Quit(); }
         public void ApplyAudio() { if (AudioMgr.I) { AudioMgr.I.SetVol(Prefs.vol); AudioMgr.I.SetMusic(Prefs.mus); } }
         public void ApplyQuality() { Platform.ApplyQuality(Prefs.qual, camera, Prefs.fps); }
+        static string QualName(int q) => q <= 0 ? UiKit.L("Thấp", "Low") : q == 1 ? UiKit.L("Vừa", "Medium") : q == 2 ? UiKit.L("Cao", "High") : UiKit.L("Rất cao", "Ultra");
+        // bản 24: điện thoại ở mức hình "tự chọn" mà trong ván khung hình tụt dưới 80% mục tiêu suốt 6 giây thì tự hạ một mức (không lưu, chỉ trong lần chơi này)
+        void AutoQualityDrop(float dt)
+        {
+            if (!Platform.Mobile || Prefs.qual >= 0 || state != St.Play || Platform.CurQ <= 0) { slowT = 0; return; }
+            int target = Application.targetFrameRate > 0 ? Application.targetFrameRate : 60;
+            slowT = fpsAvg < target * 0.8f ? slowT + dt : Mathf.Max(0, slowT - dt * 2);
+            if (slowT < 6) return;
+            slowT = 0; Platform.AutoDrop++; ApplyQuality();
+            ui.Toast(UiKit.L("Máy đang hơi nặng: đã tự hạ mức hình xuống ", "Your device is struggling: graphics lowered to ") + QualName(Platform.CurQ));
+        }
         public void ApplyFull()
         {
             if (Application.isEditor || Platform.Mobile) return; // điện thoại luôn toàn màn hình
@@ -201,7 +212,7 @@ namespace TDM.Client
             acc = 0; HideShow();
             foreach (var c in G.chars) AddView(c);
             props = new PropsView(); props.Build(G, world, null);
-            gore.world = world; gore.Clear(); WarmGore(); gore.SetLow(Prefs.LowGore);
+            gore.world = world; gore.Clear(); bodiesV.Clear(); WarmGore(); gore.SetLow(Prefs.LowGore);
             var me = G.player ?? G.chars[0];
             cam.yaw = me.yaw; cam.pitch = -0.22f; cam.dist = me.monster ? 5.0f : 4.6f; cam.spec = me.id; cam.init = false; cam.deathT = 0; cam.demoT = 0;
             Controls.ClearPend();
@@ -220,7 +231,7 @@ namespace TDM.Client
             monName = null; acc = 0; sendT = 0; HideShow();
             foreach (var c in G.chars) AddView(c);
             props = new PropsView(); props.Build(G, world, null);
-            gore.world = world; gore.Clear(); WarmGore(); gore.SetLow(Prefs.LowGore);
+            gore.world = world; gore.Clear(); bodiesV.Clear(); WarmGore(); gore.SetLow(Prefs.LowGore);
             var me = G.player ?? G.chars[0];
             if (G.player != null && !G.player.monster) { var m = G.chars.Find(c => c.monster); monName = m?.name; }
             cam.yaw = me.yaw; cam.pitch = -0.22f; cam.dist = me.monster ? 5.0f : 4.6f; cam.spec = me.id; cam.init = false; cam.deathT = 0; cam.demoT = 0;
@@ -282,7 +293,7 @@ namespace TDM.Client
                 gore.Shred(v, new V3(0, 0, 1)); gore.Kill(v, new V3(1, 0, 0), new Transform[] { null, null }, new V3(0, 0, 1));
             }
             catch (System.Exception e) { Debug.LogException(e); }
-            gore.Clear(); gore.onSfx = snd;
+            gore.Clear(); bodiesV.Clear(); gore.onSfx = snd;
         }
 
         // ---------------- màn chờ: khỉ của bạn đứng trong hành lang, Quái Khỉ rình phía sau
@@ -369,13 +380,17 @@ namespace TDM.Client
         void Update()
         {
             float dt = Mathf.Min(0.1f, Time.unscaledDeltaTime); time += dt;
-            if (dt > 0) fpsAvg = Mathf.Lerp(fpsAvg, 1 / dt, 0.05f);
+            float rdt = Time.unscaledDeltaTime;
+            if (dt > 0) fpsAvg = Mathf.Lerp(fpsAvg, 1 / Mathf.Max(1e-4f, rdt), 0.05f);
+            ftWorst = Mathf.Max(ftWorst, rdt);
             Keys();
             if (ui != null && ui.fps)
             {
                 UiKit.Show(ui.fps, showFps);
-                fpsT -= dt; if (showFps && fpsT <= 0) { fpsT = 0.25f; int f = Mathf.RoundToInt(fpsAvg); if (f != fpsShown) { fpsShown = f; ui.fps.text = f + " FPS"; } } // 4 lần/giây, không tạo chuỗi mỗi khung
+                // bản 24: FPS + thời gian khung hình trung bình và chậm nhất trong nửa giây (4 lần/giây, chỉ tạo chuỗi khi số đổi)
+                fpsT -= dt; if (fpsT <= 0) { fpsT = 0.5f; if (showFps) { int f = Mathf.RoundToInt(fpsAvg), w = Mathf.RoundToInt(ftWorst * 1000); if (f != fpsShown || w != worstShown) { fpsShown = f; worstShown = w; ui.fps.text = f + " FPS · " + (1000f / Mathf.Max(1, fpsAvg)).ToString("0.0") + " ms · " + UiKit.L("chậm nhất ", "worst ") + w + " ms · " + QualName(Platform.CurQ); } } ftWorst = 0; }
             }
+            AutoQualityDrop(dt);
             if (state == St.Boot) return;
             Net.Pump();
             if (netWired)
@@ -415,8 +430,9 @@ namespace TDM.Client
                 DrawChars(dt);
                 props?.Tick(G, dt, time);
                 if (state != St.Pause) gore.Tick(dt);
+                bodiesV.Tick(G, gore, View, dt);
                 bool fpWanted = Prefs.fp && !demo && (state == St.Play || state == St.Pause) && G.player != null && G.player.alive && !G.player.escaped && !(cam.deathT > 0);
-                cam.Place(G, dt, time, demo, fpWanted, world, src.ceil > 0 ? src.ceil : (float?)null, View, gore.LastCenter());
+                cam.Place(G, dt, time, demo, fpWanted, world, src.ceil > 0 ? src.ceil : (float?)null, View, bodiesV.CorpseOf(G.player != null ? G.player.id : -1) ?? gore.LastCenter());
             }
             else if (state == St.Menu) TickShow(dt);
             level?.Tick(time, G != null ? G.Tension : 0);
@@ -461,7 +477,7 @@ namespace TDM.Client
         }
         void SwapView(Char c)
         {
-            if (views.TryGetValue(c.id, out var old)) { DropLimb(c.id); old.Destroy(); }
+            if (views.TryGetValue(c.id, out var old)) old.Destroy();
             AddView(c);
         }
         float Danger()
@@ -489,7 +505,7 @@ namespace TDM.Client
         // ---------------- phím chung
         void Keys()
         {
-            if (Input.GetKeyDown(KeyCode.F3)) showFps = !showFps;
+            if (Input.GetKeyDown(KeyCode.F3)) { Prefs.showFps = !Prefs.showFps; ui.RefreshSettingsIfOpen(); }
             if (Input.GetKeyDown(KeyCode.F11)) { Prefs.full = !Prefs.full; ApplyFull(); }
             if (online && ui.chatOpen)
             {
@@ -556,8 +572,8 @@ namespace TDM.Client
                 case "shred": ShredFx(e, P); break;
                 case "crush": case "slam": case "splat": SmashFx(e, P); break;
                 case "throw": if (P != null && e.id == P.id) { cam.shake = Mathf.Max(cam.shake, 0.35f); ui.flash = 0.25f; } break;
-                case "limb": { LimbFx(e, P); var cv = View(e.id); if (cv?.rig != null) cv.rig.hurtT = Rigged.HURT_D; var mv = View(e.by); if (mv?.rig != null) mv.rig.yankT = Rigged.YANK_D; break; }
-                case "limbDrop": DropLimb(e.by); break;
+                case "bodyPick": case "bodyDrop": { var mv = View(e.id); if (mv?.rig != null) { if (e.type == "bodyPick") mv.rig.snatchT = Rigged.SNATCH_D; else mv.rig.openT = Rigged.OPEN_D; } break; }
+                case "bodyThrow": { var mv = View(e.id); if (mv?.rig != null) mv.rig.openT = Rigged.OPEN_D; if (P != null && e.id == P.id) cam.shake = Mathf.Max(cam.shake, 0.15f); break; }
                 case "gore": { var c = Ch(e.id); if (c == null) break; gore.Burst(Cv.P(c.pos.x, c.pos.y + 0.9f, c.pos.z), Vector3.up, 140); NearBlood(c.pos, 0.7f); break; }
                 case "caught":
                     {
@@ -584,7 +600,6 @@ namespace TDM.Client
                         if (P != null && c == P) cam.shake = Mathf.Max(cam.shake, 0.3f);
                         break;
                     }
-                case "hand": { var c = Ch(e.id); if (c != null && P != null && c == P) { Sfx.Play("hand"); ui.Banner(c.hand2 ? L2("Cầm 2 tay: đòn đánh thành xé đôi", "Two hands: attack tears in half") : L2("Cầm 1 tay", "One hand"), 1.2f); } break; }
                 case "dash": { var c = Ch(e.id); if (c == null) break; props?.Dash(c.pos); View(e.id)?.DashFx(); if (P != null && c == P) { cam.shake = Mathf.Max(cam.shake, 0.08f); cam.kick = 1; } break; }
                 case "gates": props?.OpenGates(e.idx); break;
                 case "armlost": ui.ForceList(G); break;
@@ -637,82 +652,33 @@ namespace TDM.Client
             var c = Ch(id); v.SetVisible(was && c != null && c.alive);
         }
         void MeDied(float shake) { cam.deathT = 3.8f; ui.blood = 1; cam.shake = shake; Sfx.Play("lose"); }
+        // bản 24: cú giết không cắt nhân vật thành mảnh nữa: chỉ máu, thịt vụn; xác nguyên vẹn do BodiesView vẽ (nhặt lên được)
+        Vector3 CubCenter(int id) { var c = Ch(id); return c != null ? Cv.P(c.pos.x, c.pos.y + c.r + c.h * 0.5f, c.pos.z) : Vector3.zero; }
         void KillFx(Ev e, Char P)
         {
-            var k = View(e.by); var right = e.right ?? new V3(1, 0, 0); var fw = new V3(-right.z, 0, right.x);
-            var hands = k != null ? new[] { k.Bone("PalmL"), k.Bone("PalmR") } : new Transform[] { null, null };
-            WithVisible(e.id, v => gore.Kill(v, right, hands, fw));
+            var right = e.right ?? new V3(1, 0, 0); var fw = new V3(-right.z, 0, right.x);
+            gore.BloodAt(CubCenter(e.id), Cv.P(fw), 1.1f);
             if (e.p.HasValue) NearBlood(e.p.Value, 1);
             if (P != null && e.id == P.id) MeDied(0.6f);
             if (P != null && e.by == P.id) { ui.blood = Mathf.Max(ui.blood, 0.85f); cam.shake = Mathf.Max(cam.shake, 0.5f); }
         }
         void ShredFx(Ev e, Char P)
         {
-            WithVisible(e.id, v => gore.Shred(v, e.dir ?? new V3(0, 0, 1)));
+            gore.BloodAt(CubCenter(e.id), Cv.P(e.dir ?? new V3(0, 0, 1)), 1.2f);
             if (e.p.HasValue) NearBlood(e.p.Value, 1.1f);
             if (P != null && e.id == P.id) MeDied(0.7f);
             if (P != null && e.by == P.id) { ui.blood = Mathf.Max(ui.blood, 0.9f); cam.shake = Mathf.Max(cam.shake, 0.55f); }
         }
         void SmashFx(Ev e, Char P)
         {
-            var k = View(e.by);
-            WithVisible(e.id, v =>
-            {
-                if (e.type == "splat" && e.p.HasValue)
-                {
-                    var pp = e.p.Value; var dd = e.dir ?? V3.Zero; float cr = Ch(e.id)?.r ?? 0.4f; v.rig.wrap.pos = new V3(pp.x - dd.x * cr, pp.y - 0.45f, pp.z - dd.z * cr); // thân khỉ áp sát mặt tường, không lọt vào trong v.rig.wrap.UpdateWorld(); v.view.Sync();
-                }
-                if (e.type == "crush")
-                {
-                    string ws = k != null && k.weapSide == "L" ? "R" : "L";
-                    gore.Crush(v, k != null ? (k.Bone("Palm" + ws) ?? k.Bone("PalmL")) : null);
-                }
-                else if (e.type == "slam") gore.Slam(v, e.dir ?? new V3(0, 0, 1));
-                else gore.Splat(v, e.p ?? Ch(e.id).pos, e.dir ?? new V3(0, 0, 1));
-            });
             var p = e.p ?? Ch(e.id).pos;
+            if (e.type == "crush") { var k = View(e.by); var hand = k != null ? (k.Bone(k.weapSide == "L" ? "PalmR" : "PalmL") ?? k.Bone("PalmL")) : null; gore.BloodAt(hand ? hand.position : CubCenter(e.id), Vector3.zero, 0.7f); if (hand) Gore.Drip(hand, 2.2f); }
+            else if (e.type == "slam") gore.BloodAt(Cv.P(p.x, p.y + 0.3f, p.z), Cv.P(e.dir ?? new V3(0, 0, 1)), 1.3f);
+            else gore.BloodAt(Cv.P(p), Cv.P(e.dir ?? new V3(0, 0, 1)) * -1, 1.1f);
             NearBlood(p, e.type == "crush" ? 1 : 1.2f);
             if (P != null && e.id == P.id) MeDied(0.7f);
             if (P != null && e.by == P.id) { ui.blood = Mathf.Max(ui.blood, 0.9f); cam.shake = Mathf.Max(cam.shake, e.type == "slam" ? 0.7f : 0.5f); }
             else if ((camera.transform.position - Cv.P(p)).magnitude < 18) cam.shake = Mathf.Max(cam.shake, e.type == "slam" ? 0.35f : 0.2f);
-        }
-        // nhổ tay khỉ: cánh tay rời gắn vào bàn tay cầm vũ khí của quái (thay vũ khí)
-        void LimbFx(Ev e, Char P)
-        {
-            var o = View(e.id); var k = View(e.by); if (o == null || k == null || k.rig == null) return;
-            DropLimb(e.by);
-            GameObject g = null;
-            WithVisible(e.id, v => g = gore.Limb(v, e.side ?? "L"));
-            var c = Ch(e.id); if (c != null) NearBlood(c.pos, 0.6f);
-            if (P != null && e.id == P.id) { ui.blood = Mathf.Max(ui.blood, 0.8f); cam.shake = Mathf.Max(cam.shake, 0.45f); ui.flash = 0.4f; }
-            if (!g) return;
-            var palm = k.Bone("Palm" + k.weapSide); if (!palm) { Destroy(g); return; }
-            var lossy = palm.lossyScale.x; float inv = 1 / Mathf.Max(1e-4f, lossy);
-            var wp = palm.Find("weapon");
-            var grip = palm.TransformPoint(Cv.P(0.01f, 0.2f, 0.08f));
-            Vector3 dirW = Vector3.zero;
-            if (wp)
-            {
-                var rs = wp.GetComponentsInChildren<Renderer>();
-                if (rs.Length > 0) { var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds); dirW = b.center - grip; }
-            }
-            if (dirW.sqrMagnitude < 1e-6f) { var cy = Ch(e.by).yaw; dirW = Cv.P(Mathf.Sin(cy), 0.6f, Mathf.Cos(cy)); }
-            dirW.Normalize();
-            g.transform.SetParent(palm, false);
-            g.transform.localScale = Vector3.one * inv;
-            g.transform.localPosition = Cv.P(0.01f, 0.2f, 0.08f);
-            g.transform.rotation = Quaternion.FromToRotation(Vector3.up, dirW);
-            if (wp) wp.gameObject.SetActive(false);
-            k.limbObj = g; k.limbPalm = palm;
-            Gore.Drip(g.transform, 6, 0.5f);
-        }
-        void DropLimb(int id)
-        {
-            var k = View(id); if (k == null || !k.limbObj) return;
-            var g = k.limbObj; k.limbObj = null;
-            if (k.limbPalm) { var wp = k.limbPalm.Find("weapon"); if (wp) wp.gameObject.SetActive(true); }
-            var c = Ch(id); float y = c != null ? c.yaw : 0;
-            try { gore.DropLimb(g, Cv.P(Mathf.Sin(y) * 1.5f, 1.2f, Mathf.Cos(y) * 1.5f)); } catch (System.Exception ex) { Debug.LogException(ex); }
         }
         void NearBlood(V3 p, float k)
         {

@@ -14,10 +14,11 @@ using Char = TDM.Core.Char;
 namespace TDM.Client
 {
     // một nút cảm ứng: bấm xuống / thả ra, nhiều ngón cùng lúc được
-    public class TouchBtn : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
+    public class TouchBtn : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler
     {
         public System.Action down, up;
-        public bool held, on;
+        public bool held, on, look = true; // look: kéo ngón đang giữ nút thì vẫn xoay được máy quay (bản 24)
+        public int presses; // số lần bấm (bài thử tự động đếm)
         Image img; int pid = int.MinValue;
         public Image cd; public Text count; // vòng hồi chiêu, số còn lại
         static readonly Color OnCol = new Color(1f, 0.72f, 0.38f, 1), Press = new Color(0.78f, 0.78f, 0.78f, 1);
@@ -26,8 +27,9 @@ namespace TDM.Client
         {
             if (held) return;
             held = true; pid = e.pointerId; transform.localScale = Vector3.one * 0.9f; if (img) img.color = Press;
-            down?.Invoke();
+            presses++; down?.Invoke();
         }
+        public void OnDrag(PointerEventData e) { if (look && e.pointerId == pid) Controls.lookDelta += e.delta; }
         public void OnPointerUp(PointerEventData e) { if (e.pointerId == pid) Release(); }
         void OnDisable() { if (held) Release(); }
         void Release()
@@ -115,15 +117,15 @@ namespace TDM.Client
     public partial class Ui
     {
         RectTransform tLayer; TouchPad tPad;
-        TouchBtn tAttack, tJump, tPrim, tLunge, tDash, tRoar, tRip, tRelease, tRun, tUse, tWave, tView, tPause, tChat, tVoice, tSpec, tItem, tPing, tSkill;
+        TouchBtn tAttack, tJump, tPrim, tLunge, tDash, tRoar, tRelease, tRun, tUse, tWave, tView, tPause, tChat, tVoice, tSpec, tItem, tPing, tSkill;
         public bool nearUse; // có thứ để nhặt / sửa ngay cạnh (HUD tính)
         static Sprite TS(string n) => UiArt.Get("touch2/" + n + ".png");
         // chữ dưới nút (ảnh nút chỉ có biểu tượng, chữ theo ngôn ngữ do mã vẽ)
         static readonly Dictionary<string, string[]> TLAB = new Dictionary<string, string[]>
         {
             ["attack"] = new[] { "Tấn công", "Attack" }, ["punch"] = new[] { "Đấm", "Punch" }, ["jump"] = new[] { "Nhảy", "Jump" }, ["grab"] = new[] { "Tóm", "Grab" },
-            ["hand1"] = new[] { "Cầm 1 tay", "1 hand" }, ["hand2"] = new[] { "Cầm 2 tay", "2 hands" }, ["fire"] = new[] { "Bắn", "Shoot" }, ["lunge"] = new[] { "Lao", "Lunge" },
-            ["dash"] = new[] { "Lướt", "Dash" }, ["roar"] = new[] { "Gầm", "Roar" }, ["rip"] = new[] { "Nhổ tay", "Rip arm" }, ["release"] = new[] { "Thả", "Release" },
+            ["pickbody"] = new[] { "Nhặt xác", "Pick body" }, ["pickarm"] = new[] { "Nhặt tay", "Pick arm" }, ["throw"] = new[] { "Ném", "Throw" }, ["putdown"] = new[] { "Đặt xuống", "Put down" }, ["fire"] = new[] { "Bắn", "Shoot" }, ["lunge"] = new[] { "Lao", "Lunge" },
+            ["dash"] = new[] { "Lướt", "Dash" }, ["roar"] = new[] { "Gầm", "Roar" }, ["release"] = new[] { "Thả", "Release" },
             ["drop"] = new[] { "Bỏ ná", "Drop" }, ["spec"] = new[] { "Đổi người", "Switch" }, ["run"] = new[] { "Chạy", "Run" }, ["use"] = new[] { "Nhặt · Sửa", "Use" },
             ["wave"] = new[] { "Vẫy tay", "Wave" }, ["view"] = new[] { "Góc nhìn", "View" }, ["pause"] = new[] { "", "" }, ["chat"] = new[] { "Chat", "Chat" }, ["voice"] = new[] { "Nói", "Talk" },
             ["light"] = new[] { "Đèn pin", "Flashlight" }, ["smoke"] = new[] { "Bom khói", "Smoke" }, ["bandage"] = new[] { "Băng", "Bandage" }, ["hide"] = new[] { "Trốn", "Hide" },
@@ -176,22 +178,23 @@ namespace TDM.Client
             tDef.Clear(); tDef["stick"] = new TDef { rt = tPad.stickBase, pos = tPad.home, size = 230, ax = 0, ay = 0, art = "stick_base" };
 
             // cụm nút góc phải dưới (toạ độ là tâm nút tính từ góc phải dưới)
-            tAttack = TBtn("attack", 150, -135, 140); // bản 23: cụm nút nhỏ hơn ~30%, xếp vòng quanh nút chính ở góc phải dưới tAttack.down = () => Controls.Press(Controls.Act.Attack);
+            // bản 23: cụm nút nhỏ hơn ~30%, xếp vòng quanh nút chính ở góc phải dưới.
+            // bản 24: lệnh bấm của Tấn công, Chạy và Quái ở đây trước nằm sau dấu // nên ba nút này không làm gì
+            tAttack = TBtn("attack", 150, -135, 140); tAttack.down = () => Controls.Press(Controls.Act.Attack);
             tJump = TBtn("jump", 104, -300, 90); tJump.down = () => Controls.Press(Controls.Act.Jump);
             tPrim = TBtn("grab", 100, -280, 235); tPrim.down = () => Controls.Press(Controls.Act.Primary);
             tLunge = TBtn("lunge", 96, -120, 300); tLunge.down = () => Controls.Press(Controls.Act.Lunge);
             tDash = TBtn("dash", 96, -120, 300); tDash.down = () => Controls.Press(Controls.Act.Lunge);
             tRoar = TBtn("roar", 92, -470, 90); tRoar.down = () => Controls.Press(Controls.Act.Roar);
-            tRip = TBtn("rip", 92, -500, 215); tRip.down = () => Controls.Press(Controls.Act.Drop); AddCount(tRip);
-            tRelease = TBtn("release", 92, -580, 345); tRelease.down = () => { var pl = R.G?.player; Controls.Press(pl != null && !pl.monster ? Controls.Act.Drop : Controls.Act.Emote); }; // quái: thả khỉ đang cầm; khỉ: bỏ ná xuống
+            tRelease = TBtn("release", 92, -580, 345); tRelease.down = () => { var pl = R.G?.player; Controls.Press(pl != null && !pl.monster ? Controls.Act.Drop : Controls.Act.Emote); }; // quái: thả khỉ / xác đang cầm; khỉ: bỏ ná xuống
             tSpec = TBtn("spec", 140, -135, 140); tSpec.down = () => Controls.Press(Controls.Act.Attack);
             // bên trái, trên cần gạt: chạy (bấm bật / tắt để khỏi phải giữ thêm một ngón), nhặt / sửa (giữ)
             AddCd(tLunge); AddCd(tDash); AddCd(tRoar);
-            tRun = TBtn("run", 92, 340, 300, 0, 0); // bản 20: cạnh phải cần gạt (bản 19 bị đè lên bản đồ nhỏ) tRun.down = () => { Controls.sprintHeld = !Controls.sprintHeld; };
+            tRun = TBtn("run", 92, 340, 300, 0, 0); tRun.down = () => { Controls.sprintHeld = !Controls.sprintHeld; }; // bản 20: cạnh phải cần gạt
             tUse = TBtn("use", 96, 360, 95, 0, 0); tUse.down = () => Controls.useHeld = true; tUse.up = () => Controls.useHeld = false;
             // bản 11: vật phẩm đang cầm (đèn pin / bom khói / băng) và ping "Quái ở đây"
             tItem = TBtn("light", 92, -500, 215); tItem.down = () => Controls.Press(Controls.Act.Item);
-            tPing = TBtn("ping", 72, -450, -48, 1, 1); // bản 23: lên hàng nút nhỏ góc phải trên tPing.down = () => Controls.Press(Controls.Act.Ping); AddCd(tPing);
+            tPing = TBtn("ping", 72, -450, -48, 1, 1); tPing.down = () => Controls.Press(Controls.Act.Ping); AddCd(tPing); // bản 23: hàng nút nhỏ góc phải trên
             // bản 15: kỹ năng riêng của mặt quái (đánh hơi / tàng hình / đặt bẫy)
             tSkill = TBtn("skill", 88, -400, 310); tSkill.down = () => Controls.Press(Controls.Act.Skill); AddCd(tSkill);
             { var sim = tSkill.GetComponent<Image>(); var sp0 = TS("skill_sense"); if (sp0) { sim.sprite = sp0; sim.color = Color.white; } }
@@ -205,9 +208,16 @@ namespace TDM.Client
             { var asp = UiArt.Get("lobby/m_18.png"); tAge = Img(tLayer, Color.white, asp ?? Round, "t-age"); tAge.preserveAspect = true; tAge.raycastTarget = false; if (!asp) tAge.color = new Color(0.08f, 0.08f, 0.08f, 0.9f);
               At(tAge.rectTransform, 1, 1, 46, 46, -30, -146, 0.5f, 0.5f); tDef["age"] = new TDef { rt = tAge.rectTransform, pos = new Vector2(-30, -146), size = 46, ax = 1, ay = 1, art = "age" };
               tAgeT = Txt(tAge.transform, "", 20, Theme.Ink, TextAnchor.MiddleCenter, true, "t", false); Fill(tAgeT.rectTransform); tAgeT.raycastTarget = false; }
+            foreach (var b in new[] { tPause, tView, tWave, tChat, tVoice, tPing, tRun }) b.look = false;
             ApplyLayout();
         }
         Image tAge; Text tAgeT;
+        // bản 24: lớp đổi liên tục (HUD, nút cảm ứng) có Canvas riêng: đổi chữ / vòng hồi chiêu chỉ dựng lại lớp đó, không dựng lại cả giao diện
+        static void SubCanvas(RectTransform rt)
+        {
+            if (!rt || rt.GetComponent<Canvas>()) return;
+            rt.gameObject.AddComponent<Canvas>(); rt.gameObject.AddComponent<GraphicRaycaster>();
+        }
         // nhãn tuổi: ảnh "18+" có sẵn chữ; vùng khác (ví dụ 16+) thì vẽ chữ lên nền tối
         void TickAge() { if (!tAge) return; string l = Net.AgeLabel; bool art = l == "18+" && UiArt.Get("lobby/m_18.png") != null; if (tAge.sprite != (art ? UiArt.Get("lobby/m_18.png") : Round)) { tAge.sprite = art ? UiArt.Get("lobby/m_18.png") : Round; tAge.color = art ? Color.white : new Color(0.08f, 0.08f, 0.08f, 0.9f); } var tt = art ? "" : l; if (tAgeT.text != tt) tAgeT.text = tt; }
 
@@ -215,7 +225,7 @@ namespace TDM.Client
         public class TDef { public RectTransform rt; public Vector2 pos; public float size, ax, ay; public string art; }
         readonly Dictionary<string, TDef> tDef = new Dictionary<string, TDef>();
         // tên nút hiện trong màn chỉnh (nút chỉ thấy khi trực tuyến vẫn chỉnh được)
-        static readonly string[] LayNames = { "stick", "attack", "jump", "grab", "lunge", "roar", "rip", "release", "run", "use", "light", "ping", "skill", "pause", "view", "wave", "chat", "voice", "age" };
+        static readonly string[] LayNames = { "stick", "attack", "jump", "grab", "lunge", "roar", "release", "run", "use", "light", "ping", "skill", "pause", "view", "wave", "chat", "voice", "age" };
         public static Dictionary<string, Vector3> ParseLay(string s)
         {
             var d = new Dictionary<string, Vector3>();
@@ -260,46 +270,49 @@ namespace TDM.Client
         {
             if (!tLayer) return;
             var p = G.player; if (p == null) return;
-            bool alive = p.alive && !p.escaped, mon = p.monster, held = p.grabbedBy != null;
-            bool hold = mon && p.holding != null;
+            bool alive = p.alive && !p.escaped, mon = p.monster, held = p.grabbedBy != null, hid = alive && p.hideIn >= 0;
+            bool hold = mon && p.holding != null;                 // quái đang cầm khỉ sống
+            var carry = mon ? G.Carried(p) : null;                // bản 24: quái đang cầm xác / cánh tay
+            bool free = alive && !held && !hid;                   // đi lại bình thường (không bị tóm, không trốn tủ)
             Show(tPad, true);
-            Show(tPad.stickBase, alive);
-            Show(tAttack, alive); Show(tSpec, !alive);
-            if (alive) TSet(tAttack, mon ? "attack" : "punch");
-            Show(tJump, alive);
-            // nút phụ: quái tóm / đổi cầm 1-2 tay; khỉ có súng cao su thì bắn
-            // bản 18: đang cầm khỉ thì nút này đổi cầm 1 tay / 2 tay (hình cho biết bấm sẽ sang cách nào)
-            bool prim = alive && !held && ((mon && (p.holding == null || p.killK == 0)) || p.gun != null);
+            Show(tPad.stickBase, free);
+            // nút chính: quái chém / giết khỉ đang cầm / ném xác; khỉ đấm; bị tóm thì nút này thành Giãy; chết thì đổi người xem
+            Show(tSpec, !alive);
+            Show(tAttack, alive && !hid && !held);
+            if (alive) { if (!mon) TSet(tAttack, "punch"); else if (carry != null) TSet(tAttack, "attack", "throw"); else TSet(tAttack, "attack"); }
+            // nhảy (bị tóm thì khỉ không tự thoát được, chỉ đồng đội cứu, nên ẩn cả nhảy lẫn đấm)
+            Show(tJump, free);
+            // nút phụ: quái tóm khỉ hoặc nhặt xác; khỉ có ná thì bắn
+            Body near = mon && free && !hold && carry == null ? G.BodyInReach(p) : null;
+            bool prim = free && ((mon && !hold && (carry == null || G.CubInReach(p))) || (!mon && p.gun != null)); // đang cầm xác mà có khỉ gần: Tóm bỏ xác, tóm khỉ
             Show(tPrim, prim);
-            if (prim) { if (!mon) TSet(tPrim, "fire"); else if (hold) TSet(tPrim, p.hand2 ? "hand1" : "hand2"); else TSet(tPrim, "grab"); }
-            Show(tLunge, alive && mon); Show(tRoar, alive && mon && !p.infected && !hold);
-            // cầm 1 tay: nút này nhổ tay khỉ; cầm 2 tay: nút này xé đôi (chữ XÉ hiện trên nút)
-            Show(tRip, alive && mon && ((hold && G.mode != "nhiem") || (!hold && p.limb > 0)));
-            tRip.Count(hold && G.mode != "nhiem" ? (I18n.En ? "TEAR" : "XÉ") : "");
-            Show(tRelease, alive && ((hold && p.killK == 0) || (!mon && !held && p.gun != null))); // khỉ chỉ thấy nút Thả khi đang cầm ná
-            TSet(tRelease, "release", mon ? "release" : "drop");
-            Show(tDash, alive && !mon);
-            var sk = Game.SkillOf(p); Show(tSkill, alive && mon && sk != null && !hold); if (sk != null) { TSet(tSkill, "skill_" + sk); tSkill.Cd(p.skillCd / Game.SkillCdOf(sk)); } // bản 18: nút có hình theo kỹ năng
+            if (prim) { if (!mon) TSet(tPrim, "fire"); else if (near != null && !G.CubInReach(p)) TSet(tPrim, "grab", near.kind == 0 ? "pickbody" : "pickarm"); else TSet(tPrim, "grab"); }
+            // thả: quái buông khỉ / đặt xác xuống; khỉ bỏ ná
+            bool rel = free && ((hold && p.killK == 0) || carry != null || (!mon && p.gun != null));
+            Show(tRelease, rel);
+            if (rel) TSet(tRelease, "release", !mon ? "drop" : carry != null ? "putdown" : "release");
+            Show(tLunge, free && mon && !hold); Show(tRoar, free && mon && !p.infected && !hold);
+            Show(tDash, free && !mon);
+            var sk = Game.SkillOf(p); Show(tSkill, free && mon && sk != null && !hold); if (sk != null) { TSet(tSkill, "skill_" + sk); tSkill.Cd(p.skillCd / Game.SkillCdOf(sk)); }
             if (mon) { tLunge.Cd(p.lungeCd / Game.LungeCd(p)); tRoar.Cd(p.roarCd / Game.RoarCdOf(p)); }
             else tDash.Cd(p.dashCd / Tuning.Dash.cd);
-            Show(tRun, alive && !held);
+            Show(tRun, free);
             if (!alive && Controls.sprintHeld) Controls.sprintHeld = false;
             tRun.SetOn(Controls.sprintHeld);
             // nút dùng đổi theo chỗ đứng: nhặt / sửa, trốn vào tủ, ra khỏi tủ, quái mở tủ
-            bool hid = alive && p.hideIn >= 0;
-            Show(tUse, alive && (nearUse || tUse.held) && (!mon || G.NearLocker(p, Tuning.OpenReach, false) >= 0));
-            if (alive)
+            bool useOn = alive && !held && (hid || tUse.held || (mon ? G.NearLocker(p, Tuning.OpenReach, false) >= 0 && !hold : nearUse || (p.ground && G.NearLocker(p, Tuning.LockerReach, false) >= 0)));
+            Show(tUse, useOn);
+            if (useOn)
             {
                 if (hid) TSet(tUse, "hide", "unhide");
                 else if (mon) TSet(tUse, "hide", "open");
                 else if (p.ground && G.NearLocker(p, Tuning.LockerReach, false) >= 0 && !NearPick(G, p)) TSet(tUse, "hide");
                 else TSet(tUse, "use");
             }
-            bool it = alive && !mon && !held && !hid && p.item != 0;
+            bool it = free && !mon && p.item != 0;
             Show(tItem, it); if (it) TSet(tItem, p.item == ItemK.Light ? "light" : p.item == ItemK.Smoke ? "smoke" : "bandage");
             Show(tPing, alive && !mon && !held); if (!mon) tPing.Cd(p.pingCd / Tuning.PingCd);
-            if (hid) { Show(tAttack, false); Show(tJump, false); Show(tDash, false); Show(tRun, false); Show(tWave, false); Show(tRelease, false); Show(tPrim, false); Show(tPad.stickBase, false); }
-            Show(tWave, alive && !held && !hold); Show(tView, alive);
+            Show(tWave, free && !hold && carry == null); Show(tView, alive);
             Show(tChat, R.online); Show(tVoice, R.online && room != null && Net.Adult);
             tVoice.SetOn(tVoice.held);
         }

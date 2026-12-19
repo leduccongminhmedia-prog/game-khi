@@ -21,7 +21,13 @@ namespace TDM.Client
             {
                 if (m.images[i] == null) continue;
                 var t = new Texture2D(2, 2, TextureFormat.RGBA32, true);
-                if (t.LoadImage(m.images[i])) { t.wrapMode = TextureWrapMode.Repeat; t.anisoLevel = 4; tex[i] = t; }
+                if (t.LoadImage(m.images[i]))
+                {
+                    t.wrapMode = TextureWrapMode.Repeat; t.anisoLevel = Platform.Mobile ? 1 : 4;
+                    // bản 24: điện thoại nén ảnh vân mô hình (ETC2/ASTC tuỳ máy) và bỏ bản sao trong RAM: ít bộ nhớ, đỡ băng thông GPU
+                    if (Platform.Mobile) { try { t.Compress(false); } catch { } t.Apply(false, true); }
+                    tex[i] = t;
+                }
             }
             meshes = new Mesh[m.meshes.Count];
             for (int i = 0; i < meshes.Length; i++) meshes[i] = BuildMesh(m.meshes[i]);

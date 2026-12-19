@@ -124,6 +124,7 @@ namespace TDM.Client
             var fr = New("fps", L1); HList(fr, 6, 0, TextAnchor.MiddleLeft); LE(fr, CW, 54); oFps.Clear();
             foreach (var fv in FPSV) { int v = fv; oFps.Add(OptArt(fr, v == 0 ? T("Tự động") : v < 0 ? T("Tối đa") : v.ToString(), 19, v == 0 ? 118 : v < 0 ? 100 : 70, 52, () => { Prefs.fps = v; R.ApplyQuality(); RefreshSettings(); })); }
             oQualNote = Txt(L1, "", 17, Ash, TextAnchor.MiddleLeft); LE(oQualNote, CW, 26);
+            oShowFps = AToggle(SRow(L1, Platform.Mobile ? L("Hiện FPS và thời gian khung hình", "Show FPS and frame time") : L("Hiện FPS và thời gian khung hình (F3)", "Show FPS and frame time (F3)"), CW), Prefs.showFps, v => Prefs.showFps = v); // bản 24
             if (!Platform.Mobile) oFull = AToggle(SRow(L1, T("Toàn màn hình (F11)"), CW), Prefs.full, v => { Prefs.full = v; R.ApplyFull(); });
             // cột phải: điều khiển
             SHead(R1, "Điều khiển", CW);
@@ -274,11 +275,15 @@ namespace TDM.Client
             // thanh trên phải: Cấp, chuối, + Nạp
             var tr = LChip(s, 470, 74); At(tr.rectTransform, 1, 1, 470, 74, -36, -26, 1, 1); HList(tr, 12, 16, TextAnchor.MiddleRight); tr.raycastTarget = false;
             var lv = Txt(tr.transform, "", 26, Bone, TextAnchor.MiddleRight, true, "lv", false); lv.font = FHead; LE(lv, -1, 64, 1); lv.horizontalOverflow = HorizontalWrapMode.Overflow; walletTexts.Add(lv);
-            var bn = UiArt.Get("hud/banana.png"); if (bn) { var bi = Img(tr.transform, Color.white, bn, "banana"); bi.preserveAspect = true; LE(bi, 40, 40); }
-            var wt = Txt(tr.transform, "", 28, Amber, TextAnchor.MiddleLeft, true, "wallet", false); wt.font = FHead; LE(wt, 90, 64); wt.name = "wallet"; walletTexts.Add(wt);
-            var np = UiArt.Get("lobby/m_nap.png");
-            if (np) { var ni = Img(tr.transform, Color.white, np, "nap", true); ni.preserveAspect = true; LE(ni, 140, 52); var nb = ni.gameObject.AddComponent<Button>(); nb.targetGraphic = ni; nb.onClick.AddListener(() => { OnClickSfx?.Invoke(); Show("topup"); }); ni.gameObject.AddComponent<PressPop>(); }
-            else Btn(tr.transform, "+ Nạp", () => Show("topup"), "main", 22, 130, 52);
+            if (UiArt.Get("nap/bar.png")) BananaBar(tr.transform, 220); // bản 24: thanh đếm chuối của bạn, "+" mở Nạp chuối
+            else
+            {
+                var bn = UiArt.Get("hud/banana.png"); if (bn) { var bi = Img(tr.transform, Color.white, bn, "banana"); bi.preserveAspect = true; LE(bi, 40, 40); }
+                var wt = Txt(tr.transform, "", 28, Amber, TextAnchor.MiddleLeft, true, "wallet", false); wt.font = FHead; LE(wt, 90, 64); wt.name = "wallet"; walletTexts.Add(wt);
+                var np = UiArt.Get("lobby/m_nap.png");
+                if (np) { var ni = Img(tr.transform, Color.white, np, "nap", true); ni.preserveAspect = true; LE(ni, 140, 52); var nb = ni.gameObject.AddComponent<Button>(); nb.targetGraphic = ni; nb.onClick.AddListener(() => { OnClickSfx?.Invoke(); Show("topup"); }); ni.gameObject.AddComponent<PressPop>(); }
+                else Btn(tr.transform, "+ Nạp", () => Show("topup"), "main", 22, 130, 52);
+            }
             // cột trái
             var col = New("col", s); At(col, 0, 0.5f, 620, 10, 70, -36, 0, 0.5f); VList(col, 12, 0, TextAnchor.UpperLeft); Fit(col);
             var lg = UiArt.Get("lobby/m_logo.png");

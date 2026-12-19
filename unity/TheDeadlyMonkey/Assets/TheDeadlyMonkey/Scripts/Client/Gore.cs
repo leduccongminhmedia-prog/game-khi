@@ -388,6 +388,66 @@ namespace TDM.Client
             var h = new Half { g = g, s = 1, side = Vector3.right, vel = vel, ang = new Vector3(rf(-6, 6), rf(-6, 6), rf(-6, 6)), samples = lo ? new List<Vector3>(lo.samples) : new List<Vector3>(), rad = lo ? lo.rad : 0.08f, poolS = 0.6f, sprayT = 0.6f };
             halves.Add(h); Body(h);
         }
+        // ---- bản 24: xác nguyên vẹn (thay cho việc vỡ vụn thành mảnh) để quái nhặt lên mang đi.
+        // off: bit 1 tay trái, bit 2 tay phải đã rời (không vẽ, thêm mỏm cụt). Gốc ở giữa thân, quay về +Z (mặt trước), trục +Y từ chân lên đầu.
+        public class CorpseObj : MonoBehaviour { public float half; }
+        public GameObject Corpse(CharView cub, int off, float yaw)
+        {
+            var baked = Bake(cub, SKIP_LIMB, out var box); if (baked.Count == 0) return null;
+            Regex reL = new Regex("^(Arm|Forearm|Palm|Thumb|ThumbTip|Index|IndexTip|Middle|MiddleTip|Outer|OuterTip)L$"), reR = new Regex("^(Arm|Forearm|Palm|Thumb|ThumbTip|Index|IndexTip|Middle|MiddleTip|Outer|OuterTip)R$");
+            var P = new Piece();
+            foreach (var b in baked)
+            {
+                var bw = b.smr.sharedMesh.boneWeights; var bones = b.smr.bones; var drop = new bool[bones.Length];
+                for (int i = 0; i < bones.Length; i++) drop[i] = bones[i] && (((off & 1) != 0 && reL.IsMatch(bones[i].name)) || ((off & 2) != 0 && reR.IsMatch(bones[i].name)));
+                for (int s = 0; s < b.subs.Length; s++)
+                {
+                    var I = b.subs[s];
+                    for (int t = 0; t + 2 < I.Length; t += 3)
+                    {
+                        float ws = 0;
+                        if (off != 0) for (int j = 0; j < 3; j++)
+                            {
+                                if (I[t + j] >= bw.Length) continue; var w = bw[I[t + j]];
+                                if (w.weight0 > 0 && w.boneIndex0 < drop.Length && drop[w.boneIndex0]) ws += w.weight0; if (w.weight1 > 0 && w.boneIndex1 < drop.Length && drop[w.boneIndex1]) ws += w.weight1;
+                                if (w.weight2 > 0 && w.boneIndex2 < drop.Length && drop[w.boneIndex2]) ws += w.weight2; if (w.weight3 > 0 && w.boneIndex3 < drop.Length && drop[w.boneIndex3]) ws += w.weight3;
+                            }
+                        if (ws <= 1.5f) AddTri(P, b, s, I[t], I[t + 1], I[t + 2]);
+                    }
+                }
+            }
+            if (P.count == 0) return null;
+            var c0 = box.center;
+            var g = new GameObject("corpse"); g.transform.SetParent(root.transform, false);
+            var inner = new GameObject("inner"); inner.transform.SetParent(g.transform, false);
+            Build(P, c0, 997, inner.transform);
+            inner.transform.localRotation = Quaternion.Inverse(Cv.Yaw(yaw)); // về hướng chuẩn: mặt trước +Z
+            if (!Low)
+            {
+                if (!stumpSph) stumpSph = CharView.Sphere(0.055f, 8, 6);
+                for (int sd = 1; sd <= 2; sd++)
+                {
+                    if ((off & sd) == 0) continue; var sh = cub.Bone(sd == 1 ? "ArmL" : "ArmR"); if (!sh) continue;
+                    var st = Add(inner.transform, stumpSph, new[] { gutMat }, "stump"); st.transform.localPosition = sh.position - c0; st.transform.localScale = new Vector3(1, 0.8f, 1);
+                }
+                // vệt máu sẫm trên thân
+                for (int i = 0; i < 3; i++) { var bl = Add(inner.transform, chunkT, new[] { gutMat }, "wound"); bl.transform.localPosition = new Vector3(rf(-0.1f, 0.1f), rf(-0.15f, 0.2f), rf(-0.1f, 0.1f)); bl.transform.localScale = Vector3.one * rf(0.05f, 0.09f); }
+            }
+            g.AddComponent<CorpseObj>().half = Mathf.Max(0.15f, box.size.y * 0.5f);
+            return g;
+        }
+        // máu, thịt vụn và vệt máu của một cú giết, không cắt lưới nhân vật (xác nguyên vẹn do Corpse vẽ)
+        public void BloodAt(Vector3 c0, Vector3 dir, float k = 1)
+        {
+            if (Low) return;
+            var D = dir; D.y = 0; if (D.sqrMagnitude < 1e-6f) D = new Vector3(rf(-1, 1), 0, rf(-1, 1)); D.Normalize();
+            float fy = FloorAt(c0); int nP = Mathf.RoundToInt(220 * k), nC = Mathf.RoundToInt(14 * k), nD = Mathf.RoundToInt(9 * k);
+            for (int i = 0; i < nP; i++) Particle(new Vector3(c0.x + rf(-0.15f, 0.15f), c0.y + rf(-0.2f, 0.2f), c0.z + rf(-0.15f, 0.15f)), new Vector3(rf(-1, 1), 0, rf(-1, 1)).normalized * rf(1, 5) + D * rf(0, 3) + UP * rf(0.3f, 5f), rf(0.014f, 0.05f), fy, 0.25f);
+            for (int i = 0; i < nC; i++) AddChunk(c0, new Vector3(rf(-1, 1), 0, rf(-1, 1)).normalized * rf(1, 3.5f) + D * rf(0, 2) + UP * rf(1, 4), rf(0.025f, 0.06f), fy);
+            for (int i = 0; i < nD; i++) AddDecal(new Vector3(c0.x + rf(-0.9f, 0.9f) + D.x * rf(0, 1.2f), fy, c0.z + rf(-0.9f, 0.9f) + D.z * rf(0, 1.2f)), UP, rf(0.2f, 0.55f), 1);
+        }
+        // máu nhỏ giọt theo xác đang bị mang đi
+        public void Trail(Vector3 p) { if (Low || Random.value > 0.5f) return; Particle(p, new Vector3(rf(-0.3f, 0.3f), rf(-0.5f, 0.2f), rf(-0.3f, 0.3f)), rf(0.012f, 0.025f), FloorAt(p), 0.05f); }
         // ---- vật lý Unity cho một mảnh: khối va chạm theo các điểm mẫu của mảnh, khối lượng theo kích thước
         public class GoreBody : MonoBehaviour
         {
@@ -437,16 +497,20 @@ namespace TDM.Client
             for (int i = 0; i < n; i++) Particle(p, dir * rf(1, 4) + new Vector3(rf(-2, 2), rf(0.5f, 4), rf(-2, 2)), rf(0.012f, 0.04f));
             float fy = FloorAt(p); for (int i = 0; i < 3; i++) AddDecal(new Vector3(p.x + rf(-0.5f, 0.5f), fy, p.z + rf(-0.5f, 0.5f)), UP, rf(0.12f, 0.3f), 1);
         }
+        // bản 24: điện thoại giới hạn số hạt máu / thịt vụn / vệt theo mức hình (Thấp 35%, Vừa 60%, Cao 85%)
+        public static float Budget => !Platform.Mobile ? 1 : Platform.CurQ <= 0 ? 0.35f : Platform.CurQ == 1 ? 0.6f : Platform.CurQ == 2 ? 0.85f : 1;
         void Particle(Vector3 p, Vector3 vel, float size, float? fy = null, float wallP = 0.45f)
         {
-            if (parts.Count >= MAXP) parts.RemoveAt(0);
+            float bg = Budget; if (bg < 1 && Random.value > bg) return;
+            if (parts.Count >= MAXP * bg) parts.RemoveAt(0);
             var q = new Part { p = p, v = vel, s = size, fy = fy ?? FloorAt(p) };
             if (Random.value < wallP) { var wd = new Vector3(vel.x, 0, vel.z); float l = wd.magnitude; if (l > 0.5f && Cast(p, wd / l, 6, out float d, out var n, out _)) { q.hasWall = true; q.wallD = d; q.wallN = n; } }
             parts.Add(q);
         }
         void AddChunk(Vector3 p, Vector3 vel, float size, float fy)
         {
-            if (chunks.Count >= MAXC) chunks.RemoveAt(0);
+            float bg = Budget; if (bg < 1 && Random.value > bg) return;
+            if (chunks.Count >= MAXC * bg) chunks.RemoveAt(0);
             chunks.Add(new Chunk { p = p, v = vel, s = size, rot = new Vector3(rf(0, 360), rf(0, 360), rf(0, 360)), av = new Vector3(rf(-9, 9), rf(-9, 9), rf(-9, 9)) * Mathf.Rad2Deg, fy = fy });
         }
         // vệt máu trên tường phải nằm gọn trong mặt tường thật: tìm khối ngay sau điểm đặt, kẹp vệt vào trong
@@ -472,6 +536,7 @@ namespace TDM.Client
         void AddDecal(Vector3 p, Vector3 n, float size, float grow = 0, float stretch = 1)
         {
             if (Low) return;
+            float bg = Budget; if (bg < 1 && Random.value > bg * 1.2f) return;
             if (!FitDecal(ref p, n, ref size, stretch)) return;
             int i = dNext; dNext = (dNext + 1) % MAXD; var d = decals[i] ?? (decals[i] = new Decal());
             d.p = p + n * (0.012f + Random.value * 0.006f);

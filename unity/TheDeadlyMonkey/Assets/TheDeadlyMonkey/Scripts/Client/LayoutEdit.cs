@@ -23,7 +23,7 @@ namespace TDM.Client
         static readonly Dictionary<string, string> LayLabel = new Dictionary<string, string>
         {
             ["stick"] = "Cần gạt", ["attack"] = "Tấn công", ["jump"] = "Nhảy", ["grab"] = "Tóm / Bắn", ["lunge"] = "Lao / Lướt",
-            ["roar"] = "Gầm", ["rip"] = "Giật tay", ["release"] = "Thả", ["run"] = "Chạy", ["use"] = "Nhặt / Sửa",
+            ["roar"] = "Gầm", ["release"] = "Thả", ["run"] = "Chạy", ["use"] = "Nhặt / Sửa",
             ["pause"] = "Tạm dừng", ["view"] = "Góc nhìn", ["wave"] = "Vẫy", ["chat"] = "Trò chuyện", ["voice"] = "Nói",
             ["light"] = "Vật phẩm", ["ping"] = "Quái ở đây", ["skill"] = "Kỹ năng", ["age"] = "Nhãn tuổi",
         };

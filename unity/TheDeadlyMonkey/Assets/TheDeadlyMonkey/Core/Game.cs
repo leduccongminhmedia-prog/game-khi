@@ -17,6 +17,7 @@ namespace TDM.Core
         public List<Char> chars = new List<Char>();
         public List<Ev> ev = new List<Ev>();
         public List<Pickup> pickups = new List<Pickup>();
+        public List<Body> bodies = new List<Body>(); public int bodyNext; // bản 24
         public List<Coin> coins = new List<Coin>();
         public List<TaskStation> tasks = new List<TaskStation>();
         public List<Bin> bins = new List<Bin>();
@@ -290,6 +291,7 @@ namespace TDM.Core
             }
             Grabs();
             HoldKills(dt);
+            TickBodies(dt);
             Flights(dt);
             Items(dt);
             Post11();

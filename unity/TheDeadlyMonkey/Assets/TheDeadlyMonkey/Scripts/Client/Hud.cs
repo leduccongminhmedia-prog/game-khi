@@ -58,7 +58,7 @@ namespace TDM.Client
             tagsRoot = Fill(New("tags", hud)); tags.Clear(); OwnCanvas(tagsRoot); // tên trên đầu di chuyển mỗi khung
             bool touch = Platform.Touch;
             // điện thoại: chữ và bảng phóng to 1,3 lần cho dễ đọc (nút cảm ứng đặt riêng, không phóng)
-            var hc = touch ? UiZoom.Make(hud, Prefs.hud) : hud; hcZoom = touch ? hc.GetComponent<UiZoom>() : null; // bản 23: chữ, bảng trong ván 1,0 lần × "Cỡ nút và chữ trong ván" (bản 20: 1,15 vẫn chiếm chỗ)
+            var hc = touch ? UiZoom.Make(hud, Prefs.hud) : hud; hcZoom = touch ? hc.GetComponent<UiZoom>() : null; SubCanvas(hc); // bản 23: chữ, bảng trong ván 1,0 lần × "Cỡ nút và chữ trong ván" (bản 20: 1,15 vẫn chiếm chỗ)
             // trên cùng giữa: chế độ, thời gian
             var top = Glass(hc, "top"); At(top.rectTransform, 0.5f, 1, 440, 86, 0, touch ? -10 : -18); HList(top, 14, 10, TextAnchor.MiddleCenter); if (touch) top.transform.localScale = new Vector3(0.8f, 0.8f, 1);
             hModeIc = Img(top.transform, Color.white, null, "ic"); hModeIc.preserveAspect = true; LE(hModeIc, 62, 62);
@@ -103,7 +103,7 @@ namespace TDM.Client
             hEscW = Txt(hc, "BỊ TÓM RỒI, KHÔNG THOÁT ĐƯỢC NỮA…", 40, Theme.Red, TextAnchor.MiddleCenter, true, "esc"); At(hEscW.rectTransform, 0.5f, 0.5f, 1400, 60, 0, -150); Outline(hEscW, 3);
             hSpec = Txt(hc, "", 22, Theme.Ink, TextAnchor.MiddleCenter, true, "spec", false); At(hSpec.rectTransform, 0.5f, 0, touch ? 900 : 1300, 40, 0, 110); Outline(hSpec, 2);
             // ô kỹ năng dưới cùng
-            hBot = New("bot", hc); At(hBot, 0.5f, 0, 1200, 84, 0, touch ? 14 : 20); if (touch) hBot.localScale = new Vector3(0.8f, 0.8f, 1); // bản 23: thanh vai / sức / chuối mỏng hơn HList(hBot, 10, 0, TextAnchor.MiddleCenter);
+            hBot = New("bot", hc); At(hBot, 0.5f, 0, 1200, 84, 0, touch ? 14 : 20); if (touch) hBot.localScale = new Vector3(0.8f, 0.8f, 1); HList(hBot, 10, 0, TextAnchor.MiddleCenter); // bản 23: thanh vai / sức / chuối mỏng hơn (bản 24: lệnh xếp hàng trước nằm sau dấu //)
             cArms = MkChip("", "tay", null, 96); cStam = MkChip("Sức", "", null, 220);
             var sw = Img(cStam.r, new Color(1, 1, 1, 0.1f), RoundS, "stw"); At(sw.rectTransform, 0.5f, 0, 180, 12, 0, 14);
             hStam = Img(sw.transform, Theme.Green, RoundS, "st"); var srt = hStam.rectTransform; srt.anchorMin = Vector2.zero; srt.anchorMax = new Vector2(1, 1); srt.pivot = new Vector2(0, 0.5f); srt.offsetMin = srt.offsetMax = Vector2.zero;
@@ -112,7 +112,7 @@ namespace TDM.Client
             var bn = UiArt.Get("hud/banana.png"); if (bn) { var bi = Img(cCoins.r, Color.white, bn, "banana"); bi.preserveAspect = true; bi.raycastTarget = false; At(bi.rectTransform, 1, 1, 40, 40, -8, -6, 1, 1); }
             hBanner.color = new Color(Theme.Gold.r, Theme.Gold.g, Theme.Gold.b, 0);
             BuildHud11(hc); BuildHud14(hc);
-            if (touch) BuildTouch(hud); else tLayer = null;
+            if (touch) { BuildTouch(hud); SubCanvas(tLayer); } else tLayer = null;
             BuildTut(hud, touch);
         }
         Text arrowTxt;
@@ -195,7 +195,7 @@ namespace TDM.Client
             ExitArrow(G, cam, txt);
             UpdateList(G, false);
             Show(hBot, alive);
-            Show(cArms.r, !meMon);
+            Show(cArms.r, false); // bản 24: khỉ không mất tay nữa
             hStam.rectTransform.anchorMax = new Vector2(meMon ? 1 : Mathf.Clamp01(p.stamina / 100f), 1); hStam.color = p.stamina < 25 && !meMon ? Theme.Red : Theme.Green;
             Show(cAmmo.r, p.gun != null);
             bool tc = tLayer != null; // điện thoại: hồi chiêu hiện ngay trên nút
@@ -270,13 +270,20 @@ namespace TDM.Client
                 if (p.gun == null && Prefs.Lv >= Tuning.UnlockItems) foreach (var k in G.pickups) if (k.on && k.kind == 0 && Near(p, k.p, 1.6f, 1.3f)) { use = true; pr = tch ? (I18n.En ? "Hold Pick up for the slingshot" : "Giữ nút Nhặt để lấy súng cao su") : "Giữ E để nhặt súng cao su"; break; }
                 if (G.mode == "thoat") foreach (var s in G.tasks) if (!s.done && Near(p, s.p, 1.9f)) { use = true; pr = (p.inp.use ? (I18n.En ? "Repairing… " : "Đang sửa… ") : tch ? (I18n.En ? "Hold Repair " : "Giữ nút Sửa ") : (I18n.En ? "Hold E to repair " : "Giữ E để sửa trạm điện ")) + Mathf.FloorToInt(s.prog * 100) + "%"; break; }
                 if (G.mode == "song" && !G.exitsOpen) foreach (var s in G.tasks) if (!s.done && Near(p, s.p, 1.9f)) { use = true; pr = (p.inp.use ? L("Đang bật cầu dao… ", "Flipping the breaker… ") : tch ? L("Giữ nút Sửa để bật cầu dao ", "Hold Repair to flip the breaker ") : L("Giữ E để bật cầu dao ", "Hold E to flip the breaker ")) + Mathf.FloorToInt(s.prog * 100) + "%"; break; }
-                if (p.arms == 0 && pr == "" && p.hasWall) pr = "Hết tay nên không leo được";
                 if (pr == "" && p.carry >= 3 && G.bins.Count > 0) pr = I18n.En ? "Carrying " + p.carry + " bananas: bring them to the green bin to keep them" : "Đang mang " + p.carry + " chuối: đem tới thùng gom xanh lá để giữ";
             }
             // bản 14: đang cầm khỉ: nhắc gọn ba đòn theo góc nhìn và đòn kết liễu
             if (alive && meMon && p.holding != null && G.mode != "nhiem" && p.killK == 0)
-                pr = Platform.Touch ? L("Tấn công: nhìn xuống đập, nhìn lên bóp, nhìn ngang ném · XÉ: kết liễu", "Attack: look down slam, up crush, ahead throw · TEAR: finisher")
-                                    : L("Chuột trái: cúi xuống đập, ngẩng lên bóp, nhìn ngang ném · G: xé đôi · Q: thả", "Left click: look down slam, up crush, ahead throw · G: tear in half · Q: let go");
+                pr = Platform.Touch ? L("Tấn công: nhìn xuống đập, nhìn lên bóp, nhìn ngang ném · Thả: buông ra", "Attack: look down slam, up crush, ahead throw · Release: let go")
+                                    : L("Chuột trái: cúi xuống đập, ngẩng lên bóp, nhìn ngang ném · Q: thả", "Left click: look down slam, up crush, ahead throw · Q: let go");
+            // bản 24: cầm xác / cánh tay, hoặc có xác ngay trước mặt
+            if (alive && meMon && p.holding == null)
+            {
+                var cb = G.Carried(p);
+                if (cb != null) pr = Platform.Touch ? L("Đang cầm " + (cb.kind == 0 ? "xác" : "cánh tay") + " · Thả: đặt xuống · Tấn công: ném", "Carrying " + (cb.kind == 0 ? "a body" : "an arm") + " · Release: put down · Attack: throw")
+                                                    : L("Đang cầm " + (cb.kind == 0 ? "xác" : "cánh tay") + " · Q: đặt xuống · Chuột trái: ném", "Carrying " + (cb.kind == 0 ? "a body" : "an arm") + " · Q: put down · Left click: throw");
+                else if (pr == "" && G.BodyInReach(p) is Body nb) pr = Platform.Touch ? L("Bấm Tóm để nhặt " + (nb.kind == 0 ? "xác" : "cánh tay"), "Tap Grab to pick up the " + (nb.kind == 0 ? "body" : "arm")) : L("Chuột phải để nhặt " + (nb.kind == 0 ? "xác" : "cánh tay"), "Right click to pick up the " + (nb.kind == 0 ? "body" : "arm"));
+            }
             HudTexts11(G, p, meMon, alive, ref pr, ref use); HudTexts14(G, p, meMon, alive, ref pr, ref use);
             nearUse = use;
             if (pr != lastPr) { lastPr = pr; Set(hPrompt, StripEmoji(I18n.En && pr.StartsWith("Giữ E") || pr.StartsWith("Hết") ? T(pr) : pr)); }

@@ -156,6 +156,16 @@ Nút cảm ứng chỉ hiện ở bản điện thoại; bản máy tính vẫn 
 - Nhập mã quà và Mời bạn chuyển vào bảng Hồ sơ. Đăng xuất tài khoản khách sẽ hỏi lại vì sẽ mất tài khoản.
 - Chơi thử offline vẫn ở menu chính.
 
+## Bản 24 (bỏ dứt tay, nhặt xác, sửa nút chạm, tối ưu điện thoại, màn Nạp chuối mới)
+- Bỏ hẳn dứt tay: không còn nút Nhổ tay / XÉ, phím G, đổi cầm 1 tay / 2 tay; khỉ không bao giờ mất tay. Băng gạc giờ hồi một nửa thể lực. Thoát khỏi tay quái thì hụt hơi và choáng 3,5 giây.
+- Khỉ bị giết để lại xác nguyên vẹn (và 1–2 cánh tay văng ra nếu không bật Giảm máu me). Quái bấm Tóm để nhặt xác / cánh tay, Thả để đặt xuống, Tấn công để ném. Máy chủ giữ vị trí, vật lý (rơi, nảy, trượt, nằm yên), tối đa 14 vật trên map. Bóp nát trên tay thì quái cầm luôn xác. Chơi online gửi trong gói "bd"; xác quái đang cầm sau tường không gửi cho khỉ (không lộ vị trí). PROTO lên 16.
+- Nút chạm: Tấn công, Chạy, Quái ở đây trước không làm gì (lệnh bấm nằm sau dấu //), đã sửa. Kéo ngón đang giữ nút lớn thì vẫn xoay máy quay. Nút hiện theo tình huống: Tóm đổi chữ thành Nhặt xác / Nhặt tay, Thả thành Đặt xuống, Tấn công thành Ném; bị tóm thì ẩn Nhảy / Đấm / Lướt; trốn tủ thì ẩn nút đi lại; Mở tủ chỉ hiện cạnh tủ.
+- Lỗi gốc giao diện điện thoại: từ bản 19 lệnh cho khung giao diện "vừa màn" nằm sau dấu // nên máy 20:9 bị co theo bề ngang, chữ và bảng tràn trên dưới. Đã sửa, cùng thanh dưới HUD, hàng nút sảnh, chữ màn giới thiệu vai.
+- Nhãn 18+: nhãn nhỏ góc trên trước luôn hiện (đè lên nhãn của menu và nhãn trong ván), giờ chỉ hiện ở màn không có nhãn riêng; sảnh Chơi online có nhãn 18+ to bên nút MENU.
+- Tối ưu điện thoại: hậu kỳ (chỉnh màu, viền tối, loá sáng) chỉ chạy ở mức Cao trở lên và là thành phần riêng tắt hẳn khi không dùng; loá sáng ở 1/4 độ phân giải; ảnh vân mô hình nén trên máy, ảnh giao diện bỏ bản sao trong RAM; gộp tĩnh vật của map; máu / thịt vụn / vệt máu theo mức hình (35% / 60% / 85%); HUD và lớp nút có Canvas riêng; sắp đèn không tạo rác; gói Android nén ASTC. Mức hình Tự chọn: khung hình dưới 80% mục tiêu 6 giây thì tự hạ một mức.
+- Cài đặt: "Hiện FPS và thời gian khung hình" (F3 trên PC): FPS, ms trung bình, ms chậm nhất mỗi nửa giây, mức hình đang dùng.
+- Nạp chuối dựng lại theo bộ hình UI_Nap_Chuoi (StreamingAssets/ui/nap, đã xoá dấu lấp lánh, nén): khung chính, 5 thẻ (xám / cam / vàng), thanh đếm chuối, nút X, nút Xong. Vẫn chưa thu tiền: bấm giá chỉ báo "Sắp có". Thanh đếm chuối (bấm "+" mở Nạp) ở menu, sảnh, cửa hàng; hình chuối ở màn kết thúc. Sảnh hiện ví tiêu được.
+
 ## Bản 23 (giao diện trong ván gọn hơn, bụng quái chạm sàn)
 - Nút chạm nhỏ hơn khoảng 30%: cần gạt 230 sát góc trái dưới, Chạy ngay cạnh cần gạt, Nhặt/Sửa dưới Chạy; "Quái ở đây" lên hàng nút nhỏ góc phải trên (cùng Tạm dừng, Góc nhìn, Vẫy, Trò chuyện, Nói); cụm Tấn công, Nhảy, Tóm, Lao/Lướt, Gầm, Kỹ năng, Đèn/Nhổ tay, Thả xếp sát góc phải dưới.
 - Bản đồ nhỏ thu 22%, bảng người chơi thu gọn ngay dưới, tin tức tối đa 2 dòng không đè bảng; ô thời gian thu nhỏ và thanh nhiệm vụ nằm sát dưới; thanh vai/sức/chuối mỏng hơn; dòng gợi ý nhỏ và tự co chữ.

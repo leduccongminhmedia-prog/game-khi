@@ -196,10 +196,11 @@ namespace TDM.Core
             int it = c.item;
             if (it == ItemK.Band)
             {
-                if (c.arms >= 2) { if (c.isPlayer) Banner(c.id, "BẠN VẪN CÒN ĐỦ HAI TAY"); return; }
-                c.arms = 2; c.item = 0; c.st.items++; Sfx("bandage", c.pos); Push(new Ev("item") { id = c.id, s = it, p = c.pos });
-                Feed(c.name + " băng bó lại, chạy bình thường rồi.", "good");
-                if (c.isPlayer) Banner(c.id, "ĐÃ BĂNG BÓ: CHẠY VÀ LEO NHƯ CŨ");
+                // bản 24: khỉ không mất tay nữa, băng gạc hồi đầy thể lực
+                if (c.stamina >= 95 && !c.tired) { if (c.isPlayer) Banner(c.id, "THỂ LỰC VẪN CÒN ĐẦY"); return; }
+                c.stamina = MathF.Min(100, c.stamina + 50); c.tired = false; c.item = 0; c.st.items++; Sfx("bandage", c.pos); Push(new Ev("item") { id = c.id, s = it, p = c.pos });
+                Feed(c.name + " băng bó lại, hồi thể lực.", "good");
+                if (c.isPlayer) Banner(c.id, "ĐÃ BĂNG BÓ: HỒI NỬA THỂ LỰC");
                 return;
             }
             c.item = 0; c.st.items++;
@@ -232,9 +233,9 @@ namespace TDM.Core
         bool PickItem(Char c, Pickup p)
         {
             if (p.kind == 0 || c.item != 0) return false;
-            if (p.kind == ItemK.Band && c.bot && c.arms >= 2 && Rng.F() < 0.97f) return false; // bot đủ tay ít khi nhặt băng
+            if (p.kind == ItemK.Band && c.bot && c.stamina > 30 && Rng.F() < 0.9f) return false; // bot còn khoẻ ít khi nhặt băng
             c.item = p.kind; p.on = false; p.t = Tuning.ItemRespawn; Sfx("pick", c.pos);
-            if (c.isPlayer) Banner(c.id, p.kind == ItemK.Light ? "NHẶT ĐÈN PIN: BẤM DÙNG ĐỂ LÀM QUÁI LOÁ" : p.kind == ItemK.Smoke ? "NHẶT BOM KHÓI: BẤM DÙNG ĐỂ CHE MẮT QUÁI" : "NHẶT BĂNG GẠC: MẤT TAY THÌ BẤM DÙNG");
+            if (c.isPlayer) Banner(c.id, p.kind == ItemK.Light ? "NHẶT ĐÈN PIN: BẤM DÙNG ĐỂ LÀM QUÁI LOÁ" : p.kind == ItemK.Smoke ? "NHẶT BOM KHÓI: BẤM DÙNG ĐỂ CHE MẮT QUÁI" : "NHẶT BĂNG GẠC: BẤM DÙNG ĐỂ HỒI NỬA THỂ LỰC");
             return true;
         }
 
@@ -263,7 +264,7 @@ namespace TDM.Core
             foreach (var x in chars) if (IsHunter(x)) { float d = V3.Dist(x.pos, c.pos); if (d < hd) { hd = d; h = x; } }
             if (h == null) return;
             bool sees = hd < 30 && (frame + c.id) % 6 == 0 && Sees(c, h, 4, 30);
-            if (c.item == ItemK.Band && c.arms < 2) c.inp.item = true;
+            if (c.item == ItemK.Band && (c.tired || c.stamina < 25)) c.inp.item = true;
             else if (c.item == ItemK.Light && hd < 6.5f && h.blindImm <= 0 && h.holding == null && sees) { c.yaw = MathF.Atan2(h.pos.x - c.pos.x, h.pos.z - c.pos.z); c.inp.item = true; }
             else if (c.item == ItemK.Smoke && hd < 9 && sees && Rng.F() < 0.5f) c.inp.item = true;
             if (sees && c.pingCd <= 0 && hd < 25 && t - lastBotPing > 8 && Rng.F() < 0.08f) { c.inp.ping = true; lastBotPing = t; } // bản 13: bot báo hiệu thưa thôi, không làm rối màn hình người chơi

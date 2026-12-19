@@ -514,12 +514,12 @@ namespace TDM.Client
             "PC|Ná cao su: cả map có 3 cái, mỗi cái 3 viên. Giữ [E] để nhặt, [chuột phải] hoặc [F] bắn. Trúng quái thì nó choáng 1,8 giây. [G] bỏ ná xuống cho bạn khác nhặt.",
             "TOUCH|Ná cao su: cả map có 3 cái, mỗi cái 3 viên. Giữ [nút Dùng] để nhặt, [nút Bắn] để bắn. Trúng quái thì nó choáng 1,8 giây. [nút Bỏ ná] để thả ná cho bạn khác nhặt.",
             "[C] lướt né: phóng vọt một đoạn ngắn, trong chớp mắt đó quái không tóm được (nghỉ 5 giây). [chuột trái] hoặc [X] đấm.",
-            "Vật phẩm rải ngẫu nhiên khắp map (vòng sáng dưới đất), giữ [E] để nhặt, mỗi lần cầm một món, [Z] để dùng. Đèn pin: chiếu thẳng vào mặt quái trong 9 m là nó bị loá 1,2 giây, không tóm, không chém được. Bom khói: đám khói 8 giây che mắt quái. Băng gạc: mọc lại tay bị nhổ.",
+            "Vật phẩm rải ngẫu nhiên khắp map (vòng sáng dưới đất), giữ [E] để nhặt, mỗi lần cầm một món, [Z] để dùng. Đèn pin: chiếu thẳng vào mặt quái trong 9 m là nó bị loá 1,2 giây, không tóm, không chém được. Bom khói: đám khói 8 giây che mắt quái. Băng gạc: hồi một nửa thể lực.",
             "Tủ trốn: đứng sát tủ bấm [E] để chui vào. Trong tủ quái không thấy bạn kể cả lúc chuông kêu, nhưng chỉ trốn được 15 giây. Quái đi qua có thể mở tủ: có khỉ bên trong là bị lôi ra và choáng một chút.",
             "[H] (hoặc bấm nút giữa chuột) báo hiệu \"Quái ở đây\": đánh dấu chỗ quái bạn đang thấy lên màn hình và bản đồ của đồng đội trong 6 giây.",
             "Trong đám khói hay trong tủ, quái không nhìn thấy bạn trên màn hình lẫn bản đồ.",
-            "[W A S D] đi, [Shift] chạy, luôn nhanh hơn khỉ. Đi vào tường là trèo như khỉ (đang cầm khỉ thì không trèo được). Đứng cạnh tủ bấm [E] để mở tủ lôi khỉ ra.",
-            "[chuột phải] hoặc [F] tóm khỉ trước mặt. Đang cầm khỉ, bấm [chuột trái] thì đòn tuỳ góc nhìn: cúi hẳn xuống là đập khỉ xuống sàn, ngẩng hẳn lên là bóp nát trên tay, nhìn ngang là ném (khỉ chỉ nát khi đập thẳng vào tường cao). Bấm [G] là đòn kết liễu: xé đôi.",
+            "[W A S D] đi, [Shift] chạy, luôn nhanh hơn khỉ. Đi vào tường là trèo như khỉ (đang cầm khỉ vẫn trèo được, chậm hơn). Đứng cạnh tủ bấm [E] để mở tủ lôi khỉ ra.",
+            "[chuột phải] hoặc [F] tóm khỉ trước mặt. Đang cầm khỉ, bấm [chuột trái] thì đòn tuỳ góc nhìn: cúi hẳn xuống là đập khỉ xuống sàn, ngẩng hẳn lên là bóp nát trên tay, nhìn ngang là ném (khỉ chỉ nát khi đập thẳng vào tường cao). Giết xong thì [chuột phải] / [F] nhặt xác hoặc cánh tay rơi ra, [Q] đặt xuống, [chuột trái] ném đi.",
             "[Q]: thả khỉ ra (không giết). Đang cầm khỉ thì không gầm được.",
             "[chuột trái] hoặc [X] chém bằng vũ khí. [C] vồ tới trước (nghỉ 5 giây). [R] gầm: khỉ gần đó sợ hãi chạy chậm, lộ vị trí, khỉ đang leo thì rơi xuống (nghỉ 12 giây; không gầm được khi đang cầm khỉ).",
             "Quái được thả sau 7 giây đầu ván. Đứng yên quá 25 giây thì ngủ gật và khỉ thắng. Đang cầm khỉ mà bị đấm 3 phát hoặc bắn ná trúng thì phải thả, nên giết cho nhanh. Bị đèn pin chiếu thì loá mắt một chút.",
@@ -548,12 +548,12 @@ namespace TDM.Client
             "PC|Slingshot: 3 on the map, 3 shots each. Hold [E] to pick one up, [right click] or [F] to shoot. A hit stuns the monster for 1.8 seconds. [G] drops it for a friend.",
             "TOUCH|Slingshot: 3 on the map, 3 shots each. Hold [Use] to pick one up, [Shoot] to fire. A hit stuns the monster for 1.8 seconds. [Drop] leaves it for a friend.",
             "[C] dash: a quick burst; for that instant the monster can’t grab you (5 second cooldown). [Left click] or [X] punches.",
-            "Items lie around the map at random (glowing rings on the floor). Hold [E] to pick one up, you carry one at a time, [Z] uses it. Flashlight: shine it in the monster’s face within 9 m and it is blinded for 1.2 seconds, unable to grab or slash. Smoke bomb: an 8 second cloud blocks its view. Bandage: grows back a ripped-off arm.",
+            "Items lie around the map at random (glowing rings on the floor). Hold [E] to pick one up, you carry one at a time, [Z] uses it. Flashlight: shine it in the monster’s face within 9 m and it is blinded for 1.2 seconds, unable to grab or slash. Smoke bomb: an 8 second cloud blocks its view. Bandage: restores half your stamina.",
             "Lockers: stand next to one and press [E] to get in. The monster can’t see you inside, even while the bell rings, but you can only stay 15 seconds. The monster can open lockers: if you are inside you get pulled out and dazed for a moment.",
             "[H] (or the middle mouse button) pings \"Monster here\": it marks the monster you can see on your teammates’ screens and maps for 6 seconds.",
             "Inside smoke or a locker, the monster can’t see you on screen or on the map.",
             "[W A S D] to walk, [Shift] to run, always faster than monkeys. Walk into a wall to climb it (not while holding a monkey). Next to a locker press [E] to open it and drag a monkey out.",
-            "[Right click] or [F] grabs the monkey in front of you. While holding it, [left click] depends on where you look: look right down to slam it into the floor, look right up to crush it in your hand, look ahead to throw it (it only splatters head-on into a tall wall). Press [G] for the finisher: tear it in half.",
+            "[Right click] or [F] grabs the monkey in front of you. While holding it, [left click] depends on where you look: look right down to slam it into the floor, look right up to crush it in your hand, look ahead to throw it (it only splatters head-on into a tall wall). After a kill, [right click] / [F] picks up the body or a loose arm, [Q] puts it down, [left click] throws it.",
             "[Q]: let the monkey go (no kill). You can't roar while holding a monkey.",
             "[Left click] or [X] slashes with your weapon. [C] lunges forward (5 second cooldown). [R] roars: nearby monkeys panic and slow down, get revealed, and climbers fall (12 second cooldown; no roaring while holding a monkey).",
             "The Deadly Monkey is released 7 seconds into the round. Stand still for 25 seconds and you fall asleep, and the monkeys win. Punched 3 times or hit by a slingshot while holding a monkey, you have to let go, so kill fast. A flashlight in your face blinds you briefly.",
@@ -659,7 +659,7 @@ namespace TDM.Client
             foreach (var kv in D2) D[kv.Key] = kv.Value;
             R.Add((new Regex("^ĐANG TRỐN TRONG TỦ \\(TỐI ĐA (\\d+) GIÂY\\)$"), "HIDING IN A LOCKER (UP TO {1} SECONDS)"));
             R.Add((new Regex("^(.+) mở tủ và lôi (.+) ra!$"), "{1} opened a locker and dragged {2} out!"));
-            R.Add((new Regex("^(.+) băng bó lại, chạy bình thường rồi\\.$"), "{1} bandaged up and runs normally again."));
+            R.Add((new Regex("^(.+) băng bó lại, hồi thể lực\\.$"), "{1} bandaged up, stamina restored."));
             R.Add((new Regex("^(.+) rọi đèn pin làm quái loá mắt!$"), "{1} blinded the monster with a flashlight!"));
             R.Add((new Regex("^(.+): Quái ở đây!$"), "{1}: Monster here!"));
             R.Add((new Regex("^Còn ít khỉ: chỉ cần sửa (\\d+) trạm điện\\.$"), "Few monkeys left: only {1} stations needed."));

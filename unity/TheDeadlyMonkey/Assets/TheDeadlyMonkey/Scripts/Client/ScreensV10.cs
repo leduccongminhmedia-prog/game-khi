@@ -155,7 +155,8 @@ namespace TDM.Client
             eRewardBody = New("body", rw.transform); var rb = eRewardBody; rb.anchorMin = new Vector2(0.08f, 0.08f); rb.anchorMax = new Vector2(0.92f, 0.74f); rb.offsetMin = rb.offsetMax = Vector2.zero;
             VList(rb, 6, 6, TextAnchor.UpperLeft);
             var gr = New("gain", rb); HList(gr, 12, 0, TextAnchor.MiddleLeft); LE(gr, -1, 76);
-            eGain = StatNum(gr, Theme.Gold, 64); LE(eGain, 230, 72); eGain.alignment = TextAnchor.MiddleLeft;
+            { var es = UiArt.Get("nap/ic_medium.png"); if (es) ArtImg(gr, es, "banana", 76, 68); } // bản 24: hình chuối của bộ Nạp chuối
+            eGain = StatNum(gr, Theme.Gold, 64); LE(eGain, 200, 72); eGain.alignment = TextAnchor.MiddleLeft;
             eWallet = HeadTxt(gr, "", 24, Theme.Mut, TextAnchor.MiddleLeft); LE(eWallet, 0, 60, 1);
             eLv = New("lv", rb); VList(eLv, 4); LE(eLv, -1, 58);
             var lr = New("lr", eLv); HList(lr, 10, 0, TextAnchor.MiddleLeft); LE(lr, -1, 28);
@@ -357,7 +358,7 @@ namespace TDM.Client
             float k = a(0.15f);
             rvBanner.transform.localScale = new Vector3(Mathf.Lerp(0.2f, 1, k), 1, 1); SetA(rvBanner, k);
             var big = a(0.45f); var tt = rvTitleIm.enabled ? (Graphic)rvTitleIm : rvRole;
-            tt.transform.localScale = Vector3.one * Mathf.Lerp(1.25f, 1, big); // bản 23: phóng nhỏ hơn lúc hiện (trước 1,6 lần tràn mép) SetA(tt, big);
+            tt.transform.localScale = Vector3.one * Mathf.Lerp(1.25f, 1, big); SetA(tt, big); // bản 23: phóng nhỏ hơn lúc hiện (trước 1,6 lần tràn mép)
             SetA(rvArrow, a(0.7f)); rvArrow.rectTransform.anchoredPosition = new Vector2(0, Mathf.Sin(rvT * 5) * 8);
             SetA(rvTagIm, a(0.8f)); SetA(rvTag, a(0.8f)); SetA(rvIc, a(1.05f)); SetA(rvSub, a(1.1f));
             rvIc.transform.localScale = Vector3.one * Mathf.Lerp(0.6f, 1, a(1.05f));
@@ -377,9 +378,13 @@ namespace TDM.Client
         {
             var bar = Img(p, new Color(0, 0, 0, 0.62f), RoundS, "topbar"); HList(bar, 14, 8, TextAnchor.MiddleRight);
             var lv = HeadTxt(bar.transform, "", 26, Theme.Ink, TextAnchor.MiddleRight); LE(lv, 0, 52, 1); walletTexts.Add(lv);
-            var ic = Img(bar.transform, Theme.Gold, Circle, "coin"); LE(ic, 30, 30, -1, -1, 30, 30);
-            var w = StatNum(bar.transform, Theme.Gold, 38); w.GetComponent<CountUp>().enabled = false; w.alignment = TextAnchor.MiddleLeft; LE(w, 150, 52, -1, -1, 120); w.name = "wallet"; walletTexts.Add(w);
-            Btn(bar.transform, "+ Nạp", () => Show("topup"), "main", 22, 130, 52);
+            if (UiArt.Get("nap/bar.png")) BananaBar(bar.transform, 200); // bản 24: thanh đếm chuối của bạn, "+" mở Nạp chuối
+            else
+            {
+                var ic = Img(bar.transform, Theme.Gold, Circle, "coin"); LE(ic, 30, 30, -1, -1, 30, 30);
+                var w = StatNum(bar.transform, Theme.Gold, 38); w.GetComponent<CountUp>().enabled = false; w.alignment = TextAnchor.MiddleLeft; LE(w, 150, 52, -1, -1, 120); w.name = "wallet"; walletTexts.Add(w);
+                Btn(bar.transform, "+ Nạp", () => Show("topup"), "main", 22, 130, 52);
+            }
             if (shopBtn) Btn(bar.transform, "Tủ đồ", () => { shTab = "khi"; Show("shop"); }, "sec", 22, 170, 52);
             return bar.rectTransform;
         }
@@ -495,53 +500,122 @@ namespace TDM.Client
             }
         }
 
-        // ---------------- Nạp chuối (chưa mở thanh toán thật: không thu tiền, chỉ giải thích)
+        // ---------------- bản 24: thanh đếm chuối của bạn (chuối + số + nút "+") dùng ở menu, sảnh, cửa hàng, màn Nạp
+        // trả về khung; số chuối tự cập nhật theo ví (walletTexts); bấm "+" mở màn Nạp chuối (plus = false thì "+" chỉ để nhìn)
+        RectTransform BananaBar(Transform p, float w, bool plus = true)
+        {
+            var sp = UiArt.Get("nap/bar.png"); float h = sp ? w * sp.rect.height / sp.rect.width : w * 0.3f;
+            var im = Img(p, sp ? Color.white : new Color(0, 0, 0, 0.6f), sp ? sp : RoundS, "bananabar", false); im.preserveAspect = true; LE(im, w, h, -1, -1, w, h);
+            var r = im.rectTransform;
+            // ảnh 478x150: ô số nằm khoảng 31%..78% bề ngang, nút "+" 80%..95%
+            var t = Txt(r, "0", Mathf.RoundToInt(h * 0.42f), Theme.Gold, TextAnchor.MiddleCenter, true, "wallet", false); t.font = FNum; t.raycastTarget = false;
+            var tr = t.rectTransform; tr.anchorMin = new Vector2(0.31f, 0.18f); tr.anchorMax = new Vector2(0.79f, 0.84f); tr.offsetMin = tr.offsetMax = Vector2.zero;
+            t.resizeTextForBestFit = true; t.resizeTextMinSize = 12; t.resizeTextMaxSize = t.fontSize; Outline(t, 2, 0.9f);
+            walletTexts.Add(t); t.text = Prefs.Ranked ? Prefs.bal.ToString() : "—";
+            if (plus)
+            {
+                var hit = Img(r, new Color(0, 0, 0, 0), null, "plus", true); var hr = hit.rectTransform;
+                hr.anchorMin = new Vector2(0.76f, 0); hr.anchorMax = new Vector2(1, 1); hr.offsetMin = hr.offsetMax = Vector2.zero;
+                var bt = hit.gameObject.AddComponent<Button>(); bt.targetGraphic = hit; bt.onClick.AddListener(() => { OnClickSfx?.Invoke(); if (cur != "topup") { if (cur == "shop" || cur == "onl" || cur == "menu") from = cur; Show("topup"); } });
+            }
+            return r;
+        }
+
+        // ---------------- Nạp chuối (chưa mở thanh toán thật: không thu tiền, chỉ hiện "Sắp có")
+        // bản 24: dựng lại theo bộ hình UI_Nap_Chuoi của bạn: khung chính, 5 thẻ gói, thanh đếm chuối, nút X, nút Xong
         RectTransform tpList; Text tpNote;
         void BuildTopup()
         {
-            var s = Scr("topup", true, 1300, 940);
-            var p = Panel(s, "panel"); At(p.rectTransform, 0.5f, 0.5f, 1240, 900); VList(p, 12, 26);
-            var hr = New("head", p.transform); HList(hr, 10, 0, TextAnchor.MiddleLeft); LE(hr, -1, 70);
-            var h = HeadTxt(hr, L("NẠP CHUỐI", "TOP UP BANANAS"), 52, Theme.Gold, TextAnchor.MiddleLeft); LE(h, 0, 66, 1);
-            var w = StatNum(hr, Theme.Gold, 40); w.GetComponent<CountUp>().enabled = false; w.name = "wallet"; w.alignment = TextAnchor.MiddleRight; LE(w, 260, 60); walletTexts.Add(w);
-            tpList = New("packs", p.transform); HList(tpList, 16, 0, TextAnchor.MiddleCenter, true); LE(tpList, -1, 380);
-            tpNote = Txt(p.transform, "", 19, Theme.Ink, TextAnchor.UpperLeft, false, "note", false); LE(tpNote, -1, -1, -1, 1);
-            var row = New("btns", p.transform); HList(row, 10, 0, TextAnchor.MiddleRight); LE(row, -1, 70);
-            var sp = New("sp", row); LE(sp, -1, -1, 1);
-            ImgBtn(row, "Xong", "Xong", () => Show(from == "shop" ? "shop" : "menu"), 186, 70);
+            var s = Scr("topup", true, 1560, 880);
+            var psp = UiArt.Get("nap/panel.png");
+            Image p;
+            if (psp) { p = Img(s, Color.white, psp, "panel", true); At(p.rectTransform, 0.5f, 0.5f, 1500, 826); }
+            else { p = Panel(s, "panel"); At(p.rectTransform, 0.5f, 0.5f, 1500, 826); }
+            var pr = p.rectTransform;
+            // tiêu đề trên tấm biển giữa mép trên (tấm biển chiếm khoảng 30%..70% bề ngang, 0..12% bề cao của ảnh)
+            var tt = Txt(pr, L("NẠP CHUỐI", "TOP UP"), 62, Color.white, TextAnchor.MiddleCenter, true, "title", false); tt.raycastTarget = false;
+            var ttr = tt.rectTransform; ttr.anchorMin = new Vector2(0.3f, 0.875f); ttr.anchorMax = new Vector2(0.7f, 1.0f); ttr.offsetMin = new Vector2(0, -6); ttr.offsetMax = new Vector2(0, 6);
+            StyleTitle(tt, Cv.Hex(0xffe68a), Cv.Hex(0xd99a1e), 0.04f);
+            // nút X góc phải trên (đè lên góc khung như ảnh mẫu)
+            var xsp = UiArt.Get("nap/close.png");
+            var xb = Img(pr, xsp ? Color.white : Theme.Red, xsp ? xsp : Circle, "close", true); xb.preserveAspect = true; At(xb.rectTransform, 1, 1, 96, 96, 18, 22, 1, 1);
+            var xbt = xb.gameObject.AddComponent<Button>(); xbt.targetGraphic = xb; xbt.onClick.AddListener(() => { OnClickSfx?.Invoke(); TopupBack(); }); xb.gameObject.AddComponent<PressPop>();
+            // thanh đếm chuối dưới nút X
+            var bar = BananaBar(pr, 230, false); var lb = bar.gameObject.AddComponent<LayoutElement>(); lb.ignoreLayout = true; At(bar, 1, 1, 230, 72, -84, -100, 1, 1);
+            // hàng 5 thẻ gói
+            tpList = New("packs", pr); At(tpList, 0.5f, 0.5f, 1360, 470, 0, -14); HList(tpList, 22, 0, TextAnchor.MiddleCenter);
+            tpNote = Txt(pr, "", 18, Theme.Mut, TextAnchor.MiddleCenter, false, "note", false); tpNote.raycastTarget = false;
+            At(tpNote.rectTransform, 0.5f, 0, 1300, 30, 0, 138, 0.5f, 0.5f);
+            // nút Xong giữa mép dưới (ảnh "Xong" có chữ sẵn; tiếng Anh dùng nút Done cũ)
+            var xg = UiArt.Get("nap/xong.png");
+            if (xg && !I18n.En)
+            {
+                var xi = Img(pr, Color.white, xg, "done", true); xi.preserveAspect = true; At(xi.rectTransform, 0.5f, 0, 290, 104, 0, 64, 0.5f, 0.5f);
+                var xbb = xi.gameObject.AddComponent<Button>(); xbb.targetGraphic = xi; xbb.onClick.AddListener(() => { OnClickSfx?.Invoke(); TopupBack(); }); xi.gameObject.AddComponent<PressPop>();
+            }
+            else { var db = ImgBtn(pr, "Xong", "Xong", TopupBack, 240, 84); var dle = db.gameObject.GetComponent<LayoutElement>() ?? db.gameObject.AddComponent<LayoutElement>(); dle.ignoreLayout = true; At((RectTransform)db.transform, 0.5f, 0, 240, 84, 0, 64, 0.5f, 0.5f); }
         }
+        void TopupBack() => Show(from == "shop" ? "shop" : from == "onl" ? "onl" : "menu");
+        // một thẻ gói: khung (xám / cam / vàng), tên, hình chuối, số chuối, quà tặng thêm, giá (bấm chỉ báo "Sắp có")
+        void TopupCard(string frame, string name, string icon, string amount, string sub, Color subC, bool subPill, string price, string tag, Color tagC, bool ribbon, UnityEngine.Events.UnityAction buy)
+        {
+            var fsp = UiArt.Get("nap/" + frame + ".png");
+            var c = Img(tpList, fsp ? Color.white : Theme.Card, fsp ? fsp : RoundS, "card", false); LE(c, 254, 448, -1, -1, 254, 448);
+            if (fsp) { c.type = Image.Type.Sliced; } // viền 9 mảnh: góc đinh tán giữ nguyên khi giãn
+            var cr = c.rectTransform;
+            Text T2(string t, int size, Color col, float y0, float y1, Font f) { var x = Txt(cr, t, size, col, TextAnchor.MiddleCenter, true, "t", false); x.font = f; x.raycastTarget = false; var r = x.rectTransform; r.anchorMin = new Vector2(0.06f, y0); r.anchorMax = new Vector2(0.94f, y1); r.offsetMin = r.offsetMax = Vector2.zero; x.resizeTextForBestFit = true; x.resizeTextMinSize = 12; x.resizeTextMaxSize = size; return x; }
+            var nm = T2(name, 32, Cv.Hex(0xf3ead6), 0.80f, 0.91f, FHead); Outline(nm, 2, 0.9f);
+            var isp = UiArt.Get("nap/" + icon + ".png");
+            if (isp) { var ic = Img(cr, Color.white, isp, "ic", false); ic.preserveAspect = true; var ir = ic.rectTransform; ir.anchorMin = new Vector2(0.12f, 0.50f); ir.anchorMax = new Vector2(0.88f, 0.79f); ir.offsetMin = ir.offsetMax = Vector2.zero; }
+            var am = T2(amount, 52, Theme.Gold, 0.36f, 0.50f, FNum); Outline(am, 2.5f, 0.95f);
+            if (!string.IsNullOrEmpty(sub))
+            {
+                if (subPill)
+                {
+                    var pill = Img(cr, Cv.Hex(0x2f6b22), RoundS, "pill", false); var pr2 = pill.rectTransform; pr2.anchorMin = new Vector2(0.12f, 0.28f); pr2.anchorMax = new Vector2(0.88f, 0.35f); pr2.offsetMin = pr2.offsetMax = Vector2.zero;
+                    var po = pill.gameObject.AddComponent<UnityEngine.UI.Outline>(); po.effectColor = Cv.Hex(0x8ee06b); po.effectDistance = new Vector2(1.5f, -1.5f);
+                    var st = Txt(pill.transform, sub, 20, Cv.Hex(0xeaffd9), TextAnchor.MiddleCenter, true, "t", false); st.font = FHead; Fill(st.rectTransform); st.raycastTarget = false;
+                }
+                else { var st = T2(sub, 26, subC, 0.28f, 0.36f, FHead); Outline(st, 1.5f, 0.9f); }
+            }
+            // giá: tấm tối viền vàng, bấm được
+            var pb = Img(cr, Cv.Hex(0x1d1710), RoundS, "price", true); var pbr = pb.rectTransform; pbr.anchorMin = new Vector2(0.12f, 0.07f); pbr.anchorMax = new Vector2(0.88f, 0.19f); pbr.offsetMin = pbr.offsetMax = Vector2.zero;
+            var pbo = pb.gameObject.AddComponent<UnityEngine.UI.Outline>(); pbo.effectColor = Cv.Hex(0xc8962e); pbo.effectDistance = new Vector2(2, -2);
+            var pt = Txt(pb.transform, price, 28, Cv.Hex(0xf5e7c4), TextAnchor.MiddleCenter, true, "t", false); pt.font = FHead; Fill(pt.rectTransform); pt.raycastTarget = false;
+            var bt = pb.gameObject.AddComponent<Button>(); bt.targetGraphic = pb; bt.onClick.AddListener(() => { OnClickSfx?.Invoke(); buy(); }); pb.gameObject.AddComponent<PressPop>();
+            if (!string.IsNullOrEmpty(tag))
+            {
+                if (ribbon) // dải ruy băng đỏ chéo góc trái trên (gói khởi đầu)
+                {
+                    var rb = Img(cr, tagC, null, "ribbon", false); var rr = rb.rectTransform; rr.anchorMin = rr.anchorMax = new Vector2(0, 1); rr.pivot = new Vector2(0.5f, 0.5f); rr.sizeDelta = new Vector2(230, 34); rr.anchoredPosition = new Vector2(52, -8); rr.localRotation = Quaternion.Euler(0, 0, 14);
+                    var ro = rb.gameObject.AddComponent<Shadow>(); ro.effectColor = new Color(0, 0, 0, 0.6f); ro.effectDistance = new Vector2(2, -3);
+                    var rt = Txt(rb.transform, tag, 18, Color.white, TextAnchor.MiddleCenter, true, "t", false); rt.font = FHead; Fill(rt.rectTransform); rt.raycastTarget = false;
+                }
+                else // tấm nhãn giữa mép trên (Phổ biến / Lời nhất)
+                {
+                    var tg = Img(cr, tagC, RoundS, "tag", false); var tr = tg.rectTransform; tr.anchorMin = tr.anchorMax = new Vector2(0.5f, 1); tr.pivot = new Vector2(0.5f, 0.5f); tr.sizeDelta = new Vector2(150, 34); tr.anchoredPosition = new Vector2(0, -4);
+                    var to = tg.gameObject.AddComponent<UnityEngine.UI.Outline>(); to.effectColor = new Color(0, 0, 0, 0.55f); to.effectDistance = new Vector2(1.5f, -1.5f);
+                    var t2 = Txt(tg.transform, tag, 19, Color.white, TextAnchor.MiddleCenter, true, "t", false); t2.font = FHead; Fill(t2.rectTransform); t2.raycastTarget = false;
+                }
+            }
+        }
+        static string Dots(int n) => I18n.En ? n.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture) : n.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", ".");
         void RenderTopup()
         {
             if (!tpList) return; RefreshWallet(); Clear(tpList);
+            UnityEngine.Events.UnityAction soon = () => Toast(L("Sắp có: nạp bằng tiền thật chưa mở trong bản thử nghiệm. Không có khoản nào bị trừ.", "Coming soon: real-money top-up isn't open in this test build. Nothing was charged."));
             // bản 15: gói khởi đầu (một lần cho mỗi tài khoản): lông Tân binh + 1.000 chuối. Thanh toán thật chưa mở.
+            TopupCard("card_grey", L("Gói khởi đầu", "Starter pack"), "ic_starter", "+" + Dots(1000), L("chuối · lông Tân binh", "bananas · Rookie fur"), Theme.Green, false, "19.000đ",
+                L("MỘT LẦN DUY NHẤT", "ONE TIME ONLY"), Cv.Hex(0xb3141c), true, () => Net.Req("shop.starter", null, null, e => soon()));
+            string[] icons = { "ic_small", "ic_medium", "ic_bunch", "ic_crate" };
+            for (int i = 0; i < Shop.Packs.Length; i++)
             {
-                var c = HasKit ? ArtPanel(tpList, "pack") : Panel(tpList, "pack"); VList(c, 6, 10, TextAnchor.UpperCenter); LE(c, 0, 370, 1);
-                var tag = HeadTxt(c.transform, L("MỘT LẦN DUY NHẤT", "ONE TIME ONLY"), 20, Theme.Blood2); LE(tag, -1, 26);
-                var nm = HeadTxt(c.transform, L("Gói khởi đầu", "Starter pack"), 30, Theme.Ink); LE(nm, -1, 40);
-                var n = HeadTxt(c.transform, L("Lông Tân binh", "Rookie fur"), 30, Theme.Gold); LE(n, -1, 50);
-                var bn = HeadTxt(c.transform, L("+ 1.000 chuối", "+ 1,000 bananas"), 26, Theme.Green); LE(bn, -1, 70);
-                var pr = HeadTxt(c.transform, "19.000đ", 28, Theme.Ink); LE(pr, -1, 40);
-                Btn(c.transform, L("Chưa mở", "Not open yet"), () => Net.Req("shop.starter", null, null, e => Toast(T(e))), "sec", 20, -1, 54);
+                var pk = Shop.Packs[i]; bool pop = pk.id == "p2", best = pk.id == "p4";
+                TopupCard(best ? "card_gold" : pop ? "card_orange" : "card_grey", I18n.En ? pk.nameEn : pk.name, icons[Mathf.Min(i, icons.Length - 1)], Dots(pk.amount),
+                    pk.bonus > 0 ? L("+" + Dots(pk.bonus) + " tặng thêm", "+" + Dots(pk.bonus) + " bonus") : null, Theme.Green, true, pk.price,
+                    pk.tag == null ? null : (I18n.En ? pk.tagEn : pk.tag).ToUpperInvariant(), best ? Cv.Hex(0xb3141c) : Cv.Hex(0xd2691e), false, soon);
             }
-            foreach (var pk in Shop.Packs)
-            {
-                var c = HasKit ? ArtPanel(tpList, "pack") : Panel(tpList, "pack"); VList(c, 6, 10, TextAnchor.UpperCenter); LE(c, 0, 370, 1);
-                var tag = HeadTxt(c.transform, pk.tag == null ? "" : (I18n.En ? pk.tagEn : pk.tag).ToUpperInvariant(), 20, Theme.Blood2); LE(tag, -1, 26);
-                var nm = HeadTxt(c.transform, I18n.En ? pk.nameEn : pk.name, 30, Theme.Ink); LE(nm, -1, 40);
-                var n = StatNum(c.transform, Theme.Gold, 70); LE(n, -1, 90); n.GetComponent<CountUp>().Play(pk.amount, 0.1f);
-                var bn = HeadTxt(c.transform, pk.bonus > 0 ? L("+" + pk.bonus + " tặng thêm", "+" + pk.bonus + " bonus") : " ", 22, Theme.Green); LE(bn, -1, 30);
-                var pr = HeadTxt(c.transform, pk.price, 28, Theme.Ink); LE(pr, -1, 40);
-                Btn(c.transform, L("Chưa mở", "Not open yet"), () => Toast(L("Nạp bằng tiền thật chưa mở trong bản thử nghiệm. Không có khoản nào bị trừ.", "Real-money top-up isn't open in this test build. Nothing was charged.")), "sec", 20, -1, 54);
-            }
-            tpNote.text = L(
-                "Nạp bằng tiền thật CHƯA mở, bấm vào gói không trừ tiền. Giá trên chỉ là ví dụ.\n" +
-                "Muốn mở cần: (1) tài khoản nhà phát triển Google Play Console và/hoặc Apple Developer; (2) gắn Unity IAP (Google Play Billing, StoreKit); " +
-                "(3) máy chủ kiểm tra hoá đơn của cửa hàng trước khi cộng chuối; (4) trên PC cần cổng thanh toán riêng (Steam hoặc cổng thanh toán Việt Nam) và điều khoản, chính sách hoàn tiền.\n" +
-                "Hiện giờ chuối kiếm bằng cách chơi online: mỗi ván cộng vào ví.",
-                "Real-money top-up is NOT open; tapping a pack charges nothing. Prices are examples.\n" +
-                "To open it you need: (1) a Google Play Console and/or Apple Developer account; (2) Unity IAP (Google Play Billing, StoreKit); " +
-                "(3) the server checking each store receipt before adding bananas; (4) on PC a separate payment provider (e.g. Steam) plus terms and a refund policy.\n" +
-                "For now, earn bananas by playing online: every match adds to your wallet.");
+            tpNote.text = L("Bản thử nghiệm: thanh toán thật chưa mở, bấm vào gói không trừ tiền. Chuối kiếm được bằng cách chơi online.", "Test build: real payment isn't open, tapping a pack charges nothing. Earn bananas by playing online.");
         }
 
         // ---------------- quản trị (chỉ tài khoản admin; máy chủ kiểm tra lại quyền ở mọi yêu cầu)

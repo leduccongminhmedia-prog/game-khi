@@ -42,7 +42,7 @@ namespace TDM.Client
             G.coins.Clear(); foreach (var p in Vs(init.GetValueOrDefault("coins"))) G.coins.Add(new Coin { p = p, on = true });
             G.bins.Clear(); foreach (var p in Vs(init.GetValueOrDefault("bins"))) G.bins.Add(new Bin { p = p });
             G.tasks.Clear(); foreach (var p in Vs(init.GetValueOrDefault("tasks"))) G.tasks.Add(new TaskStation { p = p });
-            G.pickups.Clear(); G.door = Json.I(init.GetValueOrDefault("door"), -1); G.t = Json.F(init.GetValueOrDefault("gameT"));
+            G.pickups.Clear(); G.bodies.Clear(); G.door = Json.I(init.GetValueOrDefault("door"), -1); G.t = Json.F(init.GetValueOrDefault("gameT"));
             // bản 11: tủ trốn do máy chủ đặt
             G.lockers.Clear(); G.smokes.Clear();
             var lk = Json.A(init.GetValueOrDefault("lk"));
@@ -80,6 +80,20 @@ namespace TDM.Client
                 var ge = Json.A(g.GetValueOrDefault("ge")); if (ge != null && ge.Count >= 2) { G.gevKind = Json.S(ge[0]); G.gevT = Json.F(ge[1]); } else G.gevKind = null;
                 var tr = Json.A(g.GetValueOrDefault("tr")); G.traps.Clear(); if (tr != null) for (int i = 0; i + 2 < tr.Count; i += 3) G.traps.Add(new Trap { p = new V3(Json.F(tr[i]), Json.F(tr[i + 1]), Json.F(tr[i + 2])) });
                 if (g.GetValueOrDefault("co") is string co) for (int i = 0; i < G.coins.Count && i < co.Length; i++) G.coins[i].on = co[i] == '1';
+                var bd = Json.A(g.GetValueOrDefault("bd")); // bản 24: xác / cánh tay rời
+                if (bd != null)
+                {
+                    var keep = new List<Body>(bd.Count);
+                    foreach (var o in bd)
+                    {
+                        var a = Json.A(o); if (a == null || a.Count < 10) continue;
+                        int id = Json.I(a[0]); Body b = null; foreach (var x in G.bodies) if (x.id == id) { b = x; break; }
+                        b = b ?? new Body { id = id };
+                        b.kind = Json.I(a[1]); b.cub = Json.I(a[2]); b.side = Json.I(a[3]); b.off = Json.I(a[4]); b.by = Json.I(a[5], -1);
+                        b.p = new V3(Json.F(a[6]), Json.F(a[7]), Json.F(a[8])); b.yaw = Json.F(a[9]); keep.Add(b);
+                    }
+                    G.bodies.Clear(); G.bodies.AddRange(keep);
+                }
                 var pk = Json.A(g.GetValueOrDefault("pk"));
                 if (pk != null)
                 {

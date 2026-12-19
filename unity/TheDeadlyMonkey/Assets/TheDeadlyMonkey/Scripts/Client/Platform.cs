@@ -40,6 +40,7 @@ namespace TDM.Client
             Physics.simulationMode = SimulationMode.Script; // nhân vật vẫn do World.RayHit tính; vật lý Unity chỉ chạy cho mảnh xác, do Phys.Step gọi (dừng theo game)
             if (Mobile)
             {
+                Input.multiTouchEnabled = true; // bản 24: cần gạt + vuốt nhìn + nút cùng lúc
                 Screen.sleepTimeout = SleepTimeout.NeverSleep; // màn hình không tự tắt giữa ván
                 nativeW = Screen.currentResolution.width; nativeH = Screen.currentResolution.height;
                 if (nativeW <= 0 || nativeH <= 0) { nativeW = Screen.width; nativeH = Screen.height; }
@@ -47,10 +48,11 @@ namespace TDM.Client
         }
 
         // bản 13: mức hình tự chọn theo máy khi người chơi chưa chọn (-1)
+        public static int AutoDrop; // bản 24: số mức đã tự hạ vì khung hình thấp (trong lần chơi này)
         public static int AutoQuality()
         {
             int mem = SystemInfo.systemMemorySize, gmem = SystemInfo.graphicsMemorySize, cores = SystemInfo.processorCount;
-            if (Mobile) return mem < 3500 || cores < 6 ? 0 : mem < 6500 ? 1 : 2;
+            if (Mobile) return Mathf.Max(0, (mem < 3500 || cores < 6 ? 0 : mem < 6500 ? 1 : 2) - AutoDrop);
             return gmem < 1500 ? 1 : gmem < 4000 ? 2 : 3;
         }
         // q: 0 Thấp, 1 Vừa, 2 Cao, 3 Rất cao (-1 = tự chọn). fps: 0 tự động, -1 không giới hạn, hoặc 30/60/90/120

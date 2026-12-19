@@ -124,6 +124,8 @@ namespace TDM.Client
             var lp = new MeshB();
             foreach (var d in src.deco) if (d.type == "lamp") { lp.Box(d.p.x, d.p.y, d.p.z, 1.6f, 0.12f, 0.5f, Color.white, true, true); lp.Box(d.p.x, d.p.y + 0.6f, d.p.z, 0.05f, 1.2f, 0.05f, Color.gray, true, true); L.lights.Add((Cv.P(d.p.x, d.p.y - 0.4f, d.p.z), -1)); }
             if (lp.Count > 0) L.Add("lamps", lp.Build("lamps"), L.Mat("exitLight"));
+            // bản 24: gộp tĩnh mọi vật không bao giờ di chuyển của map (nhất là các thùng gỗ, mỗi thùng một mô hình) thành ít lệnh vẽ hơn
+            try { StaticBatchingUtility.Combine(L.root); } catch (System.Exception ex2) { Debug.LogWarning("Static batching: " + ex2.Message); }
             return L;
         }
 

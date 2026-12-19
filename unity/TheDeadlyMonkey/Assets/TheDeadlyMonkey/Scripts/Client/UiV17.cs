@@ -80,7 +80,10 @@ namespace TDM.Client
             bot.color = new Color(0, 0, 0, 0.35f);
 
             // ---- thanh trên trái: MENU, Đăng xuất
-            var tl = New("tl", s); At(tl, 0, 1, 560, 74, 40, -28, 0, 1); HList(tl, 16, 0, TextAnchor.MiddleLeft);
+            var tl = New("tl", s); At(tl, 0, 1, 640, 74, 40, -28, 0, 1); HList(tl, 16, 0, TextAnchor.MiddleLeft);
+            // bản 24: nhãn tuổi của sảnh (ảnh 18+ của bạn; vùng có nhãn khác thì chữ trên nền tối), cùng hàng với nút MENU
+            { var ab = UiArt.Get("lobby/m_18.png"); var ai = Img(tl, ab ? Color.white : new Color(0.08f, 0.09f, 0.1f, 0.9f), ab ? ab : RoundS, "age"); ai.preserveAspect = true; ai.raycastTarget = false; LE(ai, 66, 62);
+              lobAge = Txt(ai.transform, ab ? "" : Net.AgeLabel, 24, Bone, TextAnchor.MiddleCenter, true, "t", false); Fill(lobAge.rectTransform); lobAge.font = FHead; lobAge.raycastTarget = false; if (ab) lobAge = null; }
             var mb = LBtn(tl, "btn_steel", L("‹  MENU", "‹  MENU"), 30, 200, 74, () => { LeaveRoomNow(); R.ToMenu(); });
             mb.GetComponentInChildren<Text>().color = Amber; mb.GetComponent<HoverTint>().normal = Amber;
             LBtn(tl, "btn_steel", L("Đăng xuất", "Log out"), 24, 230, 74, LogoutAsk17);
@@ -92,9 +95,13 @@ namespace TDM.Client
             lobName = Txt(nc.transform, "", 26, Bone, TextAnchor.MiddleLeft, true, "n", false); lobName.font = FHead; LE(lobName, -1, 64, 1); lobName.horizontalOverflow = HorizontalWrapMode.Overflow;
             var pen = New("pen", nc.transform); LE(pen, 26, 26); var pb = Img(pen, Ash, null, "p"); At(pb.rectTransform, 0.5f, 0.5f, 6, 26, 0, 0); pb.rectTransform.localRotation = Quaternion.Euler(0, 0, -40); pb.raycastTarget = false;
             var wc = LChip(tr, 560, 74); HList(wc, 12, 18, TextAnchor.MiddleLeft);
-            var bn = UiArt.Get("hud/banana.png");
-            if (bn) { var bi = Img(wc.transform, Color.white, bn, "banana"); bi.preserveAspect = true; LE(bi, 42, 42); }
-            lobBan = Txt(wc.transform, "0", 28, Amber, TextAnchor.MiddleLeft, true, "b", false); lobBan.font = FHead; LE(lobBan, 90, 64);
+            if (UiArt.Get("nap/bar.png")) { var bb = BananaBar(wc.transform, 196); lobBan = bb.GetComponentInChildren<Text>(); } // bản 24: thanh đếm chuối của bạn, "+" mở Nạp chuối
+            else
+            {
+                var bn = UiArt.Get("hud/banana.png");
+                if (bn) { var bi = Img(wc.transform, Color.white, bn, "banana"); bi.preserveAspect = true; LE(bi, 42, 42); }
+                lobBan = Txt(wc.transform, "0", 28, Amber, TextAnchor.MiddleLeft, true, "b", false); lobBan.font = FHead; LE(lobBan, 90, 64);
+            }
             lobRankDot = Img(wc.transform, Cv.Hex(0xB87333), Circle, "rd"); LE(lobRankDot, 30, 30);
             lobRank = Txt(wc.transform, "", 26, Amber, TextAnchor.MiddleLeft, true, "r", false); lobRank.font = FHead; LE(lobRank, -1, 64, 1); lobRank.horizontalOverflow = HorizontalWrapMode.Overflow;
             var ub = Img(wc.transform, new Color(0.35f, 0.22f, 0.05f, 0.85f), RoundS, "upg", true); LE(ub, 150, 54);
@@ -126,7 +133,7 @@ namespace TDM.Client
             hubRoleB.Clear();
 
             // ---- thanh 6 ô dưới cùng
-            var dock = New("dock", s); At(dock, 1, 0, 6 * 150 + 5 * 18, 150, -40, 26, 1, 0); // bản 19: neo góc phải dưới, không đè cột trái khi chữ to HList(dock, 18, 0, TextAnchor.MiddleCenter);
+            var dock = New("dock", s); At(dock, 1, 0, 6 * 150 + 5 * 18, 150, -40, 26, 1, 0); HList(dock, 18, 0, TextAnchor.MiddleCenter); // bản 19: neo góc phải dưới, không đè cột trái khi chữ to
             oQuestB = LTile(dock, "ic_nhiem_vu", L("Nhiệm vụ", "Quests"), QuestModal, out _);
             oDailyB = LTile(dock, "ic_qua_ngay", L("Quà ngày", "Daily gift"), () => { DailyModal(); lobDailyReady = false; PaintDaily17(); }, out _);
             lobDailyDot = Img(oDailyB.transform, Amber, Circle, "dot"); At(lobDailyDot.rectTransform, 1, 1, 22, 22, -6, -6, 0.5f, 0.5f); lobDailyDot.raycastTarget = false;
@@ -143,11 +150,13 @@ namespace TDM.Client
             oMsg = Txt(s, "", 24, Theme.Green, TextAnchor.MiddleCenter, true, "msg", false); At(oMsg.rectTransform, 1, 0, 1008, 36, -40, 190, 1, 0); Outline(oMsg, 2);
         }
 
+        Text lobAge;
         void RenderLobby17()
         {
+            if (lobAge && lobAge.text != Net.AgeLabel) lobAge.text = Net.AgeLabel;
             var u = Net.user; if (u == null || !lobName) return;
             lobName.text = Json.S(u.GetValueOrDefault("display"));
-            lobBan.text = ((long)Json.Num(u.GetValueOrDefault("coins"))).ToString();
+            lobBan.text = (u.ContainsKey("bal") ? (long)Json.Num(u["bal"]) : Prefs.bal).ToString(); // bản 24: thanh chuối hiện ví tiêu được (giống màn Nạp, cửa hàng)
             string tier = Json.S(u.GetValueOrDefault("tier"));
             bool hasRp = u.ContainsKey("rp");
             lobRank.text = hasRp ? TierName(tier) + " " + (long)Json.Num(u["rp"]) : "";

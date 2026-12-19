@@ -53,9 +53,12 @@ namespace TDM.EditorTools
         const string AppId = "com.thang.thedeadlymonkey";
         static void Mobile()
         {
-            PlayerSettings.bundleVersion = "0.18";
-            PlayerSettings.Android.bundleVersionCode = 18;
-            PlayerSettings.iOS.buildNumber = "18";
+            PlayerSettings.bundleVersion = "0.24";
+            PlayerSettings.Android.bundleVersionCode = 24;
+            PlayerSettings.iOS.buildNumber = "24";
+            // bản 24: ảnh trong gói Android nén ASTC (máy Android 8+ đời mới đều đọc được), khung hình đều hơn
+            EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
+            PlayerSettings.Android.optimizedFramePacing = true;
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AppId);
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, AppId);
             // chỉ màn ngang

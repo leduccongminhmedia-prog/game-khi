@@ -42,6 +42,8 @@ namespace TDM.Client
             foreach (var e in new[] { "btn_red", "btn_steel", "tile", "title_choi_online", "ic_ban_be", "ic_danh_hieu", "ic_hop_mu", "ic_nhiem_vu", "ic_phong_cong_khai", "ic_qua_ngay", "ic_xep_hang",
                 "panel", "title_tdm", "opt_on", "opt_off", "input", "err", "ic_eye", "ic_lock", "ic_user", "ic_warn", "ic_gear", "close", "tog_on", "tog_off", "sl_fill", "sl_track", "sl_knob",
                 "m_logo", "m_online", "m_offline", "m_nap", "m_18", "ic_cach_choi", "ic_cai_dat", "ic_tu_do" }) yield return "lobby/" + e + ".png"; // bản 18: bộ hình Cài đặt + Đăng nhập
+            // bản 24: bộ hình Nạp chuối của bạn (khung, thẻ gói, thanh đếm chuối, hình chuối, nút X, nút Xong)
+            foreach (var e in new[] { "panel", "card_grey", "card_orange", "card_gold", "bar", "close", "xong", "ic_starter", "ic_small", "ic_medium", "ic_bunch", "ic_crate" }) yield return "nap/" + e + ".png";
             if (Platform.Touch) // nút cảm ứng: chỉ bản điện thoại mới tải
             {
                 foreach (var b in TOUCH2) yield return "touch2/" + b + ".png";
@@ -58,8 +60,9 @@ namespace TDM.Client
                 var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
                 if (!t.LoadImage(b)) continue;
                 t.wrapMode = rel == "kit/wall.png" ? TextureWrapMode.Repeat : TextureWrapMode.Clamp; t.filterMode = FilterMode.Bilinear; t.name = rel;
+                t.Apply(false, true); // bản 24: bỏ bản sao trong RAM (ảnh giao diện chỉ GPU đọc), đỡ ~nửa bộ nhớ ảnh trên điện thoại
                 // ảnh cắt 9 mảnh: tấm nút giữ hai đầu có đinh tán, khung giữ bốn góc
-                var bd = rel.StartsWith("kit/plank") ? new Vector4(66, 0, 66, 0) : rel == "kit/frame.png" ? new Vector4(60, 60, 60, 60) : rel == "btn/slider_0.png" ? new Vector4(100, 0, 100, 0) : rel == "role/notice.png" ? new Vector4(60, 40, 60, 40) : rel == "hud/plate.png" ? new Vector4(56, 56, 56, 56) : rel == "lobby/btn_red.png" || rel == "lobby/btn_steel.png" ? new Vector4(34, 30, 34, 30) : rel == "lobby/tile.png" ? new Vector4(40, 40, 40, 40) : rel == "lobby/panel.png" ? new Vector4(44, 44, 44, 44) : rel == "lobby/opt_on.png" || rel == "lobby/opt_off.png" ? new Vector4(30, 30, 30, 30) : rel == "lobby/input.png" ? new Vector4(26, 26, 26, 26) : rel == "lobby/err.png" ? new Vector4(22, 22, 22, 22) : rel == "lobby/sl_fill.png" || rel == "lobby/sl_track.png" ? new Vector4(24, 0, 24, 0) : Vector4.zero;
+                var bd = rel.StartsWith("kit/plank") ? new Vector4(66, 0, 66, 0) : rel == "kit/frame.png" ? new Vector4(60, 60, 60, 60) : rel == "btn/slider_0.png" ? new Vector4(100, 0, 100, 0) : rel == "role/notice.png" ? new Vector4(60, 40, 60, 40) : rel == "hud/plate.png" ? new Vector4(56, 56, 56, 56) : rel == "lobby/btn_red.png" || rel == "lobby/btn_steel.png" ? new Vector4(34, 30, 34, 30) : rel == "lobby/tile.png" ? new Vector4(40, 40, 40, 40) : rel == "lobby/panel.png" ? new Vector4(44, 44, 44, 44) : rel == "lobby/opt_on.png" || rel == "lobby/opt_off.png" ? new Vector4(30, 30, 30, 30) : rel == "lobby/input.png" ? new Vector4(26, 26, 26, 26) : rel == "lobby/err.png" ? new Vector4(22, 22, 22, 22) : rel == "lobby/sl_fill.png" || rel == "lobby/sl_track.png" ? new Vector4(24, 0, 24, 0) : rel.StartsWith("nap/card_") ? new Vector4(40, 40, 40, 40) : Vector4.zero;
                 S[rel] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect, bd);
             }
         }

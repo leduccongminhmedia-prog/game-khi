@@ -66,6 +66,9 @@ namespace TDM.Core
         public V3? p, dir, right, a, b; public bool hit; public int[] idx;
         public Ev(string type) { this.type = type; }
     }
+    // bản 24: xác khỉ / cánh tay rời sau khi bị giết (máy chủ giữ vị trí, quái nhặt lên mang đi, thả hoặc ném).
+    // kind 0 xác, 1 cánh tay; side 1 trái, 2 phải; off: bit 1 trái, bit 2 phải = xác đã mất tay đó; by: id quái đang cầm (-1 không ai)
+    public class Body { public int id, kind, cub, side, off, by = -1; public V3 p, v; public float yaw, spin, t; public bool rest; }
     public class Pickup { public V3 p; public bool on, temp; public int ammo, kind; public float t; } // kind: 0 ná cao su, còn lại xem Item
     // bản 11: vật phẩm nhặt được (mỗi khỉ cầm 1 cái, bấm Z / nút vật phẩm để dùng)
     public static class ItemK { public const int None = 0, Light = 1, Smoke = 2, Band = 3; }

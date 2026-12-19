@@ -240,12 +240,12 @@ namespace TDM.Core
                 if (best != null) { ai.gunP = best; if (ai.mode == "gun" && ai.path != null) return; if (GoTo(c, nav.Nearest(best.p.WithY(best.p.y + 0.4f), 3), "gun")) return; }
             }
             if (ai.mode == "gun" && ai.path != null) return;
-            // bản 13: bot khỉ đi nhặt vật phẩm gần (đèn pin, bom khói; băng gạc khi mất tay)
+            // bản 13: bot khỉ đi nhặt vật phẩm gần (đèn pin, bom khói; băng gạc khi mệt)
             if (c.item == 0 && th == null)
             {
                 if (ai.mode == "item" && ai.path != null) return;
                 Pickup bi = null; float bd2 = 18;
-                foreach (var p in pickups) if (p.on && p.kind != 0 && (p.kind != ItemK.Band || c.arms < 2)) { float d = V3.Dist(p.p, c.pos); if (d < bd2 && !chars.Any(o => o != c && IsPrey(o) && o.ai.mode == "item" && o.ai.gunP == p)) { bd2 = d; bi = p; } }
+                foreach (var p in pickups) if (p.on && p.kind != 0 && (p.kind != ItemK.Band || c.stamina < 30)) { float d = V3.Dist(p.p, c.pos); if (d < bd2 && !chars.Any(o => o != c && IsPrey(o) && o.ai.mode == "item" && o.ai.gunP == p)) { bd2 = d; bi = p; } }
                 if (bi != null && Rng.F() < 0.7f) { ai.gunP = bi; if (GoTo(c, nav.Nearest(bi.p.WithY(bi.p.y + 0.4f), 3), "item")) return; }
             }
             if (ai.mode != "coin" || ai.path == null)
@@ -310,13 +310,12 @@ namespace TDM.Core
             if (c.stunT > 0) { ai.path = null; return; }
             if (c.holding != null)
             {
-                if (!ai.hasPlan) { ai.hasPlan = true; ai.planRip = Rng.F() < 0.3f; ai.planTwo = Rng.F() < 0.3f; float kr = Rng.F(); ai.killPick = kr < 0.4f ? Kill.Throw : kr < 0.75f ? Kill.Slam : Kill.Crush; ai.atkT = Rng.F(0.9f, 1.9f); }
+                if (!ai.hasPlan) { ai.hasPlan = true; float kr = Rng.F(); ai.killPick = kr < 0.4f ? Kill.Throw : kr < 0.75f ? Kill.Slam : Kill.Crush; ai.atkT = Rng.F(0.9f, 1.9f); }
                 ai.atkT -= dt;
                 if (ai.atkT <= 0)
                 {
                     ai.atkT = 0.35f;
-                    if (ai.planRip && mode != "nhiem") { I.drop = true; ai.planRip = false; } // đòn kết liễu đặc biệt
-                    else I.slash = true;
+                    I.slash = true; // bản 24: bỏ đòn xé (dứt tay)
                 }
                 return;
             }

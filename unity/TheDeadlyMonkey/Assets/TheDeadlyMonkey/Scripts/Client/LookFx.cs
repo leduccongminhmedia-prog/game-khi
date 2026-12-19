@@ -22,12 +22,19 @@ namespace TDM.Client
         {
             var sh = Resources.Load<Shader>("shaders/TDMPost") ?? Shader.Find("Hidden/TDM/Post");
             if (sh && sh.isSupported) post = new Material(sh) { hideFlags = HideFlags.DontSave };
+            postC = gameObject.AddComponent<LookPost>(); postC.fx = this; postC.enabled = false;
             Shader.SetGlobalVectorArray(idLights, arr);
         }
 
+        static readonly List<(float d, int i)> sortTmp = new List<(float d, int i)>(256);
+        static readonly System.Comparison<(float d, int i)> ByD = (a, b) => a.d.CompareTo(b.d);
+        LookPost postC;
         void LateUpdate()
         {
             int q = Platform.CurQ;
+            // bản 24: lớp hậu kỳ là thành phần riêng, tắt hẳn khi không dùng (còn OnRenderImage là máy quay luôn vẽ qua một ảnh trung gian)
+            bool wantPost = post && q > 0 && !(Platform.Mobile && q < 2);
+            if (postC && postC.enabled != wantPost) postC.enabled = wantPost;
             int n = !inGame || level == null || level.lights.Count == 0 ? 0 : q == 0 ? 0 : q == 1 ? 6 : q == 2 ? 10 : 16;
             Shader.SetGlobalFloat(idN, n);
             { var cp0 = transform.position; Shader.SetGlobalVector(idLamp, new Vector4(cp0.x, cp0.y + 0.3f, cp0.z, inGame ? lamp : 0.12f)); }
@@ -40,9 +47,9 @@ namespace TDM.Client
                 if (sortT <= 0)
                 {
                     sortT = 0.25f; near.Clear();
-                    var L = level.lights; var tmp = new List<(float d, int i)>(L.Count);
+                    var L = level.lights; var tmp = sortTmp; tmp.Clear(); // bản 24: dùng lại danh sách, không tạo rác mỗi lần
                     for (int i = 0; i < L.Count; i++) { var d = L[i].p - transform.position; tmp.Add((d.sqrMagnitude, i)); }
-                    tmp.Sort((a, b) => a.d.CompareTo(b.d));
+                    tmp.Sort(ByD);
                     for (int i = 0; i < tmp.Count && i < 16; i++) near.Add(tmp[i].i);
                 }
                 float t = Time.time;
@@ -95,10 +102,11 @@ namespace TDM.Client
             dust.Play();
         }
 
-        void OnRenderImage(RenderTexture src, RenderTexture dst)
+        public void Post(RenderTexture src, RenderTexture dst)
         {
             int q = Platform.CurQ;
-            if (!post || q == 0) { Graphics.Blit(src, dst); return; }
+            // bản 24: điện thoại chỉ chạy lớp hậu kỳ ở mức Cao trở lên (Thấp / Vừa bỏ hẳn: đỡ một lượt vẽ cả màn hình)
+            if (!post || q == 0 || (Platform.Mobile && q < 2)) { Graphics.Blit(src, dst); return; }
             float k = tense;
             post.SetVector("_Grade", new Vector4(1.04f, 1.12f, 1.08f, q >= 2 ? 0.012f : 0.008f));
             post.SetVector("_Tint", new Vector4(0.86f, 0.92f, 1.04f, 1));   // vùng tối hơi lạnh
@@ -108,7 +116,7 @@ namespace TDM.Client
             if (q >= 2)
             {
                 post.SetVector("_Threshold", new Vector4(0.78f, 0.5f, q >= 3 ? 0.55f : 0.45f, 0));
-                int iters = q >= 3 ? 5 : 4, w = src.width / 2, h = src.height / 2;
+                int iters = Platform.Mobile ? (q >= 3 ? 4 : 3) : q >= 3 ? 5 : 4, w = src.width / (Platform.Mobile ? 4 : 2), h = src.height / (Platform.Mobile ? 4 : 2); // điện thoại: loá sáng ở 1/4 độ phân giải, ít lượt hơn
                 var mips = new RenderTexture[iters];
                 var cur = RenderTexture.GetTemporary(w, h, 0, src.format); Graphics.Blit(src, cur, post, 0); mips[0] = cur;
                 for (int i = 1; i < iters; i++) { w = Mathf.Max(1, w / 2); h = Mathf.Max(1, h / 2); var nx = RenderTexture.GetTemporary(w, h, 0, src.format); Graphics.Blit(cur, nx, post, 1); mips[i] = nx; cur = nx; }
@@ -121,5 +129,11 @@ namespace TDM.Client
             Graphics.Blit(src, dst, post, 3);
             if (bloom) RenderTexture.ReleaseTemporary(bloom);
         }
+    }
+    // bản 24: chỉ làm một việc: gọi hậu kỳ của LookFx. Tắt component này là máy quay vẽ thẳng ra màn hình.
+    public class LookPost : MonoBehaviour
+    {
+        public LookFx fx;
+        void OnRenderImage(RenderTexture src, RenderTexture dst) { if (fx) fx.Post(src, dst); else Graphics.Blit(src, dst); }
     }
 }
