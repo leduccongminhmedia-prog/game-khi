@@ -33,6 +33,7 @@ namespace TDM.Core
     {
         public int id; public bool monster, infected, isPlayer, bot; public string name, uid;
         public string fur = "cocoa", skin = "maw", weap = "saw", fx = "base"; public bool hat, scarf;
+        public string acc = "none", sling = "base"; // bản 31: phụ kiện đeo trên khỉ con, kiểu ná
         public string Kind => monster ? "monster" : "monkey";
         public V3 pos, vel, wallN, lastN, prev; public float yaw, pyaw, pgait; public float r, h;
         public bool ground, hasWall, climbing, alive = true, escaped; public bool airDashed; // bản 20: đã lao / lướt một lần trong lần nhảy này
@@ -84,7 +85,7 @@ namespace TDM.Core
     public class TaskStation { public V3 p; public float prog; public bool done; public int who; }
     public class Noise { public V3 p; public float t; }
 
-    public class HumanSlot { public string uid, name, fur = "cocoa", skin = "maw", weap = "saw", fx = "base"; public bool hat = true, scarf = true; public int lv = 99; }
+    public class HumanSlot { public string uid, name, fur = "cocoa", skin = "maw", weap = "saw", fx = "base", acc = "none", sling = "base"; public bool hat = true, scarf = true; public int lv = 99; }
     public class BotLook { public string name, fur; }
     public class GameOpts
     {
@@ -94,7 +95,7 @@ namespace TDM.Core
         public int time; // bản 14: chủ phòng riêng đặt thời gian ván (giây), 0 = mặc định của chế độ
         public string challenge; // bản 27: luật thử thách tuần ("toi", "nhanh", "suong", "tay"), null = ván thường
         public List<BotLook> bots;
-        public string fur = "cocoa", skin = "maw", weap = "saw", fx = "base"; public bool hat = true, scarf = true;
+        public string fur = "cocoa", skin = "maw", weap = "saw", fx = "base", acc = "none", sling = "base"; public bool hat = true, scarf = true;
         public bool allBots;
         public bool duel; // bản 15: khởi động 1 chọi 1
         public bool events; // bản 15: sự kiện ngẫu nhiên trong ván (mất điện, sương, quái nổi điên)

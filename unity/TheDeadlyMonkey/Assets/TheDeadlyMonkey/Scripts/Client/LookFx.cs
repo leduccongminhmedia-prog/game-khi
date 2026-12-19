@@ -59,7 +59,7 @@ namespace TDM.Client
                     else arr[i] = Vector4.zero;
                 }
                 Shader.SetGlobalVectorArray(idLights, arr);
-                Shader.SetGlobalVector(idPool, new Vector4(0.74f, 1.0f, 1f / 160f, 0)); // bản 19: góc xa đèn sáng hơn (0,56 → 0,74), vùng sát đèn không cháy sáng
+                Shader.SetGlobalVector(idPool, new Vector4(0.9f, 0.85f, 1f / 220f, 0)); // bản 19: góc xa đèn sáng hơn (0,56 → 0,74); bản 31: 0,74 → 0,9, quầng đèn rộng hơn, không còn góc tối
             }
             Fixtures(q);
             // bụi lơ lửng trong ánh đèn

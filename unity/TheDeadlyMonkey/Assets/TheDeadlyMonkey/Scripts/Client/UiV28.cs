@@ -41,7 +41,8 @@ namespace TDM.Client
             Modal(p =>
             {
                 var h = HeadTxt(p, L("Chơi thử offline", "Offline test"), 32, Theme.Gold, TextAnchor.MiddleLeft); LE(h, -1, 46);
-                Note(p, L("Chơi với bot trên map Tầng 0, không cần máy chủ. Không cộng chuối hay điểm.", "Play with bots on Level 0, no server needed. No bananas or points."), 17, null, 28);
+                Note(p, L("Chơi với bot, không cần máy chủ. Không cộng chuối hay điểm.", "Play with bots, no server needed. No bananas or points."), 17, null, 28);
+                Seg(p, L("Bản đồ", "Map"), new[] { ("tam", "Tầng 0", "Level 0"), ("kho", "Kho Chứa", "Storage"), ("rnd", "Ngẫu nhiên", "Random") }, () => Prefs.map == "kho" || Prefs.map == "rnd" ? Prefs.map : "tam", v => Prefs.map = v); // bản 31
                 Seg(p, L("Vai của bạn", "Your role"), new[] { ("", "Ngẫu nhiên", "Random"), ("mon", "Quái", "Monster"), ("cub", "Khỉ con", "Monkey cub") }, () => offRole, v => offRole = v);
                 var modes = new List<(string, string, string)>(); foreach (var m in Catalog.Modes) modes.Add((m.id, m.name, m.nameEn));
                 Action paintMons = null; RectTransform monsRow = null;
@@ -69,7 +70,7 @@ namespace TDM.Client
                 var br = Row(p, 70, 12);
                 Btn(br, "Đóng", CloseModal, "sec", 18, 140, 54);
                 var sp = New("sp", br); LE(sp, -1, -1, 1);
-                Btn(br, L("Bắt đầu", "Start"), () => R.StartTest(offMode, "tam", offRole == "mon" ? "monster" : offRole == "cub" ? "monkey" : "random"), "main", 28, 320, 68, false);
+                Btn(br, L("Bắt đầu", "Start"), () => R.StartTest(offMode, Prefs.map, offRole == "mon" ? "monster" : offRole == "cub" ? "monkey" : "random"), "main", 28, 320, 68, false);
             }, 780);
         }
 
@@ -88,7 +89,7 @@ namespace TDM.Client
         {
             if (!ri) return; u = u ?? Net.user;
             long id = u != null ? (long)Json.Num(u.GetValueOrDefault("id")) : 0; int ver = u != null ? Json.I(u.GetValueOrDefault("av")) : 0;
-            void Def() { var t = Avatars.Shot(false, Prefs.fur, Prefs.hat, Prefs.scarf); if (ri) { ri.texture = t; ri.color = t ? Color.white : new Color(1, 1, 1, 0); } }
+            void Def() { var t = Avatars.Shot(false, Prefs.fur, Prefs.hat, Prefs.scarf, null, 256, Prefs.acc); if (ri) { ri.texture = t; ri.color = t ? Color.white : new Color(1, 1, 1, 0); } }
             if (ver <= 0) { Def(); return; }
             Avatars.Get(id, ver, t => { if (!ri) return; if (t) { ri.texture = t; ri.color = Color.white; } else Def(); });
         }
@@ -162,7 +163,7 @@ namespace TDM.Client
                 }
                 var fi = Catalog.Find(Catalog.Fur, Prefs.fur); var sk = Catalog.Find(Catalog.Skin, Prefs.skin); var wp = Catalog.Find(Catalog.Weap, Prefs.weap);
                 string Nm(Item it) => it == null ? "" : I18n.En ? it.nameEn ?? it.name : it.name;
-                Wear(Avatars.Shot(false, Prefs.fur, Prefs.hat, Prefs.scarf, null, 128), L("KHỈ CON", "MONKEY CUB"), Nm(fi) + (Prefs.hat ? L(" · mũ", " · hat") : "") + (Prefs.scarf ? L(" · khăn", " · scarf") : ""));
+                Wear(Avatars.Shot(false, Prefs.fur, Prefs.hat, Prefs.scarf, null, 128, Prefs.acc), L("KHỈ CON", "MONKEY CUB"), Nm(fi) + (Prefs.hat ? L(" · mũ", " · hat") : "") + (Prefs.scarf ? L(" · khăn", " · scarf") : "") + (Prefs.acc != "none" ? " · " + Nm(Catalog.Find(Catalog.Acc, Prefs.acc)) : ""));
                 Wear(Avatars.Shot(true, Prefs.skin, false, false, Prefs.weap, 128), L("QUÁI", "MONSTER"), Nm(sk) + " · " + Nm(wp));
 
                 // ---- tài khoản: thu gọn sẵn
@@ -237,7 +238,7 @@ namespace TDM.Client
                 Text msg = null; bool busy = false;
                 void Tile(bool mon, Item it)
                 {
-                    var t = Avatars.Shot(mon, it.id, !mon && Prefs.hat, !mon && Prefs.scarf, mon ? Prefs.weap : null, 128);
+                    var t = Avatars.Shot(mon, it.id, !mon && Prefs.hat, !mon && Prefs.scarf, mon ? Prefs.weap : null, 128, mon ? null : Prefs.acc);
                     var cell = Img(grid, new Color(0, 0, 0, 0.3f), RoundS, "tile", true); VList(cell, 4, 6, TextAnchor.UpperCenter);
                     var pic = AvatarCircle(cell.transform, 104, 3); pic.texture = t; pic.color = t ? Color.white : new Color(1, 1, 1, 0);
                     var nm = Txt(cell.transform, I18n.En ? it.nameEn ?? it.name : it.name, 15, Theme.Ink, TextAnchor.MiddleCenter, false, "n", false); LE(nm, -1, 22);
@@ -245,7 +246,7 @@ namespace TDM.Client
                     b.onClick.AddListener(() =>
                     {
                         if (busy) return; OnClickSfx?.Invoke(); busy = true; Msg(msg, L("Đang gửi ảnh…", "Sending…"));
-                        var full = Avatars.Shot(mon, it.id, !mon && Prefs.hat, !mon && Prefs.scarf, mon ? Prefs.weap : null, 256);
+                        var full = Avatars.Shot(mon, it.id, !mon && Prefs.hat, !mon && Prefs.scarf, mon ? Prefs.weap : null, 256, mon ? null : Prefs.acc);
                         Avatars.Upload(full, ver => { busy = false; if (Net.user != null && ver > 0) Net.user["av"] = (double)ver; RenderHub(); Toast(L("Đã đổi ảnh đại diện.", "Profile picture changed.")); ProfileModal(); },
                             e => { busy = false; Msg(msg, e, true); });
                     });

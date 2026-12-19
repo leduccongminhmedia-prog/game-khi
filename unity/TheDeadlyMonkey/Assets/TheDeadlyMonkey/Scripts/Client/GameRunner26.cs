@@ -61,7 +61,7 @@ namespace TDM.Client
             repT0 = Gt(repFrames[0]); repT1 = Gt(repFrames[repFrames.Count - 1]); repT = repT0; repI = 0; repPause = false; repSpeed = 1;
             bool wasOnline = online; Controls.Lock(false); ui.CloseChat();
             ClearMatch(); online = false; replayBack = wasOnline;
-            UseMap("tam");
+            UseMap(Json.S(init.GetValueOrDefault("map")) == "kho" ? "kho" : "tam");
             RG = new RemoteGame(world, init) { replay = true, clock = () => repT }; G = RG.G; demo = false; replaying = true;
             foreach (var c in G.chars) AddView(c);
             props = new PropsView(); props.Build(G, world, null); BuildViews26();

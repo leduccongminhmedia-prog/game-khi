@@ -102,9 +102,18 @@ namespace TDM.Client
         public static void Backrooms()
         {
             // HemisphereLight(0xfff0c4, 0x8a7445, 2.3) + AmbientLight(0xfff2cc, 0.55), chia π
-            Color s = Cv.Hex(0xfff0c4).linear, g = Cv.Hex(0x8a7445).linear, a = Cv.Hex(0xfff2cc).linear;
-            float k = 2.3f / Mathf.PI, ka = 0.55f / Mathf.PI;
-            SetLook(new Vector4(s.r * k + a.r * ka, s.g * k + a.g * ka, s.b * k + a.b * ka, 1), new Vector4(g.r * k + a.r * ka, g.g * k + a.g * ka, g.b * k + a.b * ka, 1), Cv.Hex(0xb3a55f), 14, 78);
+            // bản 31: Thắng muốn map "thật đẹp và sáng, không được tối": ánh sáng nền mạnh hơn (2,3 → 2,9; nền đều 0,55 → 0,95),
+            // sàn hắt sáng hơn, sương vàng nhạt hơn và xa hơn (14–78 m → 26–140 m) nên góc xa không chìm vào màu tối
+            Color s = Cv.Hex(0xfff0c4).linear, g = Cv.Hex(0xa8905a).linear, a = Cv.Hex(0xfff2cc).linear;
+            float k = 2.9f / Mathf.PI, ka = 0.95f / Mathf.PI;
+            SetLook(new Vector4(s.r * k + a.r * ka, s.g * k + a.g * ka, s.b * k + a.b * ka, 1), new Vector4(g.r * k + a.r * ka, g.g * k + a.g * ka, g.b * k + a.b * ka, 1), Cv.Hex(0xd6c98e), 26, 140);
+        }
+        // bản 31: map Kho Chứa: bê tông xám sáng, ánh sáng trắng hơi lạnh, nền đều mạnh cho không có góc tối, sương xám nhạt và xa
+        public static void Storage()
+        {
+            Color s = Cv.Hex(0xf2f4ff).linear, g = Cv.Hex(0x9a9a92).linear, a = Cv.Hex(0xf4f2ea).linear;
+            float k = 2.7f / Mathf.PI, ka = 1.0f / Mathf.PI;
+            SetLook(new Vector4(s.r * k + a.r * ka, s.g * k + a.g * ka, s.b * k + a.b * ka, 1), new Vector4(g.r * k + a.r * ka, g.g * k + a.g * ka, g.b * k + a.b * ka, 1), Cv.Hex(0xc9ccd0), 30, 150);
         }
         // bản 15: map Kho tối: ánh sáng lạnh, rất tối, sương đen gần hơn
         public static void Warehouse()

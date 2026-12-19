@@ -11,7 +11,7 @@ public class User
 {
     public long id, coins, games, wins, bal, rescues, catches, escapes, monGames, rp = 1000, rpPeak = 1000; public string username, display, agegrp, role = ""; public int avatarVer; public Proto.SaveData save;
     public HashSet<string> owned = new(); public bool IsAdmin => role == "admin"; public int terms; public bool guest; public string email, title;
-    public void Lock() => Shop.Lock(ref save.fur, ref save.skin, ref save.weap, ref save.fx, owned); // đồ chưa mua thì không cho mặc
+    public void Lock() => Shop.Lock(ref save.fur, ref save.skin, ref save.weap, ref save.fx, ref save.acc, ref save.sling, owned); // đồ chưa mua thì không cho mặc
     public static User From(UserRow r) => new() { id = r.id, username = r.username, display = r.display, agegrp = r.agegrp, coins = r.coins, avatarVer = r.avatarVer, games = r.games, wins = r.wins, bal = r.bal, rescues = r.rescues, catches = r.catches, escapes = r.escapes, monGames = r.monGames, rp = r.rp, rpPeak = r.rpPeak, role = r.role ?? "", terms = r.terms, guest = r.guest, email = r.email, owned = Shop.Parse(r.owned), save = Proto.CleanSave(Json.TryParse(r.save, out var o) ? o : null) };
     // thông tin gửi cho chính chủ (không có ngày sinh)
     public JObj MeInfo() => new() { ["id"] = id, ["username"] = username, ["display"] = display, ["group"] = agegrp, ["coins"] = coins, ["lv"] = Progress.Level(coins), ["av"] = avatarVer, ["games"] = games, ["wins"] = wins, ["bal"] = bal, ["resc"] = rescues, ["catch"] = catches, ["esc"] = escapes, ["mg"] = monGames, ["owned"] = Shop.Join(owned), ["admin"] = IsAdmin, ["rp"] = rp, ["tier"] = Ranks.Id(rp), ["peak"] = Ranks.Id(rpPeak), ["terms"] = terms, ["termsVer"] = Proto.TERMS_VER, ["guest"] = guest, ["mail"] = Hub.MaskEmail(email), ["title"] = title };
@@ -195,7 +195,7 @@ public partial class Hub
                 if (!db.Buy(u.id, it.price, Shop.Join(nw))) Fail("Không đủ chuối.");
                 u.owned = nw; u.bal -= it.price;
                 // mua xong mặc luôn
-                if (kind == "fur") u.save.fur = id; else if (kind == "skin") u.save.skin = id; else if (kind == "weap") u.save.weap = id; else if (kind == "fx") u.save.fx = id;
+                if (kind == "fur") u.save.fur = id; else if (kind == "skin") u.save.skin = id; else if (kind == "weap") u.save.weap = id; else if (kind == "fx") u.save.fx = id; else if (kind == "acc") u.save.acc = id; else if (kind == "sling") u.save.sling = id;
                 u.Lock(); db.SetSave(u.id, Json.Write(u.save.ToJ()));
                 Log("shop", u.username, kind, id, it.price);
                 return new JObj { ["user"] = u.MeInfo(), ["save"] = u.save.ToJ() };
@@ -364,6 +364,7 @@ public partial class Hub
                 if (m.GetValueOrDefault("pass") is string npw0 && npw0.Trim().Length > 12) Fail("Mật khẩu phòng tối đa 12 ký tự.");
                 int t = Json.I(m.GetValueOrDefault("time"), 0); r.rTime = t == 0 ? 0 : Math.Clamp(t / 30 * 30, 120, 420);
                 if (m.ContainsKey("traitor")) r.rTraitor = Json.B(m["traitor"]);
+                if (m.GetValueOrDefault("map") is string mp) r.rMap = mp == "tam" || mp == "kho" ? mp : ""; // bản 31
                 r.rMons = Math.Clamp(Json.I(m.GetValueOrDefault("monsters"), 1), 1, 2);
                 if (m.GetValueOrDefault("pass") is string npw) { npw = npw.Trim(); if (npw.Length > 12) Fail("Mật khẩu phòng tối đa 12 ký tự."); r.pass = npw.Length > 0 ? npw : null; }
                 r.Sync(); return new JObj();

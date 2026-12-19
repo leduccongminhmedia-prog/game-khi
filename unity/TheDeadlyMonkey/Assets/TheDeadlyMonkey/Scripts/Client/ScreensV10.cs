@@ -440,25 +440,28 @@ namespace TDM.Client
             else shLv.text = L("Cấp " + lv + " · " + Prefs.coins + "/" + Progress.Need(lv + 1) + " tới cấp " + (lv + 1) + ". Mua đồ bằng chuối trong ví.", "Level " + lv + " · " + Prefs.coins + "/" + Progress.Need(lv + 1) + " to level " + (lv + 1) + ". Buy items with bananas from your wallet.");
             float k = Prefs.Ranked ? Progress.Frac(Prefs.coins) : 1;
             var r = shBar.rectTransform; r.anchorMin = Vector2.zero; r.anchorMax = new Vector2(Mathf.Clamp01(k), 1); r.offsetMin = r.offsetMax = Vector2.zero;
-            if (shTab == "tp")
+            shGen++; shPend.Clear();
+            // bản 31: mũ thợ mỏ và khăn sao chỉ có trên các bộ lông gốc (có ảnh trong gói giao diện); phụ kiện và ná mới đứng sau
+            bool gearFur = Pic("shop/fur_" + Prefs.fur + "_hat.png") != null;
+            var kinds = shTab == "tp" ? new[] { "acc", "sling" } : new[] { shTab == "khi" ? "fur" : shTab == "vk" ? "weap" : shTab == "fx" ? "fx" : shTab == "emo" ? "emo" : "skin" };
+            if (shTab == "tp" && gearFur)
             {
                 ShopCard(Pic("shop/fur_" + Prefs.fur + "_hat.png"), T("Mũ thợ mỏ"), Prefs.hat ? T("Đang đội · bấm để tháo") : T("Không đội · bấm để đội"), Prefs.hat, Color.gray, () => { Prefs.hat = !Prefs.hat; R.PushSaveSoon(); RenderShop(); });
                 ShopCard(Pic("shop/fur_" + Prefs.fur + "_scarf.png"), T("Khăn quàng sao"), Prefs.scarf ? T("Đang quàng · bấm để tháo") : T("Không quàng · bấm để quàng"), Prefs.scarf, Color.gray, () => { Prefs.scarf = !Prefs.scarf; R.PushSaveSoon(); RenderShop(); });
-                return;
             }
-            string kind = shTab == "khi" ? "fur" : shTab == "vk" ? "weap" : shTab == "fx" ? "fx" : shTab == "emo" ? "emo" : "skin";
+            foreach (var kind in kinds)
             foreach (var f in Shop.List(kind))
             {
-                if (f.id == "none") continue;
-                string id = f.id; string curId = kind == "fur" ? Prefs.fur : kind == "weap" ? Prefs.weap : kind == "fx" ? Prefs.fx : kind == "emo" ? null : Prefs.skin; bool on = curId == id;
+                if (f.id == "none" && kind != "acc") continue;
+                string id = f.id; string curId = kind == "fur" ? Prefs.fur : kind == "weap" ? Prefs.weap : kind == "fx" ? Prefs.fx : kind == "emo" ? null : kind == "acc" ? Prefs.acc : kind == "sling" ? Prefs.sling : Prefs.skin; bool on = curId == id;
                 string pic = kind == "fur" ? "shop/fur_" + id + "_" + Prefs.GearPic + ".png" : kind == "weap" ? "shop/weap_" + id + ".png" : kind == "skin" ? "shop/skin_" + id + ".png" : null;
                 bool have = Prefs.Wear(kind, f); bool lvOk = true;
                 string nm = I18n.En && f.nameEn != null ? f.nameEn : f.name;
                 // bản 15: món mở bằng quảng cáo có thưởng (bản điện thoại): hiện số lượt đã xem
                 bool adIt = f.ads > 0 && !have && f.award == null; int adSeen = adIt ? AdSeen(kind, id) : 0;
                 string adSub = L("Xem QC " + adSeen + "/" + f.ads, "Ads " + adSeen + "/" + f.ads) + (f.price > 0 ? L(" hoặc " + f.price + " chuối", " or " + f.price + " bananas") : "");
-                string sub = on ? L("Đang mặc", "Wearing") : have ? (kind == "emo" ? (Platform.Touch ? L("Đã có", "Owned") : L("Đã có · phím " + (Catalog.EmoteIndex(id) + 1), "Owned · key " + (Catalog.EmoteIndex(id) + 1))) : L("Mặc", "Wear")) : f.gift != null ? L("Quà tặng", "Gift") : f.award != null ? L("Quà mùa: hạng " + TierName(f.award), "Season reward: " + TierName(f.award)) : adIt && AdsHere ? adSub : L(f.price + " chuối", f.price + " bananas");
-                ShopCard(Pic(pic), nm, sub, on, Cv.Hex((int)f.c), () =>
+                string sub = on ? (kind == "acc" && id == "none" ? L("Đang chọn", "Selected") : kind == "acc" ? L("Đang đeo", "Wearing") : kind == "sling" ? L("Đang dùng", "Using") : L("Đang mặc", "Wearing")) : have ? (kind == "emo" ? (Platform.Touch ? L("Đã có", "Owned") : L("Đã có · phím " + (Catalog.EmoteIndex(id) + 1), "Owned · key " + (Catalog.EmoteIndex(id) + 1))) : L("Mặc", "Wear")) : f.gift != null ? L("Quà tặng", "Gift") : f.award != null ? L("Quà mùa: hạng " + TierName(f.award), "Season reward: " + TierName(f.award)) : adIt && AdsHere ? adSub : L(f.price + " chuối", f.price + " bananas");
+                var card = ShopCard(Pic(pic), nm, sub, on, Cv.Hex((int)f.c), () =>
                 {
                     if (have && kind == "emo") { int ei = Catalog.EmoteIndex(id); Toast(Platform.Touch ? L("Trong ván bấm nút Vẫy tay liên tục để đổi qua các biểu cảm đã có.", "In a round, tap the Wave button repeatedly to cycle your emotes.") : L("Trong ván bấm phím " + (ei + 1) + (ei == 0 ? " hoặc Q" : "") + " để dùng.", "In a round press " + (ei + 1) + (ei == 0 ? " or Q" : "") + ".")); return; }
                     if (have) { SetWear(kind, id); R.PushSaveSoon(); RenderShop(); return; }
@@ -473,13 +476,41 @@ namespace TDM.Client
                     Toast(L("Mua " + nm + " với " + f.price + " chuối? Ví còn " + (Prefs.bal - f.price) + ".", "Buy " + nm + " for " + f.price + " bananas? Wallet left: " + (Prefs.bal - f.price) + "."), 8, L("Mua", "Buy"),
                         () => Net.Req("shop.buy", new JObj { ["kind"] = kind, ["id"] = id, ["en"] = I18n.En }, res => { Net.TakeMe(res); Sfx.Play("win"); Toast(L("Đã mua và mặc " + nm + ".", "Bought and equipped " + nm + ".")); }, e => Toast(T(e))));
                 }, !have && (!lvOk || f.award != null || f.gift != null), f.price > 0 && !have ? f.price : 0, kind == "skin" ? SkinPerk(id) : null);
+                // bản 31: món chưa có ảnh trong gói giao diện (lông, da mới, phụ kiện) thì chụp chân dung bằng mô hình thật, từng món một để không giật
+                if (Pic(pic) == null && card && (kind == "fur" || kind == "skin" || kind == "acc"))
+                {
+                    string k2 = kind; bool lockedPic = !have && (f.award != null || f.gift != null);
+                    shPend.Add((card, () => k2 == "skin" ? Avatars.Shot(true, id, false, false, Prefs.weap, 128)
+                        : k2 == "fur" ? Avatars.Shot(false, id, Prefs.hat, Prefs.scarf, null, 128, Prefs.acc)
+                        : Avatars.Shot(false, Prefs.fur, Prefs.hat && gearFur, Prefs.scarf && gearFur, null, 128, id), lockedPic));
+                }
+            }
+            if (shPend.Count > 0) R.StartCoroutine(ShopPics(shGen));
+        }
+        int shGen; readonly List<(Image im, System.Func<Texture2D> make, bool dim)> shPend = new List<(Image, System.Func<Texture2D>, bool)>();
+        static readonly Dictionary<Texture2D, Sprite> shotSprites = new Dictionary<Texture2D, Sprite>();
+        System.Collections.IEnumerator ShopPics(int gen)
+        {
+            yield return null;
+            for (int i = 0; i < shPend.Count && gen == shGen; i++)
+            {
+                var (im, make, dim) = shPend[i]; if (!im) continue;
+                Texture2D t = null; try { t = make(); } catch (System.Exception e) { Debug.LogException(e); }
+                if (t && im)
+                {
+                    if (!shotSprites.TryGetValue(t, out var sp) || !sp) shotSprites[t] = sp = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f));
+                    im.sprite = sp; im.preserveAspect = true; im.color = dim ? new Color(0.25f, 0.22f, 0.22f, 1) : Color.white;
+                    var sh = im.GetComponent<Shadow>(); if (sh) sh.enabled = false;
+                    var rt = im.rectTransform; rt.sizeDelta = new Vector2(170, 170); rt.anchoredPosition = new Vector2(0, -16);
+                }
+                yield return null;
             }
         }
         // bản 15: dải dưới ảnh mặt quái: kỹ năng bị động + kỹ năng bấm K
         static string SkinPerk(string id) { var c = new Char { monster = true, skin = id }; var k = Game.SkillOf(c); return Catalog.Perk(id, I18n.En) + (k != null ? " · K: " + Game.SkillName(k, I18n.En) : ""); }
-        static void SetWear(string kind, string id) { if (kind == "fur") Prefs.fur = id; else if (kind == "weap") Prefs.weap = id; else if (kind == "fx") Prefs.fx = id; else Prefs.skin = id; }
+        static void SetWear(string kind, string id) { if (kind == "fur") Prefs.fur = id; else if (kind == "weap") Prefs.weap = id; else if (kind == "fx") Prefs.fx = id; else if (kind == "acc") Prefs.acc = id; else if (kind == "sling") Prefs.sling = id; else Prefs.skin = id; }
         static Sprite Pic(string rel) => rel == null ? null : UiArt.Get(rel);
-        void ShopCard(Sprite pic, string name, string sub, bool on, Color c, System.Action click, bool locked = false, int price = 0, string perk = null)
+        Image ShopCard(Sprite pic, string name, string sub, bool on, Color c, System.Action click, bool locked = false, int price = 0, string perk = null)
         {
             var d = HasKit ? ArtPanel(shList, "item", on ? new Color(0.62f, 0.22f, 0.2f, 1) : (Color?)null) : Img(shList, on ? new Color(0.35f, 0.06f, 0.07f, 0.95f) : Theme.Card2, Round, "item", true);
             var b = d.gameObject.AddComponent<Button>(); b.targetGraphic = d; b.onClick.AddListener(() => { OnClickSfx(); click(); });
@@ -501,6 +532,7 @@ namespace TDM.Client
                 var lk = Img(d.transform, new Color(0, 0, 0, 0.6f), Round, "lock"); At(lk.rectTransform, 0.5f, 1, 130, 44, 0, -80);
                 var lt = HeadTxt(lk.transform, L("KHOÁ", "LOCKED"), 24, Theme.Gold); Fill(lt.rectTransform);
             }
+            return im;
         }
 
         // ---------------- bản 24: thanh đếm chuối của bạn (chuối + số + nút "+") dùng ở menu, sảnh, cửa hàng, màn Nạp

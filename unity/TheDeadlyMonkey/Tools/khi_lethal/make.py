@@ -59,7 +59,7 @@ def load(path):
                 Jn = g.acc(a['JOINTS_0'], raw=True).astype(int); Wt = g.acc(a['WEIGHTS_0']); Wt = Wt / (Wt.sum(1, keepdims=True) + 1e-12)
                 jw = (Jn, Wt, names)
             prims.append(dict(pos=P, nrm=N, uv=uv, idx=idx, mname=mat.get('name', ''), img=texsrc[bt['index']] if bt else None,
-                              fac=pbr.get('baseColorFactor', [1, 1, 1, 1]), rough=pbr.get('roughnessFactor', 0.8), jw=jw))
+                              fac=pbr.get('baseColorFactor', [1, 1, 1, 1]), rough=pbr.get('roughnessFactor', 0.8), jw=jw, node=node.get('name', '')))
     return prims, imgs, jpos
 
 def skin_weights(prims, mapper):

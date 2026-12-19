@@ -25,7 +25,8 @@ static class P
         {
             Rng.Seed(1000 + i * 7919);
             string mapKey; World w;
-            mapKey = "Tầng 0"; w = W("tam", () => Level0.Build()); // bản 28: chỉ còn map gốc
+            // bản 31: xen kẽ hai map (Tầng 0, Kho Chứa)
+            if (i % 2 == 0) { mapKey = "Tầng 0"; w = W("tam", () => Level0.Build()); } else { mapKey = "Kho Chứa"; w = W("kho", () => Level1.Build()); }
             string mode = modes[i % modes.Length], diff = diffs[i % 3]; bool small = false; bool lowGore = i % 7 == 3;
             int mons = !small && mode == "song" && i % 3 == 0 ? 2 : 1; bool traitor = mode != "nhiem" && i % 4 == 1;
             int players = small ? 5 : mons == 2 ? 11 : 10;

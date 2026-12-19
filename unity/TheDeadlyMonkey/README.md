@@ -156,6 +156,25 @@ Nút cảm ứng chỉ hiện ở bản điện thoại; bản máy tính vẫn 
 - Nhập mã quà và Mời bạn chuyển vào bảng Hồ sơ. Đăng xuất tài khoản khách sẽ hỏi lại vì sẽ mất tài khoản.
 - Chơi thử offline vẫn ở menu chính.
 
+## Bản 31 (làm lại mô hình, Tầng 0 cũ mở rộng gấp đôi, map 2 Kho Chứa, phụ kiện và ná)
+
+- **Tầng 0 trở về map cũ (bản 28) và mở rộng gấp đôi:** ghép 2 x 2 bản (250 x 192 m), cột phải đảo hướng cho khác cảnh. Hai vách giữa (ngang, dọc) có 14 cửa rộng 9 m tự dò chỗ thoáng, 4 cửa sập, 2 lối ra ở góc bắc-tây và nam-đông.
+  Map Original Backrooms của bản 29 đã gỡ (vẫn trong lịch sử GitHub).
+- **Sáng hơn, không còn góc tối:** ánh sáng nền mạnh hơn, sương vàng nhạt và xa hơn (26–140 m), đèn hỏng và lúc mất điện không còn tối đen.
+- **Map 2 "Kho Chứa"** từ mô hình "Lethal Ape Ape Storage" (laov dev, CC BY 4.0): khu kho tầng chính khoảng 240 x 335 m, trần 5,6 m, bê tông xám sáng, 252 đèn trần.
+  Cắt bỏ phần hố, dốc và tầng khác; bỏ các cánh cửa trượt khổng lồ đóng kín hành lang. Hai lối ra: cuối hành lang phía nam và đầu nhánh đông khu kho phía bắc.
+  Quái xuất phát ở phòng lớn phía tây, khỉ con ở ngã tư khu kho phía bắc. Va chạm đo từ chính hình (Tools/tao_map_kho).
+  Phòng riêng: chủ phòng chọn Bản đồ (Ngẫu nhiên / Tầng 0 / Kho Chứa). Phòng công khai: ngẫu nhiên nửa nọ nửa kia. Chơi thử offline: chọn bản đồ trong bảng.
+- **5 thân quái mới** (gói Gilla): Kẻ Nhe Răng, Búa Nghiền, Thợ Cuốc, Khỉ Máy Cưa, Cá Mập Khỉ. Búa Nghiền, Thợ Cuốc, Khỉ Máy Cưa cầm sẵn vũ khí của mô hình nên không gắn cưa / dao. Chỉ khác ngoại hình.
+- **3 bộ lông khỉ con mới** (gói Gorilla tag playermodel): Khỉ Xám Gorilla, Gorilla Dung Nham, Gorilla Bầu Trời. Bộ lông cũ giữ nguyên.
+- **Mục Phụ kiện mới trong Tủ đồ:** 45 phụ kiện (mũ, kính, mặt nạ, khăn, dây chuyền, cánh, ba lô, đàn…) và 2 ná, mua bằng chuối, máy chủ lưu. Phụ kiện chỉ đeo trên khỉ con, đi theo đầu / thân,
+  tự khớp cỡ với từng bộ lông. Ảnh trong tủ đồ chụp từ mô hình thật (từng món một cho khỏi giật). Bot đeo phụ kiện ngẫu nhiên khoảng 1/3. Góc nhìn thứ nhất thì giấu phụ kiện của mình.
+- Không dùng: các da BludApe trong gói Gilla (không có ảnh màu, chỉ trắng trơn) và kính "OG glasses" (hình lỗi).
+- Bot quái tìm đường xa hơn trên map lớn (hành lang dài, đường vòng).
+- Ghi công 11 mô hình mới trong Cài đặt > Giấy phép mô hình (danh sách cuộn được).
+- Đã kiểm (ngoài Unity): biên dịch, 18 ván luật trên mỗi map, 50 ván bot xen kẽ hai map ổn định, 36 nút cảm ứng, kiểm tra máy chủ (mua và đeo phụ kiện, đăng nhập lại còn nguyên).
+  Chưa chạy trong Unity và chưa thử trên điện thoại.
+
 ## Bản 30 (4 mô hình khỉ mới)
 
 - Thêm 4 mô hình Thắng gửi (Sketchfab, CC BY 4.0): lông khỉ con **Tím Lạc Lối** (cub-lost, cấp 6, 700 chuối) và **Xác Trắng** (cub-deadape, cấp 8, 1000 chuối);

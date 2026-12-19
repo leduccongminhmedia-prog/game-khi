@@ -8,7 +8,7 @@ namespace TDM.Client
     public static class Prefs
     {
         public static int coins;
-        public static string fur = "cocoa", skin = "maw", weap = "saw", fx = "base";
+        public static string fur = "cocoa", skin = "maw", weap = "saw", fx = "base", acc = "none", sling = "base"; // bản 31: phụ kiện, ná
         // ví chuối (tiêu được) và đồ đã mua: máy chủ giữ, gửi về sau khi đăng nhập. Offline: mở sẵn tất cả, không lưu.
         public static long bal; public static System.Collections.Generic.HashSet<string> owned = new System.Collections.Generic.HashSet<string>(); public static bool admin;
         public static bool hat = true, scarf = true, fp, inv, full = true;

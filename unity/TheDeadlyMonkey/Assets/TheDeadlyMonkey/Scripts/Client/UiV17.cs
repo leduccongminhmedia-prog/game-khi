@@ -163,7 +163,7 @@ namespace TDM.Client
             var u = Net.user; if (u == null || !lobName) return;
             lobName.text = Json.S(u.GetValueOrDefault("display"));
             if (lobLv) lobLv.text = L("Cấp ", "Level ") + Progress.Level((long)Json.Num(u.GetValueOrDefault("coins"))) + L("  ·  Hồ sơ", "  ·  Profile");
-            string avKey = Json.Num(u.GetValueOrDefault("id")) + ":" + Json.I(u.GetValueOrDefault("av")) + ":" + Prefs.fur + Prefs.hat + Prefs.scarf;
+            string avKey = Json.Num(u.GetValueOrDefault("id")) + ":" + Json.I(u.GetValueOrDefault("av")) + ":" + Prefs.fur + Prefs.hat + Prefs.scarf + Prefs.acc;
             if (avKey != lobAvKey) { lobAvKey = avKey; PaintAvatar(lobAv, u); }
             lobBan.text = (u.ContainsKey("bal") ? (long)Json.Num(u["bal"]) : Prefs.bal).ToString(); // bản 24: thanh chuối hiện ví tiêu được (giống màn Nạp, cửa hàng)
             string tier = Json.S(u.GetValueOrDefault("tier"));

@@ -42,13 +42,13 @@ namespace TDM.Client
         }
 
         // ---------------- chân dung nhân vật: khỉ con (lông, mũ, khăn) hoặc quái (da, vũ khí), chụp một lần rồi giữ lại
-        public static string ShotKey(bool monster, string id, bool hat = false, bool scarf = false, string weap = null) => (monster ? "m:" + id + ":" + (weap ?? "") : "c:" + id + ":" + (hat ? 1 : 0) + (scarf ? 1 : 0));
-        public static Texture2D Shot(bool monster, string id, bool hat = false, bool scarf = false, string weap = null, int size = 256)
+        public static string ShotKey(bool monster, string id, bool hat = false, bool scarf = false, string weap = null, string acc = null) => (monster ? "m:" + id + ":" + (weap ?? "") : "c:" + id + ":" + (hat ? 1 : 0) + (scarf ? 1 : 0) + ":" + (acc ?? "none"));
+        public static Texture2D Shot(bool monster, string id, bool hat = false, bool scarf = false, string weap = null, int size = 256, string acc = null)
         {
-            string key = ShotKey(monster, id, hat, scarf, weap) + ":" + size;
+            string key = ShotKey(monster, id, hat, scarf, weap, acc) + ":" + size;
             if (shots.TryGetValue(key, out var have) && have) return have;
             var c = new Char { id = -9000, monster = monster, ground = true, r = monster ? 0.48f : 0.38f, h = monster ? 1.35f : 0.45f, isPlayer = false, name = "portrait" };
-            if (monster) { c.skin = id; c.weap = weap ?? "saw"; } else { c.fur = id; c.hat = hat; c.scarf = scarf; }
+            if (monster) { c.skin = id; c.weap = weap ?? "saw"; } else { c.fur = id; c.hat = hat; c.scarf = scarf; c.acc = acc ?? "none"; }
             var at = new V3(0, -400, 0); c.pos = c.prev = at; c.yaw = c.pyaw = 0;
             CharView v = null; RenderTexture rt = null; GameObject cg = null; Texture2D tex = null;
             var lampId = Shader.PropertyToID("_TDM_Lamp"); var lampOld = Shader.GetGlobalVector(lampId);

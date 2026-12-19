@@ -268,7 +268,7 @@ namespace TDM.Client
                 foreach (var o in opts) { var ov = o.v; var b = Btn(row, L(o.vi, o.en), () => SetRule(key, ov), "opt", 18, 118, 44, false); rRuleBtn.Add((b, key, ov)); }
             }
             RuleRow("Thời gian", "Time", "time", new (string, string, object)[] { ("Mặc định", "Default", 0), ("3 phút", "3 min", 180), ("5 phút", "5 min", 300), ("7 phút", "7 min", 420) });
-            // bản 28: bỏ hàng chọn bản đồ: mọi ván chơi map gốc Tầng 0
+            RuleRow("Bản đồ", "Map", "map", new (string, string, object)[] { ("Ngẫu nhiên", "Random", ""), ("Tầng 0", "Level 0", "tam"), ("Kho Chứa", "Storage", "kho") }); // bản 31
             RuleRow("Số quái", "Monsters", "monsters", new (string, string, object)[] { ("1 quái", "1", 1), ("2 quái", "2", 2) });
             RuleRow("Phản bội", "Traitor", "traitor", new (string, string, object)[] { ("Tắt", "Off", 0), ("Có 1 khỉ phản bội", "1 traitor cub", 1) });
             var pr = Row(rRules, 46, 6); var pl0 = Txt(pr, L("Mật khẩu", "Password"), 17, Theme.Mut, TextAnchor.MiddleLeft, true, "l", false); LE(pl0, 120, 40);

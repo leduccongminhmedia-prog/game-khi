@@ -4,7 +4,7 @@ namespace TDM.Core
     public class ModeDef { public string id, name, nameEn, desc, descEn; public float time, door; }
     public class Item { public string id, name, nameEn; public uint c; public string[] parts; public int lv = 1, price, ads; public string award, gift; } // gift: quà (login7 quà đăng nhập ngày 7, starter gói khởi đầu, ref giới thiệu bạn), không bán // ads: số quảng cáo có thưởng cần xem để mở (0 = không mở bằng quảng cáo) // lv: cấp tối thiểu để mua; price: giá bằng chuối (0 = có sẵn)
 
-    public static class Catalog
+    public static partial class Catalog
     {
         public const string MonsterName = "Quái Khỉ";
         public static ModeDef[] Modes =
@@ -24,6 +24,10 @@ namespace TDM.Core
             // bản 30: hai mô hình khỉ Thắng gửi (Sketchfab, CC BY 4.0, ghi công trong Cài đặt > Ghi công)
             new Item { id = "lost", name = "Tím Lạc Lối", nameEn = "Lost Purple", c = 0x9a2ee0, lv = 6, price = 700 },
             new Item { id = "deadape", name = "Xác Trắng", nameEn = "Pale Corpse", c = 0xd8d0cc, lv = 8, price = 1000 },
+            // bản 31: khỉ xám kiểu Gorilla từ gói playermodel Thắng gửi (Sketchfab, CC BY 4.0), thêm hai bản đổi màu
+            new Item { id = "gtag", name = "Khỉ Xám Gorilla", nameEn = "Grey Gorilla", c = 0x8c8c8c, lv = 4, price = 600 },
+            new Item { id = "gtag_lava", name = "Gorilla Dung Nham", nameEn = "Lava Gorilla", c = 0xd0602a, lv = 6, price = 900 },
+            new Item { id = "gtag_sky", name = "Gorilla Bầu Trời", nameEn = "Sky Gorilla", c = 0x5aa8e8, lv = 6, price = 900 },
             // bản 14: lông thưởng cuối mùa xếp hạng (không bán, award = hạng thấp nhất được nhận)
             // bản 15: lông quà (không bán)
             new Item { id = "ngay7", name = "Huyền thoại", nameEn = "Legend", c = 0xb0302a, gift = "login7" },
@@ -48,6 +52,12 @@ namespace TDM.Core
             // bản 30: hai mô hình khỉ đột Thắng gửi (Sketchfab, CC BY 4.0), có chân: chân đứng trên sàn, thân khom, tay chống
             new Item { id = "ogdus", name = "Khổng Lồ Máu", nameEn = "Blood Giant", c = 0x8a1c1c, lv = 9, price = 1200 },
             new Item { id = "olddus", name = "Lão Tay Đen", nameEn = "Old Blackhands", c = 0x1a1a1a, lv = 10, price = 1400 },
+            // bản 31: năm quái từ gói Gilla Thắng gửi (Sketchfab, CC BY 4.0). Búa Nghiền, Thợ Cuốc, Khỉ Máy Cưa cầm sẵn vũ khí riêng.
+            new Item { id = "grinner", name = "Kẻ Nhe Răng", nameEn = "The Grinner", c = 0x3a2a24, lv = 7, price = 1000 },
+            new Item { id = "crush", name = "Búa Nghiền", nameEn = "Crusher", c = 0x5a4a3a, lv = 8, price = 1100 },
+            new Item { id = "pickaxe", name = "Thợ Cuốc", nameEn = "Pickaxe Ape", c = 0x6a5030, lv = 8, price = 1100 },
+            new Item { id = "robot", name = "Khỉ Máy Cưa", nameEn = "Chainsaw Bot", c = 0x707880, lv = 9, price = 1300 },
+            new Item { id = "mako", name = "Cá Mập Khỉ", nameEn = "Mako", c = 0x4a6a8a, lv = 10, price = 1500 },
         };
         public static Item[] Weap =
         {
@@ -92,14 +102,23 @@ namespace TDM.Core
                 case "ivory": return en ? "Grabs from a little further" : "Tóm xa hơn một chút";
                 case "gaunt": return en ? "Looks only: long arms, starved body" : "Chỉ khác ngoại hình: tay dài, thân đói khát";
                 case "ogdus": return en ? "Looks only: tall blood-spattered giant on two legs" : "Chỉ khác ngoại hình: khổng lồ đứng hai chân, lông dính máu";
+                case "grinner": return en ? "Looks only: huge grin, long arms" : "Chỉ khác ngoại hình: miệng nhe răng rộng, tay dài";
+                case "crush": return en ? "Looks only: carries its own hammer" : "Chỉ khác ngoại hình: cầm sẵn búa riêng";
+                case "pickaxe": return en ? "Looks only: carries its own pickaxe" : "Chỉ khác ngoại hình: cầm sẵn cuốc riêng";
+                case "robot": return en ? "Looks only: metal body, chainsaw arm" : "Chỉ khác ngoại hình: thân sắt, tay máy cưa";
+                case "mako": return en ? "Looks only: shark-headed ape" : "Chỉ khác ngoại hình: khỉ đầu cá mập";
                 case "olddus": return en ? "Looks only: hunched old ape with long black arms" : "Chỉ khác ngoại hình: khỉ đột già khom lưng, tay đen dài";
             }
             return "";
         }
         public static Item Find(Item[] list, string id) { foreach (var i in list) if (i.id == id) return i; return list[0]; }
         public static bool Has(Item[] list, string id) { foreach (var i in list) if (i.id == id) return true; return false; }
-        public static readonly string[] BotFur = { "cocoa", "black", "honey", "ivory", "lagoon", "cocoa", "honey", "black", "lagoon", "ivory", "cocoa" };
-        public static readonly string[] BotSkins = { "maw", "maw", "hollow", "hollow", "black", "umber", "sulfur", "ivory", "gaunt" };
+        public static readonly string[] BotFur = { "cocoa", "black", "honey", "ivory", "lagoon", "cocoa", "honey", "black", "lagoon", "ivory", "cocoa", "gtag" };
+        public static readonly string[] BotSkins = { "maw", "maw", "hollow", "hollow", "black", "umber", "sulfur", "ivory", "gaunt", "grinner", "crush", "mako" };
+        // bản 31: thân quái tự cầm vũ khí của mô hình, không gắn cưa / dao vào tay
+        public static bool OwnWeapon(string skin) => skin == "crush" || skin == "pickaxe" || skin == "robot";
+        // bản 31: bot đeo phụ kiện theo số thứ tự (không dùng Rng để ván chạy lại vẫn giống)
+        public static string BotAcc(int i) { uint h = (uint)(i * 2654435761u + 977u); return Acc.Length > 1 && h % 3 == 0 ? Acc[1 + (int)((h >> 8) % (uint)(Acc.Length - 1))].id : "none"; }
         public static readonly string[] BotWeaps = { "saw", "saw", "cleaver", "cleaver", "talons" };
     }
 }

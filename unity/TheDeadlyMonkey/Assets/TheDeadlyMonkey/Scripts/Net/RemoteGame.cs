@@ -35,7 +35,7 @@ namespace TDM.Client
                     if (id < 0 || id >= G.chars.Count) continue; var c = G.chars[id];
                     c.name = Json.S(d.GetValueOrDefault("name")) ?? c.name;
                     long uid = (long)Json.Num(d.GetValueOrDefault("uid")); c.uid = uid > 0 ? uid.ToString() : null;
-                    c.fur = Json.S(d.GetValueOrDefault("fur")) ?? c.fur; c.hat = Json.B(d.GetValueOrDefault("hat")); c.scarf = Json.B(d.GetValueOrDefault("scarf"));
+                    c.fur = Json.S(d.GetValueOrDefault("fur")) ?? c.fur; c.hat = Json.B(d.GetValueOrDefault("hat")); c.scarf = Json.B(d.GetValueOrDefault("scarf")); c.acc = Json.S(d.GetValueOrDefault("acc")) ?? "none"; c.sling = Json.S(d.GetValueOrDefault("sling")) ?? "base";
                     if (d.GetValueOrDefault("skin") is string sk) c.skin = sk; if (d.GetValueOrDefault("weap") is string wp) c.weap = wp; if (d.GetValueOrDefault("fx") is string fx) c.fx = fx;
                     c.monster = Json.S(d.GetValueOrDefault("kind")) == "monster";
                     c.isPlayer = id == me; c.bot = uid <= 0; c.netHide = false;

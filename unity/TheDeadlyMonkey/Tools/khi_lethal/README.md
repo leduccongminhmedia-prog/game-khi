@@ -22,3 +22,8 @@ Chạy lại (mất khoảng 10 giây):
 
 Tên tệp tải về đúng như trong CFG của build.py. Ảnh xem trước ghi vào /tmp/b30/w/.
 Kiểm tra cử động thật: nạp glb bằng TDM.Rig.Rigged (mã của game, chạy được bằng dotnet) rồi cho đi, chạy, leo, nhảy.
+
+## Bản 31: 5 quái Gilla, 3 lông Gorilla
+
+build.py thêm cấu hình crush, grinner, robot, pickaxe, mako (gói Monster_ … Gilla: Gilla AssetRipper, gaber123s) và gtag, gtag_lava, gtag_sky
+(Gorilla tag playermodel pack, gtagisfunfrfr; hai bản sau đổi màu bằng "tint"). Mô hình Gilla đứng trục Z nên xoay trước ("pre"), khớp thiếu thì lấy đối xứng.

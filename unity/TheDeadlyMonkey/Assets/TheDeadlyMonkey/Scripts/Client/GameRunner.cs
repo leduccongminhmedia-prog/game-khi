@@ -19,6 +19,7 @@ namespace TDM.Client
         public MapSource src; public World world; LevelView level; PropsView props; Gore gore; readonly BodiesView bodiesV = new BodiesView();
         // bản 28: chỉ còn map gốc Tầng 0
         MapSource srcBig; World worldBig; LevelView levelBig;
+        MapSource srcKho; World worldKho; LevelView levelKho; // bản 31: map 2 Kho Chứa (dựng lúc cần lần đầu)
         readonly Dictionary<int, CharView> views = new Dictionary<int, CharView>();
         readonly DrawCtx ctx = new DrawCtx();
         Transform charRoot;
@@ -35,7 +36,7 @@ namespace TDM.Client
             Prefs.Fix(); I18n.Set(Prefs.lang);
             camera = Camera.main;
             if (!camera) { var cg = new GameObject("Main Camera"); cg.tag = "MainCamera"; camera = cg.AddComponent<Camera>(); }
-            camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = Cv.Hex(0xb3a55f);
+            camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = Cv.Hex(0xd6c98e);
             camera.nearClipPlane = 0.08f; camera.farClipPlane = 92; camera.fieldOfView = 70;
             cam = new CamRig(camera);
             if (!camera.GetComponent<LookFx>()) camera.gameObject.AddComponent<LookFx>(); // bản 14: ánh đèn trần + hậu kỳ theo mức hình
@@ -76,12 +77,12 @@ namespace TDM.Client
         public JObj SaveJ()
         {
             var mu = new List<object>(); foreach (var m in ui.mutes) mu.Add((double)m);
-            return new JObj { ["fur"] = Prefs.fur, ["skin"] = Prefs.skin, ["weap"] = Prefs.weap, ["fx"] = Prefs.fx, ["hat"] = Prefs.hat, ["scarf"] = Prefs.scarf, ["vol"] = (double)Prefs.vol, ["mus"] = (double)Prefs.mus, ["sens"] = (double)Prefs.sens, ["inv"] = Prefs.inv, ["qual"] = (double)Prefs.qual, ["fps"] = (double)Prefs.fps, ["fp"] = Prefs.fp, ["lang"] = Prefs.lang, ["mutes"] = mu, ["vib"] = Prefs.vib, ["tut"] = Prefs.tut, ["aim"] = Prefs.aim, ["gore"] = Prefs.lowGore, ["tsens"] = (double)Prefs.tsens, ["hud"] = (double)Prefs.hud, ["lay"] = Prefs.lay, ["sfps"] = Prefs.showFps };
+            return new JObj { ["fur"] = Prefs.fur, ["skin"] = Prefs.skin, ["weap"] = Prefs.weap, ["fx"] = Prefs.fx, ["hat"] = Prefs.hat, ["scarf"] = Prefs.scarf, ["acc"] = Prefs.acc, ["sling"] = Prefs.sling, ["vol"] = (double)Prefs.vol, ["mus"] = (double)Prefs.mus, ["sens"] = (double)Prefs.sens, ["inv"] = Prefs.inv, ["qual"] = (double)Prefs.qual, ["fps"] = (double)Prefs.fps, ["fp"] = Prefs.fp, ["lang"] = Prefs.lang, ["mutes"] = mu, ["vib"] = Prefs.vib, ["tut"] = Prefs.tut, ["aim"] = Prefs.aim, ["gore"] = Prefs.lowGore, ["tsens"] = (double)Prefs.tsens, ["hud"] = (double)Prefs.hud, ["lay"] = Prefs.lay, ["sfps"] = Prefs.showFps };
         }
         public void ApplySave(JObj sv)
         {
             var d = Proto.CleanSave(sv);
-            Prefs.fur = d.fur; Prefs.skin = d.skin; Prefs.weap = d.weap; Prefs.fx = d.fx; Prefs.hat = d.hat; Prefs.scarf = d.scarf;
+            Prefs.fur = d.fur; Prefs.skin = d.skin; Prefs.weap = d.weap; Prefs.fx = d.fx; Prefs.hat = d.hat; Prefs.scarf = d.scarf; Prefs.acc = d.acc; Prefs.sling = d.sling;
             Prefs.vol = (float)d.vol; Prefs.mus = (float)d.mus; Prefs.sens = (float)d.sens; Prefs.inv = d.inv; Prefs.qual = d.qual; Prefs.fps = d.fps; Prefs.fp = d.fp;
             Prefs.vib = d.vib; Prefs.aim = d.aim; Prefs.lowGore = d.gore; Prefs.tut = d.tut; Prefs.tsens = (float)d.tsens; Prefs.hud = (float)d.hud; Prefs.lay = d.lay; Prefs.showFps = d.sfps; ui.ApplyLayout();
             ui.mutes.Clear(); foreach (var m in d.mutes) ui.mutes.Add(m);
@@ -154,7 +155,7 @@ namespace TDM.Client
                 if (ev == "blackout") Mats.SetLook(new Vector4(0.14f, 0.14f, 0.18f, 1), new Vector4(0.06f, 0.055f, 0.05f, 1), Cv.Hex(0x0b0c10), 7, 38); // bản 16: tối nhưng vẫn nhìn được
                 else if (ev == "fog") Mats.SetLook(new Vector4(0.35f, 0.35f, 0.33f, 1), new Vector4(0.15f, 0.15f, 0.14f, 1), Cv.Hex(0x8f8f88), 2, 16);
                 LookFx.lamp = ev == "blackout" ? 1.1f : 0.32f; // bản 19: thường 0,18 → 0,32 // bản 16: mất điện vẫn nhìn rõ nhân vật gần mình
-                if (camera) camera.backgroundColor = ev == "blackout" ? Cv.Hex(0x0b0c10) : ev == "fog" ? Cv.Hex(0x8f8f88) : Cv.Hex(0xb3a55f);
+                if (camera) camera.backgroundColor = ev == "blackout" ? Cv.Hex(0x0b0c10) : ev == "fog" ? Cv.Hex(0x8f8f88) : Cv.Hex(0xd6c98e);
             }
             int n = G != null && (state == St.Play || state == St.Pause) ? G.traps.Count : 0;
             while (trapViews.Count < n)
@@ -167,11 +168,21 @@ namespace TDM.Client
             for (int i = 0; i < trapViews.Count; i++) { bool on = i < n; if (trapViews[i].activeSelf != on) trapViews[i].SetActive(on); if (on) trapViews[i].transform.position = Cv.P(G.traps[i].p.x, G.traps[i].p.y + 0.03f, G.traps[i].p.z); }
         }
         // bản 28: chỉ còn map gốc Tầng 0 (bỏ Tầng 0 nhỏ, Kho tối, Mê cung và map tự xếp)
+        // bản 31: thêm map 2 "kho" (Kho Chứa). "rnd" = chọn ngẫu nhiên một trong hai.
+        public static string PickMap(string id) => id == "kho" || id == "tam" ? id : (UnityEngine.Random.value < 0.5f ? "kho" : "tam");
         void UseMap(string id = "tam", string code = null)
         {
-            src = srcBig; world = worldBig; level = levelBig;
-            if (levelBig?.root) levelBig.root.SetActive(true);
-            Mats.Backrooms(); if (camera) camera.backgroundColor = Cv.Hex(0xb3a55f);
+            bool kho = id == "kho";
+            if (kho && srcKho == null)
+            {
+                srcKho = Level1.Build(); worldKho = Game.SetupWorld(srcKho);
+                levelKho = LevelView.Build(srcKho, ModelLib.level1, ModelLib.level1 != null ? ModelLib.Gfx(ModelLib.level1) : null, null, null);
+            }
+            src = kho ? srcKho : srcBig; world = kho ? worldKho : worldBig; level = kho ? levelKho : levelBig;
+            if (levelBig?.root) levelBig.root.SetActive(!kho);
+            if (levelKho?.root) levelKho.root.SetActive(kho);
+            if (kho) Mats.Storage(); else Mats.Backrooms();
+            if (camera) camera.backgroundColor = kho ? Cv.Hex(0xc9ccd0) : Cv.Hex(0xd6c98e);
         }
 
         // ---------------- vào ván
@@ -188,11 +199,11 @@ namespace TDM.Client
         public void StartMatch(string mode, List<BotLook> bots, string map = null, string role = null)
         {
             ClearMatch();
-            UseMap("tam"); // bản 28: mọi ván chơi map gốc
+            UseMap(PickMap(map ?? Prefs.map)); // bản 31: Tầng 0 hoặc Kho Chứa
             var opts = new GameOpts
             {
                 mode = mode, diff = Prefs.diff, role = role ?? Prefs.role, players = map != null ? Prefs.players : Prefs.PlayersEff, events = map != null,
-                fur = Prefs.fur, skin = Prefs.skin, weap = Prefs.weap, fx = Prefs.fx, hat = Prefs.hat, scarf = Prefs.scarf, bots = bots,
+                fur = Prefs.fur, skin = Prefs.skin, weap = Prefs.weap, fx = Prefs.fx, hat = Prefs.hat, scarf = Prefs.scarf, acc = Prefs.acc, sling = Prefs.sling, bots = bots,
                 traitor = map != null && offTraitor == 1 && mode != "nhiem", monsters = map != null && mode == "song" ? offMons : 1,
             };
             if (opts.monsters >= 2) opts.players = Mathf.Max(opts.players, 11);
@@ -217,7 +228,7 @@ namespace TDM.Client
         public void StartOnline(JObj init)
         {
             ClearMatch();
-            UseMap("tam");
+            UseMap(Json.S(init.GetValueOrDefault("map")) == "kho" ? "kho" : "tam"); // bản 31: máy chủ chọn map
             RG = new RemoteGame(world, init); G = RG.G; demo = false; online = true;
             monName = null; acc = 0; sendT = 0; HideShow();
             foreach (var c in G.chars) AddView(c);
@@ -313,12 +324,12 @@ namespace TDM.Client
         void BuildShow()
         {
             if (src == null) return;
-            string key = Prefs.fur + "|" + Prefs.hat + Prefs.scarf + "|" + Prefs.skin + "|" + Prefs.weap;
+            string key = Prefs.fur + "|" + Prefs.hat + Prefs.scarf + "|" + Prefs.acc + "|" + Prefs.skin + "|" + Prefs.weap;
             if (key == show.key && show.cub != null) { SetShowVisible(true); return; }
             show.key = key;
             show.cub?.Destroy(); show.mon?.Destroy();
             float yaw = Mathf.Atan2(show.d.x, show.d.z);
-            show.cc = Fake(false, 3); show.cc.fur = Prefs.fur; show.cc.hat = Prefs.hat; show.cc.scarf = Prefs.scarf;
+            show.cc = Fake(false, 3); show.cc.fur = Prefs.fur; show.cc.hat = Prefs.hat; show.cc.scarf = Prefs.scarf; show.cc.acc = Prefs.acc; show.cc.sling = Prefs.sling;
             show.cc.pos = show.cc.prev = show.p; show.cc.yaw = show.cc.pyaw = yaw;
             show.mc = Fake(true, 7); show.mc.skin = Prefs.skin; show.mc.weap = Prefs.weap;
             show.mc.pos = show.mc.prev = show.p - show.d * show.back; show.mc.yaw = show.mc.pyaw = yaw;

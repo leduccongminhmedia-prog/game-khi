@@ -79,11 +79,99 @@ CFG['ogdus'] = dict(src='20c96364-lethal_ape_roblox_og_dus.glb', kind='mon', out
     foot=lambda H, s: [s * 0.9, -3.8, H[2] - 0.4], knee=lambda s: [s * 0.2, 0, 1], toeDir=lambda s: [s * 0.1, -0.05, 1],
     mats={}, height=2.39)
 
+# ================= bản 31: 5 quái Gilla (Sketchfab, CC BY 4.0) =================
+# Tệp gốc nằm ngửa (trục z là chiều cao, z âm là lên trên, mặt nhìn về +y): xoay về y lên, mặt nhìn +z.
+ZUP = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)
+def gilla_map(n):
+    b = re.sub(r'_\d+$', '', n); sides = re.findall(r'_([LR])(?:_|$)', b); sd = sides[-1] if sides else ''
+    if re.match(r'(saw|grab)', b): return 'handR' if b.startswith('saw') else 'root'
+    if re.match(r'(root|hips|_root|Armature|tail|fin)', b): return 'root'
+    if re.match(r'(spine|chest|clavicle|shoulder)', b): return 'spine'
+    if re.match(r'(neck|head|jaw|eye)', b): return 'head'
+    if not sd: return 'spine'
+    if b.startswith('upperarm'): return 'arm' + sd
+    if b.startswith('lowerarm'): return 'fore' + sd
+    if re.match(r'(hand|index|pinkie|thumb|middle|ring)', b): return 'hand' + sd
+    if b.startswith('thigh'): return 'thigh' + sd
+    if b.startswith('shin') or b.startswith('calf'): return 'shin' + sd
+    if re.match(r'(foot|toe|ball)', b): return 'foot' + sd
+    return 'spine'
+def gilla_lm(J):
+    def g(pfx, sd=''):
+        for n, v in J.items():
+            b = re.sub(r'_\d+$', '', n)
+            if b == pfx + ('_' + sd if sd else '') and np.linalg.norm(v) > 1e-6: return ZUP @ v
+        return None
+    L = {}
+    for sd, s in (('L', 1), ('R', -1)):
+        o = 'R' if sd == 'L' else 'L'
+        for k, nm in (('sh', 'upperarm'), ('el', 'lowerarm'), ('wr', 'hand'), ('hip', 'thigh'), ('knee', 'shin'), ('ankle', 'foot')):
+            v = g(nm, sd)
+            if v is None:
+                w = g(nm, o)
+                if w is not None: v = w * [-1, 1, 1]
+            if v is not None: L[k + sd] = v
+        L['tip' + sd] = L['wr' + sd] + (L['wr' + sd] - L['el' + sd]) * 0.35
+        if 'ankle' + sd in L: L['toe' + sd] = L['ankle' + sd] + np.array([0, -0.05, 0.35]) * np.linalg.norm(L['knee' + sd] - L['hip' + sd])
+    L['waist'] = g('spine'); L['neck'] = g('neck') if g('neck') is not None else g('head')
+    return L
+def gcfg(src, out, top, **kw):
+    c = dict(src=src, kind='mon', out=out, top=top, cx=0.0, pre=ZUP, lm=gilla_lm, mapper=gilla_map, mats={}, height=2.39,
+             palm=lambda S, s, L: [S[0] + s * 0.28 * L, 0.06 * L, S[2] + 0.32 * L], pole=lambda s: [s * 0.55, 0.1, -1.0])
+    c.update(kw); return c
+CFG['crush'] = gcfg('8cfe3c8b-monster__crush.glb', 'monster-crush', 'Crush')
+CFG['grinner'] = gcfg('be600ef5-monster__grinner_gilla.glb', 'monster-grinner', 'Grinner')
+CFG['robot'] = gcfg('0f8f7e4b-monster__robot_gilla.glb', 'monster-robot', 'Robot')
+CFG['pickaxe'] = gcfg('36169a2b-monster__pickaxe_gilla.glb', 'monster-pickaxe', 'Pickaxe', lean=0.85, headBack=0.8,
+    foot=lambda H, s: [s * 0.3, 0.25, H[2] - 0.15], knee=lambda s: [s * 0.2, 0, 1], toeDir=lambda s: [s * 0.1, -0.05, 1])
+CFG['mako'] = gcfg('b0f9a792-monster__mako_gilla.glb', 'monster-mako', 'Mako', lean=0.35, headBack=0.8,
+    foot=lambda H, s: [s * 0.45, 0.2, H[2] - 0.2], knee=lambda s: [s * 0.2, 0, 1], toeDir=lambda s: [s * 0.1, -0.05, 1])
+
+# ================= bản 31: khỉ con Gorilla Tag (gói người chơi, CC BY 4.0), ba màu lông =================
+def gtp_map(n):
+    m = re.match(r'Bone[._](\d+)', n)
+    if not m: return 'root'
+    k = int(m.group(1)); sides = re.findall(r'[._]([LR])(?=[._]|$)', n); sd = sides[-1] if sides else ''
+    if k == 1 and n.startswith('Bone_01'): return 'root'
+    if k == 1: return 'spine'
+    if k in (2, 3): return 'head'
+    if k == 4 or not sd: return 'spine'
+    if k == 5: return 'arm' + sd
+    if k == 6: return 'fore' + sd
+    return 'hand' + sd
+def gtp_lm(J):
+    g = lambda pfx: ZUP @ np.array(next(v for n, v in J.items() if n.startswith(pfx)), float)
+    L = {}
+    for sd in 'LR':
+        L['sh' + sd], L['el' + sd], L['wr' + sd] = g('Bone.005.' + sd), g('Bone.006.' + sd), g('Bone.007.' + sd)
+        L['tip' + sd] = L['wr' + sd] + (L['wr' + sd] - L['el' + sd]) / np.linalg.norm(L['wr' + sd] - L['el' + sd]) * 1.4
+    L['waist'] = g('Bone_01') * 0.4 + g('Bone.001') * 0.6; L['neck'] = g('Bone.001')
+    return L
+def gtcfg(out, top, tint=None):
+    return dict(src='a6dda589-gorilla_tag_playermodel_pack.glb', kind='cub', out=out, top=top, cx=0.0, pre=ZUP, lm=gtp_lm, mapper=gtp_map,
+        palm=lambda S, s, L: [S[0] + s * 0.42 * L, 0.035 * L, S[2] + 0.3 * L],
+        pole=lambda s: [s * 1.0, 0.25, -0.35], handDir=lambda s: [s * 0.35, -0.05, 1], palmN=[0, -1, 0],
+        mats={'Material.004': 'Fur', 'Material.005': 'Fur chest', 'Material.006': 'Face'}, height=1.15, tint=tint)
+CFG['gtag'] = gtcfg('cub-gtag', 'GTag')
+CFG['gtag_lava'] = gtcfg('cub-gtag_lava', 'GTagLava', {0: (1.55, 0.62, 0.30), 1: (1.45, 0.75, 0.45)})
+CFG['gtag_sky'] = gtcfg('cub-gtag_sky', 'GTagSky', {0: (0.42, 0.85, 1.6), 1: (0.6, 0.9, 1.45)})
+
 def build(name, src_dir, out_dir, prev_dir=None):
     c = CFG[name]; prims, imgs, J = load(os.path.join(src_dir, c['src']))
     if 'mapper' in c and prims[0]['jw'] is not None: Ws = skin_weights(prims, c['mapper'])
     else: Ws = [tpose_weights(p['pos'], c['tw']) for p in prims]
+    if c.get('tint'):  # đổi màu lông: nhân màu vào ảnh lông (ảnh mặt giữ nguyên)
+        for k, mul in c['tint'].items():
+            a = np.asarray(imgs[k]).astype(np.float32) * np.array(mul, np.float32)
+            imgs[k] = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    if 'pre' in c:
+        R = c['pre']
+        for p in prims: p['pos'] = p['pos'] @ R.T; p['nrm'] = p['nrm'] @ R.T
     L = c['lm'](J) if callable(c['lm']) else c['lm']
+    if c.get('pre') is not None:  # mốc tính theo sàn: dời sàn về y = 0
+        fy = min(p['pos'][:, 1].min() for p in prims)
+        for p in prims: p['pos'] = p['pos'] - [0, fy, 0]
+        L = {k: (v - [0, fy, 0] if isinstance(v, np.ndarray) else v) for k, v in L.items()}
     if 'resplit' in c:  # chia lại thân dưới / thân trên theo chiều cao (xương nguồn chia thân không hợp với khớp Spine của game)
         y0, b = c['resplit']
         for p, w in zip(prims, Ws):

@@ -154,7 +154,8 @@ namespace TDM.Client
                 L.AddBox(bag, v);
             }
             foreach (var kv in bag) L.Add("map-" + kv.Key, kv.Value.Build(kv.Key), L.Mat(kv.Key));
-            if (glb != null) L.AddGlb(src, glb, gfx);
+            if (glb != null && src.id == Level1.Id) L.AddGlbRaw(glb, gfx);
+            else if (glb != null) L.AddGlb(src, glb, gfx);
             else if (src.bake)
             {
                 // trần chia ô 2 m để đổ sáng, tấm đèn trần, khung lỗ thông gió, lưới thoát khói
@@ -212,6 +213,18 @@ namespace TDM.Client
             var lp = new MeshB();
             foreach (var d in src.deco) if (d.type == "lamp") { lp.Box(d.p.x, d.p.y, d.p.z, 1.6f, 0.12f, 0.5f, Color.white, true, true); lp.Box(d.p.x, d.p.y + 0.6f, d.p.z, 0.05f, 1.2f, 0.05f, Color.gray, true, true); L.lights.Add((Cv.P(d.p.x, d.p.y - 0.4f, d.p.z), -1)); }
             if (lp.Count > 0) L.Add("lamps", lp.Build("lamps"), L.Mat("exitLight"));
+            // bản 31: đèn trần map Kho Chứa: tấm đèn sáng ốp trần, quầng sáng mềm, vũng sáng cho LookFx
+            var cl = new MeshB(); var chm = new MeshB(); var dn2 = new V3(0, -1, 0);
+            foreach (var d in src.deco)
+            {
+                if (d.type != "ceilLamp") continue;
+                cl.Box(d.p.x, d.p.y - 0.07f, d.p.z, 2.2f, 0.07f, 0.55f, Color.white, true, true);
+                L.lights.Add((Cv.P(d.p.x, d.p.y - 0.6f, d.p.z), -1));
+                float y = d.p.y - 0.075f, hx = 2.4f, hz = 1.4f;
+                chm.Quad(chm.V(new V3(d.p.x - hx, y, d.p.z - hz), dn2, 0, 0), chm.V(new V3(d.p.x + hx, y, d.p.z - hz), dn2, 1, 0), chm.V(new V3(d.p.x + hx, y, d.p.z + hz), dn2, 1, 1), chm.V(new V3(d.p.x - hx, y, d.p.z + hz), dn2, 0, 1));
+            }
+            if (cl.Count > 0) L.Add("ceil-lamps", cl.Build("ceilLamps"), L.Mat("panel"));
+            if (chm.Count > 0 && Platform.CurQ >= 1) L.Add("ceil-halos", chm.Build("ceilHalos"), L.Mat("halo"));
             // bản 24: gộp tĩnh mọi vật không bao giờ di chuyển của map (nhất là các thùng gỗ, mỗi thùng một mô hình) thành ít lệnh vẽ hơn
             try { StaticBatchingUtility.Combine(L.root); } catch (System.Exception ex2) { Debug.LogWarning("Static batching: " + ex2.Message); }
             bakeL = null; bakeW = null;
@@ -267,6 +280,46 @@ namespace TDM.Client
                 Add("l0-" + key, me, m);
             }
         }
+        // bản 31: mô hình map đã đúng toạ độ thế giới (mét), không cắt vách, không nhân bản: dựng nguyên, mỗi vật liệu một lưới
+        void AddGlbRaw(GltfModel glb, ModelGfx gfx)
+        {
+            var sceneRoot = glb.Instantiate(out _); sceneRoot.UpdateWorld();
+            var buckets = new Dictionary<int, List<(GPrim p, M4 w)>>(); var order = new List<int>();
+            void Walk(RNode o)
+            {
+                if (o.index >= 0 && glb.nodes[o.index].mesh >= 0)
+                    foreach (var p in glb.meshes[glb.nodes[o.index].mesh].prims)
+                    {
+                        if (!buckets.TryGetValue(p.mat, out var l)) { buckets[p.mat] = l = new List<(GPrim, M4)>(); order.Add(p.mat); }
+                        l.Add((p, o.world));
+                    }
+                foreach (var c in o.children) Walk(c);
+            }
+            Walk(sceneRoot);
+            foreach (var mi in order)
+            {
+                var pos = new List<Vector3>(); var uv = new List<Vector2>(); var tris = new List<int>();
+                foreach (var (prim, W) in buckets[mi])
+                {
+                    int b0 = pos.Count, n = prim.VCount;
+                    for (int v = 0; v < n; v++)
+                    {
+                        pos.Add(Cv.P(W.Point(new V3(prim.pos[v * 3], prim.pos[v * 3 + 1], prim.pos[v * 3 + 2]))));
+                        uv.Add(prim.uv != null ? new Vector2(prim.uv[v * 2], 1 - prim.uv[v * 2 + 1]) : Vector2.zero);
+                    }
+                    var idx = prim.idx; int nt = idx != null ? idx.Length / 3 : n / 3;
+                    for (int t = 0; t < nt; t++)
+                    {
+                        int a = idx != null ? idx[t * 3] : t * 3, b = idx != null ? idx[t * 3 + 1] : t * 3 + 1, c = idx != null ? idx[t * 3 + 2] : t * 3 + 2;
+                        tris.Add(b0 + a); tris.Add(b0 + c); tris.Add(b0 + b);
+                    }
+                }
+                if (tris.Count == 0) continue;
+                var me = new Mesh { name = "l1-" + mi }; if (pos.Count > 65000) me.indexFormat = IndexFormat.UInt32;
+                me.SetVertices(pos); me.SetUVs(0, uv); me.SetTriangles(tris, 0); me.RecalculateNormals(); me.RecalculateBounds();
+                Add("l1-" + mi, me, gfx.Mat(mi, false));
+            }
+        }
         void GatherLights(List<Vector3> pos, List<int> tris, int f)
         {
             var cells = new Dictionary<(int, int), (Vector3 s, int n)>();
@@ -282,11 +335,11 @@ namespace TDM.Client
         public float LightK(int i, float t, float tense)
         {
             var (p, f) = lights[i]; float k = f >= 0 && f < flick.Count ? flick[f].k : 1;
-            if (f == -2) k = Mathf.Sin(t * 7.3f + i * 1.7f) + Mathf.Sin(t * 19.1f + i) > -0.7f ? 1 : 0.15f; // bản 26: tấm đèn hỏng chập chờn
+            if (f == -2) k = Mathf.Sin(t * 7.3f + i * 1.7f) + Mathf.Sin(t * 19.1f + i) > -0.7f ? 1 : 0.5f; // bản 26: tấm đèn hỏng chập chờn (bản 31: chớp nhẹ, không tắt hẳn)
             if (tense > 0)
             {
                 int zx = Mathf.FloorToInt(p.x / 24), zz = Mathf.FloorToInt(p.z / 24); float h = Mathf.Abs(Mathf.Sin(zx * 12.9898f + zz * 78.233f) * 43758.5453f) % 1;
-                if (h < tense * 0.55f && Mathf.Sin(t * (0.8f + h) + h * 30) > 0.2f) k *= 0.08f;
+                if (h < tense * 0.55f && Mathf.Sin(t * (0.8f + h) + h * 30) > 0.2f) k *= 0.4f; // bản 31: khu mất điện chỉ tối bớt (0,08 → 0,4), không đen hẳn
             }
             return k;
         }

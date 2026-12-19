@@ -137,8 +137,8 @@ namespace TDM.Core
                 var hu = hm != null && i < hm.Count ? hm[i] : null; bool isP = hm != null ? hu != null : role == "monkey" && i == 0;
                 var lb = !isP && opts.bots != null && bi < opts.bots.Count ? opts.bots[bi++] : null;
                 var c = MkChar(false, isP, hu != null ? hu.name : isP ? "Bạn" : lb != null ? lb.name : names[i % names.Count]);
-                if (isP) { c.fx = hu != null ? hu.fx ?? "base" : opts.fx ?? "base"; c.fur = hu != null ? hu.fur : opts.fur; c.hat = hu != null ? hu.hat : opts.hat; c.scarf = hu != null ? hu.scarf : opts.scarf; }
-                else { c.fur = lb != null ? lb.fur : Catalog.BotFur[(i + Rng.I(5)) % Catalog.BotFur.Length]; c.hat = Rng.F() < 0.7f; c.scarf = Rng.F() < 0.7f; }
+                if (isP) { c.fx = hu != null ? hu.fx ?? "base" : opts.fx ?? "base"; c.fur = hu != null ? hu.fur : opts.fur; c.hat = hu != null ? hu.hat : opts.hat; c.scarf = hu != null ? hu.scarf : opts.scarf; c.acc = hu != null ? hu.acc ?? "none" : opts.acc ?? "none"; c.sling = hu != null ? hu.sling ?? "base" : opts.sling ?? "base"; }
+                else { c.fur = lb != null ? lb.fur : Catalog.BotFur[(i + Rng.I(5)) % Catalog.BotFur.Length]; c.hat = Rng.F() < 0.7f; c.scarf = Rng.F() < 0.7f; c.acc = Catalog.BotAcc(i); } // bản 31: bot đeo phụ kiện ngẫu nhiên (khoảng 1/3)
                 if (hu != null) { c.uid = hu.uid; c.lv = hu.lv; }
                 c.pos = spawns.Count > 0 ? spawns[i % spawns.Count] : V3.Zero; c.pos.x += i >= spawns.Count ? Rng.F(-1, 1) : 0;
                 c.yaw = Rng.F(TAU);

@@ -10,10 +10,11 @@ public class Room
 {
     // ---------------- bản đồ: mỗi ván cần một bản riêng (cổng thay đổi trong ván). Giữ lại vài bản để dùng lại.
     // bản 28: chỉ còn map gốc Tầng 0 (bỏ Tầng 0 nhỏ, Kho tối, Mê cung, map tự xếp)
-    static readonly Stack<World> pool = new();
-    static World TakeWorld() => pool.Count > 0 ? pool.Pop() : Game.SetupWorld(Level0.Build());
-    static void GiveWorld(World w) { if (pool.Count < 2) pool.Push(w); }
-    public static void WarmWorlds() { GiveWorld(TakeWorld()); }
+    // bản 31: thêm map 2 "Kho Chứa" (Level1). Phòng riêng: chủ phòng chọn (rMap "" = ngẫu nhiên); phòng công khai: ngẫu nhiên nửa nọ nửa kia.
+    static readonly Stack<World> pool = new(), poolK = new();
+    static World TakeWorld(bool kho = false) { lock (pool) { var p = kho ? poolK : pool; if (p.Count > 0) return p.Pop(); } return Game.SetupWorld(kho ? Level1.Build() : Level0.Build()); }
+    static void GiveWorld(World w) { lock (pool) { var p = w.src.id == Level1.Id ? poolK : pool; if (p.Count < 2) p.Push(w); } }
+    public static void WarmWorlds() { GiveWorld(TakeWorld()); GiveWorld(TakeWorld(true)); }
 
     const int PLAYERS = 10; const string DIFF = "vua"; const float LOBBY_WAIT = 15, LOBBY_FAST = 5, END_WAIT = 9;
     const float SEE_NEAR = 18, SEE_FAR = 95, SEE_KEEP = 0.75f; // quái chỉ nhận vị trí khỉ nó có thể nhìn thấy
@@ -24,7 +25,7 @@ public class Room
     public readonly Dictionary<long, Member> members = new();
     public long? host; public string state = "lobby"; public float count = -1;
     // bản 14: phòng riêng có mật khẩu và luật của chủ phòng (0 / "" = mặc định)
-    public string pass; public readonly HashSet<long> invited = new(); public int rTime, rMons = 1; public bool rTraitor; // bản 26: rTraitor: có khỉ phản bội
+    public string pass; public readonly HashSet<long> invited = new(); public int rTime, rMons = 1; public bool rTraitor; public string rMap = ""; // bản 31: rMap "" ngẫu nhiên, "tam", "kho" // bản 26: rTraitor: có khỉ phản bội
     public bool duel; // bản 15: khởi động 1 chọi 1 (3 phút, map Tầng 0, không tính chuối hay điểm hạng)
     public string chal; // bản 27: phòng thử thách tuần (luật lạ), không tính điểm hạng
     public double AvgRp() => members.Count == 0 ? 1000 : members.Values.Average(m => (double)m.user.rp);
@@ -47,7 +48,7 @@ public class Room
     public JObj Info()
     {
         var pl = members.Values.Select(m => (object)new JObj { ["id"] = m.user.id, ["name"] = m.user.display, ["av"] = m.user.avatarVer, ["vote"] = m.vote, ["voice"] = m.user.agegrp == "adult", ["inGame"] = G != null && byUid.ContainsKey(m.user.id), ["title"] = hub.TitleOf(m.user) }).ToList();
-        return new JObj("room") { ["code"] = code, ["priv"] = priv, ["host"] = host, ["state"] = state, ["count"] = count < 0 ? null : (object)(int)MathF.Ceiling(count), ["players"] = pl, ["max"] = Proto.ROOM_MAX, ["locked"] = pass != null, ["duel"] = duel, ["chal"] = chal, ["rules"] = priv ? new JObj { ["time"] = rTime, ["monsters"] = rMons, ["traitor"] = rTraitor } : null };
+        return new JObj("room") { ["code"] = code, ["priv"] = priv, ["host"] = host, ["state"] = state, ["count"] = count < 0 ? null : (object)(int)MathF.Ceiling(count), ["players"] = pl, ["max"] = Proto.ROOM_MAX, ["locked"] = pass != null, ["duel"] = duel, ["chal"] = chal, ["rules"] = priv ? new JObj { ["time"] = rTime, ["map"] = rMap, ["monsters"] = rMons, ["traitor"] = rTraitor } : null };
     }
     public void Broadcast(JObj msg, Func<Member, bool> filter = null)
     {
@@ -113,7 +114,7 @@ public class Room
         if (ms.Count == 0) { count = -1; return; }
         string mode = "song";
         if (priv && host != null && members.TryGetValue(host.Value, out var hm) && hm.vote != null) mode = hm.vote;
-        var humans = ms.Select(m => { var s = m.user.save; return new HumanSlot { uid = m.user.id.ToString(), name = m.user.display, fur = s.fur, hat = s.hat, scarf = s.scarf, skin = s.skin, weap = s.weap, fx = s.fx, lv = Progress.Level(m.user.coins) }; }).ToList();
+        var humans = ms.Select(m => { var s = m.user.save; return new HumanSlot { uid = m.user.id.ToString(), name = m.user.display, fur = s.fur, hat = s.hat, scarf = s.scarf, acc = s.acc, sling = s.sling, skin = s.skin, weap = s.weap, fx = s.fx, lv = Progress.Level(m.user.coins) }; }).ToList();
         // chọn quái: nhiều người thật thì một người ngẫu nhiên; một mình thì như "ngẫu nhiên" ở bản offline
         int mi = humans.Count >= 2 ? Random.Shared.Next(humans.Count) : (Random.Shared.NextDouble() < 0.25 ? 0 : -1);
         // bản 16: người chơi chọn vai trước ván (để chơi thử). Có người chọn quái thì bốc thăm trong số đó;
@@ -137,7 +138,8 @@ public class Room
         // bản 13: bot giỏi theo trình người chơi: cấp trung bình 1–4 = Dễ, 5–11 = Vừa, từ 12 = Khó
         double avgLv = ms.Average(m => Progress.Level(m.user.coins));
         string diff = avgLv < 5 ? "de" : avgLv < 12 ? DIFF : "kho";
-        World world = TakeWorld();
+        bool kho = !duel && (priv && rMap != "" ? rMap == "kho" : Random.Shared.NextDouble() < 0.5);
+        World world = TakeWorld(kho);
         int players = duel ? 2 : Math.Min(12, Math.Max(PLAYERS, humans.Count + mons));
         var g = new Game(world, new GameOpts { mode = mode, diff = diff, players = players, humans = humans, monsterIdx = mi, monsterIdx2 = mi2, monsters = mons, time = duel ? 180 : priv ? rTime : 0, lowGore = Hub.Region.lowGore, events = !duel, duel = duel, traitor = !duel && priv && rTraitor && mode != "nhiem", challenge = duel ? null : chal });
         rec = new ReplayRec(g);
@@ -155,7 +157,7 @@ public class Room
         m.conn?.Send(new JObj("init")
         {
             ["me"] = me != null ? me.id : -1, ["mode"] = G.mode, ["map"] = Proto26.MapId(G.world.src), ["diff"] = G.diff, ["n"] = G.chars.Count, ["gameT"] = G.t,
-            ["chars"] = G.chars.Select(c => (object)new JObj { ["id"] = c.id, ["kind"] = c.Kind, ["name"] = c.name, ["uid"] = c.uid != null ? long.Parse(c.uid) : 0, ["fur"] = c.fur, ["hat"] = c.hat, ["scarf"] = c.scarf, ["skin"] = c.monster ? c.skin : null, ["weap"] = c.monster ? c.weap : null, ["fx"] = c.fx }).ToList(),
+            ["chars"] = G.chars.Select(c => (object)new JObj { ["id"] = c.id, ["kind"] = c.Kind, ["name"] = c.name, ["uid"] = c.uid != null ? long.Parse(c.uid) : 0, ["fur"] = c.fur, ["hat"] = c.hat, ["scarf"] = c.scarf, ["acc"] = c.monster ? null : c.acc, ["sling"] = c.sling, ["skin"] = c.monster ? c.skin : null, ["weap"] = c.monster ? c.weap : null, ["fx"] = c.fx }).ToList(),
             ["coins"] = G.coins.Select(k => V(k.p)).ToList(), ["bins"] = G.bins.Select(b => V(b.p)).ToList(), ["tasks"] = G.tasks.Select(t => V(t.p)).ToList(),
             ["door"] = me != null && me.monster ? G.door : -1,
             ["lk"] = G.lockers.Select(l => (object)new object[] { Proto.R3(l.p.x), Proto.R3(l.p.y), Proto.R3(l.p.z), Proto.R3(l.yaw) }).ToList(), ["sc"] = G.startCubs,

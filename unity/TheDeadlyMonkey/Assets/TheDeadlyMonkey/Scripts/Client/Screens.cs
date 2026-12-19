@@ -17,7 +17,7 @@ namespace TDM.Client
         readonly Dictionary<string, RectTransform> scr = new Dictionary<string, RectTransform>();
         readonly Dictionary<RectTransform, RectTransform> scrIn = new Dictionary<RectTransform, RectTransform>();
         public string cur; public string from = "menu";
-        public const string Version = "Bản Unity 30";
+        public const string Version = "Bản Unity 31";
 
         public static Ui Me;
         public Ui(GameRunner r)
@@ -319,13 +319,24 @@ namespace TDM.Client
             "\"Distribution_Box\" by ESs_3D",
             "\"Fluorescent Light Fixtures - 4x 4096px²\" by Mark Peters",
             "\"Backrooms Wallpapers\" by Huuxloc",
-            "\"Original Backrooms\" by Huuxloc (map Tầng 0, bản 29: phóng to, ghép 2 x 3 phòng, khoét cửa)",
             "\"Slingshot with grip\" by Kuruzeus",
             "\"Victorian Key\" by cnseto",
             "\"LOST from lethal ape\" by purgatorvr.mp3 (lông Tím Lạc Lối, bản 30: đổi tư thế, gắn xương)",
             "\"Lethal ape Dead ape\" by GTMonkey (lông Xác Trắng, bản 30: đổi tư thế, gắn xương)",
             "\"lethal ape roblox OG Dus\" by KaijuGamerPro (thân Khổng Lồ Máu, bản 30: đổi tư thế)",
             "\"Lethal ape old dus\" by idk what to put (thân Lão Tay Đen, bản 30: đổi tư thế)",
+            // bản 31
+            "\"Monster_ Crush\" by Gilla AssetRipper (thân Búa Nghiền: đổi tư thế, gắn xương)",
+            "\"Monster_ Grinner Gilla\" by gaber123s (thân Kẻ Nhe Răng: đổi tư thế, gắn xương)",
+            "\"Monster_ Pickaxe Gilla\" by Gilla AssetRipper (thân Thợ Cuốc: đổi tư thế, gắn xương)",
+            "\"Monster_ Mako Gilla\" by Gilla AssetRipper (thân Cá Mập Khỉ: đổi tư thế, gắn xương)",
+            "\"Monster_ Robot Gilla\" by Gilla AssetRipper (thân Khỉ Máy Cưa: đổi tư thế, gắn xương)",
+            "\"Gorilla tag playermodel pack\" by gtagisfunfrfr (lông Khỉ Xám Gorilla và hai bản đổi màu)",
+            "\"All GILLA Cosmetics\" by Gilla AssetRipper (phụ kiện: mũ, kính, khăn, cánh, ba lô…)",
+            "\"Gorilla Tag Main City Cosmetics\" by KPMisParrot (phụ kiện)",
+            "\"Gorilla Tag Music Cosmetics\" by KPMisParrot (phụ kiện đàn)",
+            "\"Gorilla Tag Slingshots\" by KPMisParrot (ná Ná gỗ đỏ, Ná gỗ mộc)",
+            "\"Lethal Ape Ape Storage\" by laov dev (map Kho Chứa: cắt bớt, bỏ cửa trượt, phóng to)",
         };
         void CreditsModal()
         {
@@ -334,7 +345,9 @@ namespace TDM.Client
                 var h = HeadTxt(p, L("Giấy phép mô hình 3D", "3D model licenses"), 28, Theme.Gold, TextAnchor.MiddleLeft); LE(h, -1, 40);
                 Note(p, "Sketchfab, CC BY 4.0 (creativecommons.org/licenses/by/4.0), resized textures:", 15, null, 26);
                 // bản 30: khung rộng hơn, dòng dài xuống hai dòng (trước đây chữ dài đè lên dòng sau)
-                foreach (var c in CREDITS) { var t = Txt(p, c, 16, Theme.Ink, TextAnchor.MiddleLeft, false, "c", false); LE(t, -1, c.Length > 90 ? 44 : 24); }
+                // bản 31: danh sách dài nên cuộn được
+                var box = New("box", p); LE(box, -1, 470); var lst = Scroll(box, out _); Fill((RectTransform)lst.parent); VList(lst, 4, 4); Fit(lst);
+                foreach (var c in CREDITS) { var t = Txt(lst, c, 16, Theme.Ink, TextAnchor.MiddleLeft, false, "c", false); LE(t, -1, c.Length > 90 ? 44 : 24); }
                 var cl = Row(p, 56); var sp = New("sp", cl); LE(sp, -1, -1, 1); Btn(cl, "Đóng", CloseModal, "sec", 20, 160, 52);
             }, 900);
         }

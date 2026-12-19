@@ -57,7 +57,7 @@ namespace TDM.Core
             o["cr0"] = Json.Parse(Crates(G));
         }
         // id map gửi trong init
-        public static string MapId(MapSource s) => "tam"; // bản 28: chỉ còn map gốc Tầng 0
+        public static string MapId(MapSource s) => s != null && s.id == Level1.Id ? "kho" : "tam"; // bản 31: Tầng 0 hoặc Kho Chứa
 
         // ---------------- ảnh chụp "toàn cảnh" (thấy hết mọi người): dùng cho bản ghi phát lại
         public static string GodSnap(Game G, List<Ev> ev)
@@ -97,7 +97,7 @@ namespace TDM.Core
             var o = new JObj("init")
             {
                 ["me"] = (double)(mon != null ? mon.id : 0), ["mode"] = G.mode, ["map"] = MapId(G.world.src), ["diff"] = G.diff, ["n"] = (double)G.chars.Count, ["gameT"] = (double)G.t, ["replay"] = true,
-                ["chars"] = G.chars.Select(c => (object)new JObj { ["id"] = (double)c.id, ["kind"] = c.Kind, ["name"] = c.name, ["uid"] = (double)0, ["fur"] = c.fur, ["hat"] = c.hat, ["scarf"] = c.scarf, ["skin"] = c.monster ? c.skin : null, ["weap"] = c.monster ? c.weap : null, ["fx"] = c.fx }).ToList(),
+                ["chars"] = G.chars.Select(c => (object)new JObj { ["id"] = (double)c.id, ["kind"] = c.Kind, ["name"] = c.name, ["uid"] = (double)0, ["fur"] = c.fur, ["hat"] = c.hat, ["scarf"] = c.scarf, ["acc"] = c.monster ? null : c.acc, ["sling"] = c.sling, ["skin"] = c.monster ? c.skin : null, ["weap"] = c.monster ? c.weap : null, ["fx"] = c.fx }).ToList(),
                 ["coins"] = G.coins.Select(k => V(k.p)).ToList(), ["bins"] = G.bins.Select(b => V(b.p)).ToList(), ["tasks"] = G.tasks.Select(t => V(t.p)).ToList(), ["door"] = (double)G.door,
                 ["lk"] = G.lockers.Select(l => (object)new List<object> { (double)Proto.R3(l.p.x), (double)Proto.R3(l.p.y), (double)Proto.R3(l.p.z), (double)Proto.R3(l.yaw) }).ToList(), ["sc"] = (double)G.startCubs,
             };

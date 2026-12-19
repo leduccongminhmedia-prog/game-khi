@@ -16,7 +16,7 @@ namespace TDM.Client
     {
         public static readonly Dictionary<string, GltfModel> M = new Dictionary<string, GltfModel>();
         static readonly Dictionary<GltfModel, ModelGfx> gfx = new Dictionary<GltfModel, ModelGfx>();
-        public static GltfModel userMonkey, userMonster, level0;
+        public static GltfModel userMonkey, userMonster, level0, level1; // bản 31: level1 = map Kho Chứa
         public static Texture2D l0Paper; public static bool newPaper; const bool USE_PAPER2 = false;
         public static readonly List<string> note = new List<string>();
         public static bool ready;
@@ -68,15 +68,18 @@ namespace TDM.Client
             foreach (var f in Catalog.Fur) list.Add("cub-" + f.id);
             foreach (var k in Catalog.Skin) list.Add("monster-" + k.id);
             foreach (var w in new[] { "saw", "talons", "cleaver" }) list.Add("weap-" + w);
-            list.AddRange(GlbProp.Names); // bản 14: đồ vật từ Sketchfab (đèn pin, bom khói, tủ, cầu dao, thùng, cửa, đèn trần, chìa khoá, ná)
-            int total = list.Count + 4, done = 0;
+            list.AddRange(GlbProp.Names);
+            foreach (var a in Catalog.Acc) if (a.id != "none") list.Add("acc-" + a.id); // bản 31: phụ kiện và ná
+            foreach (var a in Catalog.Sling) if (a.id != "base") list.Add("sling-" + a.id); // bản 14: đồ vật từ Sketchfab (đèn pin, bom khói, tủ, cầu dao, thùng, cửa, đèn trần, chìa khoá, ná)
+            int total = list.Count + 5, done = 0;
             foreach (var n in list)
             {
                 byte[] b = null; yield return Read(Path.Combine(BuiltIn, n + ".glb"), x => b = x);
-                var m = Parse(b, n); if (m != null && (n.StartsWith("weap-") || n.StartsWith("prop-") || Rigged.IsRig(m))) M[n] = m;
+                var m = Parse(b, n); if (m != null && (n.StartsWith("weap-") || n.StartsWith("prop-") || n.StartsWith("acc-") || n.StartsWith("sling-") || Rigged.IsRig(m))) M[n] = m;
                 prog?.Invoke(++done / (float)total); yield return null;
             }
             { byte[] b = null; yield return Read(Path.Combine(BuiltIn, "level0.glb"), x => b = x); level0 = Parse(b, "level0"); prog?.Invoke(++done / (float)total); yield return null; }
+            { byte[] b = null; yield return Read(Path.Combine(BuiltIn, "level1.glb"), x => b = x); level1 = Parse(b, "level1"); prog?.Invoke(++done / (float)total); yield return null; }
             {
                 // bản 18: Tầng 0 trở lại như bản cũ (giấy dán tường gốc của map). Giấy mới bản 14 (l0-wallpaper2.jpg) làm tường
                 // trông phẳng lì, lỗi; muốn thử lại thì đặt USE_PAPER2 = true.

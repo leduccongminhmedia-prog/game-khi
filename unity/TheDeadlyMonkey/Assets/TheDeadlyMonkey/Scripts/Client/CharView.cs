@@ -63,7 +63,7 @@ namespace TDM.Client
             }
             if (m == null) { v.root = GameObject.CreatePrimitive(PrimitiveType.Capsule); Object.Destroy(v.root.GetComponent<Collider>()); return v; }
             v.rig = new Rigged(m, H);
-            if (big && ModelLib.userMonster == null)
+            if (big && ModelLib.userMonster == null && !Catalog.OwnWeapon(c.skin))
             {
                 var w = Catalog.Find(Catalog.Weap, c.weap);
                 bool only = w.parts.Length == 1;
@@ -90,7 +90,8 @@ namespace TDM.Client
             v.Dress(big, c.infected, big ? (bool?)null : c.hat, big ? (bool?)null : c.scarf);
             if (!big && !c.infected && ModelLib.userMonkey == null) { var fi2 = Catalog.Find(Catalog.Fur, c.fur ?? "cocoa"); if (ModelLib.Get("cub-" + fi2.id) == null && ModelLib.Get("cub-ivory") != null) v.TintFur(fi2); }
             foreach (var r in v.view.renderers) v.body.Add(r);
-            if (!c.monster || c.infected) v.MakeSling();
+            if (!c.monster || c.infected) v.MakeSling(c.sling);
+            if (!big && ModelLib.userMonkey == null) v.WearAcc(c.acc, m);
             v.MakeStars(big ? 3.8f : c.infected ? 2.25f : 1.9f);
             v.MakeXray();
             v.MakeBlob(c.monster ? 2.2f : 1.4f);
@@ -191,9 +192,50 @@ namespace TDM.Client
             return slingMesh;
         }
         public static Material VcolMat => woodMat ? woodMat : (woodMat = Mats.Lit(Color.white, null, vcol: true));
-        void MakeSling()
+        void MakeSling(string id = "base")
         {
+            // bản 31: ná mua trong cửa hàng (mô hình tĩnh, gốc ở giữa đáy cán, cao khoảng 0,42 m như ná vẽ bằng mã)
+            if (!string.IsNullOrEmpty(id) && id != "base" && ModelLib.Get("sling-" + id) != null)
+            {
+                sling = new GameObject("slingshot"); sling.transform.SetParent(root.transform, false);
+                var g = GlbProp.Raw("sling-" + id, sling.transform);
+                if (g) { foreach (var r in g.GetComponentsInChildren<Renderer>()) body.Add(r); sling.SetActive(false); return; }
+                Object.Destroy(sling);
+            }
             sling = Part("slingshot", root.transform, SlingMesh(), VcolMat); sling.SetActive(false);
+        }
+        public GameObject acc;
+        // bản 31: phụ kiện trên khỉ con. Mô hình phụ kiện đã chuẩn hoá (gốc = điểm gắn, bề ngang = 1);
+        // điểm gắn và cỡ tính từ số đo đầu / thân của bộ lông ở tư thế nghỉ (AccFit, giống hệt Tools/phu_kien/build_acc.py),
+        // rồi gắn vào xương Head hoặc Spine để đi theo dáng.
+        void WearAcc(string id, GltfModel model)
+        {
+            if (string.IsNullOrEmpty(id) || id == "none" || !AccFit.ACC.TryGetValue(id, out var a) || ModelLib.Get("acc-" + id) == null) return;
+            string mn = model != null ? model.name ?? "" : ""; if (mn.StartsWith("cub-")) mn = mn.Substring(4);
+            if (!AccFit.FIT.TryGetValue(mn, out var f) && !AccFit.FIT.TryGetValue("ivory", out f)) return;
+            float hx = f[0], hw = f[1], htop = f[2], hbot = f[3], hcz = f[4], hfront = f[5], hd = f[6], bback = f[7], chest = f[8], bw = f[9], bh = f[10], bfront = f[11];
+            float hh = htop - hbot, k = a.k, sk = a.a; V3 p; float size;
+            switch (a.slot)
+            {
+                case 0: p = new V3(hx, htop - sk * hh, hcz); size = hw * k; break;
+                case 1: p = new V3(hx, hbot + (0.55f + sk) * hh, hfront + 0.03f * hd); size = hw * k; break;
+                case 4: p = new V3(hx, hbot + (0.55f + sk) * hh, hfront - 0.04f * hd); size = hw * k; break;
+                case 5: p = new V3(hx, hbot + 0.05f * hh, Mathf.Max(hfront - 0.3f * hd, bfront - 0.03f * hd)); size = hw * k; break;
+                case 2: p = new V3(hx, hbot + 0.1f * hh, hcz + 0.12f * hd); size = hw * k; break;
+                case 3: p = new V3(hx, chest, bback + sk * bw * k); size = bw * k; break;
+                default: p = new V3(hx, chest - 0.1f * bh, bback + sk * bw); size = bh * k; break;
+            }
+            string bone = a.slot == 0 || a.slot == 1 || a.slot == 4 ? "Head" : "Spine";
+            var bn = rig.Bone(bone); var tf = view.T(bone); if (bn == null || !tf) return;
+            rig.wrap.UpdateWorld();
+            var wp = rig.scene.world.Point(p);
+            var lp = bn.WorldToLocal(wp);
+            var lq = (bn.WorldQuat().Inverse * rig.scene.WorldQuat()).Normalized;
+            float Sc(M4 m) => Mathf.Sqrt(m.e[0] * m.e[0] + m.e[1] * m.e[1] + m.e[2] * m.e[2]);
+            float ls = size * Sc(rig.scene.world) / Mathf.Max(1e-6f, Sc(bn.world));
+            acc = GlbProp.Raw("acc-" + id, tf); if (!acc) return;
+            acc.transform.localPosition = Cv.P(lp); acc.transform.localRotation = Cv.R(lq); acc.transform.localScale = Vector3.one * ls;
+            foreach (var r in acc.GetComponentsInChildren<Renderer>()) body.Add(r);
         }
         // khối tám mặt (OctahedronGeometry)
         public static Mesh Octa(float r)
@@ -405,6 +447,7 @@ namespace TDM.Client
             StumpArms();
             // góc nhìn thứ nhất: thu nhỏ đầu của chính mình
             var hb = rig.Bone("Head"); if (hb != null) { if (headS < 0) headS = hb.scale.x; float hs = me && x.fp ? 0.001f : headS; hb.scale = new V3(hs, hs, hs); }
+            if (acc) { bool fpMe = me && x.fp; if (acc.activeSelf == fpMe) acc.SetActive(!fpMe); } // bản 31: góc nhìn thứ nhất thì giấu phụ kiện của mình
             if (c.holding != null && c.weap == "saw" && c.monster && !c.infected) { sawT -= dt; if (sawT <= 0) { sawT = 0.9f + Random.value * 0.6f; Sfx.Play("saw", c.pos + new V3(0, 1.5f, 0)); } }
             if (rig.roarFx > 0) rig.roarFx -= dt;
             DashTick(dt, c.dashT > 0 || c.lungeT > 0);

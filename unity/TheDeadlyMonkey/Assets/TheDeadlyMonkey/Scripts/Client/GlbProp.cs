@@ -25,6 +25,32 @@ namespace TDM.Client
             }
             var go = Object.Instantiate(tpl, parent, false); go.SetActive(true); go.name = name; return go;
         }
+        // bản 31: dựng nguyên mô hình (không co giãn, không dời gốc): phụ kiện và ná đã chuẩn hoá sẵn trong tệp
+        static readonly Dictionary<string, GameObject> raws = new Dictionary<string, GameObject>();
+        public static GameObject Raw(string name, Transform parent)
+        {
+            var m = ModelLib.Get(name); if (m == null) return null;
+            if (!raws.TryGetValue(name, out var tpl) || !tpl)
+            {
+                var gfx = ModelLib.Gfx(m); tpl = new GameObject(name); int nr = 0;
+                void Walk(int ni, Transform p)
+                {
+                    var n = m.nodes[ni]; var t = new GameObject(n.name ?? "n").transform; t.SetParent(p, false);
+                    t.localPosition = Cv.P(n.t); t.localRotation = Cv.R(n.r); t.localScale = new Vector3(n.s.x, n.s.y, n.s.z);
+                    if (n.mesh >= 0)
+                    {
+                        t.gameObject.AddComponent<MeshFilter>().sharedMesh = gfx.meshes[n.mesh];
+                        var r = t.gameObject.AddComponent<MeshRenderer>(); r.sharedMaterials = gfx.MatsFor(n.mesh);
+                        r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; nr++;
+                    }
+                    foreach (var k in n.kids) Walk(k, t);
+                }
+                foreach (var r in m.roots) Walk(r, tpl.transform);
+                if (nr == 0) { Object.Destroy(tpl); return null; }
+                tpl.SetActive(false); Object.DontDestroyOnLoad(tpl); raws[name] = tpl;
+            }
+            var go = Object.Instantiate(tpl, parent, false); go.SetActive(true); go.name = name; return go;
+        }
         static GameObject Build(GltfModel m, int meshIdx, Vector3 fit, float yawDeg, bool stretch, Vector3 rotDeg)
         {
             var gfx = ModelLib.Gfx(m);

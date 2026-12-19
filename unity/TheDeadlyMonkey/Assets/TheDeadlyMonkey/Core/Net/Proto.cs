@@ -13,8 +13,8 @@ namespace TDM.Core
     {
         public const int PROTO = 18, TERMS_VER = 1, TICK = 60, SNAP_HZ = 20, INPUT_HZ = 30, ROOM_MAX = 12, MAX_CHAT = 200, MIN_AGE = 13, ADULT_AGE = 18;
         public const float VOICE_RANGE = 35;
-        public static readonly string[] FUR_IDS = { "cocoa", "black", "honey", "ivory", "lagoon", "lost", "deadape" };
-        public static readonly string[] SKIN_IDS = { "maw", "hollow", "black", "umber", "sulfur", "ivory", "gaunt", "ogdus", "olddus" }; // bản 23: thêm Ma Đói (bản 22 quên, mặc vào bị trả về Mõm Quỷ)
+        public static readonly string[] FUR_IDS = { "cocoa", "black", "honey", "ivory", "lagoon", "lost", "deadape", "gtag", "gtag_lava", "gtag_sky" };
+        public static readonly string[] SKIN_IDS = { "maw", "hollow", "black", "umber", "sulfur", "ivory", "gaunt", "ogdus", "olddus", "crush", "grinner", "robot", "pickaxe", "mako" }; // bản 23: thêm Ma Đói (bản 22 quên, mặc vào bị trả về Mõm Quỷ)
         public static readonly string[] WEAP_IDS = { "saw", "cleaver", "talons" };
         public static readonly string[] FX_IDS = { "base", "ember", "frost", "toxic", "void", "gold" };
         public static readonly string[] MODE_IDS = { "song", "nhiem", "thoat" };
@@ -123,13 +123,13 @@ namespace TDM.Core
         // ---------------- dữ liệu lưu của người chơi (chỉ lưu trên máy chủ)
         public class SaveData
         {
-            public string fur = "cocoa", skin = "maw", weap = "saw", fx = "base", lang = "vi"; public bool hat = true, scarf = true, inv, fp;
+            public string fur = "cocoa", skin = "maw", weap = "saw", fx = "base", lang = "vi", acc = "none", sling = "base"; public bool hat = true, scarf = true, inv, fp;
             public double vol = 0.8, mus = 0.5, sens = 1; public int qual = -1, fps = 0; public List<int> mutes = new List<int>();
             // bản 7: rung máy, độ nhạy xoay cảm ứng, vị trí/cỡ nút cảm ứng ("tên:x:y:cỡ;..."), đã xem hướng dẫn lần đầu
             public bool vib = true, tut, aim = true, gore, sfps; public double tsens = 1, hud = 1; // bản 24: sfps = hiện FPS và thời gian khung hình
             public string lay = ""; // bản 23: hud = cỡ giao diện trong ván (0,7–1,3)
             public SaveData Clone() { var s = (SaveData)MemberwiseClone(); s.mutes = new List<int>(mutes); return s; }
-            public JObj ToJ() => new JObj { ["fur"] = fur, ["skin"] = skin, ["weap"] = weap, ["fx"] = fx, ["hat"] = hat, ["scarf"] = scarf, ["vol"] = vol, ["mus"] = mus, ["sens"] = sens, ["inv"] = inv, ["qual"] = qual, ["fps"] = fps, ["fp"] = fp, ["lang"] = lang, ["mutes"] = mutes.ToList(), ["vib"] = vib, ["tut"] = tut, ["aim"] = aim, ["gore"] = gore, ["tsens"] = tsens, ["hud"] = hud, ["lay"] = lay, ["sfps"] = sfps };
+            public JObj ToJ() => new JObj { ["fur"] = fur, ["skin"] = skin, ["weap"] = weap, ["fx"] = fx, ["hat"] = hat, ["scarf"] = scarf, ["acc"] = acc, ["sling"] = sling, ["vol"] = vol, ["mus"] = mus, ["sens"] = sens, ["inv"] = inv, ["qual"] = qual, ["fps"] = fps, ["fp"] = fp, ["lang"] = lang, ["mutes"] = mutes.ToList(), ["vib"] = vib, ["tut"] = tut, ["aim"] = aim, ["gore"] = gore, ["tsens"] = tsens, ["hud"] = hud, ["lay"] = lay, ["sfps"] = sfps };
         }
         static readonly Regex LayRe = new Regex(@"^([a-z0-9_]{1,12}:-?\d{1,4}:-?\d{1,4}:\d{2,3};){0,40}$");
         static double Clamp(object v, double a, double b, double d) => Json.IsNum(v) ? Math.Min(b, Math.Max(a, Json.Num(v))) : d;
@@ -145,6 +145,7 @@ namespace TDM.Core
             {
                 fur = PickItem(Json.Get(o, "fur"), FUR_IDS, Catalog.Fur, b.fur), skin = PickItem(Json.Get(o, "skin"), SKIN_IDS, Catalog.Skin, b.skin), weap = PickItem(Json.Get(o, "weap"), WEAP_IDS, Catalog.Weap, b.weap), fx = PickItem(Json.Get(o, "fx"), FX_IDS, Catalog.Fx, b.fx),
                 hat = Json.Get(o, "hat") is bool h ? h : b.hat, scarf = Json.Get(o, "scarf") is bool sc ? sc : b.scarf,
+                acc = PickItem(Json.Get(o, "acc"), new string[0], Catalog.Acc, b.acc), sling = PickItem(Json.Get(o, "sling"), new string[0], Catalog.Sling, b.sling),
                 vol = Clamp(Json.Get(o, "vol"), 0, 1, b.vol), mus = Clamp(Json.Get(o, "mus"), 0, 1, b.mus), sens = Clamp(Json.Get(o, "sens"), 0.2, 3, b.sens),
                 inv = Json.Get(o, "inv") is bool iv ? iv : b.inv,
                 qual = Json.IsInt(Json.Get(o, "qual")) && Json.I(Json.Get(o, "qual"), -1) is int q && q >= -1 && q <= 3 ? q : b.qual,

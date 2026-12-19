@@ -17,7 +17,7 @@ namespace TDM.Core
             if (s < 0 || node < 0 || (!far && c.ai.bad.TryGetValue(node, out float bt) && bt > t)) { c.ai.path = null; return false; }
             if (pathIt > 7000) return true;
             if (far) { if (farStep == t) { c.ai.path = null; return false; } farStep = t; }
-            var p = nav.FindPath(s, node, AgentOf(c), far ? 60000 : 14000, far ? 1.9f : 1);
+            var p = nav.FindPath(s, node, AgentOf(c), far ? 60000 : nav.N > 80000 ? 36000 : 14000, far ? 1.9f : 1); // bản 31: map Kho Chứa hành lang dài, đường vòng xa cần tìm sâu hơn
             pathIt += nav.lastIters;
             if (p == null && !far) c.ai.bad[node] = t + 4;
             var ai = c.ai;
