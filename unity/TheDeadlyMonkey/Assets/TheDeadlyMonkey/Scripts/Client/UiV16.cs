@@ -21,7 +21,7 @@ namespace TDM.Client
             if (Net.LoggedIn) Net.Req("role.set", new JObj { ["role"] = role }, r => { if (room != null) Msg(rMsg, RoleNote()); }, e => Msg(oMsg, e, true));
         }
         void SyncRole() { PaintRole(); if (Net.LoggedIn) Net.Req("role.set", new JObj { ["role"] = role }, null, null); }
-        void PaintRole() { foreach (var (b, id) in hubRoleB) if (b) SetOn(b, id == role); foreach (var (b, id) in roomRoleB) if (b) SetOn(b, id == role); }
+        void PaintRole() { PaintRole17(); foreach (var (b, id) in hubRoleB) if (b) SetOn(b, id == role); foreach (var (b, id) in roomRoleB) if (b) SetOn(b, id == role); }
         string RoleNote() => role == "mon" ? L("Bạn sẽ làm quái (nếu nhiều người cùng chọn quái thì bốc thăm).", "You will be the monster (a draw if several pick it).")
             : role == "cub" ? L("Bạn sẽ làm khỉ con.", "You will be a monkey cub.") : L("Vai ngẫu nhiên.", "Random role.");
         // phòng chờ: một hàng chọn vai cho mọi người trong phòng
@@ -64,6 +64,9 @@ namespace TDM.Client
                     mOld = Field(pr, I18n.En ? "Old password" : "Mật khẩu cũ", 200, 56, true, 128); mNew = Field(pr, I18n.En ? "New password" : "Mật khẩu mới", 200, 56, true, 128);
                     Btn(pr, L("Đổi mật khẩu", "Change"), () => Net.Req("password", new JObj { ["oldPassword"] = mOld.text, ["newPassword"] = mNew.text }, r => { Net.token = r.GetValueOrDefault("token") as string ?? Net.token; mOld.text = mNew.text = ""; Msg(msg, "Đã đổi mật khẩu. Các máy khác đã bị đăng xuất."); }, e => Msg(msg, e, true)), "sec", 18, 160, 56, false);
                 }
+                var xr = Row(p, 58, 10); // bản 17: nhập mã quà và mời bạn chuyển vào Hồ sơ
+                Btn(xr, L("Nhập mã quà tặng", "Redeem a code"), () => { CloseModal(); CodeModal(); }, "sec", 19, 290, 54, false);
+                Btn(xr, L("Mời bạn chơi", "Invite friends"), () => { CloseModal(); RefModal(); }, "sec", 19, 290, 54, false);
                 msg = Note(p, "", 18, null, 28);
                 var br = Row(p, 60, 10);
                 Btn(br, "Đăng xuất", () => { CloseModal(); LeaveRoomNow(); Net.Logout(() => OpenAcct()); }, "red", 20, 200, 56);

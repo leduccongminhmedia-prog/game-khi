@@ -146,3 +146,12 @@ Nút cảm ứng chỉ hiện ở bản điện thoại; bản máy tính vẫn 
 - Giao diện: màn đăng nhập gọn (ô nhập to, địa chỉ máy chủ ẩn vào nút Máy chủ, email + mã mời ẩn vào dòng không bắt buộc), sảnh chỉ còn nút CHƠI NGAY to, hàng chọn vai, một hàng phòng, một hàng 4 nút; Hồ sơ và Thêm là bảng riêng. Tin trong ván tối đa 3 dòng.
 - Điện thoại: bảng người chơi chuyển sang trái dưới bản đồ nhỏ, thu gọn sẵn (chạm để mở), không còn đè nút.
 - Máy quay gần hơn nên nhân vật to hơn trên màn hình. Mặt trên vách và thảm bớt rối mắt. Phòng riêng chọn được Kho tối (bản 15 máy chủ bỏ qua).
+
+## Bản 17 (sảnh Chơi online theo mẫu của bạn)
+- Dùng bộ hình the_deadly_monkey_online_ui_pack: nút đỏ, nút thép, ô vuông thanh dưới, tiêu đề CHƠI ONLINE, 7 biểu tượng. Đã thu nhỏ (21 MB còn khoảng 0,8 MB) và bỏ dấu lấp lánh ở góc. Ảnh nằm ở Assets/StreamingAssets/ui/lobby.
+- Bố cục giống ảnh mẫu, PC và điện thoại dùng chung: MENU, Đăng xuất | tên (bấm mở Hồ sơ), chuối, hạng, Nâng cấp (khách) hoặc Nạp; cột trái tiêu đề, thống kê một dòng, VÀO PHÒNG CÔNG KHAI, TẠO PHÒNG RIÊNG, mã phòng + VÀO, hàng nhỏ VAI (bấm để đổi) + 1 CHỌI 1; thanh dưới 6 ô Nhiệm vụ, Quà ngày (chấm vàng khi có quà), Danh hiệu, Hộp mù, Xếp hạng, Bạn bè (số lời mời / tin chưa đọc).
+- Biểu tượng trắng xương, chuyển vàng hổ phách #EAB308 khi rê chuột.
+- Nền là hành lang 3D của menu, chỉ có dải tối bên trái. Bạn bè mở thành bảng bên phải.
+- Hộp mù CHƯA có trong game: ô chỉ báo "Sắp có", không có mua bán.
+- Nhập mã quà và Mời bạn chuyển vào bảng Hồ sơ. Đăng xuất tài khoản khách sẽ hỏi lại vì sẽ mất tài khoản.
+- Chơi thử offline vẫn ở menu chính.

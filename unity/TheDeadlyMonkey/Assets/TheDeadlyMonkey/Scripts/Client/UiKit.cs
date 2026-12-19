@@ -38,6 +38,8 @@ namespace TDM.Client
             foreach (var k in TDM.Core.Catalog.Skin) yield return "shop/skin_" + k.id + ".png";
             foreach (var w in new[] { "saw", "cleaver", "talons" }) yield return "shop/weap_" + w + ".png";
             yield return "hud/plate.png"; yield return "hud/map_frame.png"; yield return "hud/banana.png";
+            // bản 17: bộ hình sảnh Chơi online của bạn (đã thu nhỏ, bỏ dấu lấp lánh ở góc)
+            foreach (var e in new[] { "btn_red", "btn_steel", "tile", "title_choi_online", "ic_ban_be", "ic_danh_hieu", "ic_hop_mu", "ic_nhiem_vu", "ic_phong_cong_khai", "ic_qua_ngay", "ic_xep_hang" }) yield return "lobby/" + e + ".png";
             if (Platform.Touch) // nút cảm ứng: chỉ bản điện thoại mới tải
             {
                 foreach (var b in TOUCH2) yield return "touch2/" + b + ".png";
@@ -55,7 +57,7 @@ namespace TDM.Client
                 if (!t.LoadImage(b)) continue;
                 t.wrapMode = rel == "kit/wall.png" ? TextureWrapMode.Repeat : TextureWrapMode.Clamp; t.filterMode = FilterMode.Bilinear; t.name = rel;
                 // ảnh cắt 9 mảnh: tấm nút giữ hai đầu có đinh tán, khung giữ bốn góc
-                var bd = rel.StartsWith("kit/plank") ? new Vector4(66, 0, 66, 0) : rel == "kit/frame.png" ? new Vector4(60, 60, 60, 60) : rel == "btn/slider_0.png" ? new Vector4(100, 0, 100, 0) : rel == "role/notice.png" ? new Vector4(60, 40, 60, 40) : rel == "hud/plate.png" ? new Vector4(56, 56, 56, 56) : Vector4.zero;
+                var bd = rel.StartsWith("kit/plank") ? new Vector4(66, 0, 66, 0) : rel == "kit/frame.png" ? new Vector4(60, 60, 60, 60) : rel == "btn/slider_0.png" ? new Vector4(100, 0, 100, 0) : rel == "role/notice.png" ? new Vector4(60, 40, 60, 40) : rel == "hud/plate.png" ? new Vector4(56, 56, 56, 56) : rel == "lobby/btn_red.png" || rel == "lobby/btn_steel.png" ? new Vector4(34, 30, 34, 30) : rel == "lobby/tile.png" ? new Vector4(40, 40, 40, 40) : Vector4.zero;
                 S[rel] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect, bd);
             }
         }

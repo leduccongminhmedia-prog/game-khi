@@ -112,44 +112,20 @@ namespace TDM.Client
         Text oWho, oCoins, oMsg, oNews, dmTitle; Text[] oStat; int[] oStatV; InputField oCode, fAdd, mName, mOld, mNew, dmIn; RectTransform fList, dmBox, dmLines;
         void BuildHub()
         {
-            // bản 16: sảnh làm lại cho gọn: một nút CHƠI to, chọn vai, một hàng phòng, một hàng 4 nút.
-            // Hồ sơ (thống kê, đổi tên, đổi mật khẩu, đăng xuất) và các mục ít dùng (danh hiệu, nhập mã, mời bạn) gom vào bảng riêng.
-            var s = Scr("onl", true, 1480, 900);
-            var left = Panel(s, "left"); At(left.rectTransform, 0.5f, 0.5f, 860, 10, -300, 0); VList(left, 14, 30); Fit(left);
-            var hr = Row(left.transform, 56, 12);
-            oWho = Txt(hr, "", 30, Theme.Gold, TextAnchor.MiddleLeft, true, "who", false); LE(oWho, -1, 54, 1);
-            Btn(hr, L("Hồ sơ", "Profile"), ProfileModal, "sec", 20, 150, 52, false);
-            oCoins = Note(left.transform, "", 20, null, 30);
-            oNews = Txt(left.transform, "", 20, Theme.Gold, TextAnchor.MiddleLeft, true, "news", false); LE(oNews, -1, 30);
-            Btn(left.transform, L("CHƠI NGAY", "PLAY NOW"), () => JoinRoom("room.quick", null), "main", 40, -1, 100, false);
-            var rl = Txt(left.transform, L("Vai của bạn khi vào ván", "Your role in the match"), 20, Theme.Mut, TextAnchor.MiddleLeft, true, "rl", false); LE(rl, -1, 28);
-            var ro = Row(left.transform, 64, 10); hubRoleB.Clear();
-            foreach (var (id, vi, en) in RoleOpts) { var rid = id; hubRoleB.Add((Btn(ro, L(vi, en), () => SetRole(rid), "opt", 24, 258, 62, false), rid)); }
-            var cr = Row(left.transform, 64, 10);
-            Btn(cr, "Tạo phòng riêng", CreateModal, "sec", 22, 270, 62);
-            oCode = Field(cr, I18n.En ? "Room code" : "Mã phòng", 190, 62, false, 5); oCode.characterValidation = InputField.CharacterValidation.Alphanumeric;
-            Btn(cr, L("Vào", "Join"), () => { var c = oCode.text.Trim(); if (c.Length > 0) JoinRoom("room.join", c); }, "sec", 22, 120, 62, false);
-            Btn(cr, L("1 chọi 1", "1v1"), () => JoinRoom("room.duel", null), "sec", 22, 180, 62, false);
-            var xr = Row(left.transform, 66, 10);
-            oQuestB = Btn(xr, L("Nhiệm vụ", "Quests"), QuestModal, "sec", 22, 192, 64, false);
-            oDailyB = Btn(xr, L("Quà ngày", "Daily gift"), DailyModal, "sec", 22, 192, 64, false);
-            Btn(xr, L("Xếp hạng", "Ranks"), LeaderModal, "sec", 22, 192, 64, false);
-            Btn(xr, L("Thêm…", "More…"), MoreModal, "sec", 22, 192, 64, false);
-            oMsg = Note(left.transform, "", 20, null, 30);
-            var br = Row(left.transform, 60, 10);
-            oUpg = Btn(br, "Nâng cấp tài khoản", UpgradeModal, "main", 20, 300, 56);
-            var sp = New("sp", br); LE(sp, -1, -1, 1);
-            Btn(br, "Về menu", () => R.ToMenu(), "sec", 20, 200, 56);
+            // bản 17: sảnh theo mẫu của bạn (bộ hình the_deadly_monkey_online_ui_pack), PC và điện thoại cùng một bố cục
+            var s = Scr("onl", false, 1700, 960);
+            BuildLobby17(s);
             oStat = null;
 
-            var right = Panel(s, "right"); At(right.rectTransform, 0.5f, 0.5f, 560, 860, 430, 0); VList(right, 10, 24);
-            H2(right.transform, "Bạn bè", 32);
+            var right = Panel(s, "right"); At(right.rectTransform, 1, 0.5f, 600, 780, -40, -20, 1, 0.5f); VList(right, 10, 24); lobFriends = right.rectTransform;
+            var fh = Row(right.transform, 60); var fht = HeadTxt(fh, L("Bạn bè", "Friends"), 32, Theme.Gold, TextAnchor.MiddleLeft); LE(fht, -1, 56, 1);
+            Btn(fh, "Đóng", () => Show(lobFriends, false), "sec", 20, 130, 54);
             var ar = Row(right.transform, 50);
             fAdd = Field(ar, "Tên đăng nhập", 330, 54, false, 16);
             Btn(ar, "Kết bạn", () => { var n = fAdd.text.Trim().ToLowerInvariant(); if (n.Length == 0) return; Net.Req("friend.add", new JObj { ["username"] = n }, r => { TakeFriends(r); fAdd.text = ""; Msg(oMsg, Json.S(r.GetValueOrDefault("note")) ?? "Đã gửi lời mời kết bạn."); }, e => Msg(oMsg, e, true)); }, "sec", 18, 160, 48);
-            var fv = New("fv", right.transform); LE(fv, -1, 360);
+            var fv = New("fv", right.transform); LE(fv, -1, 300);
             fList = Scroll(fv, out _); Fill((RectTransform)fList.parent); VList(fList, 4); Fit(fList);
-            dmBox = (RectTransform)Panel(right.transform, "dm", Theme.Card2, false).transform; VList(dmBox, 6, 12); LE(dmBox, -1, 300);
+            dmBox = (RectTransform)Panel(right.transform, "dm", Theme.Card2, false).transform; VList(dmBox, 6, 12); LE(dmBox, -1, 260);
             var dt = Row(dmBox, 34); dmTitle = Txt(dt, "", 19, Theme.Gold, TextAnchor.MiddleLeft, true, "t", false); LE(dmTitle, -1, 32, 1);
             Btn(dt, "Đóng", () => { dmWith = 0; Show(dmBox, false); }, "sec", 16, 100, 32);
             var dv = New("dv", dmBox); LE(dv, -1, -1, -1, 1);
@@ -158,40 +134,26 @@ namespace TDM.Client
             dmIn = Field(di, "", 400, 46, false, 200); dmIn.onEndEdit.AddListener(_ => { if (Platform.Touch || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) SendDm(); });
             Btn(di, "Gửi", () => SendDm(), "main", 18, 110, 46);
             Show(dmBox, false);
+            Show(lobFriends, false);
         }
         public void OpenAcct() { Show("acct"); }
         public void OpenHub()
         {
             if (!Net.LoggedIn) { OpenAcct(); return; }
             if (Net.NeedTerms) { ShowTerms(false); return; }
-            Show("onl"); Net.Req("friends", null, TakeFriends); SyncRole();
+            Show("onl"); Net.Req("friends", null, TakeFriends); SyncRole(); CheckDaily17();
         }
         void RenderHub()
         {
-            if (!oWho || !Net.LoggedIn) return;
-            var u = Net.user;
-            oWho.text = Json.S(u.GetValueOrDefault("display")) + "  <size=18><color=#a59a86>@" + Json.S(u.GetValueOrDefault("username")) + "</color></size>";
-            string grp = Net.Group;
-            oCoins.text = (I18n.En ? "Bananas: " : "Chuối: ") + (long)Json.Num(u.GetValueOrDefault("coins")) + RankLine(u)
-                + (grp != null && grp != "adult" ? (I18n.En ? " · under-18 account: no voice, quick chat in rooms" : " · tài khoản dưới 18 tuổi: không voice, chỉ chat nhanh trong phòng") : "");
-            if (mName && !mName.isFocused) mName.text = Json.S(u.GetValueOrDefault("display"));
-            if (oNews) oNews.text = NewsLine() + PlayLine();
-            RenderHub15();
-            if (oStat != null)
-            {
-                int g = Json.I(u.GetValueOrDefault("games")), w = Json.I(u.GetValueOrDefault("wins"));
-                int[] v = { g, g > 0 ? Mathf.RoundToInt(100f * w / g) : 0, Json.I(u.GetValueOrDefault("resc")), Json.I(u.GetValueOrDefault("esc")), Json.I(u.GetValueOrDefault("mg")), Json.I(u.GetValueOrDefault("catch")) };
-                for (int i = 0; i < v.Length; i++)
-                {
-                    if (oStatV[i] == v[i]) continue; oStatV[i] = v[i];
-                    var cu = oStat[i].GetComponent<CountUp>(); if (i == 1) cu.suffix = "%"; cu.Play(v[i], i * 0.06f);
-                }
-            }
+            if (!Net.LoggedIn) return;
+            RenderLobby17();
+            if (mName && !mName.isFocused) mName.text = Json.S(Net.user.GetValueOrDefault("display"));
         }
         void TakeFriends(JObj r) { var l = Json.A(r.GetValueOrDefault("list")); if (l == null) return; friends.Clear(); foreach (var x in l) if (x is JObj j) friends.Add(j); RenderFriends(); RenderRoom(); }
         static long Id(JObj o) => (long)Json.Num(o.GetValueOrDefault("id"));
         void RenderFriends()
         {
+            FriendBadge17();
             if (!fList) return;
             Clear(fList);
             if (friends.Count == 0) { Note(fList, "Chưa có bạn bè. Nhập tên đăng nhập của bạn ấy ở trên để gửi lời mời.", 17, null, 50); return; }
