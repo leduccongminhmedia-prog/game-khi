@@ -59,7 +59,7 @@ namespace TDM.Client
                 var all = new Dictionary<int, CharView>();
                 for (int i = 0; i < 6; i++) { ctx.time = 1 + i * 0.1f; v.Draw(ctx, all); }
                 // khung đầu và vai: khỉ con cao khoảng 2 m, quái 3,35 m
-                float H = monster ? 3.35f : 2.0f, dist = monster ? 2.9f : 1.75f;
+                float H = v.rig != null ? v.rig.H : monster ? 3.35f : 1.8f, dist = monster ? 2.9f * H / 3.35f : 1.75f * H / 2.0f; // bản 34: khung theo cỡ thật của bộ lông
                 var head = Cv.P(at) + new Vector3(0, H * (monster ? 0.74f : 0.7f), 0);
                 cg = new GameObject("portraitCam"); var cam = cg.AddComponent<Camera>();
                 cam.enabled = false; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = monster ? Cv.Hex(0x2a1414) : Cv.Hex(0x2a2414);

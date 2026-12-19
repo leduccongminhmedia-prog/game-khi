@@ -186,12 +186,12 @@ public class Room
         if (++box.burst > 70) { if (members.TryGetValue(uid, out var fm) && !fm.Dead) fm.conn.Strike(2); if (box.burst == 71) Anomaly(uid, "gửi phím quá dày"); return; }
         var I = Proto.SanitizeInput(msg);
         // bản 12: có bấm gì, đi lại hoặc xoay góc nhìn thì không tính là treo máy
-        if (I.x != 0 || I.z != 0 || I.jump || I.lunge || I.roar || I.drop || I.emote || I.grab || I.slash || I.fire || I.item || I.ping || I.skill || I.use || I.mash > 0 || MathF.Abs(I.lookYaw - box.yaw) > 0.03f)
+        if (I.x != 0 || I.z != 0 || I.jump || I.lunge || I.roar || I.drop || I.emote || I.grab || I.slash || I.fire || I.item || I.ping || I.skill || I.toss || I.use || I.mash > 0 || MathF.Abs(I.lookYaw - box.yaw) > 0.03f)
         { box.actT = G.t; box.warned = false; }
         box.yaw = I.lookYaw;
         box.cur = I; var o = box.one;
         if (I.jump) o.jump = true; if (I.lunge) o.lunge = true; if (I.roar) o.roar = true; if (I.drop) o.drop = true;
-        if (I.emote) { o.emote = true; o.emoteId = hub.EmoteOk(uid, I.emo); } if (I.grab) o.grab = true; if (I.slash) o.slash = true; if (I.item) o.item = true; if (I.ping) o.ping = true; if (I.skill) o.skill = true;
+        if (I.emote) { o.emote = true; o.emoteId = hub.EmoteOk(uid, I.emo); } if (I.grab) o.grab = true; if (I.slash) o.slash = true; if (I.toss) o.toss = true; if (I.item) o.item = true; if (I.ping) o.ping = true; if (I.skill) o.skill = true;
         if (I.fire) { o.fire = true; o.aim = new V3(I.aim[0], I.aim[1], I.aim[2]); }
         // giãy thoát: tối đa 14 lần bấm mỗi giây, nhiều hơn là dùng phần mềm bấm hộ
         if (I.mash > 0) { if (G.t - box.mashT > 1) { box.mashT = G.t; box.mash = 0; } int ok = Math.Max(0, Math.Min(I.mash, 14 - box.mash)); box.mash += ok; o.mash += ok; }
@@ -207,7 +207,7 @@ public class Room
             I.face = (c.monster || c.gun != null || s.fp) ? s.lookYaw : null;
             var o = box.one;
             if (o.jump) I.jump = true; if (o.lunge) I.lunge = true; if (o.roar) I.roar = true; if (o.drop) I.drop = true;
-            if (o.emote) { I.emote = true; I.emoteId = o.emoteId; } if (o.grab) I.grab = true; if (o.slash) I.slash = true; if (o.item) I.item = true; if (o.ping) I.ping = true; if (o.skill) I.skill = true;
+            if (o.emote) { I.emote = true; I.emoteId = o.emoteId; } if (o.grab) I.grab = true; if (o.slash) I.slash = true; if (o.toss) I.toss = true; if (o.item) I.item = true; if (o.ping) I.ping = true; if (o.skill) I.skill = true;
             if (o.fire && o.aim.HasValue) { I.fire = true; I.aim = o.aim; }
             if (o.mash > 0) I.mash = o.mash;
             box.one = new Inp();

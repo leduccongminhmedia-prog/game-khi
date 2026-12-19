@@ -13,7 +13,7 @@ namespace TDM.Client
         class Gate { public Transform gate; public Renderer lamp; public float open, w; public bool opening; }
         class Station { public Transform bar; public Renderer light; public GameObject icon; }
         class Pick { public GameObject go; public Transform s; public Material ring; public int kind; }
-        class LockV { public Transform door; public float ang; public bool model; }
+        class LockV { public Transform door, g; public float ang, hitT; public bool model; public int hp = Tuning.LockerHp; public Quaternion r0; public Vector3 p0; }
         class DoorV { public Transform hinge, hinge2, leaf; public float ang, shake; public int st; }
         readonly List<DoorV> doorV = new List<DoorV>();
         class SmokeV { public GameObject go; public Material m; public Transform[] balls; }
@@ -223,16 +223,17 @@ namespace TDM.Client
                 g.transform.localPosition = Cv.P(l.p); g.transform.localRotation = Cv.Yaw(l.yaw);
                 // bản 14: tủ sắt từ mô hình Sketchfab (Game Locker), mặt tủ quay ra trước; mở tủ thì cả tủ rung lên
                 var lm = GlbProp.Make("prop-locker", g.transform, new Vector3(0, 2.15f, 0.75f), -1, 90);
-                if (lm) { lockV.Add(new LockV { door = lm.transform, model = true }); continue; }
+                if (lm) { lockV.Add(new LockV { door = lm.transform, model = true, g = g.transform, r0 = g.transform.localRotation, p0 = g.transform.localPosition }); continue; }
                 Part("body", g.transform, bodyM, lockMat, new Vector3(0, 1.05f, 0));
                 Part("inner", g.transform, innerM, lockDark, new Vector3(0, 1.05f, 0.32f));
                 var hinge = new GameObject("hinge").transform; hinge.SetParent(g.transform, false); hinge.localPosition = new Vector3(0.46f, 0, 0.34f); // x lật: +x Unity = bên trái nhìn từ trước
                 Part("door", hinge, doorM, lockMat, new Vector3(-0.46f, 1.05f, 0));
                 for (int k = 0; k < 4; k++) Part("slot", hinge, slotM, lockDark, new Vector3(-0.46f, 1.75f - k * 0.09f, 0.03f));
                 Part("handle", hinge, BoxM(0.04f, 0.18f, 0.05f, Color.white), metal, new Vector3(-0.82f, 1.05f, 0.05f));
-                lockV.Add(new LockV { door = hinge });
+                lockV.Add(new LockV { door = hinge, g = g.transform, r0 = g.transform.localRotation, p0 = g.transform.localPosition });
             }
         }
+        public void LockHit(int i, int hp) { if (i >= 0 && i < lockV.Count) { lockV[i].hitT = hp <= 0 ? 0.6f : 0.4f; lockV[i].hp = hp; } }
         static readonly int[] RingCol = { 0xffcc33, 0xfff1a0, 0x9fb4c0, 0xff5566 };
         static int RingC(int kind) => kind == PickK.Radio ? 0x58c8ff : kind == PickK.Page ? 0xe9dfb8 : RingCol[Mathf.Clamp(kind, 0, 3)];
         Pick MakePick(int kind)
@@ -404,6 +405,16 @@ namespace TDM.Client
                 var v = lockV[i]; v.ang = Mathf.Lerp(v.ang, want, 1 - Mathf.Exp(-dt * 22));
                 if (v.model) v.door.localRotation = Quaternion.Euler(Mathf.Sin(t * 47) * v.ang * 0.03f, Mathf.Sin(t * 31) * v.ang * 0.02f, Mathf.Sin(t * 53) * v.ang * 0.03f);
                 else v.door.localRotation = Quaternion.Euler(0, v.ang, 0);
+                // bản 34: tủ bị đập: rung mạnh; vỡ thì đổ nghiêng, móp xuống, cửa lệch; dựng lại khi hồi
+                int hp = G.lockers[i].hp; if (v.hitT > 0) v.hitT -= dt;
+                if (v.g)
+                {
+                    float sh = v.hitT > 0 ? v.hitT * 9 : 0, dent = 1 - Mathf.Clamp01(hp / (float)Tuning.LockerHp);
+                    var tilt = hp <= 0 ? Quaternion.Euler(-16, 0, 7) : Quaternion.Euler(Mathf.Sin(t * 61) * sh, 0, Mathf.Sin(t * 43) * sh + dent * 2.5f);
+                    v.g.localRotation = v.r0 * tilt; v.g.localPosition = v.p0 + (hp <= 0 ? new Vector3(0, -0.12f, 0) : Vector3.zero);
+                    v.g.localScale = hp <= 0 ? new Vector3(1.04f, 0.86f, 0.8f) : new Vector3(1, 1 - dent * 0.05f, 1 - dent * 0.08f);
+                    if (hp <= 0 && v.model) v.door.localRotation = Quaternion.Euler(0, 0, -9);
+                }
             }
             // đám khói: phình ra trong 1 s, nhạt dần ở 1,5 s cuối
             while (smokeV.Count < G.smokes.Count) smokeV.Add(MakeSmoke());

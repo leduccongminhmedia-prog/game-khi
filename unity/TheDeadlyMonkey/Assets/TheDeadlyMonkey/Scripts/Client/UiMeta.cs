@@ -126,7 +126,7 @@ namespace TDM.Client
                 f = Field(p, "Mã", -1, 52, false, 20); f.characterValidation = InputField.CharacterValidation.Alphanumeric;
                 msg = Note(p, "", 17, null, 26);
                 var br = Row(p, 56); Btn(br, "Đóng", CloseModal, "sec", 20, 140, 52); var sp = New("sp", br); LE(sp, -1, -1, 1);
-                Btn(br, L("Nhận quà", "Redeem"), () => Net.Req("code.redeem", new JObj { ["code"] = f.text.Trim() }, x => { Net.TakeMe(x); Sfx.Play("win"); Msg(msg, Json.S(x.GetValueOrDefault("note"))); f.text = ""; }, e => Msg(msg, e, true)), "main", 20, 200, 52, false);
+                Btn(br, L("Nhận quà", "Redeem"), () => Net.Req("code.redeem", new JObj { ["code"] = f.text.Trim() }, x => { Net.TakeMe(x); Sfx.Play("win"); Msg(msg, Json.S(x.GetValueOrDefault("note"))); f.Clear(); }, e => Msg(msg, e, true)), "main", 20, 200, 52, false);
             });
         }
         // ---------------- giới thiệu bạn bè

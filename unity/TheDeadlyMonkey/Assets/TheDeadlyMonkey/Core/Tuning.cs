@@ -49,7 +49,9 @@ namespace TDM.Core
         public const float SmokeR = 4.5f, SmokeT = 8;            // bom khói: đám khói che mắt quái 8 giây
         public const int ItemEach = 3; public const float ItemRespawn = 45; // mỗi loại 3 cái rải ngẫu nhiên mỗi ván, nhặt rồi 45 giây sau mọc lại
         // tủ trốn: số tủ, trốn tối đa 15 giây (ngột ngạt quá phải ra), tủ vừa mở / vừa ra thì 6 giây sau mới vào lại được
-        public const int Lockers = 8; public const float HideMax = 15, HideCd = 6, LockerReach = 1.5f, OpenReach = 2.0f;
+        public const float StamK = 3.5f; // bản 34: Thắng muốn sức nhiều gấp 3,5: chạy / leo / lướt tốn sức chia 3,5 (thanh vẫn 0..100, hồi đầy nhanh như bản 33)
+        public const int Lockers = 8, LockerHp = 3; public const float LockerFix = 45; // bản 34: 3 đòn thì tủ vỡ, 45 giây sau tủ được dựng lại
+        public const float HideMax = 15, HideCd = 6, LockerReach = 1.5f, OpenReach = 2.0f;
         public const float PingCd = 4, PingShow = 6;              // ping "Quái ở đây": hồi 4 giây, hiện 6 giây trên bản đồ của đồng đội
         // cửa thoát mở nhanh hơn khi còn ít khỉ: Sống sót cửa mở sớm hơn tới (1 + DoorLost) lần; Chạy trốn còn 3 khỉ chỉ cần 3 trạm, còn 1-2 khỉ chỉ cần 2 trạm
         public const float DoorLost = 0.5f; // bản 13: bot thử cho thấy 1.0 làm khỉ thắng quá dễ ở Sống sót

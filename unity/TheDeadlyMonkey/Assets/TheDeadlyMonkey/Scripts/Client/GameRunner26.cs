@@ -57,7 +57,7 @@ namespace TDM.Client
             var lines = text.Split('\n'); if (lines.Length < 3 || !Json.TryParse(lines[0], out var io) || !(io is JObj init)) { ui.Toast(UiKit.L("Bản ghi bị hỏng.", "The replay is damaged.")); return; }
             repFrames = new List<string>(lines.Length); for (int i = 1; i < lines.Length; i++) if (lines[i].Length > 2) repFrames.Add(lines[i]);
             if (repFrames.Count < 2) return;
-            double Gt(string f) { int k = f.IndexOf("\"gt\":"); if (k < 0) return 0; int e = f.IndexOf(',', k); double.TryParse(f.Substring(k + 5, e - k - 5), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v); return v; }
+            double Gt(string f) { int k = f.IndexOf("\"gt\":"); if (k < 0) return 0; int e = f.IndexOf(',', k); if (e < 0) e = f.IndexOf('}', k); if (e < k + 5) return 0; double.TryParse(f.Substring(k + 5, e - k - 5), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v); return v; }
             repT0 = Gt(repFrames[0]); repT1 = Gt(repFrames[repFrames.Count - 1]); repT = repT0; repI = 0; repPause = false; repSpeed = 1;
             bool wasOnline = online; Controls.Lock(false); ui.CloseChat();
             ClearMatch(); online = false; replayBack = wasOnline;

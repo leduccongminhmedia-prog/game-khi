@@ -6,11 +6,11 @@ namespace TDM.Core
     // phím bấm của một nhân vật trong một bước mô phỏng (máy chủ nhận từ máy khách rồi kiểm tra lại)
     public class Inp
     {
-        public float x, z; public bool sprint, jump, fire, grab, lunge, roar, use, drop, emote, slash, climb, fp, item, ping, skill, hold; public int emoteId; // bản 33: hold = quái giữ nút giơ xác / tay đang cầm theo hướng nhìn // bản 15: skill = kỹ năng quái (K), emoteId = biểu cảm 0-4 // bản 11: item = dùng vật phẩm, ping = báo "Quái ở đây"
+        public float x, z; public bool sprint, jump, fire, grab, lunge, roar, use, drop, emote, slash, climb, fp, item, ping, skill, hold, toss; public int emoteId; // bản 34: toss = nhấn nhanh dứt khoát để ném xác / tay đang cầm (chuột trái không ném nữa) // bản 33: hold = quái giữ nút giơ xác / tay đang cầm theo hướng nhìn // bản 15: skill = kỹ năng quái (K), emoteId = biểu cảm 0-4 // bản 11: item = dùng vật phẩm, ping = báo "Quái ở đây"
         public int mash;
         public V3? aim;
         public float? face, kf, ks, lookYaw, lookP;
-        public void ClearEdges() { jump = fire = grab = lunge = roar = drop = emote = slash = item = ping = skill = false; mash = 0; }
+        public void ClearEdges() { jump = fire = grab = lunge = roar = drop = emote = slash = item = ping = skill = toss = false; mash = 0; }
     }
     public class Mem { public V3 p; public float t; public Char m; }
     public class AiState
@@ -79,7 +79,7 @@ namespace TDM.Core
     public static class ItemK { public const int None = 0, Light = 1, Smoke = 2, Band = 3; }
     public class Smoke { public V3 p; public float t; }
     // tủ trốn: khỉ vào trốn, quái phải mở tủ mới thấy. yaw: hướng cửa tủ quay ra
-    public class Locker { public V3 p; public float yaw, openT, cd, seenT; public int who = -1; }
+    public class Locker { public V3 p; public float yaw, openT, cd, seenT, hitCd, brokeT; public int who = -1, hp = Tuning.LockerHp; public bool Broken => hp <= 0; } // bản 34: quái đập vỡ được tủ
     public class Coin { public V3 p; public bool on; public float t; }
     public class Bin { public V3 p; public float pulse; }
     public class TaskStation { public V3 p; public float prog; public bool done; public int who; }

@@ -63,9 +63,9 @@ namespace TDM.Core
             if (c.ground || c.climbing) c.airDashed = false;
             // bản 20: lướt được cả khi đang nhảy (bạn chọn "Lao trên không"): mỗi lần nhảy một lần, vẫn rơi tự nhiên, không bay lơ lửng
             bool dashAir = !c.ground && !c.airDashed;
-            if (I.lunge && c.dashCd <= 0 && !c.climbing && c.fearT <= 0 && (c.ground && c.groundT >= 0.07f && MathF.Abs(c.vel.y) < 1f || dashAir) && c.leapT <= 0 && c.flipT <= 0 && c.mantleT <= 0 && c.vaultT <= 0 && c.stamina >= Tuning.DashCost && !c.tired)
+            if (I.lunge && c.dashCd <= 0 && !c.climbing && c.fearT <= 0 && (c.ground && c.groundT >= 0.07f && MathF.Abs(c.vel.y) < 1f || dashAir) && c.leapT <= 0 && c.flipT <= 0 && c.mantleT <= 0 && c.vaultT <= 0 && c.stamina >= Tuning.DashCost / Tuning.StamK && !c.tired)
             {
-                c.stamina -= Tuning.DashCost;
+                c.stamina -= Tuning.DashCost / Tuning.StamK;
                 float dx = mx, dz = mz; if (mag < 0.1f) { var fw = Fwd(c); dx = fw.x; dz = fw.z; }
                 var D = Tuning.Dash;
                 c.dashT = D.t; c.dashCd = D.cd; c.invulnT = MathF.Max(c.invulnT, D.safe);

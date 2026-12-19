@@ -275,9 +275,13 @@ namespace TDM.Client
                 }
                 if (tris.Count == 0) continue;
                 var me = new Mesh { name = "l0-" + mname }; if (pos.Count > 65000) me.indexFormat = IndexFormat.UInt32;
-                me.SetVertices(pos); me.SetUVs(0, uv); me.SetTriangles(tris, 0); me.RecalculateNormals(); me.RecalculateBounds();
-                var m = gfx.Mat(b.mat, false);
-                if (ModelLib.newPaper && paperTex && (mname == "paper0" || mname == "paper1")) { m = new Material(m); m.SetTexture("_MainTex", paperTex); } // bản 14: giấy dán tường mới
+                // bản 34: ảnh giấy dán tường của mô hình là ảnh đã "nướng" sẵn bóng tối theo cách xếp phòng gốc (mỗi mặt vách một ô sáng / tối riêng).
+                // Map đã ghép lại 2 x 2 nên nhiều mặt vách bị đen kịt. Thay bằng giấy dán tường lát lặp, toạ độ ảnh theo thế giới, sáng đều
+                // (chân tường tối nhẹ bằng màu đỉnh), cùng vật liệu với các vách giữa.
+                bool paper = mname == "paper0" || mname == "paper1";
+                List<Color> cols = null; if (paper) PaperUV(pos, uv, tris, out cols);
+                me.SetVertices(pos); me.SetUVs(0, uv); if (cols != null) me.SetColors(cols); me.SetTriangles(tris, 0); me.RecalculateNormals(); me.RecalculateBounds();
+                var m = paper ? Mat("l0paper") : gfx.Mat(b.mat, false);
                 if (b.fail) { m = new Material(m); flick.Add(new Flick { m = m, baseC = m.GetVector("_Color"), ph = (float)rnd.NextDouble() * 10, sp = 0.6f + (float)rnd.NextDouble() }); }
                 if (mname.StartsWith("Diffuser") || mname == "Ceiling_Lights") GatherLights(pos, tris, b.fail ? flick.Count - 1 : -1); // bản 29: đèn trần của map Original Backrooms
                 Add("l0-" + key, me, m);
@@ -321,6 +325,23 @@ namespace TDM.Client
                 var me = new Mesh { name = "l1-" + mi }; if (pos.Count > 65000) me.indexFormat = IndexFormat.UInt32;
                 me.SetVertices(pos); me.SetUVs(0, uv); me.SetTriangles(tris, 0); me.RecalculateNormals(); me.RecalculateBounds();
                 Add("l1-" + mi, me, gfx.Mat(mi, false));
+            }
+        }
+        // bản 34: toạ độ ảnh lát lặp theo thế giới cho mặt vách (như Finish "paper") và độ sáng đỉnh: sáng đều, chỉ tối nhẹ sát chân tường
+        static void PaperUV(List<Vector3> pos, List<Vector2> uv, List<int> tris, out List<Color> cols)
+        {
+            cols = new List<Color>(pos.Count); for (int i = 0; i < pos.Count; i++) cols.Add(Color.white);
+            for (int t = 0; t + 2 < tris.Count; t += 3)
+            {
+                Vector3 a = pos[tris[t]], b = pos[tris[t + 1]], c = pos[tris[t + 2]];
+                var n = Vector3.Cross(b - a, c - a); float ax = Mathf.Abs(n.x), az = Mathf.Abs(n.z);
+                for (int k = 0; k < 3; k++)
+                {
+                    int vi = tris[t + k]; var p = pos[vi];
+                    uv[vi] = new Vector2((ax > az ? p.z : p.x) / 3.7f, p.y / 3.48f);
+                    float kk = Mathf.Clamp01(p.y / 3.2f); float lum = 0.8f + 0.2f * kk * kk * (3 - 2 * kk);
+                    cols[vi] = new Color(lum, lum * 0.99f, lum * 0.95f, 1);
+                }
             }
         }
         void GatherLights(List<Vector3> pos, List<int> tris, int f)

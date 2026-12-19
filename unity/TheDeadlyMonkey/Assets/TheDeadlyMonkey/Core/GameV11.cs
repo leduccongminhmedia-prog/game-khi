@@ -88,6 +88,7 @@ namespace TDM.Core
         void Step11(float dt)
         {
             foreach (var s in smokes) s.t -= dt; smokes.RemoveAll(s => s.t <= 0);
+            for (int li = 0; li < lockers.Count; li++) { var lb = lockers[li]; if (lb.hitCd > 0) lb.hitCd -= dt; if (lb.Broken) { lb.brokeT -= dt; if (lb.brokeT <= 0) { lb.hp = Tuning.LockerHp; lb.cd = 1; Push(new Ev("lockhit") { idx = new[] { li }, s = lb.hp, p = lb.p }); } } }
             foreach (var l in lockers) { if (l.openT > 0) l.openT -= dt; if (l.cd > 0) l.cd -= dt; if (l.who >= 0 && (l.who >= chars.Count || chars[l.who].hideIn < 0)) l.who = -1; }
             foreach (var c in chars)
             {
@@ -148,7 +149,7 @@ namespace TDM.Core
             int best = -1; float bd = reach;
             for (int i = 0; i < lockers.Count; i++)
             {
-                var l = lockers[i]; if (free && (l.who >= 0 || l.cd > 0)) continue;
+                var l = lockers[i]; if (l.Broken || (free && (l.who >= 0 || l.cd > 0))) continue;
                 var f = LockerFront(l); float d = Hyp2(c.pos.x - f.x, c.pos.z - f.z);
                 if (d < bd && MathF.Abs(c.pos.y - l.p.y) < 1.2f) { bd = d; best = i; }
             }
@@ -190,6 +191,31 @@ namespace TDM.Core
                 if (m.isPlayer) Banner(m.id, "QUÁI MỞ TỦ! CHẠY ĐI");
             }
             else { Push(new Ev("locker") { by = h.id, idx = new[] { i }, s = 3 }); l.cd = MathF.Max(l.cd, 1.5f); }
+        }
+
+        // bản 34: quái chém / vồ trúng tủ: tủ móp, khỉ bên trong bị dọa; đủ 3 đòn thì tủ vỡ, khỉ bị hất ra ngoài
+        public void HitLocker(int i, Char h)
+        {
+            if (i < 0 || i >= lockers.Count) return; var l = lockers[i];
+            if (l.Broken || l.hitCd > 0) return;
+            l.hitCd = 0.45f; l.hp--; l.openT = 0.35f; l.seenT = t; MakeNoise(h, 22);
+            if (l.hp > 0)
+            {
+                Sfx("thump", l.p); Push(new Ev("lockhit") { idx = new[] { i }, s = l.hp, p = l.p, by = h.id });
+                if (l.who >= 0 && l.who < chars.Count && chars[l.who].isPlayer) Banner(l.who, "QUÁI ĐANG ĐẬP TỦ! RA HAY Ở?");
+                return;
+            }
+            l.brokeT = Tuning.LockerFix; Sfx("crash", l.p);
+            Push(new Ev("lockhit") { idx = new[] { i }, s = 0, p = l.p, by = h.id });
+            Feed(h.name + " đập vỡ một tủ trốn!", "bad");
+            if (l.who >= 0 && l.who < chars.Count)
+            {
+                var m = chars[l.who]; LeaveLocker(m, false); l.cd = Tuning.LockerFix;
+                var fw = new V3(MathF.Sin(l.yaw), 0, MathF.Cos(l.yaw));
+                m.vel = new V3(fw.x * 4.5f, 3.5f, fw.z * 4.5f); m.stunT = MathF.Max(m.stunT, 1.0f); m.ground = false;
+                Push(new Ev("locker") { id = m.id, by = h.id, idx = new[] { i }, s = 3, hit = true });
+                if (m.isPlayer) Banner(m.id, "TỦ VỠ RỒI! CHẠY ĐI");
+            }
         }
 
         // ---------------- vật phẩm

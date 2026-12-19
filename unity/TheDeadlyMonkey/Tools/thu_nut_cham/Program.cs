@@ -42,8 +42,12 @@ class P {
       Press(g, i => i.emote = true, 90); var d1 = g.BodyById(corpse.id);
       Check("Quái", "Thả → Đặt xuống", "emote", p.limb == 0 && d1.by == -1 && d1.rest, $"xác đi theo quái: {follows}, đã đặt xuống và nằm yên: {d1.by == -1 && d1.rest}, quái không múa: {p.emoteT <= 0}");
       p.pos = new V3(d1.p.x - fw.x * 1.2f, p.pos.y, d1.p.z - fw.z * 1.2f); p.vel = V3.Zero; Step(g, 2); p.grabCd = 0; Press(g, i => i.grab = true, 2); p.attackCd = 0; var before = g.BodyById(corpse.id).p;
-      Press(g, i => i.slash = true, 1); var d2 = g.BodyById(corpse.id); float sp = d2.v.Length; Step(g, 120);
-      Check("Quái", "Tấn công → Ném xác", "slash", sp > 6 && V3.Dist(before, d2.p) > 1.5f, $"tốc độ lúc ném {sp:0.0} m/s, bay xa {V3.Dist(before, d2.p):0.0} m, không chém: {p.slashCd <= 0.01f}");
+      // bản 34: Tấn công khi đang cầm xác không ném nữa; chạm nhanh Tóm (toss) mới ném
+      Press(g, i => i.slash = true, 1); Step(g, 30); bool still = p.limb != 0;
+      Check("Quái", "Tấn công (cầm xác) → không ném", "slash", still && p.slashCd <= 0.01f, $"vẫn cầm xác: {still}, không chém: {p.slashCd <= 0.01f}");
+      p.attackCd = 0; before = g.BodyById(corpse.id).p;
+      Press(g, i => i.toss = true, 1); var d2 = g.BodyById(corpse.id); float sp = d2.v.Length; Step(g, 120);
+      Check("Quái", "Chạm nhanh Tóm → Ném xác", "toss", sp > 6 && V3.Dist(before, d2.p) > 1.5f, $"tốc độ lúc ném {sp:0.0} m/s, bay xa {V3.Dist(before, d2.p):0.0} m, không chém: {p.slashCd <= 0.01f}");
       // đang cầm xác mà có khỉ ngay trước mặt: Tóm bỏ xác xuống và tóm khỉ luôn
       { var d3 = g.BodyById(corpse.id); p.pos = new V3(d3.p.x - fw.x * 1.2f, p.pos.y, d3.p.z - fw.z * 1.2f); p.vel = V3.Zero; Step(g, 2); p.grabCd = 0; Press(g, i => i.grab = true, 2);
         var cub2 = g.chars.First(c => !c.monster && c.alive && c != p); Near(g, cub2); Step(g, 1); p.grabCd = 0; bool had = p.limb != 0; Press(g, i => i.grab = true, 2);

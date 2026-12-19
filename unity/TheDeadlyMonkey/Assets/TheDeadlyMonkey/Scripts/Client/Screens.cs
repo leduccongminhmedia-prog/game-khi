@@ -17,7 +17,7 @@ namespace TDM.Client
         readonly Dictionary<string, RectTransform> scr = new Dictionary<string, RectTransform>();
         readonly Dictionary<RectTransform, RectTransform> scrIn = new Dictionary<RectTransform, RectTransform>();
         public string cur; public string from = "menu";
-        public const string Version = "Bản Unity 33";
+        public const string Version = "Bản Unity 34";
 
         public static Ui Me;
         public Ui(GameRunner r)
@@ -391,7 +391,7 @@ namespace TDM.Client
             PlankBtn(col, "pause_ve_menu", null, "Về menu", () => R.ToMenu(), 470, 84, "red");
         }
 
-        public static string Short(string s, int n) => string.IsNullOrEmpty(s) || s.Length <= n ? s : s.Substring(0, n - 1).TrimEnd() + "…";
+        public static string Short(string s, int n) => string.IsNullOrEmpty(s) || n < 2 || s.Length <= n ? s : s.Substring(0, System.Math.Min(n - 1, s.Length)).TrimEnd() + "…"; // bản 34: không cắt quá độ dài chuỗi
         public static string Mmss(float s) { int t = Mathf.Max(0, Mathf.FloorToInt(s)); return (t / 60) + ":" + (t % 60).ToString("00"); }
         // phông DejaVu không có hình emoji: đổi 🍌 thành chữ
         public static string StripEmoji(string s) => s == null ? s : NoAstral(s.Replace("🍌", I18n.En ? "bananas" : "chuối"));

@@ -58,7 +58,7 @@ namespace TDM.Client
         {
             if (!Net.ready) { Msg(aMsg, "Chưa kết nối được máy chủ.", true); return; }
             Msg(aMsg, null);
-            Net.Login(lUser.text.Trim().ToLowerInvariant(), lPass.text, _ => { lPass.text = ""; AfterAuth(); }, e => Msg(aMsg, e, true));
+            Net.Login(lUser.text.Trim().ToLowerInvariant(), lPass.text, _ => { lPass.Clear(); AfterAuth(); }, e => Msg(aMsg, e, true));
         }
         void DoRegister()
         {
@@ -68,7 +68,7 @@ namespace TDM.Client
             string dob = y.ToString("0000") + "-" + m.ToString("00") + "-" + d.ToString("00");
             var o = new JObj { ["username"] = rUser.text.Trim().ToLowerInvariant(), ["display"] = rName.text.Trim(), ["password"] = rPass.text, ["dob"] = dob, ["save"] = R.SaveJ(), ["email"] = rEmail ? rEmail.text.Trim() : "", ["ref"] = rRef ? rRef.text.Trim().ToLowerInvariant() : "" };
             Msg(aMsg, null);
-            Net.Register(o, _ => { rPass.text = rPass2.text = ""; AfterAuth(); }, e => Msg(aMsg, e, true));
+            Net.Register(o, _ => { rPass.Clear(); rPass2.Clear(); AfterAuth(); }, e => Msg(aMsg, e, true));
         }
 
         // ---------------- sảnh online
@@ -85,7 +85,7 @@ namespace TDM.Client
             Btn(fh, "Đóng", () => Show(lobFriends, false), "sec", 20, 130, 54);
             var ar = Row(right.transform, 50);
             fAdd = Field(ar, "Tên đăng nhập", 330, 54, false, 16);
-            Btn(ar, "Kết bạn", () => { var n = fAdd.text.Trim().ToLowerInvariant(); if (n.Length == 0) return; Net.Req("friend.add", new JObj { ["username"] = n }, r => { TakeFriends(r); fAdd.text = ""; Msg(oMsg, Json.S(r.GetValueOrDefault("note")) ?? "Đã gửi lời mời kết bạn."); }, e => Msg(oMsg, e, true)); }, "sec", 18, 160, 48);
+            Btn(ar, "Kết bạn", () => { var n = fAdd.text.Trim().ToLowerInvariant(); if (n.Length == 0) return; Net.Req("friend.add", new JObj { ["username"] = n }, r => { TakeFriends(r); fAdd.Clear(); Msg(oMsg, Json.S(r.GetValueOrDefault("note")) ?? "Đã gửi lời mời kết bạn."); }, e => Msg(oMsg, e, true)); }, "sec", 18, 160, 48);
             var fv = New("fv", right.transform); LE(fv, -1, 300);
             fList = Scroll(fv, out _); Fill((RectTransform)fList.parent); VList(fList, 4); Fit(fList);
             dmBox = (RectTransform)Panel(right.transform, "dm", Theme.Card2, false).transform; VList(dmBox, 6, 12); LE(dmBox, -1, 260);
@@ -147,7 +147,7 @@ namespace TDM.Client
         void DmPush(long id, bool me, string text) { if (!dms.TryGetValue(id, out var l)) dms[id] = l = new List<(bool, string)>(); l.Add((me, text)); if (l.Count > 60) l.RemoveAt(0); }
         void SendDm()
         {
-            var t = dmIn.text.Trim(); if (t.Length == 0 || dmWith == 0) return; long to = dmWith; dmIn.text = "";
+            var t = dmIn.text.Trim(); if (t.Length == 0 || dmWith == 0) return; long to = dmWith; dmIn.Clear();
             Net.Req("dm", new JObj { ["to"] = to, ["text"] = t }, _ => { DmPush(to, true, t); RenderDm(); }, e => Msg(oMsg, e, true));
             dmIn.ActivateInputField();
         }
@@ -426,7 +426,7 @@ namespace TDM.Client
         void SendQuick(int i) { Net.Req("chat", new JObj { ["quick"] = i }, null, e => ChatLine(new JObj { ["sys"] = true, ["text"] = e })); }
         void SendChatText(InputField f)
         {
-            var t = f.text.Trim(); f.text = ""; if (t.Length == 0) return;
+            var t = f.text.Trim(); f.Clear(); if (t.Length == 0) return;
             Net.Req("chat", new JObj { ["text"] = t }, null, e => ChatLine(new JObj { ["sys"] = true, ["text"] = e }));
         }
         public void ChatLine(JObj m)
@@ -473,7 +473,7 @@ namespace TDM.Client
         {
             if (room == null) return;
             chatOpen = true; Show(gBar, true); Show(gIn, Net.Adult); Controls.Lock(false); Controls.ClearPend(); RenderChatOverlay();
-            if (Net.Adult) { gIn.text = ""; gIn.ActivateInputField(); }
+            if (Net.Adult) { gIn.Clear(); gIn.ActivateInputField(); }
         }
         public void CloseChat()
         {

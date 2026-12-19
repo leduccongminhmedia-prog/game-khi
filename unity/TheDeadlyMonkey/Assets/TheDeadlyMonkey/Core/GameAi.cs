@@ -292,7 +292,7 @@ namespace TDM.Core
                 if (cos > 0.4f) s -= 15 * cos;
                 foreach (var o in others) if (Hyp2(o.ai.goalP.x - nav.X[k], o.ai.goalP.z - nav.Z[k]) < 3) s -= 5;
                 // bản 13: chạy về phía tủ trống còn xa quái thì có chỗ trốn
-                foreach (var l in lockers) if (l.who < 0 && l.cd <= 0) { var f = LockerFront(l); if (Hyp2(f.x - nav.X[k], f.z - nav.Z[k]) < 1.6f && dTh > 7) { s += 7; break; } }
+                foreach (var l in lockers) if (l.who < 0 && l.cd <= 0 && !l.Broken) { var f = LockerFront(l); if (Hyp2(f.x - nav.X[k], f.z - nav.Z[k]) < 1.6f && dTh > 7) { s += 7; break; } }
                 s += Rng.F(2);
                 if (s > bs) { bs = s; best = k; }
             }

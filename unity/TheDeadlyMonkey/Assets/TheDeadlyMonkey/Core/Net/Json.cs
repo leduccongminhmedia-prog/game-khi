@@ -104,7 +104,7 @@ namespace TDM.Core
                     case 't': sb.Append('\t'); break;
                     case 'u':
                         if (i + 4 > s.Length) throw new FormatException("json: \\u sai");
-                        sb.Append((char)int.Parse(s.Substring(i, 4), NumberStyles.HexNumber, IC)); i += 4; break;
+                        if (i + 4 > s.Length) throw new FormatException("json: \\u cụt"); sb.Append((char)int.Parse(s.Substring(i, 4), NumberStyles.HexNumber, IC)); i += 4; break;
                     default: throw new FormatException("json: thoát sai");
                 }
             }

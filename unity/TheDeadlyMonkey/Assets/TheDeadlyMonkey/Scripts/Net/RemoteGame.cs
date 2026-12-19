@@ -50,7 +50,7 @@ namespace TDM.Client
             // bản 11: tủ trốn do máy chủ đặt
             G.lockers.Clear(); G.smokes.Clear();
             var lk = Json.A(init.GetValueOrDefault("lk"));
-            if (lk != null) foreach (var o in lk) { var a = Json.A(o); if (a == null || a.Count < 4) continue; G.lockers.Add(new Locker { p = new V3(Json.F(a[0]), Json.F(a[1]), Json.F(a[2])), yaw = Json.F(a[3]) }); }
+            if (lk != null) foreach (var o in lk) { var a = Json.A(o); if (a == null || a.Count < 4) continue; G.lockers.Add(new Locker { p = new V3(Json.F(a[0]), Json.F(a[1]), Json.F(a[2])), yaw = Json.F(a[3]), hp = a.Count >= 5 ? Json.I(a[4]) : Tuning.LockerHp }); }
             if (Json.IsInt(init.GetValueOrDefault("sc"))) G.startCubs = Json.I(init["sc"]);
             Init26(init);
         }
@@ -172,6 +172,7 @@ namespace TDM.Client
                     // bản 11: khói và cửa tủ cũng cần ở bản sao để vẽ và để bản đồ nhỏ biết bị che
                     if (x.type == "smoke" && x.p.HasValue) G.smokes.Add(new Smoke { p = x.p.Value, t = Tuning.SmokeT });
                     if (x.type == "locker" && x.idx != null && x.idx.Length > 0 && x.idx[0] >= 0 && x.idx[0] < G.lockers.Count) G.lockers[x.idx[0]].openT = 0.7f;
+                    if (x.type == "lockhit" && x.idx != null && x.idx.Length > 0 && x.idx[0] >= 0 && x.idx[0] < G.lockers.Count) { G.lockers[x.idx[0]].hp = x.s; G.lockers[x.idx[0]].openT = 0.35f; }
                 }
             if (m.GetValueOrDefault("over") is JObj ov && !G.over)
             {

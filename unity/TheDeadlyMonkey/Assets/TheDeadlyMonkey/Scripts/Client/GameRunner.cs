@@ -676,6 +676,17 @@ namespace TDM.Client
                         var lv = View(e.id); if (lv != null && e.s == 2) lv.Flinch();
                         break;
                     }
+                case "lockhit":
+                    {
+                        if (e.idx != null && e.idx.Length > 0) props?.LockHit(e.idx[0], e.s);
+                        if (e.p.HasValue && e.s < Tuning.LockerHp)
+                        {
+                            props?.Puff(e.p.Value + new V3(0, 1.1f, 0), e.s <= 0 ? 0x4a4f55 : 0x8a8f95, e.s <= 0 ? 1.1f : 0.45f, e.s <= 0 ? 1.4f : 0.6f, 0.5f, 0.6f, 0.4f);
+                            if (P != null && V3.Dist(P.pos, e.p.Value) < 9) cam.shake = Mathf.Max(cam.shake, e.s <= 0 ? 0.35f : 0.14f);
+                            if (P != null && P.hideIn >= 0 && P.hideIn == e.idx?[0]) { cam.shake = Mathf.Max(cam.shake, 0.3f); if (Prefs.vib) Platform.Vibrate(); }
+                        }
+                        break;
+                    }
                 case "invis": { var c = Ch(e.id); if (c != null) props?.Puff(c.pos, 0x8a7aa8, 0.9f, 1.2f, 0.5f, 0.5f, 1.2f); break; }
                 case "over": if (!demo) Sfx.Play(PlayerWon() ? "win" : "lose"); break;
             }

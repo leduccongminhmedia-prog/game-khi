@@ -559,7 +559,10 @@ namespace TDM.Client
                 if (Pic(pic) == null && card && (kind == "fur" || kind == "skin" || kind == "acc" || itemPic))
                 {
                     string k2 = kind; bool lockedPic = !have && (f.award != null || f.gift != null);
-                    shPend.Add((card, () => itemPic ? Avatars.ItemShot((k2 == "acc" ? "acc-" : "sling-") + id, 160)
+                    // bản 34: ảnh đã chụp thì gắn ngay lúc dựng ô (bấm món không còn làm cả bảng nháy về ô trống rồi hiện lại)
+                    string pk = itemPic ? "i:" + k2 + ":" + id : k2 == "skin" ? "s:" + id + ":" + Prefs.weap : k2 == "fur" ? "f:" + id + ":" + Prefs.hat + Prefs.scarf + Prefs.acc : "a:" + Prefs.fur + (Prefs.hat && gearFur) + (Prefs.scarf && gearFur);
+                    if (shopTex.TryGetValue(pk, out var ready) && ready) PutShot(card, ready, lockedPic);
+                    else shPend.Add((card, pk, () => itemPic ? Avatars.ItemShot((k2 == "acc" ? "acc-" : "sling-") + id, 160)
                         : k2 == "skin" ? Avatars.Shot(true, id, false, false, Prefs.weap, 128)
                         : k2 == "fur" ? Avatars.Shot(false, id, Prefs.hat, Prefs.scarf, null, 128, Prefs.acc)
                         : Avatars.Shot(false, Prefs.fur, Prefs.hat && gearFur, Prefs.scarf && gearFur, null, 128, "none"), lockedPic));
@@ -615,24 +618,34 @@ namespace TDM.Client
             shDetSub.text = sub; shDetSub.color = sc;
             SetBtn(shDetB1, b1, a1); SetBtn(shDetB2, b2, a2);
         }
-        int shGen; readonly List<(Image im, System.Func<Texture2D> make, bool dim)> shPend = new List<(Image, System.Func<Texture2D>, bool)>();
+        int shGen; readonly List<(Image im, string key, System.Func<Texture2D> make, bool dim)> shPend = new List<(Image, string, System.Func<Texture2D>, bool)>();
         static readonly Dictionary<Texture2D, Sprite> shotSprites = new Dictionary<Texture2D, Sprite>();
+        static readonly Dictionary<string, Texture2D> shopTex = new Dictionary<string, Texture2D>(); // bản 34: ảnh ô tủ đồ đã chụp, theo món
+        void PutShot(Image card, Texture2D t, bool dim)
+        {
+            if (!card || !t) return;
+            var im = card.transform.Find("pic") ? card.transform.Find("pic").GetComponent<Image>() : card; if (!im) return;
+            if (!shotSprites.TryGetValue(t, out var sp) || !sp) shotSprites[t] = sp = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f));
+            im.sprite = sp; im.preserveAspect = true; im.color = dim ? new Color(0.25f, 0.22f, 0.22f, 1) : Color.white;
+            var sh = im.GetComponent<Shadow>(); if (sh) sh.enabled = false;
+            var rt = im.rectTransform; rt.sizeDelta = new Vector2(170, 170); rt.anchoredPosition = new Vector2(0, -16);
+            if (shDetPic && shDetCard == card) { shDetPic.sprite = sp; shDetPic.color = dim ? im.color : Color.white; }
+        }
+        // bản 34: chụp từng món chưa có ảnh, mỗi khung một món; dựng lại bảng giữa chừng thì lượt mới nối tiếp (món đã chụp lấy ngay từ bộ nhớ)
         System.Collections.IEnumerator ShopPics(int gen)
         {
             yield return null;
             for (int i = 0; i < shPend.Count && gen == shGen; i++)
             {
-                var (im, make, dim) = shPend[i]; if (!im) continue;
-                Texture2D t = null; try { t = make(); } catch (System.Exception e) { Debug.LogException(e); }
-                if (t && im)
+                var (card, key, make, dim) = shPend[i]; if (!card) continue;
+                if (!shopTex.TryGetValue(key, out var t) || !t)
                 {
-                    if (!shotSprites.TryGetValue(t, out var sp) || !sp) shotSprites[t] = sp = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f));
-                    im.sprite = sp; im.preserveAspect = true; im.color = dim ? new Color(0.25f, 0.22f, 0.22f, 1) : Color.white;
-                    var sh = im.GetComponent<Shadow>(); if (sh) sh.enabled = false;
-                    var rt = im.rectTransform; rt.sizeDelta = new Vector2(170, 170); rt.anchoredPosition = new Vector2(0, -16);
-                    if (shDetPic && shDetCard == im) { shDetPic.sprite = sp; shDetPic.color = dim ? im.color : Color.white; }
+                    try { t = make(); } catch (System.Exception e) { Debug.LogException(e); t = null; }
+                    if (t) { if (shopTex.Count > 300) shopTex.Clear(); shopTex[key] = t; }
+                    PutShot(card, t, dim);
+                    yield return null;
                 }
-                yield return null;
+                else PutShot(card, t, dim);
             }
         }
         // bản 15: dải dưới ảnh mặt quái: kỹ năng bị động + kỹ năng bấm K

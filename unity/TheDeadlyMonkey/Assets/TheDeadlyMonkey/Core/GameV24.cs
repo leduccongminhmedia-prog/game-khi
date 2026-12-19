@@ -91,8 +91,9 @@ namespace TDM.Core
             if (I.emote || I.drop) { DropBody(c, false); I.emote = false; I.drop = false; c.grabCd = MathF.Max(c.grabCd, 0.2f); return true; }
             // Tóm khi đang cầm xác: có khỉ trong tầm thì bỏ xác xuống và tóm khỉ luôn; không có thì chỉ đặt xác xuống
             if (I.grab && c.grabCd <= 0) { I.grab = false; if (TryGrab(c, false, true)) TryGrab(c, false); else { DropBody(c, false); c.grabCd = 0.35f; } return true; }
-            if (I.slash && c.attackCd <= 0) { DropBody(c, true); I.slash = false; return true; }
-            I.slash = false; // đang cầm xác: chuột trái không chém
+            // bản 34: chỉ cú nhấn nhanh dứt khoát (toss) mới ném; chuột trái / nút Đánh khi đang cầm không ném, không chém
+            if (I.toss && c.attackCd <= 0) { DropBody(c, true); I.toss = false; I.slash = false; return true; }
+            I.slash = false; I.toss = false;
             return false;
         }
         void TickBodies(float dt)

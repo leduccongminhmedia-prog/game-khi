@@ -75,7 +75,7 @@ namespace TDM.Core
         public class NetIn
         {
             public float x, z, lookYaw, lookP, kf, ks; public bool sprint, use, fp, hold;
-            public bool jump, lunge, roar, drop, emote, grab, slash, fire, item, ping, skill; public int mash, emo; public float[] aim;
+            public bool jump, lunge, roar, drop, emote, grab, slash, fire, item, ping, skill, toss; public int mash, emo; public float[] aim;
         }
         static int Sgn(object v) { double d = Json.Num(v); return d > 0.5 ? 1 : d < -0.5 ? -1 : 0; }
         // Hướng đi tối đa dài 1, góc nhìn trong giới hạn, nút bấm chỉ đúng/sai. Hướng quay mặt máy chủ tự tính.
@@ -94,7 +94,7 @@ namespace TDM.Core
                 sprint = Json.B(Json.Get(m, "sp")), use = Json.B(Json.Get(m, "use")), fp = Json.B(Json.Get(m, "fp")), hold = Json.B(Json.Get(m, "ho")),
                 jump = Json.B(Json.Get(m, "j")), lunge = Json.B(Json.Get(m, "lu")), roar = Json.B(Json.Get(m, "ro")), drop = Json.B(Json.Get(m, "dr")),
                 emote = Json.B(Json.Get(m, "em")), grab = Json.B(Json.Get(m, "gr")), slash = Json.B(Json.Get(m, "sl")), fire = Json.B(Json.Get(m, "fi")),
-                item = Json.B(Json.Get(m, "it")), ping = Json.B(Json.Get(m, "pg")), skill = Json.B(Json.Get(m, "sk")), emo = Math.Max(0, Math.Min(9, Json.I(Json.Get(m, "eo")))),
+                item = Json.B(Json.Get(m, "it")), ping = Json.B(Json.Get(m, "pg")), skill = Json.B(Json.Get(m, "sk")), toss = Json.B(Json.Get(m, "tq")), emo = Math.Max(0, Math.Min(9, Json.I(Json.Get(m, "eo")))),
                 mash = Json.IsInt(Json.Get(m, "ma")) ? Math.Clamp(Json.I(Json.Get(m, "ma"), 0), 0, 10) : 0,
             };
             var aim = Json.A(Json.Get(m, "aim"));
@@ -115,7 +115,7 @@ namespace TDM.Core
             if (I.sprint) o["sp"] = 1; if (I.use) o["use"] = 1; if (fp) o["fp"] = 1; if (I.hold) o["ho"] = 1;
             if (I.jump) o["j"] = 1; if (I.lunge) o["lu"] = 1; if (I.roar) o["ro"] = 1; if (I.drop) o["dr"] = 1; if (I.emote) o["em"] = 1;
             if (I.grab) o["gr"] = 1; if (I.slash) o["sl"] = 1; if (I.mash > 0) o["ma"] = Math.Min(10, I.mash);
-            if (I.item) o["it"] = 1; if (I.ping) o["pg"] = 1; if (I.skill) o["sk"] = 1; if (I.emote && I.emoteId > 0) o["eo"] = I.emoteId;
+            if (I.item) o["it"] = 1; if (I.ping) o["pg"] = 1; if (I.skill) o["sk"] = 1; if (I.toss) o["tq"] = 1; if (I.emote && I.emoteId > 0) o["eo"] = I.emoteId;
             if (I.fire && I.aim.HasValue) { o["fi"] = 1; var a = I.aim.Value; o["aim"] = new object[] { R3(a.x), R3(a.y), R3(a.z) }; }
             return o;
         }

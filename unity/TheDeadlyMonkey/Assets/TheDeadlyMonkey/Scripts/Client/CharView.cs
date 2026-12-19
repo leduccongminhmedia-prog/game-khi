@@ -59,7 +59,9 @@ namespace TDM.Client
             {
                 // bản 14: lông thưởng mùa giải chưa có model riêng: dùng model lông trắng ngà rồi phủ màu bóng
                 var fi = Catalog.Find(Catalog.Fur, c.fur ?? "cocoa"); string fm = ModelLib.Get("cub-" + fi.id) == null ? "ivory" : fi.id; // lông mới thêm trong content.json chưa có model: phủ màu lên model trắng ngà
-                m = ModelLib.userMonkey ?? ModelLib.Get("cub-" + fm) ?? ModelLib.Get("cub-cocoa"); H = c.infected ? 2.25f : 2.0f; // khỉ con to hơn một chút (trước 1,2 m)
+                m = ModelLib.userMonkey ?? ModelLib.Get("cub-" + fm) ?? ModelLib.Get("cub-cocoa"); H = c.infected ? 2.25f : 1.8f; // khỉ con to hơn một chút (trước 1,2 m); bản 33: 2,0 → 1,8 cho rõ nhỏ hơn quái (3,35)
+                // bản 34: Thắng thấy khỉ con lông ngoài (thân tròn, to ngang) to bằng quái: các lông này nhỏ thêm
+                if (!c.infected && ModelLib.userMonkey == null && (fm == "lost" || fm == "deadape" || fm.StartsWith("gtag"))) H *= 0.84f;
             }
             if (m == null) { v.root = GameObject.CreatePrimitive(PrimitiveType.Capsule); Object.Destroy(v.root.GetComponent<Collider>()); return v; }
             v.rig = new Rigged(m, H);
@@ -376,6 +378,14 @@ namespace TDM.Client
             if (hide != hidden) { hidden = hide; foreach (var r in body) if (r) r.forceRenderingOff = hide; }
             if (mode == "line" && Mathf.Abs(xA - a) > 0.01f) { xA = a; lineMat.SetColor("_Color", new Color(1, 1, 1, 0.95f * a)); }
         }
+        // bản 34: góc nhìn thứ nhất: mọi phần lưới của chính mình trong bán kính quanh mắt không vẽ (đầu, cổ, lưng, bướu của lông ngoài);
+        // tay vươn xa hơn bán kính vẫn thấy. Đặt bằng MaterialPropertyBlock nên không đụng vật liệu dùng chung.
+        const float FP_CLIP = 0.42f; float fpClip; static MaterialPropertyBlock fpMpb; static readonly int FP_ID = Shader.PropertyToID("_FpClip");
+        void SetFpClip(float r)
+        {
+            fpClip = r; if (fpMpb == null) fpMpb = new MaterialPropertyBlock();
+            foreach (var rd in body) { if (!rd) continue; rd.GetPropertyBlock(fpMpb); fpMpb.SetFloat(FP_ID, r); rd.SetPropertyBlock(fpMpb); }
+        }
         public void SetVisible(bool on) { if (root && root.activeSelf != on) root.SetActive(on); }
 
         // tư thế mỗi khung hình (như drawChars)
@@ -458,6 +468,7 @@ namespace TDM.Client
             // góc nhìn thứ nhất: thu nhỏ đầu của chính mình
             var hb = rig.Bone("Head"); if (hb != null) { if (headS < 0) headS = hb.scale.x; float hs = me && x.fp ? 0.001f : headS; hb.scale = new V3(hs, hs, hs); }
             { bool fpMe = me && x.fp; if (accShown == fpMe) { accShown = !fpMe; foreach (var a in accs) if (a) a.SetActive(!fpMe); } } // bản 31: góc nhìn thứ nhất thì giấu phụ kiện của mình
+            { bool fpMe = me && x.fp; float want = fpMe ? FP_CLIP * rig.H : 0; if (Mathf.Abs(want - fpClip) > 1e-3f) SetFpClip(want); } // bản 34: thân / đầu của chính mình không che màn hình ở góc nhìn thứ nhất
             if (c.holding != null && c.weap == "saw" && c.monster && !c.infected) { sawT -= dt; if (sawT <= 0) { sawT = 0.9f + Random.value * 0.6f; Sfx.Play("saw", c.pos + new V3(0, 1.5f, 0)); } }
             if (rig.roarFx > 0) rig.roarFx -= dt;
             DashTick(dt, c.dashT > 0 || c.lungeT > 0);

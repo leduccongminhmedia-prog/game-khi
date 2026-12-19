@@ -23,6 +23,7 @@ Shader "TDM/Lit"
         _OffsetF ("Offset factor", Float) = 0
         _OffsetU ("Offset units", Float) = 0
         _Pools ("Light pools", Float) = 1
+        _FpClip ("First-person self clip radius", Float) = 0
     }
     SubShader
     {
@@ -42,7 +43,7 @@ Shader "TDM/Lit"
             #include "UnityCG.cginc"
             sampler2D _MainTex; float4 _MainTex_ST;
             float4 _Color, _EmissionColor;
-            float _Metallic, _Lit, _VCol, _ToneMap, _Fog, _Cutoff, _BaseBand, _Rim;
+            float _Metallic, _Lit, _VCol, _ToneMap, _Fog, _Cutoff, _BaseBand, _Rim, _FpClip; // bản 34: góc nhìn thứ nhất bỏ phần thân mình sát máy quay
             float4 _TDM_Sky, _TDM_Ground, _TDM_FogColor, _TDM_FogParams; // fog: near, far, bật(1/0)
             // bản 14: vũng sáng dưới các đèn trần gần máy quay (xyz vị trí, w cường độ; số đèn theo mức hình)
             float4 _TDM_Lights[16]; float _TDM_LightN, _Pools; float4 _TDM_Pool; float4 _TDM_Lamp; // bản 16: ánh sáng nhẹ quanh máy quay (mất điện vẫn thấy nhân vật) // x nền tối, y độ sáng thêm, z 1/R²
@@ -64,6 +65,7 @@ Shader "TDM/Lit"
             }
             float4 frag (v2f i, fixed facing : VFACE) : SV_Target
             {
+                if (_FpClip > 0) clip(length(i.wp - _WorldSpaceCameraPos) - _FpClip);
                 float4 tex = tex2D(_MainTex, i.uv);
                 float4 base = tex * _Color; if (_VCol > 0.5) base *= float4(i.col.rgb, 1);
                 if (_BaseBand > 0.5 && i.wp.y < 0.13) base.rgb = float3(0.36, 0.28, 0.16) * (0.85 + 0.15 * step(0.11, i.wp.y));

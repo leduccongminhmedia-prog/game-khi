@@ -156,6 +156,17 @@ Nút cảm ứng chỉ hiện ở bản điện thoại; bản máy tính vẫn 
 - Nhập mã quà và Mời bạn chuyển vào bảng Hồ sơ. Đăng xuất tài khoản khách sẽ hỏi lại vì sẽ mất tài khoản.
 - Chơi thử offline vẫn ở menu chính.
 
+## Bản 34
+
+- Tầng 0 sáng cả hai mặt vách: ảnh giấy dán tường trong mô hình là ảnh đã nướng bóng tối theo cách xếp phòng gốc (ghép 2 x 2 thì nhiều mặt đen kịt). Vách giờ dùng `l0-wallpaper.jpg` lát lặp theo toạ độ thế giới; ảnh thảm và trần trong `level0.glb` đã bỏ bóng nướng (`Tools/sang_map`).
+- Quái đánh hỏng được tủ trốn: 3 đòn chém / vồ thì tủ vỡ, khỉ trong tủ bị hất ra và choáng 1 giây; tủ vỡ không trốn được, 45 giây sau dựng lại. Khỉ trong tủ thấy rung và thông báo khi quái đập. Máy chủ quyết định, sự kiện `lockhit`.
+- Cầm xác / cánh tay: chuột trái và nút Tấn công không ném nữa. Giữ chuột phải (giữ Tóm trên điện thoại) = giơ theo hướng nhìn; nhấn nhanh dưới 0,22 giây = ném (lệnh `toss`, gửi lên máy chủ là `tq`).
+- Tủ đồ: hết nháy khi bấm (UiKit.Clear tách ô cũ khỏi bố cục ngay; ảnh món đã chụp gắn lại tức thì), ảnh phụ kiện chụp nối tiếp nên không còn ô cam trống.
+- Góc nhìn thứ nhất: phần lưới của chính mình trong bán kính 0,42 x chiều cao quanh mắt không vẽ (shader `_FpClip`), không còn thân / bướu lông che màn hình; góc nhìn 78 → 88 độ.
+- Khỉ con nhỏ hơn quái (cao 1,8 thay 2,0; lông ngoài lost / deadape / gtag x0,84). Sức khỉ con bền gấp 3,5 (chạy, leo, lướt tốn ít hơn 3,5 lần).
+- Chặn lỗi "Index and length must refer to a location within the string": xoá ô nhập chữ an toàn (`InputField.Clear()`), các chỗ cắt chuỗi có kiểm tra độ dài.
+- Bài thử mới `Tools/thu_ban34` (phá tủ, ném xác, sức). `Tools/thu_nut_cham` 37/37.
+
 ## Bản 33 (Tủ đồ mới, vòng chọn hành động, sửa map Tầng 0, chân thật cho quái có chân)
 
 - Tủ đồ: mô hình xem trước nhỏ lại, kéo ngang (chuột / ngón tay) hoặc nút < > để xoay 360 độ. Bấm một món chưa có: mặc thử lên mô hình, thanh dưới bảng hiện ảnh, giá và nút Mua ngay (không bật thông báo). Món đã có: bấm là mặc.

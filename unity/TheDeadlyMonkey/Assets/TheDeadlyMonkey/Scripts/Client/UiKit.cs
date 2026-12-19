@@ -212,6 +212,13 @@ namespace TDM.Client
             var g = c.gameObject.AddComponent<HorizontalLayoutGroup>(); g.spacing = space; g.padding = new RectOffset(pad, pad, pad, pad); g.childAlignment = a;
             g.childControlWidth = true; g.childControlHeight = true; g.childForceExpandWidth = expandW; g.childForceExpandHeight = false; return g;
         }
+        // bản 34: xoá ô nhập an toàn: đưa con trỏ / vùng chọn về 0 trước khi InputField vẽ lại (tránh lỗi "Index and length must refer to a location within the string")
+        public static void Clear(this InputField f)
+        {
+            if (!f) return;
+            f.selectionAnchorPosition = f.selectionFocusPosition = 0; f.caretPosition = 0; f.text = "";
+            f.caretPosition = 0; f.selectionAnchorPosition = f.selectionFocusPosition = 0; f.ForceLabelUpdate();
+        }
         public static ContentSizeFitter Fit(Component c, bool w = false, bool h = true)
         {
             var f = c.gameObject.AddComponent<ContentSizeFitter>();
@@ -319,7 +326,8 @@ namespace TDM.Client
             sr = vp.gameObject.AddComponent<ScrollRect>(); sr.content = content; sr.viewport = vp.rectTransform; sr.horizontal = false; sr.scrollSensitivity = 40; sr.movementType = ScrollRect.MovementType.Clamped;
             return content;
         }
-        public static void Clear(Transform t) { for (int i = t.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(t.GetChild(i).gameObject); }
+        // bản 34: tách con ra khỏi bố cục ngay (Destroy chỉ xoá cuối khung, khung đó cũ và mới cùng xếp nên bảng nháy)
+        public static void Clear(Transform t) { for (int i = t.childCount - 1; i >= 0; i--) { var c = t.GetChild(i); c.gameObject.SetActive(false); c.SetParent(null, false); UnityEngine.Object.Destroy(c.gameObject); } }
         public static void Set(Text t, string s) { if (t && t.text != s) t.text = s; }
         public static void Show(Component c, bool on) { if (c && c.gameObject.activeSelf != on) c.gameObject.SetActive(on); }
         // chữ trong [ngoặc vuông] (phím) tô vàng

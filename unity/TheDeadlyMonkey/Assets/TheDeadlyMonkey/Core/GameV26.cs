@@ -300,6 +300,7 @@ namespace TDM.Core
                     {
                         var f = Fwd(c); float reach = c.lungeT > 0 ? 1.6f : 2.4f;
                         foreach (var cr in crates) if (cr.st == 0 || cr.st == 2) { var d = cr.p + new V3(0, 0.5f, 0) - Center(c); float along = d.x * f.x + d.z * f.z; if (along > -0.3f && along < reach + 0.5f && MathF.Abs(-d.x * f.z + d.z * f.x) < 1.2f && MathF.Abs(d.y) < 2) SmashCrate(cr, c); }
+                        for (int li = 0; li < lockers.Count; li++) { var lk = lockers[li]; if (lk.Broken) continue; var d = lk.p + new V3(0, 1, 0) - Center(c); float along = d.x * f.x + d.z * f.z; if (along > -0.3f && along < reach + 0.6f && MathF.Abs(-d.x * f.z + d.z * f.x) < 1.0f && MathF.Abs(d.y) < 2) HitLocker(li, c); }
                         foreach (var b in world.thin) if (b.on) { var cc = b.box.Center; var q = b.box.Clamp(Center(c)); float dd = Hyp2(q.x - c.pos.x, q.z - c.pos.z); float along = (cc.x - c.pos.x) * f.x + (cc.z - c.pos.z) * f.z; if (dd < reach && along > 0) BreakThin(b, c); }
                     }
                 }

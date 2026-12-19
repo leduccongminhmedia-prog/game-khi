@@ -99,7 +99,7 @@ namespace TDM.Core
                 ["me"] = (double)(mon != null ? mon.id : 0), ["mode"] = G.mode, ["map"] = MapId(G.world.src), ["diff"] = G.diff, ["n"] = (double)G.chars.Count, ["gameT"] = (double)G.t, ["replay"] = true,
                 ["chars"] = G.chars.Select(c => (object)new JObj { ["id"] = (double)c.id, ["kind"] = c.Kind, ["name"] = c.name, ["uid"] = (double)0, ["fur"] = c.fur, ["hat"] = c.hat, ["scarf"] = c.scarf, ["acc"] = c.monster ? null : c.acc, ["sling"] = c.sling, ["skin"] = c.monster ? c.skin : null, ["weap"] = c.monster ? c.weap : null, ["fx"] = c.fx }).ToList(),
                 ["coins"] = G.coins.Select(k => V(k.p)).ToList(), ["bins"] = G.bins.Select(b => V(b.p)).ToList(), ["tasks"] = G.tasks.Select(t => V(t.p)).ToList(), ["door"] = (double)G.door,
-                ["lk"] = G.lockers.Select(l => (object)new List<object> { (double)Proto.R3(l.p.x), (double)Proto.R3(l.p.y), (double)Proto.R3(l.p.z), (double)Proto.R3(l.yaw) }).ToList(), ["sc"] = (double)G.startCubs,
+                ["lk"] = G.lockers.Select(l => (object)new List<object> { (double)Proto.R3(l.p.x), (double)Proto.R3(l.p.y), (double)Proto.R3(l.p.z), (double)Proto.R3(l.yaw), (double)l.hp }).ToList(), ["sc"] = (double)G.startCubs,
             };
             Init(o, G);
             return o;

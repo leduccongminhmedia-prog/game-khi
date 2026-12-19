@@ -141,7 +141,7 @@ namespace TDM.Client
                 if (shake > 0) { shake = Mathf.Max(0, shake - dt); float s = shake * 0.3f; e.x += Rnd() * s; e.y += Rnd() * s; e.z += Rnd() * s; }
                 LookAt(e, e + D); SetNear(0.03f); init = false; fpNow = true;
                 bool fastF = MathX.Hyp2(c.vel.x, c.vel.z) > (mon ? 5.4f : 5.6f) * Tuning.SpeedK && c.ground;
-                Fov(78 + (fastF ? 8 : 0), dt);
+                Fov(88 + (fastF ? 8 : 0), dt); // bản 34: góc nhìn thứ nhất rộng hơn (78 → 88)
                 return;
             }
             SetNear(0.08f);

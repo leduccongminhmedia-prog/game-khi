@@ -9,8 +9,8 @@ namespace TDM.Client
 {
     public static class Controls
     {
-        public static bool jump, fire, grab, lunge, roar, drop, emote, slash, item, ping, skill; public static int mash, emoteId;
-        static void ClearEdges() { jump = fire = grab = lunge = roar = drop = emote = slash = item = ping = skill = false; mash = 0; }
+        public static bool jump, fire, grab, lunge, roar, drop, emote, slash, item, ping, skill, toss; public static int mash, emoteId;
+        static void ClearEdges() { jump = fire = grab = lunge = roar = drop = emote = slash = item = ping = skill = toss = false; mash = 0; }
         // xoá hết (vào ván, tạm dừng): cả nút cảm ứng đang chờ
         public static void ClearPend() { ClearEdges(); acts = 0; lookDelta = Vector2.zero; }
         // màn cảm ứng không khoá con trỏ: "đang điều khiển" chỉ là một cờ
@@ -25,7 +25,7 @@ namespace TDM.Client
         // bản 33: giữ / bấm nhanh khi đang cầm xác (chuột phải và nút Tóm cảm ứng)
         static float carryDownT = -1; const float CARRY_TAP = 0.22f;
         public static void CarryDown() { carryDownT = Time.unscaledTime; }
-        public static void CarryUp(bool carrying) { if (carryDownT >= 0 && carrying && Time.unscaledTime - carryDownT < CARRY_TAP) slash = true; carryDownT = -1; }
+        public static void CarryUp(bool carrying) { if (carryDownT >= 0 && carrying && Time.unscaledTime - carryDownT < CARRY_TAP) toss = true; carryDownT = -1; }
         public static bool CarryHolding => carryDownT >= 0 && Time.unscaledTime - carryDownT >= CARRY_TAP;
 
         // ---------------- chỗ cắm cho điều khiển cảm ứng (giao diện nút / cần gạt làm sau chỉ cần ghi vào đây)
@@ -113,9 +113,10 @@ namespace TDM.Client
             var p = G.player;
             if (!p.alive || p.escaped) { cam.CycleSpec(G, 1); return; }
             if (p.monster && p.holding != null) { slash = true; return; }
+            if (p.monster && p.limb != 0) return; // bản 34: đang cầm xác / tay: chuột trái không ném (ném = nhấn nhanh chuột phải)
             SlashKey(G);
         }
-        static void SlashKey(Game G) { var p = G.player; if (p != null && p.alive && !p.escaped && p.grabbedBy == null) slash = true; }
+        static void SlashKey(Game G) { var p = G.player; if (p != null && p.alive && !p.escaped && p.grabbedBy == null && !(p.monster && p.limb != 0)) slash = true; }
         static void Primary(Game G, CamRig cam)
         {
             var p = G.player;
@@ -143,7 +144,7 @@ namespace TDM.Client
             if (!(p.monster && p.limb != 0)) carryDownT = -1;
             I.hold = CarryHolding;
             if (jump) I.jump = true; if (lunge) I.lunge = true; if (roar) I.roar = true; if (drop) I.drop = true; if (emote) { I.emote = true; I.emoteId = emoteId; } if (skill) I.skill = true;
-            if (grab) I.grab = true; if (slash) I.slash = true; if (item) I.item = true; if (ping) I.ping = true;
+            if (grab) I.grab = true; if (slash) I.slash = true; if (toss) I.toss = true; if (item) I.item = true; if (ping) I.ping = true;
             if (mash > 0) I.mash = mash;
             if (fire) { I.fire = true; I.aim = AimDir(G, p, cam); }
             ClearEdges();
