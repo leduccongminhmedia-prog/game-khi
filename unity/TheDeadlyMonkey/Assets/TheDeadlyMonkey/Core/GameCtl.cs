@@ -212,7 +212,7 @@ namespace TDM.Core
             var P = DiffFor(c); var HU = Tuning.Hunt; c.groundT = c.ground ? c.groundT + dt : 0;
             float mx = I.x, mz = I.z; float ml = Hyp2(mx, mz); float mag = MathF.Min(1, ml); if (ml > 1e-3f) { mx /= ml; mz /= ml; }
             float run = c.isPlayer ? HU.run : P.run, walk = c.isPlayer ? HU.walk : P.walk;
-            float spd = (I.sprint ? run : walk) * HunterTenseK * FrenzyK(c) * (c.infected ? 0.94f : 1) * (c.holding != null ? (c.killK != 0 ? 0.15f : 0.7f) : c.limb != 0 ? 0.85f : 1) * (c.roarT > 0 ? 0.45f : 1) * (c.blindT > 0 ? Tuning.BlindSlow : 1) * mag;
+            float spd = (I.sprint ? run : walk) * HunterTenseK * FrenzyK(c) * (c.infected ? 0.94f : 1) * (c.holding != null ? (c.killK != 0 ? 0.15f : c.hand2 ? 0.55f : 0.7f) : c.limb != 0 ? 0.85f : 1) * (c.roarT > 0 ? 0.45f : 1) * (c.blindT > 0 ? Tuning.BlindSlow : 1) * mag;
             bool hasN = c.hasWall; V3 n = c.wallN;
             float into = hasN ? -(mx * n.x + mz * n.z) : 0;
             float kf = I.kf ?? 0, ks = I.ks ?? 0;
@@ -240,7 +240,7 @@ namespace TDM.Core
                     float prev = c.gait; c.gait = prev + dt * (I.sprint ? 2.6f : 2) * (still ? 0.15f : 1);
                     if (MathF.Floor(c.gait * 2) != MathF.Floor(prev * 2)) Sfx("claw", c.pos);
                     float bas = c.isPlayer ? (I.sprint ? HU.climbRun : HU.climb) : P.climb * (I.sprint ? 1.2f : 1);
-                    float sp = bas * ClimbK(c) * (c.infected ? 0.9f : 1) * (c.holding != null ? 0.8f : c.limb != 0 ? 0.9f : 1) * (0.85f + 0.15f * MathF.Cos(c.gait * TAU * 2));
+                    float sp = bas * ClimbK(c) * (c.infected ? 0.9f : 1) * (c.holding != null ? (c.hand2 ? 0.6f : 0.8f) : c.limb != 0 ? 0.9f : 1) * (0.85f + 0.15f * MathF.Cos(c.gait * TAU * 2));
                     float along = -mx * n.z + mz * n.x;
                     if (stick) { along = -ks; if (kf < -0.1f) sp = -3.6f; else if (MathF.Abs(kf) < 0.1f) sp = -0.25f; }
                     if (c.climbBoostT > 0) sp = Tuning.ClimbBoost.mon;
@@ -288,7 +288,9 @@ namespace TDM.Core
                 // bản 14: đơn giản hoá: chuột trái = đập / bóp / ném theo góc nhìn; G (nút XÉ) = đòn kết liễu đặc biệt: xé đôi
                 // bản 24: bỏ dứt tay và đổi 1 tay / 2 tay. Q, G hay nút Thả: buông khỉ ra; Tấn công: đập / bóp / ném theo góc nhìn
                 if ((I.emote || I.drop) && c.killK == 0) { LetGo(c); I.emote = false; I.drop = false; }
-                if (I.slash) StartKill(c, 0);
+                // bản 28: chuột phải / nút Tóm lại đổi cầm 1 tay ↔ 2 tay. 1 tay đi nhanh hơn; 2 tay chậm hơn nhưng Tấn công thành xé đôi
+                if (I.grab && c.killK == 0 && c.grabT <= 0.25f && c.grabCd <= 0) { c.hand2 = !c.hand2; c.grabCd = 0.3f; Push(new Ev("hand") { id = c.id }); }
+                if (I.slash) StartKill(c, c.hand2 && mode != "nhiem" ? (opts.lowGore ? Kill.Slam : Kill.Tear) : 0);
             }
             else if (!CarryCtl(c))
             {

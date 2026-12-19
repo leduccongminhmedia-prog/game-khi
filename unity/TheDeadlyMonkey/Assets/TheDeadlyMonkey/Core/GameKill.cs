@@ -159,7 +159,7 @@ namespace TDM.Core
         public static int PitchKill(float p) => p <= PITCH_SLAM ? Kill.Slam : p >= PITCH_CRUSH ? Kill.Crush : Kill.Throw;
         public int KillChoice(Char c)
         {
-            if (c.bot) return c.ai.killPick == Kill.Throw ? Kill.Throw : c.ai.killPick == Kill.Crush ? Kill.Crush : Kill.Slam;
+            if (c.bot) return c.ai.killPick == Kill.Throw ? Kill.Throw : c.ai.killPick == Kill.Crush ? Kill.Crush : c.ai.killPick == Kill.Tear && !opts.lowGore && mode != "nhiem" ? Kill.Tear : Kill.Slam;
             return c.inp.lookP.HasValue ? PitchKill(c.inp.lookP.Value) : Kill.Throw;
         }
         // khoảng cách tới tường theo hướng quay mặt (ngang ngực), dùng chung cho luật chơi và gợi ý trên màn hình

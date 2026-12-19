@@ -71,26 +71,6 @@ public partial class Hub
             Log("admin.betaadd", a.username, n, uses); return new JObj { ["ok"] = $"Đã tạo {n} mã mời." };
         };
         handlers["admin.betadel"] = (c, m) => { var a = NeedAdmin(c); db.DelBeta(Clip(m.GetValueOrDefault("code"), 24) ?? ""); return new JObj { ["ok"] = "Đã xoá mã." }; };
-        // ---------------- map tự làm: mỗi tài khoản lưu tối đa 8 mã trên máy chủ
-        handlers["maps.list"] = (c, m) => { var u = Need(c); return new JObj { ["list"] = MapsOf(u.id) }; };
-        handlers["maps.save"] = (c, m) =>
-        {
-            var u = NeedTerms(c); var code = m.GetValueOrDefault("code") as string ?? "";
-            if (!Level2.Decode(code, out var cells, out var sd)) Fail("Mã bản đồ không đúng.");
-            var pr = Level2.Problem(cells, false); if (pr != null) Fail(pr);
-            var name = Proto.CleanName(m.GetValueOrDefault("name")) ?? "Bản đồ của tôi";
-            var list = MapsOf(u.id).Cast<JObj>().ToList(); var norm = Level2.Encode(cells, sd);
-            list.RemoveAll(x => x["code"] as string == norm); list.Insert(0, new JObj { ["code"] = norm, ["name"] = name });
-            if (list.Count > 8) list.RemoveRange(8, list.Count - 8);
-            db.SetMeta("maps:" + u.id, Json.Write(list)); return new JObj { ["list"] = list.Cast<object>().ToList(), ["code"] = norm };
-        };
-        handlers["maps.del"] = (c, m) =>
-        {
-            var u = Need(c); var code = m.GetValueOrDefault("code") as string ?? "";
-            var list = MapsOf(u.id).Cast<JObj>().Where(x => x["code"] as string != code).ToList();
-            db.SetMeta("maps:" + u.id, list.Count > 0 ? Json.Write(list) : null); return new JObj { ["list"] = list.Cast<object>().ToList() };
-        };
     }
     readonly Dictionary<long, long> teleAt = new();
-    List<object> MapsOf(long uid) { var s = db.GetMeta("maps:" + uid); return s != null && Json.TryParse(s, out var o) && o is List<object> l ? l.Where(x => x is JObj).ToList() : new List<object>(); }
 }

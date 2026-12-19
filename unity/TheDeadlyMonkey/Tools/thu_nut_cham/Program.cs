@@ -15,7 +15,7 @@ class P {
   static void Near(Game g, Char t, float d = 1.3f) { var p = g.player; var fw = Game.Fwd(p); t.pos = new V3(p.pos.x + fw.x * d, p.pos.y, p.pos.z + fw.z * d); t.vel = V3.Zero; t.invulnT = 0; t.hideIn = -1; t.grabbedBy = null; }
   static void Check(string role, string btn, string act, bool ok, string got) { if (ok) pass++; else fail++; rows.Add($"{(ok ? "ĐẠT " : "LỖI ")} | {role,-8} | {btn,-22} | {act,-34} | {got}"); }
   static void Main() {
-    w = Game.SetupWorld(Level0.Build(false));
+    w = Game.SetupWorld(Level0.Build());
     // ---------------- vai Quái
     { var g = New("monster"); var p = g.player; Press(g, i => i.jump = true, 3); Check("Quái", "Nhảy", "jump", p.vel.y > 0 || !p.ground, $"vel.y={p.vel.y:0.0} ground={p.ground}"); }
     { var g = New("monster"); var p = g.player; p.slashCd = 0; Press(g, i => i.slash = true); Check("Quái", "Tấn công (chém)", "slash", p.slashCd > 0 || p.slashT > 0, $"slashCd={p.slashCd:0.00}"); }
@@ -52,6 +52,15 @@ class P {
       if (arm != null) { p.pos = new V3(arm.p.x - fw.x * 1.0f, p.pos.y, arm.p.z - fw.z * 1.0f); p.vel = V3.Zero; Step(g, 2); p.grabCd = 0; Press(g, i => i.grab = true, 2);
         Check("Quái", "Tóm → Nhặt tay", "grab", g.Carried(p)?.kind == 1, $"đang cầm cánh tay: {g.Carried(p)?.kind == 1}"); Press(g, i => i.drop = true, 2); Check("Quái", "G (PC) → Đặt xuống", "drop", p.limb == 0, $"đã đặt: {p.limb == 0}"); }
     }
+    // bản 28: đang cầm khỉ, Tóm (chuột phải / nút "Cầm 2 tay") đổi 1 tay ↔ 2 tay; 2 tay thì Tấn công là xé, rơi xác và hai cánh tay
+    { var g = New("monster"); var p = g.player; var cub = Other(g, false); Near(g, cub); p.grabCd = 0; Press(g, i => i.grab = true, 2);
+      bool held0 = p.holding == cub && !p.hand2; Step(g, 40); p.grabCd = 0; Press(g, i => i.grab = true, 2);
+      Check("Quái", "Cầm 2 tay (đang cầm khỉ)", "grab", held0 && p.holding == cub && p.hand2, $"đang cầm: {p.holding == cub}, 2 tay: {p.hand2}");
+      Step(g, 40); p.grabCd = 0; Press(g, i => i.grab = true, 2);
+      Check("Quái", "Cầm 1 tay (đang cầm 2 tay)", "grab", p.holding == cub && !p.hand2, $"đang cầm: {p.holding == cub}, 2 tay: {p.hand2}");
+      Step(g, 40); p.grabCd = 0; Press(g, i => i.grab = true, 2); p.attackCd = 0; int b0 = g.bodies.Count;
+      Press(g, i => i.slash = true, 60);
+      Check("Quái", "Tấn công khi cầm 2 tay (xé)", "slash", !cub.alive && g.bodies.Count - b0 == 3, $"khỉ chết: {!cub.alive}, thêm xác: {g.bodies.Skip(b0).Count(b => b.kind == 0)}, thêm cánh tay: {g.bodies.Skip(b0).Count(b => b.kind == 1)}"); }
     // Tóm ưu tiên khỉ hơn xác; mở tủ
     { var g = New("monster"); var p = g.player; var L = g.lockers.FirstOrDefault();
       if (L != null) { var cub = Other(g, false); cub.pos = L.p; L.who = cub.id; cub.hideIn = g.lockers.IndexOf(L); var fw = new V3(MathF.Sin(L.yaw), 0, MathF.Cos(L.yaw)); p.pos = new V3(L.p.x + fw.x * 1.4f, L.p.y, L.p.z + fw.z * 1.4f); p.yaw = MathF.Atan2(-fw.x, -fw.z); p.vel = V3.Zero; Step(g, 3);

@@ -50,7 +50,6 @@ namespace TDM.Core
         public static void Init(JObj o, Game G)
         {
             var src = G.world.src;
-            if (src.code != null && (src.id == "ngau" || src.id == "ma")) o["code"] = src.code;
             if (!string.IsNullOrEmpty(G.challenge)) o["chal"] = G.challenge; // bản 27: cho máy người chơi biết ván này là thử thách tuần
             if (G.elevs.Count > 0) o["el0"] = G.elevs.Select(e => (object)new List<object> { (double)Proto.R2(e.p.x), (double)Proto.R2(e.p.y), (double)Proto.R2(e.p.z), (double)Proto.R3(e.yaw) }).ToList();
             if (G.hatches.Count > 0) o["hc0"] = G.hatches.Select(h => (object)new List<object> { (double)Proto.R2(h.p.x), (double)Proto.R2(h.p.z) }).ToList();
@@ -58,7 +57,7 @@ namespace TDM.Core
             o["cr0"] = Json.Parse(Crates(G));
         }
         // id map gửi trong init
-        public static string MapId(MapSource s) => s.id == "ngau" || s.id == "ma" ? s.id : s.name == Level0.SmallName ? "nho" : s.name == Level1.Name ? "kho" : "tam";
+        public static string MapId(MapSource s) => "tam"; // bản 28: chỉ còn map gốc Tầng 0
 
         // ---------------- ảnh chụp "toàn cảnh" (thấy hết mọi người): dùng cho bản ghi phát lại
         public static string GodSnap(Game G, List<Ev> ev)

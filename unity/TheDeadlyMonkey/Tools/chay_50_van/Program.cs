@@ -1,7 +1,7 @@
 // Bản 26: chạy 50 ván toàn bot liên tiếp để kiểm tra độ ổn định của lõi game (không cần Unity).
 // Cách chạy (cần .NET 8):  dotnet run -c Release            (50 ván)
 //                          dotnet run -c Release -- 10      (số ván khác)
-// Mỗi ván đổi bản đồ (Tầng 0, Tầng 0 nhỏ, Mê cung ngẫu nhiên, map theo mã), chế độ, độ khó, 1 hoặc 2 quái, có hoặc không khỉ phản bội.
+// Mọi ván trên map gốc Tầng 0 (bản 28); mỗi ván đổi chế độ, độ khó, 1 hoặc 2 quái, có hoặc không khỉ phản bội, có ván ít máu.
 // Kiểm tra: ván có kết thúc, không có toạ độ hỏng (NaN), không ai rơi khỏi bản đồ, ít người kẹt trong tường, bản ghi xem lại nén / giải nén đúng,
 // bộ nhớ không tăng mãi, không có lỗi văng ra. Cuối cùng in "ỔN ĐỊNH" hoặc danh sách lỗi; mã thoát 0 = ổn.
 using System;
@@ -25,20 +25,14 @@ static class P
         {
             Rng.Seed(1000 + i * 7919);
             string mapKey; World w;
-            switch (i % 5)
-            {
-                case 0: mapKey = "Tầng 0"; w = W("tam", () => Level0.Build(false)); break;
-                case 1: mapKey = "Tầng 0 nhỏ"; w = W("nho", () => Level0.Build(true)); break;
-                case 4: { uint sd = (uint)(4242 + i); var code = Level2.Encode(Level2.RandomLayout(sd), sd); Level2.Decode(code, out var cc, out var s2); mapKey = "Map mã " + code.Substring(0, 9); w = Game.SetupWorld(Level2.Build(cc, s2, true)); break; }
-                default: { uint sd = (uint)(777 + i * 31); mapKey = "Mê cung #" + sd; w = Game.SetupWorld(Level2.BuildRandom(sd)); break; }
-            }
-            string mode = modes[i % modes.Length], diff = diffs[i % 3]; bool small = mapKey == "Tầng 0 nhỏ";
+            mapKey = "Tầng 0"; w = W("tam", () => Level0.Build()); // bản 28: chỉ còn map gốc
+            string mode = modes[i % modes.Length], diff = diffs[i % 3]; bool small = false; bool lowGore = i % 7 == 3;
             int mons = !small && mode == "song" && i % 3 == 0 ? 2 : 1; bool traitor = mode != "nhiem" && i % 4 == 1;
             int players = small ? 5 : mons == 2 ? 11 : 10;
-            string tag = $"#{i + 1,2} {mapKey} · {mode}/{diff} · {mons} quái{(traitor ? " · phản bội" : "")}";
+            string tag = $"#{i + 1,2} {mapKey} · {mode}/{diff} · {mons} quái{(traitor ? " · phản bội" : "")}{(lowGore ? " · ít máu" : "")}";
             try
             {
-                var g = new Game(w, new GameOpts { mode = mode, diff = diff, role = "monkey", players = players, allBots = true, traitor = traitor, monsters = mons, events = true });
+                var g = new Game(w, new GameOpts { mode = mode, diff = diff, role = "monkey", players = players, allBots = true, traitor = traitor, monsters = mons, events = true, lowGore = lowGore });
                 var rec = new ReplayRec(g); var sw = Stopwatch.StartNew(); int frame = 0, nan = 0, fell = 0, inWall = 0; float overT = -1;
                 while (frame < 60 * 420)
                 {

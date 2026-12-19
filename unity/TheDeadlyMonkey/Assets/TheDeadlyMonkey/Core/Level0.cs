@@ -35,18 +35,13 @@ namespace TDM.Core
             (-30, -14, true), (28, 8, false), (-16, 8, true), (8, -20, true), (-40, 2, false), (40, -4, false), (0, 32, true), (-30, 30, true), (30, -28, true), (14, 6, false), (-2, -30, false), (16, 30, false),
         };
         static readonly float[][] TASKS = { new float[] { -44, 30 }, new float[] { 44, -32 } };
-        // bản 12: map nhỏ cho 3–5 người = chỉ một bản phòng (125 x 94 m), 4 trạm điện ở 4 góc, quái xuất phát ở góc xa
-        static readonly float[][] TASKS_SMALL = { new float[] { -44, 30 }, new float[] { 44, -32 }, new float[] { 44, 32 }, new float[] { -44, -32 } };
-        static readonly float[] MON_SMALL = { 28, -31 };
-        public static readonly Copy[] COPY_SMALL = { new Copy(0, 0, 0) };
-        public const string SmallName = "Tầng 0 nhỏ";
+        // bản 28: bỏ map "Tầng 0 nhỏ" (một bản phòng): chỉ còn Tầng 0 gốc
         static readonly float[][] GUNS = { new float[] { -30, -32 }, new float[] { 31, 5 }, new float[] { -16, 12 }, new float[] { 14, 16 }, new float[] { 40, -20 } };
 
-        public static MapSource Build(bool small = false)
+        public static MapSource Build()
         {
-            var COPIES = small ? COPY_SMALL : Level0.COPIES;
-            float HX = W / 2 * K, HZ = small ? D / 2 * K : OFF * K * 2, WH = WALL, MW = 2 * K;
-            var S = new MapSource { name = small ? SmallName : "Tầng 0", ceil = CEIL, climbMax = 8, wallH = WH, copyK = K };
+            float HX = W / 2 * K, HZ = OFF * K * 2, WH = WALL, MW = 2 * K;
+            var S = new MapSource { name = "Tầng 0", ceil = CEIL, climbMax = 8, wallH = WH, copyK = K };
             foreach (var cp in COPIES) S.copies.Add((cp.x, cp.z, cp.rot));
             void box(float x, float y, float z, float w, float h, float d, string mat = "l0paper", bool collide = true, bool visual = true, bool noTop = false, string top = null, bool fallback = false)
             {
@@ -89,7 +84,6 @@ namespace TDM.Core
             // vách giữa hai bản: dày 2 m, 4 cửa rộng 7 m
             float[] DOORS = { -38 * K, -17 * K, 3 * K, 30 * K }; float DW = 7 * K;
             void mid(float x, float w) { wall(x, 0, w, MW, 0, WH); box(x, WH - 0.12f, 0, w + 0.1f, 0.12f, MW + 0.1f, "l0base", collide: false, top: "wallCap"); }
-            if (!small)
             {
                 float s = -HX;
                 foreach (var d in DOORS)
@@ -115,11 +109,8 @@ namespace TDM.Core
             bool clear(float x, float z, float w, float d, float gap = 1)
             {
                 foreach (var q in solids) if (MathF.Max(MathF.Max(q[0] - (x + w / 2), (x - w / 2) - q[2]), MathF.Max(q[1] - (z + d / 2), (z - d / 2) - q[3])) < gap) return false;
-                return MathF.Abs(x) + w / 2 <= HX - gap && MathF.Abs(z) + d / 2 <= HZ - gap && (small || MathF.Abs(z) - d / 2 >= MW / 2 + gap);
+                return MathF.Abs(x) + w / 2 <= HX - gap && MathF.Abs(z) + d / 2 <= HZ - gap && MathF.Abs(z) - d / 2 >= MW / 2 + gap;
             }
-            var TASKS = small ? TASKS_SMALL : Level0.TASKS;
-            // map nhỏ: chừa chỗ cho trạm điện ở góc (không đặt thùng đè lên)
-            if (small) foreach (var t in TASKS) { var (wx, wz) = ToWorld(COPIES[0], t[0], t[1]); solids.Add(new[] { wx - 2.5f, wz - 2.5f, wx + 2.5f, wz + 2.5f }); }
             void put(float x, float y, float z, float w, float h, float d, string mat) { box(x, y, z, w, h, d, mat); if (y < 0.1f) solids.Add(new[] { x - w / 2, z - d / 2, x + w / 2, z + d / 2 }); }
             foreach (var cp in COPIES) foreach (var (type, lx, lz, hh) in PROPS)
                 {
@@ -163,7 +154,7 @@ namespace TDM.Core
                 }
             var (sx, sz) = ToWorld(COPIES[0], SPAWN[0], SPAWN[1]);
             for (int k = 0; k < 10; k++) { float a = k / 10f * MathX.TAU; S.markers.monkey.Add(new V3(sx + MathF.Cos(a) * 2.6f, 0.1f, sz + MathF.Sin(a) * 2.6f)); }
-            var (msx, msz) = small ? ToWorld(COPIES[0], MON_SMALL[0], MON_SMALL[1]) : ToWorld(COPIES[1], SPAWN[0], SPAWN[1]); S.markers.monster.Add(new V3(msx, 0.1f, msz));
+            var (msx, msz) = ToWorld(COPIES[1], SPAWN[0], SPAWN[1]); S.markers.monster.Add(new V3(msx, 0.1f, msz));
             foreach (var cp in COPIES) foreach (var t in TASKS) { var (wx, wz) = ToWorld(cp, t[0], t[1]); S.markers.task.Add(new V3(wx, 0, wz)); }
             foreach (var cp in COPIES) foreach (var g in GUNS) { var (wx, wz) = ToWorld(cp, g[0], g[1]); S.markers.gun.Add(new V3(wx, 0, wz)); }
             float ext = HZ + 8, exX = HX + 8;

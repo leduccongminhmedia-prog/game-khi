@@ -9,19 +9,13 @@ public class Member { public User user; public Conn conn; public string vote; pu
 public class Room
 {
     // ---------------- bản đồ: mỗi ván cần một bản riêng (cổng thay đổi trong ván). Giữ lại vài bản để dùng lại.
-    // bản 12: có thêm map nhỏ "Tầng 0 nhỏ" cho phòng 3–5 người thật
-    static readonly Stack<World> pool = new(), poolS = new();
-    static readonly Stack<World> poolK = new();
-    public const bool KHO_ON = false; // bản 18: bật lại khi map Kho tối đã sửa xong
-    static World TakeWorld(bool small = false, bool kho = false) { var p = kho ? poolK : small ? poolS : pool; return p.Count > 0 ? p.Pop() : Game.SetupWorld(kho ? Level1.Build() : Level0.Build(small)); }
-    static void GiveWorld(World w) { if (w.src.id == "ngau" || w.src.id == "ma") return; var p = w.src.name == Level1.Name ? poolK : w.src.name == Level0.SmallName ? poolS : pool; if (p.Count < 2) p.Push(w); } // bản 26: map Mê cung mỗi ván một kiểu, không giữ lại
-    // bản 26: map Mê cung dựng sẵn ở luồng khác trong lúc phòng chờ đếm ngược (dựng mất khoảng 0,1 giây, không làm khựng các phòng khác)
-    Task<World> preWorld; uint preSeed;
-    void PreBuild() { if (preWorld != null) return; preSeed = Level2.NewSeed(); uint sd = preSeed; preWorld = Task.Run(() => Game.SetupWorld(Level2.BuildRandom(sd))); }
-    World TakeRandom() { if (preWorld == null) PreBuild(); var w = preWorld.Result; preWorld = null; return w; }
-    public static void WarmWorlds() { GiveWorld(TakeWorld()); GiveWorld(TakeWorld(true)); }
+    // bản 28: chỉ còn map gốc Tầng 0 (bỏ Tầng 0 nhỏ, Kho tối, Mê cung, map tự xếp)
+    static readonly Stack<World> pool = new();
+    static World TakeWorld() => pool.Count > 0 ? pool.Pop() : Game.SetupWorld(Level0.Build());
+    static void GiveWorld(World w) { if (pool.Count < 2) pool.Push(w); }
+    public static void WarmWorlds() { GiveWorld(TakeWorld()); }
 
-    const int PLAYERS = 10, SMALL_MIN = 3, SMALL_MAX = 5; const string DIFF = "vua"; const float LOBBY_WAIT = 15, LOBBY_FAST = 5, END_WAIT = 9;
+    const int PLAYERS = 10; const string DIFF = "vua"; const float LOBBY_WAIT = 15, LOBBY_FAST = 5, END_WAIT = 9;
     const float SEE_NEAR = 18, SEE_FAR = 95, SEE_KEEP = 0.75f; // quái chỉ nhận vị trí khỉ nó có thể nhìn thấy
     const string CODE_CH = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -30,8 +24,8 @@ public class Room
     public readonly Dictionary<long, Member> members = new();
     public long? host; public string state = "lobby"; public float count = -1;
     // bản 14: phòng riêng có mật khẩu và luật của chủ phòng (0 / "" = mặc định)
-    public string pass; public readonly HashSet<long> invited = new(); public int rTime, rMons = 1; public string rMap = ""; public bool rTraitor; // bản 26: rMap thêm "ngau" (Mê cung) và "ma:<mã>" (map tự làm); rTraitor: có khỉ phản bội
-    public bool duel; // bản 15: khởi động 1 chọi 1 (3 phút, map nhỏ, không tính chuối hay điểm hạng)
+    public string pass; public readonly HashSet<long> invited = new(); public int rTime, rMons = 1; public bool rTraitor; // bản 26: rTraitor: có khỉ phản bội
+    public bool duel; // bản 15: khởi động 1 chọi 1 (3 phút, map Tầng 0, không tính chuối hay điểm hạng)
     public string chal; // bản 27: phòng thử thách tuần (luật lạ), không tính điểm hạng
     public double AvgRp() => members.Count == 0 ? 1000 : members.Values.Average(m => (double)m.user.rp);
     public readonly List<ChatRec> chat = new();
@@ -42,7 +36,7 @@ public class Room
     readonly Dictionary<int, float> seen = new(); readonly Dictionary<long, (string coins, string picks, string bods, string crates, string sn, float snT)> last = new();
     public ReplayRec rec; // bản 26: ghi ván để phát lại
     readonly List<Ev> pendingEv = new(); readonly HashSet<long> afk = new();
-    float endT, acc; int snapK; bool rewarded, preSkip;
+    float endT, acc; int snapK; bool rewarded;
 
     public Room(Hub hub, bool priv)
     {
@@ -53,7 +47,7 @@ public class Room
     public JObj Info()
     {
         var pl = members.Values.Select(m => (object)new JObj { ["id"] = m.user.id, ["name"] = m.user.display, ["av"] = m.user.avatarVer, ["vote"] = m.vote, ["voice"] = m.user.agegrp == "adult", ["inGame"] = G != null && byUid.ContainsKey(m.user.id), ["title"] = hub.TitleOf(m.user) }).ToList();
-        return new JObj("room") { ["code"] = code, ["priv"] = priv, ["host"] = host, ["state"] = state, ["count"] = count < 0 ? null : (object)(int)MathF.Ceiling(count), ["players"] = pl, ["max"] = Proto.ROOM_MAX, ["locked"] = pass != null, ["duel"] = duel, ["chal"] = chal, ["rules"] = priv ? new JObj { ["time"] = rTime, ["map"] = rMap, ["monsters"] = rMons, ["traitor"] = rTraitor } : null };
+        return new JObj("room") { ["code"] = code, ["priv"] = priv, ["host"] = host, ["state"] = state, ["count"] = count < 0 ? null : (object)(int)MathF.Ceiling(count), ["players"] = pl, ["max"] = Proto.ROOM_MAX, ["locked"] = pass != null, ["duel"] = duel, ["chal"] = chal, ["rules"] = priv ? new JObj { ["time"] = rTime, ["monsters"] = rMons, ["traitor"] = rTraitor } : null };
     }
     public void Broadcast(JObj msg, Func<Member, bool> filter = null)
     {
@@ -139,21 +133,13 @@ public class Room
             if (pick.Count == 0) pick = Enumerable.Range(0, roles.Count).Where(i => i != mi && roles[i] != "cub").ToList();
             mi2 = pick.Count > 0 ? pick[Random.Shared.Next(pick.Count)] : -1;
         }
-        bool small = priv && rMap == "nho" ? humans.Count <= SMALL_MAX : priv && (rMap == "tam" || (rMap == "kho" && KHO_ON)) ? false : humans.Count >= SMALL_MIN && humans.Count <= SMALL_MAX;
-        // bản 15: map thứ hai "Kho tối": chủ phòng riêng chọn, phòng công khai đông người thì 35% vào Kho tối
-        bool kho = KHO_ON && !small && (priv ? rMap == "kho" : Random.Shared.NextDouble() < 0.35); // bản 18: Kho tối tạm tắt (lỗi hình trên điện thoại)
-        if (duel) { small = true; kho = false; mode = "song"; mons = 1; mi2 = -1; mi = roles.Count > 0 && roles[0] == "mon" ? 0 : roles.Count > 0 && roles[0] == "cub" ? -1 : Random.Shared.NextDouble() < 0.5 ? 0 : -1; }
+        if (duel) { mode = "song"; mons = 1; mi2 = -1; mi = roles.Count > 0 && roles[0] == "mon" ? 0 : roles.Count > 0 && roles[0] == "cub" ? -1 : Random.Shared.NextDouble() < 0.5 ? 0 : -1; }
         // bản 13: bot giỏi theo trình người chơi: cấp trung bình 1–4 = Dễ, 5–11 = Vừa, từ 12 = Khó
         double avgLv = ms.Average(m => Progress.Level(m.user.coins));
         string diff = avgLv < 5 ? "de" : avgLv < 12 ? DIFF : "kho";
-        // bản 26: map Mê cung (phòng riêng chọn, phòng công khai 60% từ bản 27), map tự làm theo mã của chủ phòng
-        World world;
-        if (!duel && priv && rMap.StartsWith("ma:") && Level2.Decode(rMap.Substring(3), out var cells, out var cseed) && Level2.Problem(cells, false) == null) world = Game.SetupWorld(Level2.Build(cells, cseed, true));
-        else if (!duel && ((priv && rMap == "ngau") || (!priv && preWorld != null))) world = TakeRandom();
-        else world = TakeWorld(small, kho);
-        int players = duel ? 2 : (world.src.id == "tam" && small) ? SMALL_MAX : Math.Min(12, Math.Max(PLAYERS, humans.Count + mons));
+        World world = TakeWorld();
+        int players = duel ? 2 : Math.Min(12, Math.Max(PLAYERS, humans.Count + mons));
         var g = new Game(world, new GameOpts { mode = mode, diff = diff, players = players, humans = humans, monsterIdx = mi, monsterIdx2 = mi2, monsters = mons, time = duel ? 180 : priv ? rTime : 0, lowGore = Hub.Region.lowGore, events = !duel, duel = duel, traitor = !duel && priv && rTraitor && mode != "nhiem", challenge = duel ? null : chal });
-        if (preWorld != null && world.src.id != "ngau") { var pw = preWorld; preWorld = null; } // bỏ bản dựng sẵn không dùng tới
         rec = new ReplayRec(g);
         byUid.Clear(); inputs.Clear(); role0.Clear(); afk.Clear(); seen.Clear(); last.Clear(); pendingEv.Clear();
         foreach (var c in g.chars) if (c.uid != null && long.TryParse(c.uid, out long id)) { byUid[id] = c; role0[id] = c.Kind; inputs[id] = new InBox(); }
@@ -232,8 +218,6 @@ public class Room
         {
             if (count > 0)
             {
-                if (!priv && !duel && count < 6 && preWorld == null && !preSkip) { if (Random.Shared.NextDouble() < 0.6) PreBuild(); preSkip = true; } // bản 27: 60% ván công khai vào Mê cung (rộng 9 x 6 phòng)
-                if (priv && rMap == "ngau" && count < 6 && preWorld == null) PreBuild();
                 float before = MathF.Ceiling(count); count -= dt;
                 if (count <= 0) Begin(); else if (MathF.Ceiling(count) != before) Sync();
             }
@@ -439,7 +423,7 @@ public class Room
     }
     void ToLobby()
     {
-        if (G != null) { GiveWorld(G.world); G = null; } preSkip = false; rec = null;
+        if (G != null) { GiveWorld(G.world); G = null; } rec = null;
         foreach (var uid in members.Where(kv => kv.Value.Dead).Select(kv => kv.Key).ToList()) members.Remove(uid);
         if (members.Count == 0) { Close(); return; }
         if (host == null || !members.ContainsKey(host.Value)) host = members.Keys.First();

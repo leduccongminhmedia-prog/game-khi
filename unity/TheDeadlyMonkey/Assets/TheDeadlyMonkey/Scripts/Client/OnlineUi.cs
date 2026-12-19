@@ -268,10 +268,9 @@ namespace TDM.Client
                 foreach (var o in opts) { var ov = o.v; var b = Btn(row, L(o.vi, o.en), () => SetRule(key, ov), "opt", 18, 118, 44, false); rRuleBtn.Add((b, key, ov)); }
             }
             RuleRow("Thời gian", "Time", "time", new (string, string, object)[] { ("Mặc định", "Default", 0), ("3 phút", "3 min", 180), ("5 phút", "5 min", 300), ("7 phút", "7 min", 420) });
-            RuleRow("Bản đồ", "Map", "map", new (string, string, object)[] { ("Tự chọn", "Auto", ""), ("Tầng 0", "Level 0", "tam"), ("Tầng 0 nhỏ", "Small", "nho"), ("Mê cung", "Maze", "ngau") }); // bản 18: Kho tối tạm tắt; bản 26: thêm Mê cung ghép ngẫu nhiên
+            // bản 28: bỏ hàng chọn bản đồ: mọi ván chơi map gốc Tầng 0
             RuleRow("Số quái", "Monsters", "monsters", new (string, string, object)[] { ("1 quái", "1", 1), ("2 quái", "2", 2) });
             RuleRow("Phản bội", "Traitor", "traitor", new (string, string, object)[] { ("Tắt", "Off", 0), ("Có 1 khỉ phản bội", "1 traitor cub", 1) });
-            RoomMapRow(rRules);
             var pr = Row(rRules, 46, 6); var pl0 = Txt(pr, L("Mật khẩu", "Password"), 17, Theme.Mut, TextAnchor.MiddleLeft, true, "l", false); LE(pl0, 120, 40);
             roomPass = Field(pr, L("để trống = không khoá", "empty = open"), 300, 44, false, 12);
             Btn(pr, L("Đặt", "Set"), () => SetRule("pass", roomPass.text.Trim()), "sec", 16, 110, 42, false);
@@ -311,7 +310,6 @@ namespace TDM.Client
                     SetOn(b, isOn); b.interactable = host == Net.MyId && st == "lobby";
                 }
             if (roomPass) roomPass.transform.parent.gameObject.SetActive(priv && host == Net.MyId);
-            RenderRoomMap(priv, host == Net.MyId && st == "lobby");
             var pl = Json.A(room.GetValueOrDefault("players")) ?? new List<object>();
             rState.text = st == "playing" ? T("Ván đang chơi") : Json.IsNum(cnt) ? (I18n.En ? "Starting in " : "Bắt đầu sau ") + Json.I(cnt) + "s · " + pl.Count + "/" + Proto.ROOM_MAX
                 : (host == Net.MyId ? T("Bấm Bắt đầu khi đủ người") : T("Đợi chủ phòng bắt đầu")) + " · " + pl.Count + "/" + Proto.ROOM_MAX;

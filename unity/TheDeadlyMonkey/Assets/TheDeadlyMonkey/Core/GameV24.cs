@@ -35,14 +35,15 @@ namespace TDM.Core
             V3 side = new V3(fl.z, 0, -fl.x);
             V3 c = new V3(p.x, MathF.Max(p.y, m.pos.y) + BODY_R + 0.05f, p.z);
             if (how == -2) c = new V3(p.x - fl.x * (BODY_R + 0.05f), p.y, p.z - fl.z * (BODY_R + 0.05f)); // dính tường rồi tuột xuống
-            int arms = opts.lowGore ? 0 : how == Kill.Crush ? 1 : how == -1 ? 2 : 1;
+            int arms = opts.lowGore ? 0 : 2; // bản 28: giết kiểu nào cũng rơi cả hai tay và để lại xác (ít máu: chỉ có xác)
             V3 v = how == Kill.Slam ? fl * 1.5f + new V3(0, 1.5f, 0) : how == -2 ? fl * -1.2f : how == -1 ? fl * 3 + new V3(0, 2.5f, 0) : V3.Zero;
             var corpse = AddBody(0, m, 0, c, v, m.yaw);
             for (int i = 0; i < arms; i++)
             {
                 int sd = i == 0 ? (Rng.F() < 0.5f ? 1 : 2) : (corpse.off == 1 ? 2 : 1);
                 corpse.off |= sd;
-                V3 sv = side * (sd == 1 ? -1 : 1) * Rng.F(2.5f, 4.5f) + fl * Rng.F(0.5f, 2.5f) + new V3(0, Rng.F(2.5f, 4.5f), 0);
+                float sk = how == Kill.Tear ? 1.6f : 1; // cầm 2 tay xé: hai tay văng mạnh sang hai bên
+                V3 sv = side * (sd == 1 ? -1 : 1) * Rng.F(2.5f, 4.5f) * sk + fl * Rng.F(0.5f, 2.5f) + new V3(0, Rng.F(2.5f, 4.5f), 0);
                 AddBody(1, m, sd, new V3(c.x, c.y + 0.25f, c.z), sv, m.yaw);
             }
             // bóp nát trên tay: quái vẫn cầm xác sau đòn
@@ -52,19 +53,7 @@ namespace TDM.Core
         // Tóm khi không có khỉ trong tầm: nhặt xác / cánh tay gần nhất trước mặt
         bool TryPickBody(Char c)
         {
-            if (c.limb != 0 || c.holding != null || bodies.Count == 0) return false;
-            V3 a = Center(c), fw = Fwd(c); Body best = null; float bd = 1e9f;
-            foreach (var b in bodies)
-            {
-                if (b.by >= 0) continue;
-                float dx = b.p.x - a.x, dz = b.p.z - a.z, dy = b.p.y - c.pos.y, d = Hyp2(dx, dz);
-                if (d > BODY_REACH + c.r || dy > 2.2f || dy < -1.2f) continue;
-                if (d > 0.7f && (dx * fw.x + dz * fw.z) / d < 0.2f) continue;
-                if (!world.Los(Eye(c), b.p)) continue;
-                float s = d - (b.kind == 0 ? 0.25f : 0); // ưu tiên xác hơn cánh tay khi gần như nhau
-                if (s < bd) { bd = s; best = b; }
-            }
-            if (best == null) return false;
+            var best = BodyInReach(c); if (best == null) return false;
             best.by = c.id; best.rest = false; best.v = V3.Zero; c.limb = best.id + 1; c.grabCd = 0.4f;
             Sfx("grab", best.p); Push(new Ev("bodyPick") { id = c.id, s = best.id });
             if (c.isPlayer) Banner(c.id, best.kind == 0 ? "ĐANG CẦM XÁC" : "ĐANG CẦM CÁNH TAY");
@@ -158,17 +147,23 @@ namespace TDM.Core
         // xác / cánh tay gần trước mặt quái mà Tóm sẽ nhặt (cho nút chạm và gợi ý), null nếu không có
         public Body BodyInReach(Char c)
         {
-            if (c == null || c.limb != 0 || c.holding != null) return null;
-            V3 a = Center(c), fw = Fwd(c);
+            // bản 28: xác và cánh tay cùng một cách chọn: cái gần nhất ngay trước hướng nhìn (lệch góc cộng thêm khoảng cách),
+            // nên chữ "Nhặt xác / Nhặt tay" trên nút luôn đúng với thứ sẽ nhặt
+            if (c == null || c.limb != 0 || c.holding != null || bodies.Count == 0) return null;
+            float yw = c.isPlayer && c.inp.lookYaw.HasValue ? c.inp.lookYaw.Value : c.yaw;
+            V3 a = Center(c), fw = new V3(MathF.Sin(yw), 0, MathF.Cos(yw)); Body best = null; float bd = 1e9f;
             foreach (var b in bodies)
             {
                 if (b.by >= 0) continue;
                 float dx = b.p.x - a.x, dz = b.p.z - a.z, dy = b.p.y - c.pos.y, d = Hyp2(dx, dz);
                 if (d > BODY_REACH + c.r || dy > 2.2f || dy < -1.2f) continue;
-                if (d > 0.7f && (dx * fw.x + dz * fw.z) / d < 0.2f) continue;
-                return b;
+                float cs = d > 0.01f ? (dx * fw.x + dz * fw.z) / d : 1;
+                if (d > 0.7f && cs < 0.2f) continue;
+                if (!world.Los(Eye(c), b.p)) continue;
+                float s = d + (1 - cs) * 1.5f;
+                if (s < bd) { bd = s; best = b; }
             }
-            return null;
+            return best;
         }
     }
 }

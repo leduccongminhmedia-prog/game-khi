@@ -311,7 +311,7 @@ namespace TDM.Core
             if (c.stunT > 0) { ai.path = null; return; }
             if (c.holding != null)
             {
-                if (!ai.hasPlan) { ai.hasPlan = true; float kr = Rng.F(); ai.killPick = kr < 0.4f ? Kill.Throw : kr < 0.75f ? Kill.Slam : Kill.Crush; ai.atkT = Rng.F(0.9f, 1.9f); }
+                if (!ai.hasPlan) { ai.hasPlan = true; float kr = Rng.F(); ai.killPick = kr < 0.35f ? Kill.Throw : kr < 0.6f ? Kill.Slam : kr < 0.8f ? Kill.Crush : Kill.Tear; ai.atkT = Rng.F(0.9f, 1.9f); if (ai.killPick == Kill.Tear) c.hand2 = true; } // bản 28: bot đôi khi cầm 2 tay xé đôi
                 ai.atkT -= dt;
                 if (ai.atkT <= 0)
                 {

@@ -25,7 +25,7 @@ namespace TDM.Client
     public partial class Ui
     {
         static readonly Color Bone = Cv.Hex(0xECE8DF), Ash = Cv.Hex(0xA1A1AA), Amber = Cv.Hex(0xEAB308), ChipBg = new Color(0.043f, 0.051f, 0.059f, 0.78f);
-        RectTransform lobFriends; Text lobName, lobBan, lobRank, lobStats, lobNews, lobRoleT, lobFriendT, lobFriendN; Image lobRankDot, lobDailyDot; RectTransform lobFriendBadge; Button lobUpg; Text lobUpgT;
+        RectTransform lobFriends; Text lobName, lobLv, lobBan, lobRank, lobNews, lobRoleT, lobFriendT, lobFriendN; Image lobRankDot, lobDailyDot; RectTransform lobFriendBadge; Button lobUpg; Text lobUpgT;
         bool lobDailyReady;
 
         static Image LChip(Transform p, float w, float h)
@@ -90,10 +90,13 @@ namespace TDM.Client
 
             // ---- thanh trên phải: tên (bấm = Hồ sơ), ví chuối, hạng, Nâng cấp
             var tr = New("tr", s); At(tr, 1, 1, 1100, 74, -40, -28, 1, 1); HList(tr, 16, 0, TextAnchor.MiddleRight);
-            var nc = LChip(tr, 330, 74); HList(nc, 12, 18, TextAnchor.MiddleCenter);
+            // bản 28: ảnh đại diện + tên + cấp, bấm vào mở Hồ sơ
+            var nc = LChip(tr, 360, 74); HList(nc, 10, 8, TextAnchor.MiddleLeft);
             var nb = nc.gameObject.AddComponent<Button>(); nb.targetGraphic = nc; nb.onClick.AddListener(() => { OnClickSfx?.Invoke(); ProfileModal(); });
-            lobName = Txt(nc.transform, "", 26, Bone, TextAnchor.MiddleLeft, true, "n", false); lobName.font = FHead; LE(lobName, -1, 64, 1); lobName.horizontalOverflow = HorizontalWrapMode.Overflow;
-            var pen = New("pen", nc.transform); LE(pen, 26, 26); var pb = Img(pen, Ash, null, "p"); At(pb.rectTransform, 0.5f, 0.5f, 6, 26, 0, 0); pb.rectTransform.localRotation = Quaternion.Euler(0, 0, -40); pb.raycastTarget = false;
+            lobAv = AvatarCircle(nc.transform, 58, 3);
+            var ncol = New("ncol", nc.transform); VList(ncol, 0, 0, TextAnchor.MiddleLeft); LE(ncol, -1, 64, 1);
+            lobName = Txt(ncol, "", 24, Bone, TextAnchor.MiddleLeft, true, "n", false); lobName.font = FHead; LE(lobName, -1, 34); lobName.horizontalOverflow = HorizontalWrapMode.Overflow;
+            lobLv = Txt(ncol, "", 17, Amber, TextAnchor.MiddleLeft, true, "lv", false); LE(lobLv, -1, 24); lobLv.raycastTarget = false;
             var wc = LChip(tr, 560, 74); HList(wc, 12, 18, TextAnchor.MiddleLeft);
             if (UiArt.Get("nap/bar.png")) { var bb = BananaBar(wc.transform, 196); lobBan = bb.GetComponentInChildren<Text>(); } // bản 24: thanh đếm chuối của bạn, "+" mở Nạp chuối
             else
@@ -115,8 +118,7 @@ namespace TDM.Client
             var ttl = UiArt.Get("lobby/title_choi_online.png");
             if (ttl && !I18n.En) { var ti = Img(col, Color.white, ttl, "title"); ti.preserveAspect = true; LE(ti, 560, 560f * ttl.rect.height / ttl.rect.width); }
             else { var tt = Txt(col, L("CHƠI ONLINE", "PLAY ONLINE"), 80, Bone, TextAnchor.MiddleLeft, true, "title", false); tt.font = FHead; LE(tt, 600, 104); var ts = tt.gameObject.AddComponent<Shadow>(); ts.effectColor = new Color(0, 0, 0, 0.8f); ts.effectDistance = new Vector2(3, -4); }
-            var sc = LChip(col, 600, 48); sc.raycastTarget = false;
-            lobStats = Txt(sc.transform, "", 22, Bone, TextAnchor.MiddleCenter, false, "s", false); Fill(lobStats.rectTransform, 10, 0, 10, 0); lobStats.horizontalOverflow = HorizontalWrapMode.Overflow;
+            // bản 28: bỏ dải thống kê ở sảnh (đã có trong Hồ sơ)
             var g1 = New("g1", col); LE(g1, -1, 2);
             LBtn(col, "btn_red", L("VÀO PHÒNG CÔNG KHAI", "JOIN PUBLIC ROOM"), 38, 600, 104, () => JoinRoom("room.quick", null), "ic_phong_cong_khai");
             LBtn(col, "btn_steel", L("TẠO PHÒNG RIÊNG", "CREATE PRIVATE ROOM"), 36, 600, 92, CreateModal);
@@ -154,23 +156,21 @@ namespace TDM.Client
             oMsg = Txt(s, "", 24, Theme.Green, TextAnchor.MiddleCenter, true, "msg", false); At(oMsg.rectTransform, 1, 0, 1008, 36, -40, 190, 1, 0); Outline(oMsg, 2);
         }
 
-        Text lobAge;
+        Text lobAge; RawImage lobAv; string lobAvKey;
         void RenderLobby17()
         {
             if (lobAge && lobAge.text != Net.AgeLabel) lobAge.text = Net.AgeLabel;
             var u = Net.user; if (u == null || !lobName) return;
             lobName.text = Json.S(u.GetValueOrDefault("display"));
+            if (lobLv) lobLv.text = L("Cấp ", "Level ") + Progress.Level((long)Json.Num(u.GetValueOrDefault("coins"))) + L("  ·  Hồ sơ", "  ·  Profile");
+            string avKey = Json.Num(u.GetValueOrDefault("id")) + ":" + Json.I(u.GetValueOrDefault("av")) + ":" + Prefs.fur + Prefs.hat + Prefs.scarf;
+            if (avKey != lobAvKey) { lobAvKey = avKey; PaintAvatar(lobAv, u); }
             lobBan.text = (u.ContainsKey("bal") ? (long)Json.Num(u["bal"]) : Prefs.bal).ToString(); // bản 24: thanh chuối hiện ví tiêu được (giống màn Nạp, cửa hàng)
             string tier = Json.S(u.GetValueOrDefault("tier"));
             bool hasRp = u.ContainsKey("rp");
             lobRank.text = hasRp ? TierName(tier) + " " + (long)Json.Num(u["rp"]) : "";
             Show(lobRankDot, hasRp); if (hasRp && ColorUtility.TryParseHtmlString(TierColor(tier), out var tc)) lobRankDot.color = tc;
             lobUpgT.text = Net.Guest ? L("Nâng cấp", "Upgrade") : L("Nạp", "Top up");
-            int g = Json.I(u.GetValueOrDefault("games")), w = Json.I(u.GetValueOrDefault("wins"));
-            string N(object v) => "<color=#EAB308><b>" + v + "</b></color>";
-            string dotS = "  <color=#6b6b73>•</color>  ";
-            lobStats.text = N(g) + L(" Ván", " games") + dotS + N((g > 0 ? Mathf.RoundToInt(100f * w / g) : 0) + "%") + L(" Thắng", " won") + dotS + N(Json.I(u.GetValueOrDefault("resc"))) + L(" Cứu", " rescues") + dotS
-                + N(Json.I(u.GetValueOrDefault("esc"))) + L(" Thoát", " escapes") + dotS + N(Json.I(u.GetValueOrDefault("mg"))) + L(" Quái", " as monster") + dotS + N(Json.I(u.GetValueOrDefault("catch"))) + L(" Bắt khỉ", " catches");
             string grp = Net.Group;
             string news = NewsLine() + PlayLine();
             if (Net.Guest) news += (news.Length > 0 ? "  ·  " : "") + L("Tài khoản khách: bấm Nâng cấp để giữ tiến trình", "Guest account: tap Upgrade to keep progress");

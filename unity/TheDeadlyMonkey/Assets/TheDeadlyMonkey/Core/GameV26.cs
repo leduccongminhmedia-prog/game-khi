@@ -34,11 +34,10 @@ namespace TDM.Core
         {
             var M = world.markers;
             V3 start = M.monkey.Count > 0 ? M.monkey[0] : V3.Zero;
-            bool small = world.src.name == Level0.SmallName;
             var keepOff = new List<V3>(); keepOff.AddRange(M.exit.Select(e => e.p)); keepOff.AddRange(tasks.Select(s => s.p)); keepOff.AddRange(lockers.Select(l => l.p));
             bool Clear(int k, float d) => keepOff.All(q => Hyp2(nav.X[k] - q.x, nav.Z[k] - q.z) > d);
             // thùng gỗ
-            var cp = M.crates.Count > 0 ? M.crates.ToList() : Spread(nav, monkeyReach, small ? 5 : 9, 12, k => nav.Y[k] < 0.5f && nav.HEAD[k] > 3 && nav.ok[k] == 1 && nav.pen[k] < 0.5f && Clear(k, 5));
+            var cp = M.crates.Count > 0 ? M.crates.ToList() : Spread(nav, monkeyReach, 9, 12, k => nav.Y[k] < 0.5f && nav.HEAD[k] > 3 && nav.ok[k] == 1 && nav.pen[k] < 0.5f && Clear(k, 5));
             foreach (var p in cp) AddCrate(p);
             // thang máy: map có chỗ đặt sẵn, Tầng 0 thì tìm chỗ trống 6 x 6 m
             if (M.elev.Count > 0) foreach (var e in M.elev) AddElev(e.p, e.yaw);
@@ -66,11 +65,11 @@ namespace TDM.Core
                 if (kp.Count > 0) { cardP = kp[0]; cardOn = true; }
             }
             // nắp cống
-            var hp = M.hatch.Count > 0 ? M.hatch.ToList() : Spread(nav, monkeyReach, small ? 1 : 2, 30, k => nav.Y[k] < 0.3f && nav.HEAD[k] > 3 && nav.ok[k] == 1 && Clear(k, 10) && Hyp2(nav.X[k] - start.x, nav.Z[k] - start.z) > 26);
+            var hp = M.hatch.Count > 0 ? M.hatch.ToList() : Spread(nav, monkeyReach, 2, 30, k => nav.Y[k] < 0.3f && nav.HEAD[k] > 3 && nav.ok[k] == 1 && Clear(k, 10) && Hyp2(nav.X[k] - start.x, nav.Z[k] - start.z) > 26);
             foreach (var p in hp) hatches.Add(new Hatch { p = new V3(p.x, 0, p.z) });
             // vũng nước dột
             if (M.puddles.Count > 0) puddles.AddRange(M.puddles.Select(a => (float[])a.Clone()));
-            else foreach (var p in Spread(nav, monkeyReach, small ? 2 : 4, 18, k => nav.Y[k] < 0.3f && nav.HEAD[k] > 3 && Clear(k, 6))) puddles.Add(new[] { p.x, p.z, 1.4f + Rng.F(0.6f) });
+            else foreach (var p in Spread(nav, monkeyReach, 4, 18, k => nav.Y[k] < 0.3f && nav.HEAD[k] > 3 && Clear(k, 6))) puddles.Add(new[] { p.x, p.z, 1.4f + Rng.F(0.6f) });
             hazeNext = M.haze.Select(_ => t + Rng.F(25, 45)).ToArray();
             exitLock = new float[M.exit.Count];
             // khỉ phản bội

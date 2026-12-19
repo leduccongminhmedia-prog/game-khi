@@ -156,6 +156,28 @@ Nút cảm ứng chỉ hiện ở bản điện thoại; bản máy tính vẫn 
 - Nhập mã quà và Mời bạn chuyển vào bảng Hồ sơ. Đăng xuất tài khoản khách sẽ hỏi lại vì sẽ mất tài khoản.
 - Chơi thử offline vẫn ở menu chính.
 
+## Bản 28 (chỉ giữ map gốc, cầm 1 tay / 2 tay, rơi tay và xác, bảng chơi offline gọn, màn Hồ sơ mới)
+
+Bản đồ:
+- **Chỉ còn map gốc Tầng 0** (map Backrooms của bạn, ghép hai bản như từ đầu). Đã bỏ Tầng 0 nhỏ, Kho tối, Mê cung ngẫu nhiên, màn tự xếp bản đồ và mã map TDM1, cùng mọi chỗ chọn map (chơi thử offline, phòng riêng, máy chủ tự chọn, thử thách tuần, 1 chọi 1). Phòng 3–5 người giờ cũng chơi Tầng 0, bot lấp đủ chỗ.
+- Vẫn còn trên Tầng 0: thùng gỗ, thang máy cần thẻ, nắp cống, vũng nước, khỉ phản bội, 2 quái, bộ đàm, sổ tay, bẫy dán.
+- Phải bỏ theo map: tường mỏng phá được và lỗ thông gió (chỉ Mê cung có), phòng khói, quầng sáng đèn trần và nẹp chân tường của bản 27 (đồ hoạ riêng của Mê cung).
+- Mã cũ vẫn nằm trong lịch sử GitHub (bản 27, commit a4b7809) nếu muốn lấy lại.
+
+Quái cầm khỉ:
+- **Cầm 1 tay / 2 tay trở lại:** đang cầm khỉ, bấm chuột phải (điện thoại: nút "Cầm 2 tay" / "Cầm 1 tay" ở chỗ nút Tóm) để đổi. 1 tay đi nhanh hơn (70% tốc độ, leo 80%); 2 tay chậm hơn (55%, leo 60%) và Tấn công thành xé. Dứt tay vẫn bỏ.
+- **Giết khỉ kiểu nào cũng rơi hai cánh tay và để lại xác** (chế độ ít máu: chỉ có xác). Quái nhặt một trong hai bằng Tóm, Tấn công để ném, Thả để đặt xuống. Khi có cả xác và tay ở gần, nhặt cái gần nhất ngay trước hướng nhìn; chữ trên nút luôn đúng với thứ sẽ nhặt.
+
+Giao diện:
+- **Bảng Chơi thử offline gọn lại:** mỗi lựa chọn một thanh chọn (Vai, Chế độ), phần "Tuỳ chọn thêm" (khỉ phản bội, số quái, luật thử thách) thu gọn sẵn và hiện tóm tắt; nút Bắt đầu to, Đóng nhỏ.
+- **Màn Hồ sơ mới** (bấm ảnh / tên ở góc trên phải sảnh): ảnh đại diện to, tên + nút Sửa tên, cấp và thanh kinh nghiệm, hạng, danh hiệu, 6 thẻ thống kê có biểu tượng, đồ đang mặc (chân dung khỉ con và quái), phần Tài khoản thu gọn ở cuối (đổi mật khẩu hoặc nâng cấp khách, email, mã quà, mời bạn, đăng xuất, xoá tài khoản).
+- **Ảnh đại diện:** chọn chân dung chụp từ bộ lông khỉ con hoặc da quái bạn có; ảnh gửi lên máy chủ (JPEG, tối đa 256 KB) nên máy khác cũng thấy. Chưa chọn thì hiện chân dung khỉ con đang mặc.
+- **Sảnh:** góc trên phải chỉ còn ảnh, tên và cấp; bỏ dải thống kê.
+
+Đã kiểm tra: biên dịch, luật chơi trên Tầng 0 (cả khỉ phản bội và ít máu), 50 ván bot ổn định, máy chủ và các bài thử mạng (có thử đổi tên, gửi / tải / xoá ảnh đại diện), 36 bài thử nút chạm (có 3 bài mới cho cầm 1 tay / 2 tay và xé), bố cục.
+
+Chưa kiểm được nếu không có Unity hay điện thoại: hình thật của chân dung ảnh đại diện (chụp lúc chạy), bố cục màn Hồ sơ và bảng chơi offline, cảm giác cầm 2 tay.
+
 ## Bản 27 (10 tính năng mới, ván dài hơn, map rộng hơn, sửa lỗi bản 26)
 
 Sửa lỗi từ ảnh chụp bản 26:

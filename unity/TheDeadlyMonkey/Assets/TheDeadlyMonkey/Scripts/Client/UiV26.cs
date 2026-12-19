@@ -1,5 +1,5 @@
 // Bản 26: chữ nhắc trong ván cho thùng gỗ, nắp cống, thang máy, khỉ phản bội; báo mạng yếu;
-// màn xem lại ván (góc nhìn quái); màn tự xếp bản đồ 7 x 5 ô (mã chia sẻ); ô nhập mã map trong phòng riêng; mã mời bản chơi thử kín.
+// màn xem lại ván (góc nhìn quái); mã mời bản chơi thử kín. (Bản 28: bỏ màn tự xếp bản đồ và mã map.)
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -17,7 +17,7 @@ namespace TDM.Client
 
         void BuildV26()
         {
-            BuildWeakNet(); BuildReplay(); BuildMapMaker();
+            BuildWeakNet(); BuildReplay();
             Net.OnBetaNeeded = BetaModal;
         }
 
@@ -153,146 +153,6 @@ namespace TDM.Client
             bool endNow = k >= 0.999f, endWas = repLast >= 0.999f; repLast = k;
             repFill.anchorMax = new Vector2(k, 1); repTime.text = R.RepTime;
             if (endNow != endWas) repPlay.text = endNow ? L("Xem lại", "Again") : R.repPause ? L("Chạy", "Play") : L("Dừng", "Pause");
-        }
-
-        // ---------------- tự xếp bản đồ
-        public static string myMapCode = ""; // mã map đang xếp (giữ trong lúc mở game, lưu lâu dài thì bấm Lưu lên máy chủ)
-        int[] mk = new int[Level2.N]; uint mkSeed; int mkPick = Level2.OPEN; string mkFrom = "menu";
-        readonly Button[] mkCell = new Button[Level2.N]; readonly List<(Button b, int t)> mkPal = new List<(Button, int)>();
-        InputField mkCodeIn; Text mkMsg; RectTransform mkSaved;
-        static readonly Color[] MK_COL =
-        {
-            new Color(0, 0, 0, 0.35f), Cv.Hex(0x8a7a42), Cv.Hex(0x7a6c3c), Cv.Hex(0x6e5f33), Cv.Hex(0x5f6a72), Cv.Hex(0x7a5530), Cv.Hex(0x3f6c80), Cv.Hex(0x6a6a6a),
-            Cv.Hex(0x806a50), Cv.Hex(0x2f8a45), Cv.Hex(0x3a6fb0), Cv.Hex(0x4b5a36), Cv.Hex(0xb08a20), Cv.Hex(0xa2232b), Cv.Hex(0xc0a030), Cv.Hex(0x707a80),
-        };
-        static string MkName(int t, bool shortN) => (shortN ? (I18n.En ? Level2.SHORT_EN : Level2.SHORT_VI) : (I18n.En ? Level2.NAME_EN : Level2.NAME_VI))[t];
-        void BuildMapMaker()
-        {
-            var s = Scr("mapmk", true, 1600, 940);
-            var pn = Panel(s, "panel"); At(pn.rectTransform, 0.5f, 0.5f, 1560, 900);
-            var col = New("col", pn.transform); Fill(col, 26, 20, 26, 20); VList(col, 10);
-            var head = Row(col, 56, 12);
-            var ht = HeadTxt(head, L("Tự xếp bản đồ", "Map maker"), 34, Theme.Gold, TextAnchor.MiddleLeft); LE(ht, -1, 52, 1);
-            Btn(head, L("Quay lại", "Back"), MapMakerBack, "sec", 20, 170, 50, false);
-            Note(col, L("Chọn loại phòng bên phải rồi bấm vào ô để đặt. Cần ít nhất: 1 Cửa ra ở mép, 1 Khỉ xuất phát, 1 Quái xuất phát, 1 Cầu dao. Các phòng phải nối liền nhau. Gửi mã cho bạn để chơi cùng map.",
-                     "Pick a room type on the right, then tap a cell. You need at least 1 Exit on the edge, 1 Cub start, 1 Monster start and 1 Breaker, all connected. Share the code to play the same map."), 17, null, 48);
-            var body = Row(col, 640, 22); body.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.UpperLeft;
-            // lưới 7 x 5
-            var grid = New("grid", body); LE(grid, 890, 640);
-            var gl = grid.gameObject.AddComponent<GridLayoutGroup>(); gl.cellSize = new Vector2(122, 122); gl.spacing = new Vector2(6, 6); gl.constraint = GridLayoutGroup.Constraint.FixedColumnCount; gl.constraintCount = Level2.CW; gl.childAlignment = TextAnchor.UpperLeft;
-            for (int j = 0; j < Level2.CH; j++)
-                for (int i = 0; i < Level2.CW; i++)
-                {
-                    int k = Level2.Idx(i, j);
-                    var b = Btn(grid, "", () => { mk[k] = mk[k] == mkPick ? Level2.NONE : mkPick; PaintMk(); }, "opt", 20, -1, -1, false); mkCell[k] = b;
-                    var lab = Label(b); lab.resizeTextForBestFit = true; lab.resizeTextMinSize = 12; lab.resizeTextMaxSize = 22;
-                    if (Level2.Edge(k)) { var e = Img(b.transform, new Color(1, 1, 1, 0.12f), null, "edge"); At(e.rectTransform, 0.5f, 0, 110, 4, 0, 4); e.raycastTarget = false; }
-                }
-            // bảng chọn loại phòng + mã
-            var right = New("right", body); VList(right, 8); LE(right, 600, 640);
-            var pal = New("pal", right); LE(pal, -1, 340);
-            var pg = pal.gameObject.AddComponent<GridLayoutGroup>(); pg.cellSize = new Vector2(194, 38); pg.spacing = new Vector2(6, 6); pg.constraint = GridLayoutGroup.Constraint.FixedColumnCount; pg.constraintCount = 3;
-            mkPal.Clear();
-            for (int t = 1; t < MK_COL.Length; t++)
-            {
-                int tt = t; var b = Btn(pal, MkName(t, false), () => { mkPick = tt; PaintMk(); }, "opt", 16, -1, -1, false); mkPal.Add((b, t));
-                var sw = Img(b.transform, MK_COL[t], RoundS, "sw"); At(sw.rectTransform, 0, 0.5f, 10, 26, 8, 0, 0, 0.5f); sw.raycastTarget = false;
-            }
-            var r1 = Row(right, 48, 8);
-            Btn(r1, L("Ngẫu nhiên", "Random"), () => { mkSeed = Level2.NewSeed(); mk = Level2.RandomLayout(mkSeed); PaintMk(); }, "sec", 17, 145, 46, false);
-            Btn(r1, L("Xoá hết", "Clear"), () => { for (int k = 0; k < mk.Length; k++) mk[k] = Level2.NONE; PaintMk(); }, "sec", 17, 120, 46, false);
-            Btn(r1, L("Chép mã", "Copy code"), () => { GUIUtility.systemCopyBuffer = MkCode(); Toast(L("Đã chép mã bản đồ.", "Map code copied.")); }, "sec", 17, 145, 46, false);
-            Btn(r1, L("Dán mã", "Paste"), () => LoadMk(GUIUtility.systemCopyBuffer), "sec", 17, 145, 46, false);
-            mkCodeIn = Field(right, L("Mã bản đồ (TDM1-…)", "Map code (TDM1-…)"), -1, 46, false, 80);
-            mkCodeIn.onEndEdit.AddListener(v => { if (v != MkCode()) LoadMk(v); });
-            mkMsg = Note(right, "", 17, null, 46);
-            var r2 = Row(right, 56, 8);
-            if (GameRunner.OFFLINE_TEST) Btn(r2, L("Chơi thử", "Test play"), () => { if (MkOk()) { myMapCode = MkCode(); R.StartTest(offMode, "ma:" + myMapCode, offRole == "mon" ? "monster" : offRole == "cub" ? "monkey" : "random"); } }, "main", 20, 190, 54, false);
-            Btn(r2, L("Dùng cho phòng", "Use in room"), () => { if (!MkOk()) return; myMapCode = MkCode(); if (room != null && Json.B(room.GetValueOrDefault("priv"))) { SetRule("map", "ma:" + myMapCode); ShowRoom(); } else Toast(L("Vào phòng riêng (bạn là chủ phòng) rồi bấm lại.", "Join a private room you host, then try again.")); }, "sec", 18, 190, 54, false);
-            Btn(r2, L("Lưu", "Save"), SaveMk, "sec", 18, 150, 54, false);
-            var sl = Txt(right, L("Bản đồ đã lưu", "Saved maps"), 17, Theme.Mut, TextAnchor.MiddleLeft, true, "sl", false); LE(sl, -1, 24);
-            mkSaved = New("saved", right); HList(mkSaved, 6, 0, TextAnchor.MiddleLeft); LE(mkSaved, -1, 44);
-        }
-        string MkCode() => Level2.Encode(mk, mkSeed);
-        bool MkOk() { var pr = Level2.Problem(mk, I18n.En); if (pr == null) return true; Toast(pr); return false; }
-        void LoadMk(string code)
-        {
-            code = (code ?? "").Trim();
-            if (code.StartsWith("ma:")) code = code.Substring(3);
-            if (!Level2.Decode(code, out var c, out var sd) || c.Length != Level2.N) { if (mkMsg) { mkMsg.text = L("Mã bản đồ không đúng.", "That map code isn't valid."); mkMsg.color = Theme.Red; } return; }
-            mk = c; mkSeed = sd; PaintMk();
-        }
-        public void OpenMapMaker(string from)
-        {
-            mkFrom = from; CloseModal();
-            if (!string.IsNullOrEmpty(myMapCode) && Level2.Decode(myMapCode, out var c, out var sd) && c.Length == Level2.N) { mk = c; mkSeed = sd; }
-            else if (System.Array.TrueForAll(mk, x => x == Level2.NONE)) { mkSeed = Level2.NewSeed(); mk = Level2.RandomLayout(mkSeed); }
-            Show("mapmk"); PaintMk(); RefreshSavedMaps();
-        }
-        void MapMakerBack()
-        {
-            if (Level2.Problem(mk, false) == null) myMapCode = MkCode();
-            if (mkFrom == "room" && room != null) ShowRoom();
-            else { Show("menu"); if (mkFrom == "off") OfflineModal(); }
-        }
-        void PaintMk()
-        {
-            if (mkCell[0] == null) return;
-            for (int k = 0; k < mk.Length; k++)
-            {
-                var b = mkCell[k]; int t = mk[k];
-                ((Image)b.targetGraphic).color = t == Level2.NONE ? new Color(0, 0, 0, 0.35f) : MK_COL[t];
-                Label(b).text = t == Level2.NONE ? "" : MkName(t, false);
-            }
-            foreach (var (b, t) in mkPal) SetOn(b, t == mkPick);
-            string code = MkCode(); if (mkCodeIn && !mkCodeIn.isFocused) mkCodeIn.SetTextWithoutNotify(code);
-            var pr = Level2.Problem(mk, I18n.En);
-            if (mkMsg) { mkMsg.text = pr ?? L("Bản đồ chơi được. Gửi mã cho bạn bè để chơi cùng.", "This map is playable. Send the code to friends."); mkMsg.color = pr == null ? Theme.Green : Theme.Gold; }
-        }
-        void SaveMk()
-        {
-            if (!MkOk()) return; myMapCode = MkCode();
-            if (!Net.LoggedIn) { Toast(L("Đã giữ map trong lần mở game này. Đăng nhập để lưu lên máy chủ.", "Kept for this session. Log in to save it on the server.")); return; }
-            Net.Req("maps.save", new JObj { ["code"] = myMapCode, ["name"] = L("Map ", "Map ") + System.DateTime.Now.ToString("dd/MM HH:mm") }, r => { Toast(L("Đã lưu bản đồ.", "Map saved.")); FillSaved(Json.A(r.GetValueOrDefault("list"))); }, e => Toast(e));
-        }
-        void RefreshSavedMaps()
-        {
-            if (!mkSaved) return; Clear(mkSaved);
-            if (!Net.LoggedIn) { var n = Txt(mkSaved, L("Đăng nhập để lưu tối đa 8 bản đồ.", "Log in to save up to 8 maps."), 16, Theme.Mut, TextAnchor.MiddleLeft, false, "n", false); LE(n, -1, 40); return; }
-            Net.Req("maps.list", null, r => FillSaved(Json.A(r.GetValueOrDefault("list"))), _ => { });
-        }
-        void FillSaved(List<object> list)
-        {
-            if (!mkSaved) return; Clear(mkSaved);
-            if (list == null || list.Count == 0) { var n = Txt(mkSaved, L("Chưa có bản đồ nào.", "No saved maps yet."), 16, Theme.Mut, TextAnchor.MiddleLeft, false, "n", false); LE(n, -1, 40); return; }
-            int shown = 0;
-            foreach (var o in list)
-            {
-                if (!(o is JObj m) || shown >= 4) continue; shown++;
-                string code = Json.S(m.GetValueOrDefault("code")), name = Json.S(m.GetValueOrDefault("name")) ?? "Map";
-                Btn(mkSaved, name, () => LoadMk(code), "sec", 14, 112, 40, false);
-                Btn(mkSaved, "x", () => Net.Req("maps.del", new JObj { ["code"] = code }, r => FillSaved(Json.A(r.GetValueOrDefault("list"))), e => Toast(e)), "red", 14, 30, 40, false);
-            }
-        }
-
-        // ---------------- phòng riêng: dùng mã map tự xếp
-        InputField roomMapIn; RectTransform roomMapRow;
-        void RoomMapRow(Transform p)
-        {
-            var row = Row(p, 46, 6); roomMapRow = row;
-            var lb = Txt(row, L("Mã map", "Map code"), 19, Theme.Mut, TextAnchor.MiddleLeft, true, "l", false); LE(lb, 120, 40);
-            roomMapIn = Field(row, L("dán mã TDM1-…", "paste a TDM1-… code"), 250, 44, false, 80);
-            Btn(row, L("Đặt", "Set"), () => { var c = roomMapIn.text.Trim(); if (c.StartsWith("ma:")) c = c.Substring(3); if (c.Length > 0) SetRule("map", "ma:" + c); }, "sec", 16, 80, 42, false);
-            Btn(row, L("Tự xếp", "Make"), () => OpenMapMaker("room"), "sec", 16, 100, 42, false);
-        }
-        void RenderRoomMap(bool priv, bool canEdit)
-        {
-            if (!roomMapRow) return;
-            roomMapRow.gameObject.SetActive(priv);
-            var ru = room?.GetValueOrDefault("rules") as JObj; string mp = ru != null ? Json.S(ru.GetValueOrDefault("map")) ?? "" : "";
-            if (mp.StartsWith("ma:") && !roomMapIn.isFocused) roomMapIn.SetTextWithoutNotify(mp.Substring(3));
-            foreach (var b in roomMapRow.GetComponentsInChildren<Button>()) b.interactable = canEdit;
-            roomMapIn.interactable = canEdit;
         }
 
         // ---------------- mã mời bản chơi thử kín

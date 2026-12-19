@@ -31,7 +31,7 @@ namespace TDM.Client
         public static string lang = "vi";
         // lựa chọn lần trước ở sảnh chờ
         public static string mode = "song", role = "random", diff = "vua", map = "tam"; public static int players = 10;
-        public static int PlayersEff => map == "nho" ? System.Math.Min(players, 5) : players; // bản 12: map nhỏ tối đa 5 người
+        public static int PlayersEff => players; // bản 28: bỏ map nhỏ
 
         public static void Fix()
         {

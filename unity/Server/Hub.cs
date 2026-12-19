@@ -361,12 +361,8 @@ public partial class Hub
             {
                 var u = Need(c); var r = c.room; if (r == null) Fail("Bạn chưa ở trong phòng.");
                 if (!r.priv || r.host != u.id) Fail("Chỉ chủ phòng riêng mới đổi luật được."); if (r.state != "lobby") Fail("Ván đang chơi.");
-                // bản 26: kiểm tra mã map tự làm trước khi đổi gì (mã sai thì giữ nguyên luật cũ)
-                var mp = m.GetValueOrDefault("map") as string; string nm = mp == "tam" || mp == "nho" || mp == "kho" || mp == "ngau" ? mp : ""; // bản 16: bản 15 quên cho chọn Kho tối
-                if (mp != null && mp.StartsWith("ma:")) { if (!Level2.Decode(mp.Substring(3), out var cells, out var sd)) Fail("Mã bản đồ không đúng."); var pr = Level2.Problem(cells, false); if (pr != null) Fail("Bản đồ chưa chơi được: " + pr); nm = "ma:" + Level2.Encode(cells, sd); }
                 if (m.GetValueOrDefault("pass") is string npw0 && npw0.Trim().Length > 12) Fail("Mật khẩu phòng tối đa 12 ký tự.");
                 int t = Json.I(m.GetValueOrDefault("time"), 0); r.rTime = t == 0 ? 0 : Math.Clamp(t / 30 * 30, 120, 420);
-                r.rMap = nm;
                 if (m.ContainsKey("traitor")) r.rTraitor = Json.B(m["traitor"]);
                 r.rMons = Math.Clamp(Json.I(m.GetValueOrDefault("monsters"), 1), 1, 2);
                 if (m.GetValueOrDefault("pass") is string npw) { npw = npw.Trim(); if (npw.Length > 12) Fail("Mật khẩu phòng tối đa 12 ký tự."); r.pass = npw.Length > 0 ? npw : null; }

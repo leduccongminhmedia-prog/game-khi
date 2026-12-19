@@ -274,8 +274,11 @@ namespace TDM.Client
             }
             // bản 14: đang cầm khỉ: nhắc gọn ba đòn theo góc nhìn và đòn kết liễu
             if (alive && meMon && p.holding != null && G.mode != "nhiem" && p.killK == 0)
-                pr = Platform.Touch ? L("Tấn công: nhìn xuống đập, nhìn lên bóp, nhìn ngang ném · Thả: buông ra", "Attack: look down slam, up crush, ahead throw · Release: let go")
-                                    : L("Chuột trái: cúi xuống đập, ngẩng lên bóp, nhìn ngang ném · Q: thả", "Left click: look down slam, up crush, ahead throw · Q: let go");
+                pr = p.hand2 && !G.opts.lowGore
+                    ? (Platform.Touch ? L("Cầm 2 tay · Tấn công: xé đôi · Cầm 1 tay: đi nhanh hơn · Thả: buông ra", "Two hands · Attack: tear in half · One hand: move faster · Release: let go")
+                                      : L("Cầm 2 tay · Chuột trái: xé đôi · Chuột phải: cầm 1 tay (nhanh hơn) · Q: thả", "Two hands · Left click: tear in half · Right click: one hand (faster) · Q: let go"))
+                    : Platform.Touch ? L("Tấn công: nhìn xuống đập, nhìn lên bóp, nhìn ngang ném · Cầm 2 tay: xé đôi · Thả: buông ra", "Attack: look down slam, up crush, ahead throw · Two hands: tear · Release: let go")
+                                     : L("Chuột trái: cúi xuống đập, ngẩng lên bóp, nhìn ngang ném · Chuột phải: cầm 2 tay · Q: thả", "Left click: look down slam, up crush, ahead throw · Right click: two hands · Q: let go");
             // bản 24: cầm xác / cánh tay, hoặc có xác ngay trước mặt
             if (alive && meMon && p.holding == null)
             {

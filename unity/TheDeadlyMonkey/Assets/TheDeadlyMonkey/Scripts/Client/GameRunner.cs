@@ -17,8 +17,8 @@ namespace TDM.Client
         public Ui ui; public CamRig cam; public Camera camera;
         public Game G; public bool demo;
         public MapSource src; public World world; LevelView level; PropsView props; Gore gore; readonly BodiesView bodiesV = new BodiesView();
-        // bản 12: hai map (Tầng 0 và Tầng 0 nhỏ). Map nhỏ dựng lần đầu khi cần.
-        MapSource srcBig, srcSmall; World worldBig, worldSmall; LevelView levelBig, levelSmall;
+        // bản 28: chỉ còn map gốc Tầng 0
+        MapSource srcBig; World worldBig; LevelView levelBig;
         readonly Dictionary<int, CharView> views = new Dictionary<int, CharView>();
         readonly DrawCtx ctx = new DrawCtx();
         Transform charRoot;
@@ -142,21 +142,19 @@ namespace TDM.Client
         public void SetFocus(string f) { show.focus = f; }
         public void RefreshShow() { BuildShow(); }
 
-        // ---------------- bản 12: đổi map trước khi vào ván
-        MapSource srcKho; World worldKho; LevelView levelKho;
         // ---------------- bản 15: ánh sáng theo sự kiện trong ván (mất điện, sương dày) và hình bẫy kẹp
         string lookNow = ""; readonly List<GameObject> trapViews = new List<GameObject>();
         void TickV15(float dt)
         {
-            string want = (level == levelKho ? "kho" : "l0") + ":" + (G != null && (state == St.Play || state == St.Pause) ? G.gevKind ?? "" : "");
+            string want = "l0:" + (G != null && (state == St.Play || state == St.Pause) ? G.gevKind ?? "" : "");
             if (want != lookNow)
             {
-                lookNow = want; bool kho = want.StartsWith("kho"); string ev = want.Substring(want.IndexOf(':') + 1);
-                if (kho) Mats.Warehouse(); else Mats.Backrooms();
+                lookNow = want; string ev = want.Substring(want.IndexOf(':') + 1);
+                Mats.Backrooms();
                 if (ev == "blackout") Mats.SetLook(new Vector4(0.14f, 0.14f, 0.18f, 1), new Vector4(0.06f, 0.055f, 0.05f, 1), Cv.Hex(0x0b0c10), 7, 38); // bản 16: tối nhưng vẫn nhìn được
                 else if (ev == "fog") Mats.SetLook(new Vector4(0.35f, 0.35f, 0.33f, 1), new Vector4(0.15f, 0.15f, 0.14f, 1), Cv.Hex(0x8f8f88), 2, 16);
-                LookFx.lamp = ev == "blackout" ? 1.1f : kho ? 0.45f : 0.32f; // bản 19: thường 0,18 → 0,32 // bản 16: mất điện vẫn nhìn rõ nhân vật gần mình
-                if (camera) camera.backgroundColor = ev == "blackout" ? Cv.Hex(0x0b0c10) : ev == "fog" ? Cv.Hex(0x8f8f88) : kho ? Cv.Hex(0x23262c) : Cv.Hex(0xb3a55f);
+                LookFx.lamp = ev == "blackout" ? 1.1f : 0.32f; // bản 19: thường 0,18 → 0,32 // bản 16: mất điện vẫn nhìn rõ nhân vật gần mình
+                if (camera) camera.backgroundColor = ev == "blackout" ? Cv.Hex(0x0b0c10) : ev == "fog" ? Cv.Hex(0x8f8f88) : Cv.Hex(0xb3a55f);
             }
             int n = G != null && (state == St.Play || state == St.Pause) ? G.traps.Count : 0;
             while (trapViews.Count < n)
@@ -168,24 +166,12 @@ namespace TDM.Client
             }
             for (int i = 0; i < trapViews.Count; i++) { bool on = i < n; if (trapViews[i].activeSelf != on) trapViews[i].SetActive(on); if (on) trapViews[i].transform.position = Cv.P(G.traps[i].p.x, G.traps[i].p.y + 0.03f, G.traps[i].p.z); }
         }
-        void UseMap(bool small) => UseMap(small ? "nho" : "tam");
-        // bản 15: "tam" Tầng 0, "nho" Tầng 0 nhỏ, "kho" Kho tối
-        void UseMap(string id, string code = null)
+        // bản 28: chỉ còn map gốc Tầng 0 (bỏ Tầng 0 nhỏ, Kho tối, Mê cung và map tự xếp)
+        void UseMap(string id = "tam", string code = null)
         {
-            if (UseMap26(id, code)) return; // bản 26: Mê cung, map tự làm
-            bool small = id == "nho", kho = id == "kho";
-            if (small && srcSmall == null)
-            {
-                srcSmall = Level0.Build(true); worldSmall = Game.SetupWorld(srcSmall);
-                levelSmall = LevelView.Build(srcSmall, ModelLib.level0, ModelLib.level0 != null ? ModelLib.Gfx(ModelLib.level0) : null, ModelLib.l0Paper, null);
-            }
-            if (kho && srcKho == null) { srcKho = Level1.Build(); worldKho = Game.SetupWorld(srcKho); levelKho = LevelView.Build(srcKho, null, null, null, null); }
-            src = kho ? srcKho : small ? srcSmall : srcBig; world = kho ? worldKho : small ? worldSmall : worldBig; level = kho ? levelKho : small ? levelSmall : levelBig;
-            if (levelBig?.root) levelBig.root.SetActive(!small && !kho);
-            if (levelSmall?.root) levelSmall.root.SetActive(small);
-            if (levelKho?.root) levelKho.root.SetActive(kho);
-            if (kho) Mats.Warehouse(); else Mats.Backrooms();
-            if (camera) camera.backgroundColor = kho ? Cv.Hex(0x23262c) : Cv.Hex(0xb3a55f);
+            src = srcBig; world = worldBig; level = levelBig;
+            if (levelBig?.root) levelBig.root.SetActive(true);
+            Mats.Backrooms(); if (camera) camera.backgroundColor = Cv.Hex(0xb3a55f);
         }
 
         // ---------------- vào ván
@@ -202,12 +188,10 @@ namespace TDM.Client
         public void StartMatch(string mode, List<BotLook> bots, string map = null, string role = null)
         {
             ClearMatch();
-            // bản 26: "ngau" = Mê cung mới, "ma:<mã>" = map tự làm
-            string mcode = map != null && map.StartsWith("ma:") ? map.Substring(3) : null; if (mcode != null) map = "ma";
-            UseMap(map ?? (Prefs.map == "nho" ? "nho" : "tam"), mcode);
+            UseMap("tam"); // bản 28: mọi ván chơi map gốc
             var opts = new GameOpts
             {
-                mode = mode, diff = Prefs.diff, role = role ?? Prefs.role, players = map == "nho" ? 5 : map != null ? Prefs.players : Prefs.PlayersEff, events = map != null,
+                mode = mode, diff = Prefs.diff, role = role ?? Prefs.role, players = map != null ? Prefs.players : Prefs.PlayersEff, events = map != null,
                 fur = Prefs.fur, skin = Prefs.skin, weap = Prefs.weap, fx = Prefs.fx, hat = Prefs.hat, scarf = Prefs.scarf, bots = bots,
                 traitor = map != null && offTraitor == 1 && mode != "nhiem", monsters = map != null && mode == "song" ? offMons : 1,
             };
@@ -233,7 +217,7 @@ namespace TDM.Client
         public void StartOnline(JObj init)
         {
             ClearMatch();
-            UseMap(Json.S(init.GetValueOrDefault("map")) ?? "tam", Json.S(init.GetValueOrDefault("code")));
+            UseMap("tam");
             RG = new RemoteGame(world, init); G = RG.G; demo = false; online = true;
             monName = null; acc = 0; sendT = 0; HideShow();
             foreach (var c in G.chars) AddView(c);
@@ -615,6 +599,7 @@ namespace TDM.Client
                         if (P != null && c == P) cam.shake = Mathf.Max(cam.shake, 0.3f);
                         break;
                     }
+                case "hand": { var c = Ch(e.id); if (c != null && P != null && c == P) { Sfx.Play("hand"); ui.Banner(c.hand2 ? L2("Cầm 2 tay: đi chậm hơn, Tấn công thành xé đôi", "Two hands: slower, Attack tears in half") : L2("Cầm 1 tay: đi nhanh hơn", "One hand: faster"), 1.2f); } break; } // bản 28
                 case "dash": { var c = Ch(e.id); if (c == null) break; props?.Dash(c.pos); View(e.id)?.DashFx(); if (P != null && c == P) { cam.shake = Mathf.Max(cam.shake, 0.08f); cam.kick = 1; } break; }
                 case "gates": props?.OpenGates(e.idx); break;
                 case "armlost": ui.ForceList(G); break;

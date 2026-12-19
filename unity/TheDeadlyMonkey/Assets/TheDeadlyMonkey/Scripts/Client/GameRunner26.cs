@@ -1,4 +1,4 @@
-// Bản 26: map Mê cung / map tự làm, phát lại ván từ góc nhìn quái, gửi số đo FPS (bản chơi thử), biểu tượng mạng yếu.
+// Bản 26: phát lại ván từ góc nhìn quái, gửi số đo FPS (bản chơi thử), biểu tượng mạng yếu.
 using System.Collections;
 using System.Collections.Generic;
 using TDM.Core;
@@ -12,25 +12,7 @@ namespace TDM.Client
     public partial class GameRunner
     {
         Views26 v26;
-        // ---------------- map Mê cung (mỗi ván một kiểu) và map tự làm: dựng theo mã, giữ bản vừa dựng (cùng mã thì dùng lại)
-        MapSource srcRand; World worldRand; LevelView levelRand; string randCode;
         public static int offTraitor, offMons = 1; // bảng chơi thử offline: có khỉ phản bội, số quái
-        bool UseMap26(string id, string code)
-        {
-            if (id != "ngau" && id != "ma") { if (levelRand?.root) levelRand.root.SetActive(false); return false; }
-            if (string.IsNullOrEmpty(code) || !Level2.Decode(code, out var cells, out var seed)) { seed = Level2.NewSeed(); cells = Level2.RandomLayout(seed, id == "ngau"); code = Level2.Encode(cells, seed); }
-            if (randCode != code || levelRand == null)
-            {
-                if (levelRand?.root) Object.Destroy(levelRand.root);
-                srcRand = Level2.Build(cells, seed, id == "ma"); worldRand = Game.SetupWorld(srcRand);
-                LevelView.BakeWorld = worldRand; levelRand = LevelView.Build(srcRand, null, null, null, null); LevelView.BakeWorld = null; randCode = code;
-            }
-            src = srcRand; world = worldRand; level = levelRand;
-            if (levelBig?.root) levelBig.root.SetActive(false); if (levelSmall?.root) levelSmall.root.SetActive(false); if (levelKho?.root) levelKho.root.SetActive(false);
-            levelRand.root.SetActive(true);
-            Mats.Backrooms(); if (camera) camera.backgroundColor = Cv.Hex(0xb3a55f);
-            return true;
-        }
         void BuildViews26() { v26?.Destroy(); v26 = new Views26(); v26.Build(G, world, null); }
         void TickViews26(float dt)
         {
@@ -79,7 +61,7 @@ namespace TDM.Client
             repT0 = Gt(repFrames[0]); repT1 = Gt(repFrames[repFrames.Count - 1]); repT = repT0; repI = 0; repPause = false; repSpeed = 1;
             bool wasOnline = online; Controls.Lock(false); ui.CloseChat();
             ClearMatch(); online = false; replayBack = wasOnline;
-            if (!UseMap26(Json.S(init.GetValueOrDefault("map")), Json.S(init.GetValueOrDefault("code")))) UseMap(Json.S(init.GetValueOrDefault("map")) ?? "tam");
+            UseMap("tam");
             RG = new RemoteGame(world, init) { replay = true, clock = () => repT }; G = RG.G; demo = false; replaying = true;
             foreach (var c in G.chars) AddView(c);
             props = new PropsView(); props.Build(G, world, null); BuildViews26();

@@ -17,7 +17,7 @@ namespace TDM.Client
         readonly Dictionary<string, RectTransform> scr = new Dictionary<string, RectTransform>();
         readonly Dictionary<RectTransform, RectTransform> scrIn = new Dictionary<RectTransform, RectTransform>();
         public string cur; public string from = "menu";
-        public const string Version = "Bản Unity 27";
+        public const string Version = "Bản Unity 28";
 
         public static Ui Me;
         public Ui(GameRunner r)
@@ -156,8 +156,6 @@ namespace TDM.Client
             OptRow(opts.transform, "Vai của bạn", "role", new[] { "random", "Ngẫu nhiên", "monkey", "Khỉ", "monster", "Quái Khỉ" });
             OptRow(opts.transform, "Độ khó máy", "diff", new[] { "de", "Dễ", "vua", "Vừa", "kho", "Khó" });
             OptRow(opts.transform, "Số người", "players", new[] { "6", "6", "8", "8", "10", "10" });
-            OptRow(opts.transform, "Map", "map", new[] { "tam", "Tầng 0", "nho", "Tầng 0 nhỏ", "glb", "Map của bạn" });
-            var note = Txt(opts.transform, I18n.En ? "Tầng 0: your Backrooms map doubled, about 126 × 193 m. Tầng 0 nhỏ: one room, about 125 × 94 m, at most 5 players, 4 stations. Your own map.glb is not supported in the Unity version yet." : "Tầng 0: map Backrooms của bạn nhân đôi, khoảng 126 × 193 m. Tầng 0 nhỏ: một phòng, khoảng 125 × 94 m, tối đa 5 người, 4 trạm điện. Bản Unity chưa đọc được map.glb của riêng bạn.", 16, Theme.Mut, TextAnchor.UpperLeft, false, "note", false); LE(note, -1, 44);
             var row = New("btns", mid); HList(row, 14, 0, TextAnchor.MiddleRight); LE(row, -1, 64);
             var spc = New("sp", row); LE(spc, -1, -1, 1);
             Btn(row, "Rời sảnh", () => { LeaveLobby(); Show("menu"); }, "sec", 22, 220, 58);
@@ -172,17 +170,16 @@ namespace TDM.Client
             {
                 string v = kv[i];
                 var b = Btn(r, kv[i + 1], null, "opt", 19, 190, 46); list.Add(b);
-                if (key == "map" && v == "glb") { b.interactable = false; Label(b).color = new Color(1, 1, 1, 0.35f); continue; }
-                b.onClick.AddListener(() => { OnClickSfx(); SetOpt(key, v); MarkOpts(); if ((key == "players" || key == "map") && !lbDone) { MakeBots(true); RenderLobby(); } });
+                b.onClick.AddListener(() => { OnClickSfx(); SetOpt(key, v); MarkOpts(); if (key == "players" && !lbDone) { MakeBots(true); RenderLobby(); } });
             }
             optRows[key] = list; MarkOpts();
         }
-        static string GetOpt(string key) => key == "role" ? Prefs.role : key == "diff" ? Prefs.diff : key == "players" ? Prefs.players.ToString() : Prefs.map;
+        static string GetOpt(string key) => key == "role" ? Prefs.role : key == "diff" ? Prefs.diff : Prefs.players.ToString();
         static void SetOpt(string key, string v)
         {
-            if (key == "role") Prefs.role = v; else if (key == "diff") Prefs.diff = v; else if (key == "players") Prefs.players = int.Parse(v); else Prefs.map = v;
+            if (key == "role") Prefs.role = v; else if (key == "diff") Prefs.diff = v; else if (key == "players") Prefs.players = int.Parse(v);
         }
-        static readonly Dictionary<string, string[]> OPTV = new Dictionary<string, string[]> { ["role"] = new[] { "random", "monkey", "monster" }, ["diff"] = new[] { "de", "vua", "kho" }, ["players"] = new[] { "6", "8", "10" }, ["map"] = new[] { "tam", "nho", "glb" } };
+        static readonly Dictionary<string, string[]> OPTV = new Dictionary<string, string[]> { ["role"] = new[] { "random", "monkey", "monster" }, ["diff"] = new[] { "de", "vua", "kho" }, ["players"] = new[] { "6", "8", "10" } };
         void MarkOpts() { foreach (var kv in optRows) for (int i = 0; i < kv.Value.Count; i++) SetOn(kv.Value[i], OPTV[kv.Key][i] == GetOpt(kv.Key)); }
 
         void MakeBots(bool keep)

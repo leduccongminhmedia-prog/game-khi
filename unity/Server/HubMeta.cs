@@ -167,7 +167,7 @@ public partial class Hub
         };
         // gói khởi đầu: chỉ hiển thị (thanh toán thật chưa mở)
         handlers["shop.starter"] = (c, m) => { Need(c); Fail("Gói khởi đầu cần thanh toán thật, chưa mở trong bản thử nghiệm."); return null; };
-        // khởi động 1 chọi 1: phòng riêng 2 chỗ (bạn + một bot), 3 phút, map nhỏ, không tính chuối hay điểm hạng
+        // khởi động 1 chọi 1: phòng riêng 2 chỗ (bạn + một bot), 3 phút, map Tầng 0, không tính chuối hay điểm hạng
         handlers["room.duel"] = (c, m) =>
         {
             var u = NeedTerms(c); CheckPlay(u); if (SoonMaint) Fail("Máy chủ sắp bảo trì, chưa vào ván mới được.");
