@@ -12,7 +12,17 @@ namespace TDM.Client
     public partial class Ui
     {
         Chip cItem; Image hWhite; Text hRecon; RectTransform hReconBg;
-        public float white;
+        public float white; float glareT = -1; Image hStreak;
+        public void Glare() { glareT = 0; }
+        static Sprite glareSp;
+        static Sprite GlareSprite()
+        {
+            if (glareSp) return glareSp;
+            const int n = 128; var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color[n * n];
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { float dx = (x - n / 2f) / (n / 2f), dy = (y - n / 2f) / (n / 2f); float r = Mathf.Sqrt(dx * dx + dy * dy); float a = Mathf.Lerp(1f, 0.55f, Mathf.SmoothStep(0, 1, r)); px[y * n + x] = new Color(1, 1, 1, a); }
+            t.SetPixels(px); t.Apply(); glareSp = Sprite.Create(t, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f)); return glareSp;
+        }
         class PingMark { public V3 p; public float until; public bool seen; public Text t; }
         readonly List<PingMark> pings = new List<PingMark>();
 
@@ -24,7 +34,9 @@ namespace TDM.Client
         {
             pings.Clear();
             cItem = MkChip("", L("vật phẩm", "item"), Platform.Touch ? null : "Z", 130);
-            hWhite = Img(hud, new Color(1, 1, 0.94f, 0), null, "white"); Fill(hWhite.rectTransform); hWhite.raycastTarget = false;
+            // bản 19: loá mắt kiểu ánh đèn chiếu thẳng: giữa trắng loá, mép tối dần, vệt sáng ngang, mờ đi êm (không còn tấm trắng phẳng)
+            hWhite = Img(hud, new Color(1, 0.98f, 0.92f, 0), GlareSprite(), "white"); Fill(hWhite.rectTransform, -300, -300, -300, -300); hWhite.raycastTarget = false;
+            hStreak = Img(hud, new Color(1, 0.97f, 0.88f, 0), FadeC, "streak"); At(hStreak.rectTransform, 0.5f, 0.5f, 2600, 46); hStreak.raycastTarget = false;
             hReconBg = Glass(hc, "recon").rectTransform; At(hReconBg, 0.5f, 0.5f, 620, 90, 0, 40);
             hRecon = Txt(hReconBg, "", 30, Theme.Gold, TextAnchor.MiddleCenter, true, "t", false); Fill(hRecon.rectTransform); hRecon.font = FHead;
             hReconBg.gameObject.SetActive(false);
@@ -41,7 +53,16 @@ namespace TDM.Client
         void TickHud11(Game G, CamRig cam, Char p, float dt, bool alive, bool meMon, bool tc)
         {
             white = Mathf.Max(0, white - dt * 0.9f);
-            if (hWhite) { var c = hWhite.color; float a = Mathf.Clamp01(white); if (Mathf.Abs(c.a - a) > 0.004f) { c.a = a; hWhite.color = c; } }
+            float ga = 0, gs = 1;
+            if (glareT >= 0)
+            {
+                glareT += dt; float t = glareT;
+                ga = t < 0.07f ? t / 0.07f : t < 0.3f ? 1 : 1 - Mathf.SmoothStep(0, 1, (t - 0.3f) / 1.3f);
+                gs = 1.25f - 0.25f * Mathf.Clamp01(t / 1.6f); if (t > 1.6f) glareT = -1;
+            }
+            float a0 = Mathf.Max(Mathf.Clamp01(white), ga * 0.97f);
+            if (hWhite) { var c = hWhite.color; if (Mathf.Abs(c.a - a0) > 0.004f) { c.a = a0; hWhite.color = c; } hWhite.rectTransform.localScale = new Vector3(gs, gs, 1); }
+            if (hStreak) { var c = hStreak.color; float a1 = ga * 0.8f; if (Mathf.Abs(c.a - a1) > 0.004f) { c.a = a1; hStreak.color = c; } hStreak.rectTransform.localScale = new Vector3(0.6f + 0.6f * ga, 0.6f + 0.8f * ga, 1); }
             if (cItem != null) Show(cItem.r, alive && !meMon && p.item != 0 && !tc);
             // dấu ping trên màn hình: chữ nổi đúng chỗ, kèm số mét; ngoài màn hình thì dính vào mép
             for (int i = pings.Count - 1; i >= 0; i--)

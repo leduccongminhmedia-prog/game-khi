@@ -279,7 +279,7 @@ namespace TDM.Core
                 if (!c.alive || c.escaped || c.grabbedBy != null || c.thrown || c.hideIn >= 0) continue;
                 bool wasG = c.ground; float vy = c.vel.y;
                 world.Collide(c);
-                if (!wasG && c.ground && vy < -3) { c.landT = 0.22f; c.landV = MathF.Min(1, -vy / 14); if (c.monster && vy < -7) Sfx("thud", c.pos); }
+                if (!wasG && c.ground && vy < -3) { c.landT = 0.22f; c.landV = MathF.Min(1, -vy / 14); if (c.monster && vy < -7) Sfx("thud", c.pos); else if (vy < -6) Sfx("land", c.pos); }
                 if (c.ground) c.airCap = 0;
                 if (c.landT > 0) c.landT -= dt;
                 c.stride += Hyp2(c.vel.x, c.vel.z) * dt;

@@ -73,7 +73,7 @@ namespace TDM.Client
             if (!a || !b) return Check(p, v, on);
             var im = Img(p, Color.white, v ? a : b, "tog", true); im.preserveAspect = true; LE(im, 96, 48);
             var t = im.gameObject.AddComponent<Toggle>(); t.targetGraphic = im; t.transition = Selectable.Transition.None; t.SetIsOnWithoutNotify(v);
-            t.onValueChanged.AddListener(x => { OnClickSfx?.Invoke(); on(x); });
+            t.onValueChanged.AddListener(x => { Sfx.Play("toggle"); on(x); });
             var ta = im.gameObject.AddComponent<TogArt>(); ta.t = t; ta.im = im; ta.on = a; ta.off = b;
             return t;
         }
@@ -191,17 +191,18 @@ namespace TDM.Client
         }
         void BuildAcct18()
         {
-            var s = Scr("acct", false, 1700, 960);
+            var s = Scr("acct", false, 1400, 790);
             var shade = Img(s, new Color(0, 0, 0, 0.7f), FadeR, "shade"); shade.raycastTarget = false; var sr = shade.rectTransform; sr.anchorMin = Vector2.zero; sr.anchorMax = new Vector2(0.55f, 1); sr.offsetMin = sr.offsetMax = Vector2.zero;
             // thanh trên: MENU | Máy chủ (chấm trạng thái)
             var mb = LBtn(s, "btn_steel", "‹  MENU", 30, 200, 74, () => R.ToMenu()); At((RectTransform)mb.transform, 0, 1, 200, 74, 40, -28, 0, 1);
             mb.GetComponentInChildren<Text>().color = Amber; mb.GetComponent<HoverTint>().normal = Amber;
-            var sb = LBtn(s, "btn_steel", L("Máy chủ", "Server"), 26, 220, 74, () => Toast(Net.ready ? L("Đã kết nối máy chủ.", "Connected to the server.") : Net.connecting ? L("Đang kết nối máy chủ…", "Connecting…") : L("Chưa kết nối được máy chủ. Game sẽ tự thử lại.", "Can't reach the server. The game keeps retrying."), 4)); // bản 18: chỉ báo trạng thái, không còn ô nhập địa chỉ At((RectTransform)sb.transform, 1, 1, 220, 74, -40, -28, 1, 1);
+            var sb = LBtn(s, "btn_steel", L("Máy chủ", "Server"), 26, 220, 74, () => Msg(aMsg, Net.ready ? L("Đã kết nối máy chủ.", "Connected to the server.") : Net.connecting ? L("Đang kết nối máy chủ…", "Connecting…") : L("Chưa kết nối được máy chủ. Game sẽ tự thử lại.", "Can't reach the server. The game keeps retrying."), !Net.ready));
+            At((RectTransform)sb.transform, 1, 1, 230, 74, -40, -28, 1, 1); // bản 18: chỉ báo trạng thái, không còn ô nhập địa chỉ (bản 19: sửa lỗi nút trôi giữa màn hình)
             var dotHolder = sb.transform.Find("in"); aDot = Img(dotHolder, Cv.Hex(0xEF4444), Circle, "dot"); LE(aDot, 18, 18);
             // bảng
             var pan = UiArt.Get("lobby/panel.png");
             var p = Img(s, pan ? Color.white : Theme.Card, pan ? pan : Round, "panel", true); if (pan) p.type = Image.Type.Sliced;
-            At(p.rectTransform, 0, 0.5f, 620, 10, 70, -10, 0, 0.5f); VList(p, 12, 34, TextAnchor.UpperCenter); Fit(p);
+            At(p.rectTransform, 0, 0.5f, 620, 10, 70, -30, 0, 0.5f); VList(p, 10, 28, TextAnchor.UpperCenter); Fit(p);
             var tt = UiArt.Get("lobby/title_tdm.png");
             if (tt) { var ti = Img(p.transform, Color.white, tt, "title"); ti.preserveAspect = true; LE(ti, 520, 520f * tt.rect.height / tt.rect.width); }
             else { var t0 = Txt(p.transform, "THE DEADLY MONKEY", 52, Bone, TextAnchor.MiddleCenter, true, "title", false); t0.font = FHead; LE(t0, 540, 80); }
@@ -221,26 +222,34 @@ namespace TDM.Client
             var aLogin2 = New("login2", p.transform); VList(aLogin2, 12, 0, TextAnchor.UpperCenter); LE(aLogin2, 552, -1);
             LBtn(aLogin2, "btn_red", T("Đăng nhập").ToUpperInvariant(), 36, 552, 80, () => DoLogin());
             LBtn(aLogin2, "btn_steel", T("Chơi bằng tài khoản khách"), 26, 552, 66, GuestModal);
-            var fg = Txt(aLogin2, "<color=#A1A1AA>" + T("Quên mật khẩu?") + "</color>", 21, Ash, TextAnchor.MiddleCenter, false, "fg", false); LE(fg, 552, 34); fg.raycastTarget = true;
-            var ul = Img(fg.transform, new Color(0.63f, 0.63f, 0.67f, 0.6f), null, "u"); At(ul.rectTransform, 0.5f, 0, 160, 1.5f, 0, 4, 0.5f, 0); ul.raycastTarget = false;
-            var fgb = fg.gameObject.AddComponent<Button>(); fgb.targetGraphic = fg; fgb.onClick.AddListener(() => { OnClickSfx?.Invoke(); ForgotModal(); });
+            // bản 19: hai liên kết nhỏ: Quên mật khẩu? · Chơi thử offline (không cần máy chủ)
+            var lk = New("links", aLogin2); HList(lk, 40, 0, TextAnchor.MiddleCenter); LE(lk, 552, 40);
+            void Link(string text, System.Action act)
+            {
+                var fg = Txt(lk, text, 24, Ash, TextAnchor.MiddleCenter, false, "lk", false); LE(fg, -1, 38); fg.raycastTarget = true; fg.horizontalOverflow = HorizontalWrapMode.Overflow;
+                var ul = Img(fg.transform, new Color(0.63f, 0.63f, 0.67f, 0.6f), null, "u"); ul.rectTransform.anchorMin = new Vector2(0, 0); ul.rectTransform.anchorMax = new Vector2(1, 0); ul.rectTransform.sizeDelta = new Vector2(0, 1.5f); ul.rectTransform.anchoredPosition = new Vector2(0, 3); ul.raycastTarget = false;
+                var fgb = fg.gameObject.AddComponent<Button>(); fgb.targetGraphic = fg; fgb.onClick.AddListener(() => { OnClickSfx?.Invoke(); act(); });
+            }
+            Link(T("Quên mật khẩu?"), ForgotModal);
+            if (GameRunner.OFFLINE_TEST) Link(L("Chơi thử offline", "Offline test"), OfflineModal);
             // tạo tài khoản
             aReg = New("reg", p.transform); VList(aReg, 10, 0, TextAnchor.UpperCenter); LE(aReg, 552, -1);
-            rUser = LField(aReg, "ic_user", T("Tên đăng nhập (chữ thường, số, dấu _)"), 552, 62, false, 16);
-            rName = LField(aReg, null, T("Tên hiển thị trong game"), 552, 62, false, 20);
+            var ur = New("ur", aReg); HList(ur, 10, 0, TextAnchor.MiddleLeft); LE(ur, 552, 62); // bản 19: gộp hai ô một hàng cho vừa màn điện thoại
+            rUser = LField(ur, "ic_user", T("Tên đăng nhập"), 271, 62, false, 16);
+            rName = LField(ur, null, T("Tên hiển thị"), 271, 62, false, 20);
             var pr = New("pr", aReg); HList(pr, 10, 0, TextAnchor.MiddleLeft); LE(pr, 552, 62);
             rPass = LField(pr, "ic_lock", T("Mật khẩu (8+ ký tự)"), 271, 62, true, 128); rPass2 = LField(pr, null, T("Nhập lại mật khẩu"), 271, 62, true, 128);
             var dr = New("dr", aReg); HList(dr, 10, 0, TextAnchor.MiddleLeft); LE(dr, 552, 62);
             var dl = Txt(dr, T("Ngày sinh"), 22, Ash, TextAnchor.MiddleLeft, false, "dl"); LE(dl, 130, 58);
             rDay = LField(dr, null, I18n.En ? "Day" : "Ngày", 120, 62, false, 2); rMon = LField(dr, null, I18n.En ? "Month" : "Tháng", 130, 62, false, 2); rYear = LField(dr, null, I18n.En ? "Year" : "Năm", 142, 62, false, 4);
             foreach (var f in new[] { rDay, rMon, rYear }) f.contentType = InputField.ContentType.IntegerNumber;
-            var dn = Txt(aReg, T("Ngày sinh chỉ để xác nhận tuổi, không ai khác thấy. Dưới 13 tuổi không tạo được tài khoản."), 17, Ash, TextAnchor.MiddleCenter, false, "dn"); LE(dn, 552, 44);
-            aOptB = OptArt(aReg, L("+ Email và mã mời (không bắt buộc)", "+ Email and invite code (optional)"), 19, 552, 48, () => Show(aOpt, !aOpt.gameObject.activeSelf));
+            var dn = Txt(aReg, T("Ngày sinh chỉ để xác nhận tuổi, không ai khác thấy. Dưới 13 tuổi không tạo được tài khoản."), 18, Ash, TextAnchor.MiddleCenter, false, "dn"); LE(dn, 552, 40);
+            aOptB = OptArt(aReg, L("+ Email và mã mời (không bắt buộc)", "+ Email and invite code (optional)"), 20, 552, 44, () => Show(aOpt, !aOpt.gameObject.activeSelf));
             aOpt = New("opt", aReg); VList(aOpt, 10, 0, TextAnchor.UpperCenter); LE(aOpt, 552, -1);
             rEmail = LField(aOpt, null, T("Email (chỉ để lấy lại mật khẩu)"), 552, 58, false, 254); rEmail.contentType = InputField.ContentType.EmailAddress;
             rRef = LField(aOpt, null, L("Mã mời: tên đăng nhập người mời bạn", "Invite code: who invited you"), 552, 58, false, 16);
             Show(aOpt, false);
-            LBtn(aReg, "btn_red", T("Tạo tài khoản").ToUpperInvariant(), 32, 552, 76, () => DoRegister());
+            LBtn(aReg, "btn_red", T("Tạo tài khoản").ToUpperInvariant(), 32, 552, 70, () => DoRegister());
             // chữ ẩn giữ lời nhắn và trạng thái (dải đỏ đọc từ đây)
             var hold = New("hold", p.transform); hold.gameObject.SetActive(false);
             aMsg = Txt(hold, "", 18, Theme.Green); aSt = Txt(hold, "", 18, Theme.Red);
@@ -254,7 +263,7 @@ namespace TDM.Client
         Text mAge;
         void BuildMenu18()
         {
-            var s = Scr("menu", false, 1500, 960);
+            var s = Scr("menu", false, 1400, 820);
             var shade = Img(s, new Color(0, 0, 0, 0.74f), FadeR, "shade"); shade.raycastTarget = false; var sr = shade.rectTransform; sr.anchorMin = Vector2.zero; sr.anchorMax = new Vector2(0.55f, 1); sr.offsetMin = sr.offsetMax = Vector2.zero;
             // nhãn tuổi góc trên trái
             var ab = UiArt.Get("lobby/m_18.png");
@@ -270,17 +279,17 @@ namespace TDM.Client
             if (np) { var ni = Img(tr.transform, Color.white, np, "nap", true); ni.preserveAspect = true; LE(ni, 140, 52); var nb = ni.gameObject.AddComponent<Button>(); nb.targetGraphic = ni; nb.onClick.AddListener(() => { OnClickSfx?.Invoke(); Show("topup"); }); ni.gameObject.AddComponent<PressPop>(); }
             else Btn(tr.transform, "+ Nạp", () => Show("topup"), "main", 22, 130, 52);
             // cột trái
-            var col = New("col", s); At(col, 0, 0.5f, 620, 10, 70, 10, 0, 0.5f); VList(col, 14, 0, TextAnchor.UpperLeft); Fit(col);
+            var col = New("col", s); At(col, 0, 0.5f, 620, 10, 70, -36, 0, 0.5f); VList(col, 12, 0, TextAnchor.UpperLeft); Fit(col);
             var lg = UiArt.Get("lobby/m_logo.png");
-            if (lg) { var li = Img(col, Color.white, lg, "logo"); li.preserveAspect = true; LE(li, 520, 520f * lg.rect.height / lg.rect.width); }
+            if (lg) { var li = Img(col, Color.white, lg, "logo"); li.preserveAspect = true; LE(li, 450, 450f * lg.rect.height / lg.rect.width); }
             else { var t = Txt(col, "THE DEADLY\nMONKEY", 86, Bone, TextAnchor.MiddleLeft, true, "logo", false); t.font = FHead; LE(t, 560, 200); }
             var sub = Txt(col, "Đu bằng hai tay, trốn khỏi Quái Khỉ, tìm cửa thoát.", 24, Bone, TextAnchor.MiddleLeft, false, "sub"); LE(sub, 600, 36);
             var g = New("g", col); LE(g, 10, 4);
             System.Action onl = () => { from = "menu"; gateToHub = true; R.OpenOnline(); };
-            ArtOrBtn(col, "m_online", "btn_red", L("CHƠI ONLINE", "PLAY ONLINE"), 40, 600, 112, onl, "ic_phong_cong_khai");
+            ArtOrBtn(col, "m_online", "btn_red", L("CHƠI ONLINE", "PLAY ONLINE"), 40, 600, 104, onl, "ic_phong_cong_khai");
             mPlayNote = Txt(col, "", 21, Ash, TextAnchor.MiddleCenter, false, "playnote", false); LE(mPlayNote, 600, 30);
-            if (GameRunner.OFFLINE_TEST) ArtOrBtn(col, "m_offline", "btn_steel", L("CHƠI THỬ OFFLINE", "OFFLINE TEST"), 36, 600, 100, OfflineModal, null);
-            var tiles = New("tiles", col); HList(tiles, 24, 0, TextAnchor.MiddleLeft); LE(tiles, 600, 140);
+            if (GameRunner.OFFLINE_TEST) ArtOrBtn(col, "m_offline", "btn_steel", L("CHƠI THỬ OFFLINE", "OFFLINE TEST"), 36, 600, 92, OfflineModal, null);
+            var tiles = New("tiles", col); HList(tiles, 24, 0, TextAnchor.MiddleLeft); LE(tiles, 600, 136);
             MTile(tiles, "ic_tu_do", L("Tủ đồ", "Wardrobe"), () => { shTab = "khi"; Show("shop"); });
             MTile(tiles, "ic_cach_choi", L("Cách chơi", "How to play"), () => { from = "menu"; Show("help"); });
             MTile(tiles, "ic_cai_dat", L("Cài đặt", "Settings"), () => { from = "menu"; Show("settings"); });

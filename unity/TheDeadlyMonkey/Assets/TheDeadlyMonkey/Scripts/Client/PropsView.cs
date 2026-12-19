@@ -74,6 +74,16 @@ namespace TDM.Client
             white = Mats.Lit(Cv.Hex(0xeeeeee)); crossM = Mats.Unlit(Cv.Hex(0xdd2233)); yellowM = Mats.Lit(Cv.Hex(0xe8c020)); blackM = Mats.Lit(Cv.Hex(0x222222));
         }
         // biển chữ: nền tối, chữ màu (TextMesh)
+        static readonly System.Collections.Generic.List<TextMesh> labelTms = new System.Collections.Generic.List<TextMesh>(); static bool fontHooked;
+        static void HookFont()
+        {
+            if (fontHooked) return; fontHooked = true;
+            Font.textureRebuilt += f =>
+            {
+                labelTms.RemoveAll(x => x == null);
+                foreach (var x in labelTms) if (x.font == f) { var s = x.text; x.text = ""; x.text = s; }
+            };
+        }
         public static GameObject Label(string text, Color col, Transform parent, Vector3 pos, float w, float h)
         {
             var g = new GameObject("label"); g.transform.SetParent(parent, false); g.transform.localPosition = pos;
@@ -81,11 +91,15 @@ namespace TDM.Client
             var q = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.Destroy(q.GetComponent<Collider>()); q.transform.SetParent(g.transform, false); q.transform.localScale = new Vector3(w, h, 1);
             q.GetComponent<MeshRenderer>().sharedMaterial = bgM;
             var font = Resources.Load<Font>("fonts/DejaVuSans-Bold");
+            string txt = I18n.T(text);
+            // bản 19: chữ động (dynamic font) đổi bảng ký tự giữa chừng làm TextMesh vẽ sai chữ ("CẦU DAO" thành "OẦU DẦO"):
+            // xin trước đủ ký tự và vẽ lại mọi biển khi bảng ký tự được dựng lại
+            if (font) { font.RequestCharactersInTexture(txt, 64, FontStyle.Normal); HookFont(); }
             for (int side = 0; side < 2; side++)
             {
                 var t = new GameObject("text"); t.transform.SetParent(g.transform, false); t.transform.localPosition = new Vector3(0, 0, side == 0 ? -0.01f : 0.01f);
                 if (side == 1) t.transform.localRotation = Quaternion.Euler(0, 180, 0);
-                var tm = t.AddComponent<TextMesh>(); tm.text = I18n.T(text); tm.font = font; tm.fontSize = 64; tm.characterSize = h * 0.11f; tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.color = col;
+                var tm = t.AddComponent<TextMesh>(); tm.font = font; tm.text = txt; labelTms.Add(tm); tm.fontSize = 64; tm.characterSize = h * 0.11f; tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.color = col;
                 var r = t.GetComponent<MeshRenderer>(); if (font) r.sharedMaterial = font.material; r.sharedMaterial.renderQueue = 3001;
             }
             return g;

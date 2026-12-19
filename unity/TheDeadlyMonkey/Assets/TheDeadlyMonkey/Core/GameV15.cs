@@ -69,7 +69,7 @@ namespace TDM.Core
                 traps.Add(new Trap { p = c.pos, owner = c.id, t = 90 }); Sfx("trapset", c.pos);
                 if (c.isPlayer) Banner(c.id, "ĐÃ ĐẶT BẪY");
             }
-            else if (k == "invis") { c.invisT = 5; Push(new Ev("invis") { id = c.id }); }
+            else if (k == "invis") { c.invisT = 5; Sfx("vanish", c.pos); Push(new Ev("invis") { id = c.id }); }
             else { c.senseT = 5; Sfx("sniff", c.pos); Push(new Ev("sense") { id = c.id, to = c.isPlayer ? c.id : -1 }); }
             c.skillCd = SkillCdOf(k);
         }

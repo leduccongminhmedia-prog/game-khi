@@ -32,7 +32,7 @@ namespace TDM.Client
         static Text Note(Transform p, string s, int size = 18, Color? c = null, float h = -1) { var t = Txt(p, s, size, c ?? Theme.Mut, TextAnchor.UpperLeft, false, "note"); LE(t, -1, h); return t; }
         static RectTransform Row(Transform p, float h = 54, float sp = 10) { var r = New("row", p); HList(r, sp, 0, TextAnchor.MiddleLeft); LE(r, -1, h); return r; }
         static void Gap(Transform p, float h) { var g = New("gap", p); LE(g, -1, h); }
-        void Msg(Text t, string s, bool bad = false) { if (!t) return; t.text = s == null ? "" : T(s); t.color = bad ? Theme.Red : Theme.Green; }
+        void Msg(Text t, string s, bool bad = false) { if (!t) return; t.text = s == null ? "" : T(s); t.color = bad ? Theme.Red : Theme.Green; if (bad && !string.IsNullOrEmpty(s)) Sfx.Play("error"); }
 
         public void BuildOnline() { BuildAcct(); BuildHub(); BuildRoom(); BuildChatOverlay(); BuildToasts(); }
 
@@ -76,7 +76,7 @@ namespace TDM.Client
         void BuildHub()
         {
             // bản 17: sảnh theo mẫu của bạn (bộ hình the_deadly_monkey_online_ui_pack), PC và điện thoại cùng một bố cục
-            var s = Scr("onl", false, 1700, 960);
+            var s = Scr("onl", false, 1760, 860);
             BuildLobby17(s);
             oStat = null;
 
@@ -385,7 +385,7 @@ namespace TDM.Client
             modal = Fill(New("modal", root)); var d = Img(modal, new Color(0, 0, 0, 0.6f), null, "dim", true); Fill(d.rectTransform);
             var b = d.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None; b.onClick.AddListener(CloseModal);
             var p = Panel(modal, "box"); At(p.rectTransform, 0.5f, 0.5f, w, 10); VList(p, 12, 28); Fit(p);
-            if (Platform.Mobile) p.transform.localScale = new Vector3(1.15f, 1.15f, 1); // bản 16: điện thoại chữ to hơn
+            if (Platform.Mobile) p.transform.localScale = new Vector3(1.05f, 1.05f, 1); // bản 16: điện thoại chữ to hơn (bản 19: khung chung đã ×1,2 nên chỉ thêm chút)
             build((RectTransform)p.transform);
             if (R.state == GameRunner.St.Play) Controls.Lock(false);
         }

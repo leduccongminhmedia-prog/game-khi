@@ -268,7 +268,7 @@ namespace TDM.Core
                     if (!IsPrey(c) || c.grabbedBy != null || c.hideIn >= 0) continue;
                     if (Hyp2(c.pos.x - keyP.x, c.pos.z - keyP.z) < 1.3f && MathF.Abs(c.pos.y - keyP.y) < 1.4f)
                     {
-                        keyOn = false; keyBy = c; Sfx("pick", c.pos); Push(new Ev("key") { s = 1, id = c.id });
+                        keyOn = false; keyBy = c; Sfx("keypick", c.pos); Push(new Ev("key") { s = 1, id = c.id });
                         Feed(c.name + " nhặt được chìa khoá cổng!", "good");
                         if (c.isPlayer) Banner(c.id, powered ? "CÓ CHÌA KHOÁ! CHẠY TỚI CỔNG" : "CÓ CHÌA KHOÁ! SỬA ĐỦ TRẠM ĐIỆN RỒI MỞ CỔNG");
                         break;

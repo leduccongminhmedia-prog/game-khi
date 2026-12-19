@@ -372,6 +372,26 @@ namespace TDM.Client
                 case "scream": return Render(0.9f, o => Scream(o, 0, 0.2f * v, 760 + Random.value * 160, 0.8f));
                 case "throwland": return Render(0.7f, o => { Tone(o, 0, 0.25f, W.Sine, 0.45f * v, 70, 35); Splat(o, 0, 0.35f * v); });
                 case "growl": return Render(1.8f, o => Growl(o, 0, 0.3f * v));
+                // bản 19: âm thanh còn thiếu (tự tạo bằng mã, không dùng tệp ngoài)
+                case "dash": return Render(0.35f, o => { Nz(o, 0, 0.28f, 0.2f * v, 900, 1.1f, FT.Band, 2600); Tone(o, 0, 0.18f, W.Tri, 0.05f * v, 260, 520); });
+                case "land": return Render(0.3f, o => { Tone(o, 0, 0.16f, W.Sine, 0.3f * v, 90, 45); Nz(o, 0, 0.08f, 0.14f * v, 400, 1, FT.Low); });
+                case "trapset": return Render(0.5f, o => { Tone(o, 0, 0.05f, W.Square, 0.1f * v, 1400, 900); Nz(o, 0.04f, 0.08f, 0.2f * v, 2500, 3, FT.Band, 1800); Tone(o, 0.12f, 0.06f, W.Square, 0.1f * v, 1700, 1100); });
+                case "trap": return Render(0.6f, o => { Nz(o, 0, 0.05f, 0.5f * v, 3000, 2, FT.Band, 2000); Tone(o, 0, 0.08f, W.Square, 0.2f * v, 900, 300); Crack(o, 0.03f, 0.3f * v); Scream(o, 0.05f, 0.12f * v, 900, 0.35f); });
+                case "sniff": return Render(0.9f, o => { for (int i = 0; i < 3; i++) Nz(o, i * 0.22f, 0.16f, 0.16f * v, 3200, 2, FT.Band, 2200); Tone(o, 0.6f, 0.25f, W.Sine, 0.08f * v, 220, 180); });
+                case "vanish": return Render(0.9f, o => { Nz(o, 0, 0.8f, 0.12f * v, 4000, 1, FT.High); Tone(o, 0, 0.8f, W.Sine, 0.08f * v, 900, 180); Tone(o, 0, 0.8f, W.Sine, 0.05f * v, 1350, 270); });
+                case "blinded": return Render(1.1f, o => { Nz(o, 0, 0.12f, 0.25f * v, 6000, 1, FT.High); Tone(o, 0, 1f, W.Sine, 0.06f, 3200, 3100); Growl(o, 0.05f, 0.2f * v); });
+                case "keypick": return Render(0.5f, o => { Tone(o, 0, 0.05f, W.Square, 0.06f, 2600); Tone(o, 0.06f, 0.05f, W.Square, 0.05f, 3100); var f = new[] { 784f, 1175 }; for (int i = 0; i < 2; i++) Tone(o, 0.12f + i * 0.08f, 0.2f, W.Tri, 0.12f, f[i]); });
+                case "rescue": return Render(0.9f, o => { var f = new[] { 440f, 554, 659, 880 }; for (int i = 0; i < 4; i++) Tone(o, i * 0.08f, 0.35f, W.Tri, 0.12f, f[i]); });
+                case "outage": return Render(2.2f, o => { Tone(o, 0, 0.15f, W.Square, 0.15f, 120, 60); Nz(o, 0, 0.2f, 0.3f, 2000, 1, FT.Band); Tone(o, 0.1f, 2f, W.Saw, 0.06f, 110, 40); });
+                case "power": return Render(1.6f, o => { Tone(o, 0, 1.4f, W.Saw, 0.05f, 50, 120); for (int i = 0; i < 4; i++) Nz(o, 0.2f + i * 0.18f, 0.06f, 0.15f, 3000, 2, FT.Band); });
+                case "fog": return Render(2.5f, o => { Nz(o, 0, 2.3f, 0.12f, 400, 0.7f, FT.Low, 900); Tone(o, 0, 2.3f, W.Sine, 0.05f, 140, 110); });
+                case "frenzy": return Render(1.4f, o => { Growl(o, 0, 0.35f); for (int i = 0; i < 4; i++) Tone(o, i * 0.15f, 0.12f, W.Saw, 0.08f, 300 + i * 60, 200 + i * 60); });
+                case "count": return Render(0.15f, o => Tone(o, 0, 0.1f, W.Tri, 0.12f, 988));
+                case "go": return Render(0.5f, o => { Tone(o, 0, 0.4f, W.Tri, 0.15f, 1319); Tone(o, 0, 0.4f, W.Tri, 0.08f, 1976); });
+                case "error": return Render(0.3f, o => { Tone(o, 0, 0.1f, W.Square, 0.06f, 220); Tone(o, 0.12f, 0.12f, W.Square, 0.06f, 180); });
+                case "toggle": return Render(0.08f, o => { Tone(o, 0, 0.03f, W.Square, 0.05f, 1200); Nz(o, 0, 0.03f, 0.05f, 3000, 2); });
+                case "hand": return Render(0.3f, o => { Nz(o, 0, 0.12f, 0.18f * v, 700, 1.2f); Tone(o, 0, 0.15f, W.Sine, 0.15f * v, 140, 90); });
+                case "unhide": return Render(0.5f, o => { Tone(o, 0, 0.3f, W.Saw, 0.05f * v, 260, 420); Nz(o, 0, 0.2f, 0.12f * v, 900, 2, FT.Band, 700); });
                 case "saw": return Render(0.8f, o => Saw(o, 0, v));
             }
             return null;

@@ -181,6 +181,7 @@ namespace TDM.Client
         public static Text Txt(Transform parent, string s, int size = 20, Color? c = null, TextAnchor a = TextAnchor.MiddleLeft, bool bold = false, string name = "text", bool translate = true)
         {
             var rt = New(name, parent); var t = rt.gameObject.AddComponent<Text>();
+            if (Platform.Mobile && size < 17) size = 17; // bản 19: điện thoại không có chữ nhỏ hơn 17 (dễ đọc mà không quá to)
             t.font = bold ? FB : F; t.fontSize = size; t.color = c ?? Theme.Ink; t.alignment = a; t.text = translate ? T(s) : s; t.raycastTarget = false;
             t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow; t.supportRichText = true;
             return t;
@@ -345,8 +346,7 @@ namespace TDM.Client
         {
             var p = transform.parent as RectTransform; if (!p) return;
             var sz = p.rect.size; if (sz == last) return; last = sz;
-            float k = Mathf.Max(0.5f, Mathf.Min(max, Mathf.Min(sz.x / need.x, sz.y / need.y)));
-            if (k < 1) k = 1; // màn nhỏ hơn khung thì giữ nguyên như bản PC (CanvasScaler đã lo)
+            float k = Mathf.Max(0.6f, Mathf.Min(max, Mathf.Min(sz.x / need.x, sz.y / need.y))); // bản 19: thu nhỏ được nếu màn hẹp, phóng to tới max
             var rt = (RectTransform)transform; rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = sz / k; rt.anchoredPosition = Vector2.zero; rt.localScale = new Vector3(k, k, 1);
         }

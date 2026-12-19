@@ -57,7 +57,7 @@ namespace TDM.Client
             tagsRoot = Fill(New("tags", hud)); tags.Clear(); OwnCanvas(tagsRoot); // tên trên đầu di chuyển mỗi khung
             bool touch = Platform.Touch;
             // điện thoại: chữ và bảng phóng to 1,3 lần cho dễ đọc (nút cảm ứng đặt riêng, không phóng)
-            var hc = touch ? UiZoom.Make(hud, 1.3f) : hud;
+            var hc = touch ? UiZoom.Make(hud, 1.2f) : hud; // bản 19: khung chung đã to hơn 1,2 lần trên điện thoại
             // trên cùng giữa: chế độ, thời gian
             var top = Glass(hc, "top"); At(top.rectTransform, 0.5f, 1, 440, 86, 0, -18); HList(top, 14, 10, TextAnchor.MiddleCenter);
             hModeIc = Img(top.transform, Color.white, null, "ic"); hModeIc.preserveAspect = true; LE(hModeIc, 62, 62);

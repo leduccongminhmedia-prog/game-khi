@@ -60,7 +60,7 @@ namespace TDM.Core
                 var D = Tuning.Dash;
                 c.dashT = D.t; c.dashCd = D.cd; c.invulnT = MathF.Max(c.invulnT, D.safe);
                 c.vel.x = dx * D.v; c.vel.z = dz * D.v; if (!c.ground) c.vel.y = MathF.Max(c.vel.y, 1.5f); c.airCap = D.v;
-                c.emoteT = 0; Sfx("leap", c.pos); Push(new Ev("dash") { id = c.id });
+                c.emoteT = 0; Sfx("dash", c.pos); Push(new Ev("dash") { id = c.id });
             }
             if (c.dashT > 0) { c.stamina = MathF.Min(100, c.stamina + 10 * dt); return; }
             bool spr = Stamina(c, I.sprint, mag, dt);

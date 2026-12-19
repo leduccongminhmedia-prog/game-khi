@@ -9,7 +9,13 @@ namespace TDM.Client
     public static class Platform
     {
         // điện thoại / máy tính bảng (Android, iOS)
-        public static bool Mobile => UnityEngine.Device.Application.isMobilePlatform; // bản Device: cũng đúng khi thử bằng Device Simulator
+        public static bool Mobile => UnityEngine.Device.Application.isMobilePlatform || BuildIsMobile; // bản Device: cũng đúng khi thử bằng Device Simulator
+        // bản 19: khi dự án đang đặt nền tảng Android/iOS thì cửa sổ Game trong Unity cũng hiện giao diện điện thoại (chữ hướng dẫn, nút chạm)
+#if UNITY_ANDROID || UNITY_IOS
+        const bool BuildIsMobile = true;
+#else
+        const bool BuildIsMobile = false;
+#endif
         // bật để thử nút cảm ứng trên PC không qua Device Simulator
         public static bool forceTouch;
         // điều khiển bằng cảm ứng: điện thoại, hoặc máy chỉ có màn cảm ứng mà không có chuột

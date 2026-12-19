@@ -126,7 +126,7 @@ namespace TDM.Client
             hubRoleB.Clear();
 
             // ---- thanh 6 ô dưới cùng
-            var dock = New("dock", s); At(dock, 0.5f, 0, 6 * 150 + 5 * 18, 150, 0, 26, 0.5f, 0); HList(dock, 18, 0, TextAnchor.MiddleCenter);
+            var dock = New("dock", s); At(dock, 1, 0, 6 * 150 + 5 * 18, 150, -40, 26, 1, 0); // bản 19: neo góc phải dưới, không đè cột trái khi chữ to HList(dock, 18, 0, TextAnchor.MiddleCenter);
             oQuestB = LTile(dock, "ic_nhiem_vu", L("Nhiệm vụ", "Quests"), QuestModal, out _);
             oDailyB = LTile(dock, "ic_qua_ngay", L("Quà ngày", "Daily gift"), () => { DailyModal(); lobDailyReady = false; PaintDaily17(); }, out _);
             lobDailyDot = Img(oDailyB.transform, Amber, Circle, "dot"); At(lobDailyDot.rectTransform, 1, 1, 22, 22, -6, -6, 0.5f, 0.5f); lobDailyDot.raycastTarget = false;
@@ -140,7 +140,7 @@ namespace TDM.Client
             PaintDaily17(); Show(lobFriendBadge, false);
 
             // thông báo ngắn (lỗi, đã đổi tên...) ngay trên thanh dưới
-            oMsg = Txt(s, "", 22, Theme.Green, TextAnchor.MiddleCenter, true, "msg", false); At(oMsg.rectTransform, 0.5f, 0, 1100, 36, 0, 190, 0.5f, 0); Outline(oMsg, 2);
+            oMsg = Txt(s, "", 24, Theme.Green, TextAnchor.MiddleCenter, true, "msg", false); At(oMsg.rectTransform, 1, 0, 1008, 36, -40, 190, 1, 0); Outline(oMsg, 2);
         }
 
         void RenderLobby17()

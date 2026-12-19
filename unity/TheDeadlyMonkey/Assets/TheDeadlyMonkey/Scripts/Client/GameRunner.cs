@@ -144,7 +144,7 @@ namespace TDM.Client
                 if (kho) Mats.Warehouse(); else Mats.Backrooms();
                 if (ev == "blackout") Mats.SetLook(new Vector4(0.14f, 0.14f, 0.18f, 1), new Vector4(0.06f, 0.055f, 0.05f, 1), Cv.Hex(0x0b0c10), 7, 38); // bản 16: tối nhưng vẫn nhìn được
                 else if (ev == "fog") Mats.SetLook(new Vector4(0.35f, 0.35f, 0.33f, 1), new Vector4(0.15f, 0.15f, 0.14f, 1), Cv.Hex(0x8f8f88), 2, 16);
-                LookFx.lamp = ev == "blackout" ? 1.1f : kho ? 0.4f : 0.18f; // bản 16: mất điện vẫn nhìn rõ nhân vật gần mình
+                LookFx.lamp = ev == "blackout" ? 1.1f : kho ? 0.45f : 0.32f; // bản 19: thường 0,18 → 0,32 // bản 16: mất điện vẫn nhìn rõ nhân vật gần mình
                 if (camera) camera.backgroundColor = ev == "blackout" ? Cv.Hex(0x0b0c10) : ev == "fog" ? Cv.Hex(0x8f8f88) : kho ? Cv.Hex(0x23262c) : Cv.Hex(0xb3a55f);
             }
             int n = G != null && (state == St.Play || state == St.Pause) ? G.traps.Count : 0;
@@ -181,7 +181,7 @@ namespace TDM.Client
         // Không cần máy chủ, bot lấp chỗ, chọn vai và bản đồ. Không cộng chuối/điểm, không lưu gì.
         // Muốn tắt khi phát hành: đặt OFFLINE_TEST = false (nút trong menu tự ẩn).
         public const bool OFFLINE_TEST = true;
-        static string L2(string vi, string en) => I18n.En ? en : vi;
+        static string L2(string vi, string en) => I18n.En ? en : vi; string gevLast;
         public void StartTest(string mode, string map, string role)
         {
             if (!OFFLINE_TEST) return;
@@ -404,8 +404,10 @@ namespace TDM.Client
             }
             if (state == St.Reveal && G != null)
             {
-                revealT -= dt; cam.yaw += dt * 0.5f; ui.TickReveal(dt);
-                if (revealT <= 0) BeginPlay();
+                { float r0 = revealT; revealT -= dt; cam.yaw += dt * 0.5f; ui.TickReveal(dt);
+                  // bản 19: tiếng đếm ngược 3-2-1 và tiếng bắt đầu
+                  if (Mathf.Ceil(r0) != Mathf.Ceil(revealT) && revealT > 0 && revealT < 3) Sfx.Play("count");
+                  if (revealT <= 0) { Sfx.Play("go"); BeginPlay(); } }
             }
             if (G != null)
             {
@@ -582,7 +584,7 @@ namespace TDM.Client
                         if (P != null && c == P) cam.shake = Mathf.Max(cam.shake, 0.3f);
                         break;
                     }
-                case "hand": { var c = Ch(e.id); if (c != null && P != null && c == P) { Sfx.Play("grab"); ui.Banner(c.hand2 ? L2("Cầm 2 tay: đòn đánh thành xé đôi", "Two hands: attack tears in half") : L2("Cầm 1 tay", "One hand"), 1.2f); } break; }
+                case "hand": { var c = Ch(e.id); if (c != null && P != null && c == P) { Sfx.Play("hand"); ui.Banner(c.hand2 ? L2("Cầm 2 tay: đòn đánh thành xé đôi", "Two hands: attack tears in half") : L2("Cầm 1 tay", "One hand"), 1.2f); } break; }
                 case "dash": { var c = Ch(e.id); if (c == null) break; props?.Dash(c.pos); View(e.id)?.DashFx(); if (P != null && c == P) { cam.shake = Mathf.Max(cam.shake, 0.08f); cam.kick = 1; } break; }
                 case "gates": props?.OpenGates(e.idx); break;
                 case "armlost": ui.ForceList(G); break;
@@ -597,7 +599,7 @@ namespace TDM.Client
                     break;
                 // ---- bản 11
                 case "flash": if (e.p.HasValue) props?.Flash(e.p.Value, e.dir ?? new V3(0, 0, 1)); break;
-                case "blind": if (P != null && e.id == P.id) { ui.white = 1.4f; cam.shake = Mathf.Max(cam.shake, 0.25f); if (Prefs.vib) Platform.Vibrate(); } else { var bv = View(e.id); if (bv?.rig != null) bv.rig.flinch = Mathf.Max(bv.rig.flinch, 0.8f); } break;
+                case "blind": if (P != null && e.id == P.id) { ui.Glare(); Sfx.Play("blinded"); cam.shake = Mathf.Max(cam.shake, 0.25f); if (Prefs.vib) Platform.Vibrate(); } else { var bv = View(e.id); if (bv?.rig != null) bv.rig.flinch = Mathf.Max(bv.rig.flinch, 0.8f); } break;
                 case "smoke": if (e.p.HasValue) props?.Puff(e.p.Value, 0xc8ccd0, 1.2f, 1, 0.8f, 0.6f, -0.4f); break;
                 case "item": { var c = Ch(e.id); if (c != null && e.s == ItemK.Band) props?.Puff(c.pos, 0xffffff, 0.5f, 1, 0.5f, 0.5f, 1.1f); break; }
                 case "ping": if (e.p.HasValue) { ui.Ping(e.p.Value, e.hit); Sfx.Play("ping"); } break;
@@ -605,7 +607,7 @@ namespace TDM.Client
                 case "noise": if (e.p.HasValue && P != null && P.monster) ui.Noise(e.p.Value, e.s); break;
                 case "door": props?.DoorAnim(e.id, e.s); break;
                 // bản 15: sự kiện trong ván, bẫy, đánh hơi
-                case "gevent": if (!string.IsNullOrEmpty(e.side)) { ui.Banner(Game.GevName(e.side, I18n.En) + "!", 3.5f); Sfx.Play("bell"); } break;
+                case "gevent": if (!string.IsNullOrEmpty(e.side)) { ui.Banner(Game.GevName(e.side, I18n.En) + "!", 3.5f); Sfx.Play(e.side == "blackout" ? "outage" : e.side == "fog" ? "fog" : e.side == "frenzy" ? "frenzy" : "bell"); gevLast = e.side; } else if (gevLast == "blackout") { Sfx.Play("power"); gevLast = null; } else gevLast = null; break;
                 case "trap": if (e.p.HasValue) { props?.Puff(e.p.Value, 0x777777, 0.4f, 0.5f, 0.4f, 0.6f, 0.3f); Sfx.Play("thump", e.p.Value); } break;
                 case "sense": if (G?.player != null && e.id == G.player.id) ui.Banner(I18n.En ? "SNIFFING: cubs nearby show through walls" : "ĐANG ĐÁNH HƠI: thấy khỉ gần xuyên tường", 2.5f); break;
                 case "doorhit": props?.DoorAnim(e.id, -1); if (P != null && e.p.HasValue && V3.Dist(P.pos, e.p.Value) < 8) cam.shake = Mathf.Max(cam.shake, 0.12f); break;

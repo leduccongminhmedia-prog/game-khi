@@ -15,8 +15,10 @@ namespace TDM.Client
         Image tutBox, tutBar; Text tutTxt, tutN, tutSkip; Button tutSkipBtn;
         TutStep[] tutSteps; int tutI = -1; float tutT, tutYaw0, tutYawSum, tutSprint; V3 tutP0; bool tutOn;
 
+        bool tutTouch; // bản 19: theo đúng kiểu HUD đã dựng (có nút chạm thì chữ hướng dẫn nói về nút chạm)
         void BuildTut(RectTransform parent, bool touch)
         {
+            tutTouch = touch;
             // trong ván: giữ khung tối gọn, không che màn
             tutBox = Panel(parent, "tut", Theme.Card); At(tutBox.rectTransform, 0.5f, 1, touch ? 1080 : 900, touch ? 170 : 140, 0, touch ? -150 : -120, 0.5f, 1);
             tutN = Txt(tutBox.transform, "", touch ? 20 : 17, Theme.Gold, TextAnchor.UpperLeft, true, "n", false); At(tutN.rectTransform, 0, 1, 300, 26, 24, -14, 0, 1);
@@ -67,7 +69,7 @@ namespace TDM.Client
         {
             tutI++; tutT = 0; tutYawSum = 0; tutSprint = 0; tutYaw0 = cam != null ? cam.yaw : 0;
             if (tutSteps == null || tutI >= tutSteps.Length) { EndTut(); return; }
-            var st = tutSteps[tutI]; bool tch = Platform.Touch;
+            var st = tutSteps[tutI]; bool tch = tutTouch || Platform.Touch;
             tutTxt.text = I18n.En ? (tch ? st.enT : st.en) : (tch ? st.viT : st.vi);
             tutN.text = L("Hướng dẫn ", "Tutorial ") + (tutI + 1) + "/" + tutSteps.Length;
             tutBox.gameObject.SetActive(true); Sfx.Play("click");

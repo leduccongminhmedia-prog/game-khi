@@ -73,7 +73,7 @@ namespace TDM.Core
             h.stunT = MathF.Max(h.stunT, 0.9f); h.grabCd = MathF.Max(h.grabCd, 2.5f); h.lungeT = 0;
             m.invulnT = MathF.Max(m.invulnT, 2.2f);
             by.st.rescues++; m.st.rescued++;
-            Sfx("free", m.pos); Sfx("stun", h.pos); Push(new Ev("stun") { id = h.id });
+            Sfx("rescue", m.pos); Sfx("stun", h.pos); Push(new Ev("stun") { id = h.id });
             Feed(by.name + " cứu " + m.name + " khỏi tay " + h.name + "!", "good");
             if (m.isPlayer) Banner(m.id, "ĐƯỢC " + by.name.ToUpperInvariant() + " CỨU! CHẠY NGAY");
             if (by.isPlayer) Banner(by.id, "BẠN ĐÃ CỨU " + m.name.ToUpperInvariant() + "!");

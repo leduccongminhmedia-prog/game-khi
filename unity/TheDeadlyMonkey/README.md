@@ -156,6 +156,17 @@ Nút cảm ứng chỉ hiện ở bản điện thoại; bản máy tính vẫn 
 - Nhập mã quà và Mời bạn chuyển vào bảng Hồ sơ. Đăng xuất tài khoản khách sẽ hỏi lại vì sẽ mất tài khoản.
 - Chơi thử offline vẫn ở menu chính.
 
+## Bản 19 (giao diện dễ đọc, sáng hơn, lóa mắt mới, đủ âm thanh)
+- Điện thoại: cả giao diện to hơn khoảng 1,2 lần (khung 1600x900), chữ nhỏ nhất 17, bảng hiện lên chỉ phóng thêm 1,05 lần; màn nào quá rộng thì tự thu lại cho vừa (không tràn), màn nhỏ phóng tối đa 1,35 lần. HUD trong ván 1,2 lần.
+- Đăng nhập: nút Máy chủ nằm góc phải trên, trạng thái kết nối hiện trong khung (không còn dải đè góc), có "Chơi thử offline" ngay dưới; Tên đăng nhập và Tên hiển thị chung một hàng.
+- Menu chính và sảnh: cột nút gọn lại, dải ô dưới sảnh neo góc phải dưới.
+- Cách chơi: nền tối đặc sau mỗi mục, chữ 22, tiêu đề 27.
+- Map: góc xa đèn sáng hơn (nền 0,56 → 0,74), đèn quanh máy quay 0,32 (kho 0,45, mất điện 1,1).
+- Biển "CẦU DAO" / "LỐI RA": hết lỗi vẽ sai chữ (font động đổi bảng ký tự thì vẽ lại).
+- Hướng dẫn: có nút chạm thì chữ nói về nút chạm; dự án đặt nền tảng Android/iOS thì cửa sổ Game trong Unity cũng hiện kiểu điện thoại.
+- Lóa mắt: chớp trắng mềm hình tròn + tia sáng ngang, mờ dần 1,3 giây, không còn khối trắng phẳng.
+- Âm thanh mới (tự tạo bằng code, không dùng tệp ngoài): lướt, tiếp đất, đặt bẫy, dính bẫy, đánh hơi, tàng hình, bị lóa, nhặt chìa, cứu được bạn, mất điện, có điện lại, sương dày, quái cuồng nộ, đếm ngược 3-2-1, bắt đầu, báo lỗi, gạt công tắc, đổi tay. Âm thanh của bạn giữ nguyên.
+
 ## Bản 18 (sửa theo lần thử bản 17 trên điện thoại)
 - Map Kho tối tạm tắt (máy chủ: Room.KHO_ON = false; bỏ khỏi luật phòng riêng và chơi thử offline) vì hình bị đen, sọc đỏ trên điện thoại.
 - Map Tầng 0 trở lại giấy dán tường gốc như bản cũ (ModelLib.USE_PAPER2 = false; tệp l0-wallpaper2.jpg vẫn giữ).

@@ -17,7 +17,7 @@ namespace TDM.Client
         readonly Dictionary<string, RectTransform> scr = new Dictionary<string, RectTransform>();
         readonly Dictionary<RectTransform, RectTransform> scrIn = new Dictionary<RectTransform, RectTransform>();
         public string cur; public string from = "menu";
-        public const string Version = "Bản Unity 18";
+        public const string Version = "Bản Unity 19";
 
         public static Ui Me;
         public Ui(GameRunner r)
@@ -25,7 +25,7 @@ namespace TDM.Client
             R = r; Me = this;
             var go = new GameObject("UI", typeof(RectTransform)); go.layer = 5;
             canvas = go.AddComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 10;
-            var cs = go.AddComponent<CanvasScaler>(); cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; cs.referenceResolution = new Vector2(1920, 1080); cs.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand; // khung 1920x1080 luôn nằm gọn trong cửa sổ, tỉ lệ nào cũng vậy
+            var cs = go.AddComponent<CanvasScaler>(); cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; cs.referenceResolution = Platform.Mobile ? new Vector2(1600, 900) : new Vector2(1920, 1080); // bản 19: điện thoại phóng to cả giao diện ×1,2 cs.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand; // khung 1920x1080 luôn nằm gọn trong cửa sổ, tỉ lệ nào cũng vậy
             go.AddComponent<GraphicRaycaster>();
             EnsureEventSystem();
         }
@@ -79,7 +79,7 @@ namespace TDM.Client
             if (dim) { var d = Img(rt, new Color(0.01f, 0.01f, 0.02f, 0.72f), null, "dim", true); Fill(d.rectTransform); }
             if (Platform.Mobile && id != "hud" && id != "layout")
             {
-                var inner = Fill(New("fit", rt)); var sf = inner.gameObject.AddComponent<ScaleFit>(); sf.need = new Vector2(nw, nh); sf.max = 1.2f;
+                var inner = Fill(New("fit", rt)); var sf = inner.gameObject.AddComponent<ScaleFit>(); sf.need = new Vector2(nw, nh); sf.max = 1.35f;
                 scr[id] = rt; rt.gameObject.SetActive(false); scrIn[rt] = inner; return inner;
             }
             scr[id] = rt; rt.gameObject.SetActive(false); return rt;
@@ -283,18 +283,18 @@ namespace TDM.Client
         {
             var s = Scr("help", true, 1300, 920);
             var p = Panel(s, "panel"); At(p.rectTransform, 0.5f, 0.5f, 1240, 900); VList(p, 12, 28);
-            H2(p.transform, "Cách chơi", 40);
+            H2(p.transform, "Cách chơi", 44);
             var sv = New("scroll", p.transform); LE(sv, -1, -1, -1, 1);
             var content = Scroll(sv, out _); Fill((RectTransform)content.parent); VList(content, 10, 6); Fit(content);
             var lines = I18n.En ? I18n.HelpEn : I18n.HelpVi; int at = 0;
             for (int i = 0; i < I18n.HelpTitles.Length; i++)
             {
-                var card = Img(content, Theme.Card2, Round, "sec"); VList(card, 6, 16); Fit(card);
-                var h = Txt(card.transform, I18n.En ? I18n.HelpTitlesEn[i] : I18n.HelpTitles[i], 24, Theme.Gold, TextAnchor.MiddleLeft, true, "h", false); LE(h, -1, 34);
+                var card = Img(content, new Color(0.055f, 0.05f, 0.05f, 0.94f), Round, "sec"); VList(card, 8, 20); Fit(card); // bản 19: nền tối đặc cho dễ đọc
+                var h = Txt(card.transform, I18n.En ? I18n.HelpTitlesEn[i] : I18n.HelpTitles[i], 27, Theme.Gold, TextAnchor.MiddleLeft, true, "h", false); LE(h, -1, 38);
                 for (int k = 0; k < I18n.HelpCounts[i] && at < lines.Length; k++, at++)
                 {
                     var line = HelpLine(lines[at]); if (line == null) continue;
-                    var t = Txt(card.transform, "•  " + Keys(line), 19, Theme.Ink, TextAnchor.UpperLeft, false, "li", false); LE(t, -1, -1);
+                    var t = Txt(card.transform, "•  " + Keys(line), 22, new Color(0.95f, 0.93f, 0.88f), TextAnchor.UpperLeft, false, "li", false); t.lineSpacing = 1.1f; LE(t, -1, -1);
                 }
             }
             var row = New("btns", p.transform); HList(row, 10, 0, TextAnchor.MiddleRight); LE(row, -1, 70);
