@@ -181,6 +181,7 @@ namespace TDM.Client
         // Không cần máy chủ, bot lấp chỗ, chọn vai và bản đồ. Không cộng chuối/điểm, không lưu gì.
         // Muốn tắt khi phát hành: đặt OFFLINE_TEST = false (nút trong menu tự ẩn).
         public const bool OFFLINE_TEST = true;
+        static string L2(string vi, string en) => I18n.En ? en : vi;
         public void StartTest(string mode, string map, string role)
         {
             if (!OFFLINE_TEST) return;
@@ -581,6 +582,7 @@ namespace TDM.Client
                         if (P != null && c == P) cam.shake = Mathf.Max(cam.shake, 0.3f);
                         break;
                     }
+                case "hand": { var c = Ch(e.id); if (c != null && P != null && c == P) { Sfx.Play("grab"); ui.Banner(c.hand2 ? L2("Cầm 2 tay: đòn đánh thành xé đôi", "Two hands: attack tears in half") : L2("Cầm 1 tay", "One hand"), 1.2f); } break; }
                 case "dash": { var c = Ch(e.id); if (c == null) break; props?.Dash(c.pos); View(e.id)?.DashFx(); if (P != null && c == P) { cam.shake = Mathf.Max(cam.shake, 0.08f); cam.kick = 1; } break; }
                 case "gates": props?.OpenGates(e.idx); break;
                 case "armlost": ui.ForceList(G); break;

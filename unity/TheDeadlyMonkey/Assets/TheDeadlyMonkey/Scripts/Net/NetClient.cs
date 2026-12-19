@@ -1,6 +1,6 @@
 // Kết nối tới máy chủ online (WebSocket). Máy người chơi không lưu gì xuống ổ đĩa:
 // mã phiên đăng nhập chỉ nằm trong bộ nhớ, tắt game là mất, mở lại thì đăng nhập lại.
-// Địa chỉ máy chủ: gõ trong game > tệp server.txt cạnh TheDeadlyMonkey.exe > StreamingAssets/server.txt > ws://127.0.0.1:8787.
+// Địa chỉ máy chủ (bản 18): chỉ một chỗ, tệp Resources/server_address.txt.
 // Mạng chạy ở luồng nền; mọi tin nhắn được đưa về luồng chính qua Pump() (GameRunner gọi mỗi khung hình).
 using System;
 using System.Collections.Concurrent;
@@ -40,15 +40,18 @@ namespace TDM.Client
         public static void On(string t, Action<JObj> f) { if (!hs.TryGetValue(t, out var l)) hs[t] = l = new List<Action<JObj>>(); l.Add(f); }
         static void Emit(string t, JObj m) { if (hs.TryGetValue(t, out var l)) foreach (var f in l.ToArray()) { try { f(m); } catch (Exception e) { Debug.LogException(e); } } }
 
+        // bản 18: một địa chỉ máy chủ cố định, đọc từ Assets/TheDeadlyMonkey/Resources/server_address.txt (đóng gói vào game,
+        // chạy được cả trên Android / iOS). Không còn ô nhập máy chủ trong game.
         public static string LoadUrl()
         {
             if (url != null) return url;
             string u = null;
-            foreach (var f in new[] { Path.Combine(Path.GetDirectoryName(Application.dataPath) ?? ".", "server.txt"), Path.Combine(Application.streamingAssetsPath, "server.txt") })
+            try
             {
-                try { if (!File.Exists(f)) continue; foreach (var line in File.ReadAllLines(f)) { var s = line.Trim(); if (s.Length > 0 && !s.StartsWith("#")) { u = s; break; } } } catch { }
-                if (u != null) break;
+                var ta = Resources.Load<TextAsset>("server_address");
+                if (ta != null) foreach (var line in ta.text.Split('\n')) { var s = line.Trim(); if (s.Length > 0 && !s.StartsWith("#")) { u = s; break; } }
             }
+            catch { }
             url = Norm(u ?? "ws://127.0.0.1:8787"); return url;
         }
         public static string Norm(string u)

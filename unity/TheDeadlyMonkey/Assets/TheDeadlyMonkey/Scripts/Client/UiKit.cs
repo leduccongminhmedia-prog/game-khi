@@ -39,14 +39,16 @@ namespace TDM.Client
             foreach (var w in new[] { "saw", "cleaver", "talons" }) yield return "shop/weap_" + w + ".png";
             yield return "hud/plate.png"; yield return "hud/map_frame.png"; yield return "hud/banana.png";
             // bản 17: bộ hình sảnh Chơi online của bạn (đã thu nhỏ, bỏ dấu lấp lánh ở góc)
-            foreach (var e in new[] { "btn_red", "btn_steel", "tile", "title_choi_online", "ic_ban_be", "ic_danh_hieu", "ic_hop_mu", "ic_nhiem_vu", "ic_phong_cong_khai", "ic_qua_ngay", "ic_xep_hang" }) yield return "lobby/" + e + ".png";
+            foreach (var e in new[] { "btn_red", "btn_steel", "tile", "title_choi_online", "ic_ban_be", "ic_danh_hieu", "ic_hop_mu", "ic_nhiem_vu", "ic_phong_cong_khai", "ic_qua_ngay", "ic_xep_hang",
+                "panel", "title_tdm", "opt_on", "opt_off", "input", "err", "ic_eye", "ic_lock", "ic_user", "ic_warn", "ic_gear", "close", "tog_on", "tog_off", "sl_fill", "sl_track", "sl_knob",
+                "m_logo", "m_online", "m_offline", "m_nap", "m_18", "ic_cach_choi", "ic_cai_dat", "ic_tu_do" }) yield return "lobby/" + e + ".png"; // bản 18: bộ hình Cài đặt + Đăng nhập
             if (Platform.Touch) // nút cảm ứng: chỉ bản điện thoại mới tải
             {
                 foreach (var b in TOUCH2) yield return "touch2/" + b + ".png";
             }
         }
         // bộ nút HUD kim loại (zip hud_vai_quai): ảnh chỉ có biểu tượng, chữ dưới nút do mã vẽ theo ngôn ngữ
-        public static readonly string[] TOUCH2 = { "attack", "punch", "jump", "roar", "grab", "lunge", "run", "wave", "view", "pause", "stick_base", "stick_knob", "fire", "use", "release", "rip", "hand1", "hand2", "spec", "dash", "chat", "voice", "light", "smoke", "bandage", "hide", "ping" };
+        public static readonly string[] TOUCH2 = { "attack", "punch", "jump", "roar", "grab", "lunge", "run", "wave", "view", "pause", "stick_base", "stick_knob", "fire", "use", "release", "rip", "hand1", "hand2", "spec", "dash", "chat", "voice", "light", "smoke", "bandage", "hide", "ping", "skill_sense", "skill_invis", "skill_trap" }; // bản 18: 3 nút kỹ năng quái (vẽ cùng kiểu)
         public static IEnumerator LoadAll()
         {
             foreach (var rel in All())
@@ -57,7 +59,7 @@ namespace TDM.Client
                 if (!t.LoadImage(b)) continue;
                 t.wrapMode = rel == "kit/wall.png" ? TextureWrapMode.Repeat : TextureWrapMode.Clamp; t.filterMode = FilterMode.Bilinear; t.name = rel;
                 // ảnh cắt 9 mảnh: tấm nút giữ hai đầu có đinh tán, khung giữ bốn góc
-                var bd = rel.StartsWith("kit/plank") ? new Vector4(66, 0, 66, 0) : rel == "kit/frame.png" ? new Vector4(60, 60, 60, 60) : rel == "btn/slider_0.png" ? new Vector4(100, 0, 100, 0) : rel == "role/notice.png" ? new Vector4(60, 40, 60, 40) : rel == "hud/plate.png" ? new Vector4(56, 56, 56, 56) : rel == "lobby/btn_red.png" || rel == "lobby/btn_steel.png" ? new Vector4(34, 30, 34, 30) : rel == "lobby/tile.png" ? new Vector4(40, 40, 40, 40) : Vector4.zero;
+                var bd = rel.StartsWith("kit/plank") ? new Vector4(66, 0, 66, 0) : rel == "kit/frame.png" ? new Vector4(60, 60, 60, 60) : rel == "btn/slider_0.png" ? new Vector4(100, 0, 100, 0) : rel == "role/notice.png" ? new Vector4(60, 40, 60, 40) : rel == "hud/plate.png" ? new Vector4(56, 56, 56, 56) : rel == "lobby/btn_red.png" || rel == "lobby/btn_steel.png" ? new Vector4(34, 30, 34, 30) : rel == "lobby/tile.png" ? new Vector4(40, 40, 40, 40) : rel == "lobby/panel.png" ? new Vector4(44, 44, 44, 44) : rel == "lobby/opt_on.png" || rel == "lobby/opt_off.png" ? new Vector4(30, 30, 30, 30) : rel == "lobby/input.png" ? new Vector4(26, 26, 26, 26) : rel == "lobby/err.png" ? new Vector4(22, 22, 22, 22) : rel == "lobby/sl_fill.png" || rel == "lobby/sl_track.png" ? new Vector4(24, 0, 24, 0) : Vector4.zero;
                 S[rel] = Sprite.Create(t, new Rect(0, 0, t.width, t.height), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect, bd);
             }
         }
@@ -262,6 +264,9 @@ namespace TDM.Client
         public static void SetOn(Button b, bool on)
         {
             var im = b.targetGraphic as Image; if (!im) return;
+            // bản 18: ô chọn bằng ảnh của bạn (đỏ = đang chọn, thép = chưa chọn)
+            var oa = UiArt.Get("lobby/opt_on.png"); var ob = UiArt.Get("lobby/opt_off.png");
+            if (oa != null && ob != null && (im.sprite == oa || im.sprite == ob)) { im.sprite = on ? oa : ob; im.color = Color.white; var lt = b.GetComponentInChildren<Text>(); if (lt) lt.color = on ? Cv.Hex(0xECE8DF) : Cv.Hex(0xA1A1AA); return; }
             if (im.sprite == RoundS) im.color = on ? Theme.Blood : Theme.Card2;
             var gold = UiArt.Get("kit/plank_gold.png"); var steel = UiArt.Get("kit/plank_steel.png");
             if (gold != null && (im.sprite == gold || im.sprite == steel)) { im.sprite = on ? gold : steel; im.color = Color.white; var lb = b.GetComponentInChildren<Text>(); if (lb) lb.color = on ? Color.white : Theme.Mut; }

@@ -12,6 +12,7 @@ public class Room
     // bản 12: có thêm map nhỏ "Tầng 0 nhỏ" cho phòng 3–5 người thật
     static readonly Stack<World> pool = new(), poolS = new();
     static readonly Stack<World> poolK = new();
+    public const bool KHO_ON = false; // bản 18: bật lại khi map Kho tối đã sửa xong
     static World TakeWorld(bool small = false, bool kho = false) { var p = kho ? poolK : small ? poolS : pool; return p.Count > 0 ? p.Pop() : Game.SetupWorld(kho ? Level1.Build() : Level0.Build(small)); }
     static void GiveWorld(World w) { var p = w.src.name == Level1.Name ? poolK : w.src.name == Level0.SmallName ? poolS : pool; if (p.Count < 2) p.Push(w); }
     public static void WarmWorlds() { GiveWorld(TakeWorld()); GiveWorld(TakeWorld(true)); }
@@ -132,9 +133,9 @@ public class Room
             if (pick.Count == 0) pick = Enumerable.Range(0, roles.Count).Where(i => i != mi && roles[i] != "cub").ToList();
             mi2 = pick.Count > 0 ? pick[Random.Shared.Next(pick.Count)] : -1;
         }
-        bool small = priv && rMap == "nho" ? humans.Count <= SMALL_MAX : priv && (rMap == "tam" || rMap == "kho") ? false : humans.Count >= SMALL_MIN && humans.Count <= SMALL_MAX;
+        bool small = priv && rMap == "nho" ? humans.Count <= SMALL_MAX : priv && (rMap == "tam" || (rMap == "kho" && KHO_ON)) ? false : humans.Count >= SMALL_MIN && humans.Count <= SMALL_MAX;
         // bản 15: map thứ hai "Kho tối": chủ phòng riêng chọn, phòng công khai đông người thì 35% vào Kho tối
-        bool kho = !small && (priv ? rMap == "kho" : Random.Shared.NextDouble() < 0.35);
+        bool kho = KHO_ON && !small && (priv ? rMap == "kho" : Random.Shared.NextDouble() < 0.35); // bản 18: Kho tối tạm tắt (lỗi hình trên điện thoại)
         if (duel) { small = true; kho = false; mode = "song"; mons = 1; mi2 = -1; mi = roles.Count > 0 && roles[0] == "mon" ? 0 : roles.Count > 0 && roles[0] == "cub" ? -1 : Random.Shared.NextDouble() < 0.5 ? 0 : -1; }
         // bản 13: bot giỏi theo trình người chơi: cấp trung bình 1–4 = Dễ, 5–11 = Vừa, từ 12 = Khó
         double avgLv = ms.Average(m => Progress.Level(m.user.coins));

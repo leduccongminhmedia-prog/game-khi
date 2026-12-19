@@ -2,6 +2,7 @@
 // thêm cảnh vào danh sách build. Menu "The Deadly Monkey" có nút dựng lại cảnh và build bản Windows.
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
@@ -42,9 +43,59 @@ namespace TDM.EditorTools
                 var so = new SerializedObject(ps[0]); var p = so.FindProperty("activeInputHandler");
                 if (p != null && p.intValue == 1) { p.intValue = 2; so.ApplyModifiedPropertiesWithoutUndo(); Debug.Log("The Deadly Monkey: đã bật Input Manager (Both). Hãy khởi động lại Unity nếu được hỏi."); }
             }
+            Mobile();
             var list = EditorBuildSettings.scenes;
             bool has = false; foreach (var s in list) if (s.path == ScenePath) has = true;
             if (!has) { var n = new EditorBuildSettingsScene[list.Length + 1]; n[0] = new EditorBuildSettingsScene(ScenePath, true); for (int i = 0; i < list.Length; i++) n[i + 1] = list[i]; EditorBuildSettings.scenes = n; }
+        }
+
+        // bản 18: Android + iOS đặt sẵn để bạn chỉ cần đổi nền tảng rồi Build
+        const string AppId = "com.thang.thedeadlymonkey";
+        static void Mobile()
+        {
+            PlayerSettings.bundleVersion = "0.18";
+            PlayerSettings.Android.bundleVersionCode = 18;
+            PlayerSettings.iOS.buildNumber = "18";
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AppId);
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, AppId);
+            // chỉ màn ngang
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+            // IL2CPP + ARM64 (Google Play và iPhone đều cần 64-bit)
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.iOS, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26; // Android 8.0 trở lên
+            PlayerSettings.iOS.targetOSVersionString = "15.0";
+            PlayerSettings.Android.forceInternetPermission = true;
+            // máy chủ thử trên máy tính dùng ws:// (không mã hoá): cho phép để thử qua Wi-Fi. Khi lên VPS dùng wss:// thì có thể đặt lại "Not Allowed".
+            PlayerSettings.insecureHttpOption = InsecureHttpOption.AlwaysAllowed;
+            PlayerSettings.iOS.microphoneUsageDescription = "Dùng micro để nói chuyện bằng giọng với bạn trong phòng (chỉ khi bạn giữ nút Nói).";
+            // biểu tượng app từ logo của bạn
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/TheDeadlyMonkey/Icons/app_icon.png");
+            if (icon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
+        }
+
+        [MenuItem("The Deadly Monkey/Build bản Android (APK)")]
+        public static void BuildAndroid()
+        {
+            Settings();
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android) EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
+            EditorUserBuildSettings.buildAppBundle = false; // tệp .apk để cài thẳng vào máy; muốn đưa lên Google Play thì bật .aab
+            string dir = Path.Combine(Directory.GetCurrentDirectory(), "Build", "Android"); Directory.CreateDirectory(dir);
+            var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, locationPathName = Path.Combine(dir, "TheDeadlyMonkey.apk"), target = BuildTarget.Android, options = BuildOptions.None });
+            Debug.Log("Build Android: " + r.summary.result + " → " + dir);
+            if (r.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorUtility.RevealInFinder(dir);
+        }
+
+        [MenuItem("The Deadly Monkey/Xuất dự án iOS (Xcode)")]
+        public static void BuildIOS()
+        {
+            Settings();
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.iOS) EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.iOS, BuildTarget.iOS);
+            string dir = Path.Combine(Directory.GetCurrentDirectory(), "Build", "iOS"); Directory.CreateDirectory(dir);
+            var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, locationPathName = dir, target = BuildTarget.iOS, options = BuildOptions.None });
+            Debug.Log("Xuất iOS: " + r.summary.result + " → " + dir + " (mở Unity-iPhone.xcodeproj bằng Xcode trên máy Mac)");
+            if (r.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorUtility.RevealInFinder(dir);
         }
 
         [MenuItem("The Deadly Monkey/Dựng lại cảnh Main")]

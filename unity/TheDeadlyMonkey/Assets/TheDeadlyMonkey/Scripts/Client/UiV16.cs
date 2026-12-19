@@ -105,7 +105,7 @@ namespace TDM.Client
                     foreach (var o in opts) { var v = o.v; var b = Btn(row, L(o.vi, o.en), () => { if (key == "role") offRole = v; else if (key == "map") offMap = v; else offMode = v; Paint(); }, "opt", 21, w, 58, false); groups.Add((b, key, v)); }
                 }
                 Line("Vai", "Role", "role", new[] { ("", "Ngẫu nhiên", "Random"), ("mon", "Làm quái", "Monster"), ("cub", "Làm khỉ con", "Monkey cub") });
-                Line("Bản đồ", "Map", "map", new[] { ("tam", "Tầng 0", "Level 0"), ("nho", "Tầng 0 nhỏ", "Small"), ("kho", "Kho tối", "Warehouse") });
+                Line("Bản đồ", "Map", "map", new[] { ("tam", "Tầng 0", "Level 0"), ("nho", "Tầng 0 nhỏ", "Small") }); // bản 18: Kho tối tạm tắt
                 var modes = new List<(string, string, string)>(); foreach (var m in Catalog.Modes) modes.Add((m.id, m.name, m.nameEn));
                 Line("Chế độ", "Mode", "mode", modes.ToArray());
                 Paint();

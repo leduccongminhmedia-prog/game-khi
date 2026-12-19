@@ -1,0 +1,8 @@
+# Địa chỉ máy chủ DUY NHẤT của game (PC, Android, iOS đều đọc tệp này khi build).
+# Dòng đầu tiên không bắt đầu bằng # là địa chỉ. Sửa xong thì build lại game.
+#
+# Thử trên một máy tính (máy chủ chạy cùng máy):   ws://127.0.0.1:8787
+# Thử bằng điện thoại cùng mạng Wi-Fi với máy tính chạy máy chủ: ws://IP-LAN-của-máy-tính:8787
+#   (xem IP bằng lệnh ipconfig trên Windows, dạng 192.168.1.23; mở cổng 8787 trong tường lửa Windows)
+# Khi đã thuê VPS: wss://ten-mien-cua-ban (hoặc địa chỉ cai_vps.sh in ra)
+ws://127.0.0.1:8787

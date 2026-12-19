@@ -17,7 +17,7 @@ namespace TDM.Client
         readonly Dictionary<string, RectTransform> scr = new Dictionary<string, RectTransform>();
         readonly Dictionary<RectTransform, RectTransform> scrIn = new Dictionary<RectTransform, RectTransform>();
         public string cur; public string from = "menu";
-        public const string Version = "bản Unity 17";
+        public const string Version = "Bản Unity 18";
 
         public static Ui Me;
         public Ui(GameRunner r)
@@ -108,39 +108,15 @@ namespace TDM.Client
         readonly List<Button> oFps = new List<Button>(); Text oQualNote; static readonly int[] FPSV = { 0, 30, 60, 90, 120, -1 };
         void BuildMenu()
         {
-            var s = Scr("menu", false, 1300, 900);
-            // nền mờ phía trái cho chữ dễ đọc, bên phải để lộ khỉ và Quái Khỉ đứng trong hành lang
-            var shade = Img(s, new Color(0, 0, 0, 0.72f), FadeR, "shade"); shade.raycastTarget = false; shade.rectTransform.anchorMin = Vector2.zero; shade.rectTransform.anchorMax = new Vector2(0.6f, 1); shade.rectTransform.offsetMin = shade.rectTransform.offsetMax = Vector2.zero;
-            // bản 13: cột menu tự co lại cho vừa mọi khung hình (điện thoại ngang, cửa sổ thấp), các nút cùng bề rộng
-            const float BW = 520;
-            var col = New("col", s); At(col, 0, 0.5f, BW + 20, 900, 110, 0, 0, 0.5f); VList(col, 12, 0, TextAnchor.MiddleLeft, false, true); Fit(col);
-            col.gameObject.AddComponent<FitScale>().margin = 40;
-            var logo = UiArt.Get("logo.png");
-            if (logo) { var im = Img(col, Color.white, logo, "logo"); im.preserveAspect = true; LE(im, BW, BW * logo.rect.height / logo.rect.width); }
-            else { var t = Txt(col, "THE DEADLY MONKEY", 60, Theme.Gold, TextAnchor.MiddleLeft, true, "logo", false); Outline(t, 3); LE(t, BW, 84); }
-            var sub = Txt(col, "Đu bằng hai tay, trốn khỏi Quái Khỉ, tìm cửa thoát.", 22, Theme.Mut, TextAnchor.MiddleLeft, false, "sub"); LE(sub, BW, 36);
-            // chỉ chơi online. Một nút chính: chưa đăng nhập thì mở màn đăng nhập, đã đăng nhập thì vào sảnh phòng
-            var play = PlankBtn(col, "menu_choi_online", "Choi_icon", "Chơi online", () => { from = "menu"; gateToHub = true; R.OpenOnline(); }, BW, 100);
-            { var pt = play.GetComponentInChildren<Text>(); if (pt) { pt.fontSize = Mathf.Max(pt.fontSize, 38); } }
-            mPlayNote = Txt(col, "", 18, Theme.Mut, TextAnchor.MiddleLeft, false, "playnote", false); LE(mPlayNote, BW, 26);
-            if (GameRunner.OFFLINE_TEST) PlankBtn(col, "menu_choi_thu", null, L("Chơi thử offline", "Offline test"), OfflineModal, BW, 76, "sec"); // bản 16: tạm thời để thử
-            PlankBtn(col, "menu_tu_do", "Tu_do", "Tủ đồ", () => { shTab = "khi"; Show("shop"); }, BW, 76);
-            PlankBtn(col, "menu_cach_choi", "Cach_choi", "Cách chơi", () => { from = "menu"; Show("help"); }, BW, 76);
-            PlankBtn(col, "menu_cai_dat", "Cai_dat", "Cài đặt", () => { from = "menu"; Show("settings"); }, BW, 76);
-            mAdmin = PlankBtn(col, "menu_admin", null, "Quản trị", () => Show("admin"), BW, 70, "sec");
-            if (!Platform.Mobile) PlankBtn(col, "menu_thoat", "Thoat", "Thoát", () => R.Quit(), BW, 76, "red"); // điện thoại không có nút thoát (hệ điều hành tự đóng app)
-            mFoot = Txt(col, "", 17, Theme.Mut, TextAnchor.UpperLeft, false, "foot", false); LE(mFoot, BW, 48);
-            // góc trên phải: cấp, ví chuối, nút Nạp
-            var tb = TopBar(s, false); tb.anchorMin = tb.anchorMax = tb.pivot = new Vector2(1, 1); tb.anchoredPosition = new Vector2(-30, -26); tb.sizeDelta = new Vector2(560, 68);
-            var ver = Txt(s, Version, 18, Theme.Mut, TextAnchor.LowerRight, false, "ver"); At(ver.rectTransform, 1, 0, 300, 30, -24, 16);
+            BuildMenu18(); return; // bản 18: menu chính theo mẫu của bạn (UiV18.cs)
         }
         public void RefreshMenu()
         {
             if (!mFoot) return;
-            mFoot.text = (ModelLib.note.Count > 0 ? T("Đã nạp model của bạn: " + string.Join(", ", ModelLib.note) + ".") + "\n" : "")
-                + L("Máy chủ: ", "Server: ") + Net.url + (Platform.Touch ? "" : L(" · Bấm M để bật hoặc tắt nhạc", " · Press M to toggle music"));
+            mFoot.text = (ModelLib.note.Count > 0 ? T("Đã nạp model của bạn: " + string.Join(", ", ModelLib.note) + ".") + "  " : "")
+                + (Platform.Touch ? "" : L("Bấm M để bật hoặc tắt nhạc", "Press M to toggle music")); // bản 18: không hiện địa chỉ máy chủ
             if (mAdmin) mAdmin.gameObject.SetActive(Prefs.admin && Net.LoggedIn);
-            if (mPlayNote) mPlayNote.text = Net.LoggedIn ? (Net.EventMult > 1 ? L("SỰ KIỆN: chuối x" + Net.EventMult.ToString("0.#") + " đang diễn ra", "EVENT: bananas x" + Net.EventMult.ToString("0.#") + " is on") : L("Thiếu người thì máy chủ cho bot vào chỗ trống", "Empty slots are filled with bots"))
+            if (mPlayNote) mPlayNote.text = Net.LoggedIn ? (Net.EventMult > 1 ? L("SỰ KIỆN: chuối x" + Net.EventMult.ToString("0.#") + " đang diễn ra", "EVENT: bananas x" + Net.EventMult.ToString("0.#") + " is on") : L("Thiếu người sẽ tự thêm bot", "Empty slots are filled with bots"))
                 : L("Đăng nhập hoặc tạo tài khoản để chơi", "Log in or create an account to play");
             RefreshWallet();
             R.SetFocus("menu");
@@ -330,57 +306,7 @@ namespace TDM.Client
         Slider oVol, oMus, oSens, oTs; Toggle oInv, oFp, oFull, oVib, oAim, oGore; Text oGoreNote; readonly List<Button> oQual = new List<Button>(), oLang = new List<Button>();
         void BuildSettings()
         {
-            var s = Scr("settings", true, 1100, 940);
-            var p = Panel(s, "panel"); At(p.rectTransform, 0.5f, 0.5f, 980, 920); VList(p, 12, 30);
-            H2(p.transform, "Cài đặt", 40);
-            var sv = New("scroll", p.transform); LE(sv, -1, -1, -1, 1);
-            var c = Scroll(sv, out _); Fill((RectTransform)c.parent); VList(c, 12, 4); Fit(c);
-            bool tch = Platform.Touch;
-            oVol = Slider(SetRow(c, "Âm lượng"), 0, 1, Prefs.vol, v => { Prefs.vol = v; R.ApplyAudio(); });
-            oMus = Slider(SetRow(c, tch ? "Nhạc nền" : "Nhạc nền (M)"), 0, 1, Prefs.mus, v => { Prefs.mus = v; R.ApplyAudio(); });
-            if (tch)
-            {
-                oTs = Slider(SetRow(c, "Độ nhạy vuốt nhìn"), 0.3f, 3, Prefs.tsens, v => Prefs.tsens = Mathf.Round(v * 10) / 10);
-                oVib = Check(SetRow(c, "Rung khi quái ở gần"), Prefs.vib, v => Prefs.vib = v);
-                oAim = Check(SetRow(c, "Hỗ trợ nhắm khi tóm, chém"), Prefs.aim, v => Prefs.aim = v);
-                var lb = SetRow(c, "Nút trên màn hình");
-                Btn(lb, "Chỉnh vị trí, cỡ nút", () => OpenLayoutEditor(), "sec", 19, 300, 50);
-            }
-            else oSens = Slider(SetRow(c, "Độ nhạy chuột"), 0.2f, 3, Prefs.sens, v => Prefs.sens = Mathf.Round(v * 10) / 10);
-            oInv = Check(SetRow(c, "Đảo chiều nhìn lên xuống"), Prefs.inv, v => Prefs.inv = v);
-            oFp = Check(SetRow(c, tch ? "Góc nhìn thứ nhất" : "Góc nhìn thứ nhất (V)"), Prefs.fp, v => Prefs.fp = v);
-            var q = SetRow(c, "Chất lượng hình"); oQual.Clear();
-            string[] qa = { "Thap", "Thấp", "Vua", "Vừa", "Cao", "Cao", null, "Rất cao" };
-            for (int i = 0; i < 4; i++) { int v = i; var b = qa[i * 2] != null ? ImgBtn(q, qa[i * 2], qa[i * 2 + 1], () => { Prefs.qual = v; R.ApplyQuality(); RefreshSettings(); }, 140, 56) : Btn(q, qa[i * 2 + 1], () => { Prefs.qual = v; R.ApplyQuality(); RefreshSettings(); }, "opt", 19, 140, 52); oQual.Add(b); }
-            // bản 13: giới hạn khung hình
-            var fr = SetRow(c, "Khung hình (FPS)"); oFps.Clear();
-            foreach (var fv in FPSV) { int v = fv; oFps.Add(Btn(fr, v == 0 ? "Tự động" : v < 0 ? "Tối đa" : v.ToString(), () => { Prefs.fps = v; R.ApplyQuality(); RefreshSettings(); }, "opt", 18, v == 0 ? 120 : v < 0 ? 100 : 70, 48)); }
-            oQualNote = Txt(c, "", 16, Theme.Mut, TextAnchor.MiddleLeft); LE(oQualNote, -1, 26);
-            if (!Platform.Mobile) oFull = Check(SetRow(c, "Toàn màn hình (F11)"), Prefs.full, v => { Prefs.full = v; R.ApplyFull(); });
-            // bản 12: giảm máu me (khỉ vỡ thành bông trắng, không vết máu). Dưới 18 tuổi: luôn bật, không tắt được.
-            oGore = Check(SetRow(c, "Giảm máu me"), Prefs.LowGore, v => { if (Prefs.GoreForced) { oGore.SetIsOnWithoutNotify(true); return; } Prefs.lowGore = v; Gore.I?.SetLow(Prefs.LowGore); });
-            oGoreNote = Txt(c, "", 16, Theme.Mut, TextAnchor.MiddleLeft); LE(oGoreNote, -1, 26);
-            var l = SetRow(c, "Ngôn ngữ"); oLang.Clear();
-            oLang.Add(Btn(l, "Tiếng Việt", () => R.SetLang("vi"), "opt", 19, 170, 46, false));
-            oLang.Add(Btn(l, "English", () => R.SetLang("en"), "opt", 19, 170, 46, false));
-            var tu = SetRow(c, "Hướng dẫn");
-            Btn(tu, "Chơi lại hướng dẫn", () => { Prefs.tut = false; R.PushSaveSoon(); Toast(T("Hướng dẫn sẽ hiện ở ván tới.")); }, "sec", 19, 300, 50);
-            // bản 14: giấy phép CC BY bắt buộc ghi tên tác giả: chỉ để ở đây, không hiện ở menu hay trong trận
-            var cr = SetRow(c, "Giấy phép mô hình");
-            Btn(cr, "Xem", CreditsModal, "sec", 19, 160, 50);
-            // bản 15: điều khoản, quyền riêng tư, tài khoản, báo lỗi
-            var lg = SetRow(c, "Điều khoản và quyền riêng tư");
-            Btn(lg, "Đọc", () => ShowTerms(true), "sec", 19, 160, 50);
-            var ac = SetRow(c, "Tài khoản");
-            Btn(ac, "Email lấy lại mật khẩu", EmailModal, "sec", 17, 280, 50);
-            Btn(ac, "Xoá tài khoản", DeleteModal, "red", 17, 220, 50);
-            oCrash = Check(SetRow(c, "Gửi báo lỗi tự động"), Prefs.crash, v => Prefs.crash = v);
-            var cn = Txt(c, "Khi game gặp lỗi, gửi câu báo lỗi, bản game và loại máy về máy chủ để sửa. Không gửi gì khác.", 16, Theme.Mut, TextAnchor.MiddleLeft); LE(cn, -1, 26);
-            var note = Txt(c, "Đã đăng nhập thì cài đặt lưu vào tài khoản. Chưa đăng nhập thì chỉ giữ tới khi tắt game.", 16, Theme.Mut, TextAnchor.MiddleLeft); LE(note, -1, 30);
-            var row = New("btns", p.transform); HList(row, 10, 0, TextAnchor.MiddleRight); LE(row, -1, 70);
-            var sp = New("sp", row); LE(sp, -1, -1, 1);
-            ImgBtn(row, "Xong", "Xong", () => { R.PushSaveSoon(); Show(from == "pause" ? "pause" : "menu"); }, 186, 70);
-            RefreshSettings();
+            BuildSettings18(); return; // bản 18: màn cài đặt theo mẫu của bạn (UiV18.cs)
         }
         static readonly string[] CREDITS = {
             "\"Flashlight\" by shortpaca",

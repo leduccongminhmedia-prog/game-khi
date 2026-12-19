@@ -126,7 +126,7 @@ namespace TDM.Client
             ["drop"] = new[] { "Bỏ ná", "Drop" }, ["spec"] = new[] { "Đổi người", "Switch" }, ["run"] = new[] { "Chạy", "Run" }, ["use"] = new[] { "Nhặt · Sửa", "Use" },
             ["wave"] = new[] { "Vẫy tay", "Wave" }, ["view"] = new[] { "Góc nhìn", "View" }, ["pause"] = new[] { "", "" }, ["chat"] = new[] { "Chat", "Chat" }, ["voice"] = new[] { "Nói", "Talk" },
             ["light"] = new[] { "Đèn pin", "Flashlight" }, ["smoke"] = new[] { "Bom khói", "Smoke" }, ["bandage"] = new[] { "Băng", "Bandage" }, ["hide"] = new[] { "Trốn", "Hide" },
-            ["unhide"] = new[] { "Ra ngoài", "Get out" }, ["open"] = new[] { "Mở tủ", "Open" }, ["ping"] = new[] { "Quái ở đây", "Monster here" }, ["skill"] = new[] { "Kỹ năng", "Skill" }, ["emo"] = new[] { "Biểu cảm", "Emote" },
+            ["unhide"] = new[] { "Ra ngoài", "Get out" }, ["open"] = new[] { "Mở tủ", "Open" }, ["ping"] = new[] { "Quái ở đây", "Monster here" }, ["skill"] = new[] { "Kỹ năng", "Skill" }, ["skill_sense"] = new[] { "Đánh hơi", "Sniff" }, ["skill_invis"] = new[] { "Tàng hình", "Vanish" }, ["skill_trap"] = new[] { "Đặt bẫy", "Trap" }, ["emo"] = new[] { "Biểu cảm", "Emote" },
         };
         static string TL(string key) => TLAB.TryGetValue(key, out var v) ? v[I18n.En ? 1 : 0] : key;
         readonly Dictionary<TouchBtn, Text> tLab = new Dictionary<TouchBtn, Text>();
@@ -193,6 +193,7 @@ namespace TDM.Client
             tPing = TBtn("ping", 110, 300, 780, 0, 0); tPing.down = () => Controls.Press(Controls.Act.Ping); AddCd(tPing);
             // bản 15: kỹ năng riêng của mặt quái (đánh hơi / tàng hình / đặt bẫy)
             tSkill = TBtn("skill", 130, -640, 470); tSkill.down = () => Controls.Press(Controls.Act.Skill); AddCd(tSkill);
+            { var sim = tSkill.GetComponent<Image>(); var sp0 = TS("skill_sense"); if (sp0) { sim.sprite = sp0; sim.color = Color.white; } }
             // hàng nút nhỏ trên cùng bên phải
             tPause = TBtn("pause", 110, -75, -75, 1, 1); tPause.down = () => R.PauseGame();
             tView = TBtn("view", 100, -190, -75, 1, 1); tView.down = () => Controls.Press(Controls.Act.ToggleView);
@@ -256,9 +257,10 @@ namespace TDM.Client
             if (alive) TSet(tAttack, mon ? "attack" : "punch");
             Show(tJump, alive);
             // nút phụ: quái tóm / đổi cầm 1-2 tay; khỉ có súng cao su thì bắn
-            bool prim = alive && !held && ((mon && p.holding == null) || p.gun != null); // bản 14: đang cầm khỉ thì không còn đổi 1-2 tay
+            // bản 18: đang cầm khỉ thì nút này đổi cầm 1 tay / 2 tay (hình cho biết bấm sẽ sang cách nào)
+            bool prim = alive && !held && ((mon && (p.holding == null || p.killK == 0)) || p.gun != null);
             Show(tPrim, prim);
-            if (prim) TSet(tPrim, !mon ? "fire" : "grab");
+            if (prim) { if (!mon) TSet(tPrim, "fire"); else if (hold) TSet(tPrim, p.hand2 ? "hand1" : "hand2"); else TSet(tPrim, "grab"); }
             Show(tLunge, alive && mon); Show(tRoar, alive && mon && !p.infected && !hold);
             // cầm 1 tay: nút này nhổ tay khỉ; cầm 2 tay: nút này xé đôi (chữ XÉ hiện trên nút)
             Show(tRip, alive && mon && ((hold && G.mode != "nhiem") || (!hold && p.limb > 0)));
@@ -266,7 +268,7 @@ namespace TDM.Client
             Show(tRelease, alive && ((hold && p.killK == 0) || (!mon && !held && p.gun != null))); // khỉ chỉ thấy nút Thả khi đang cầm ná
             TSet(tRelease, "release", mon ? "release" : "drop");
             Show(tDash, alive && !mon);
-            var sk = Game.SkillOf(p); Show(tSkill, alive && mon && sk != null && !hold); if (sk != null) tSkill.Cd(p.skillCd / Game.SkillCdOf(sk));
+            var sk = Game.SkillOf(p); Show(tSkill, alive && mon && sk != null && !hold); if (sk != null) { TSet(tSkill, "skill_" + sk); tSkill.Cd(p.skillCd / Game.SkillCdOf(sk)); } // bản 18: nút có hình theo kỹ năng
             if (mon) { tLunge.Cd(p.lungeCd / Game.LungeCd(p)); tRoar.Cd(p.roarCd / Game.RoarCdOf(p)); }
             else tDash.Cd(p.dashCd / Tuning.Dash.cd);
             Show(tRun, alive && !held);

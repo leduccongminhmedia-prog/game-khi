@@ -44,7 +44,7 @@ Game giờ **chỉ chơi online**: mọi ván chạy trên máy chủ, thiếu n
 1. Mở thư mục `MayChu_Windows` trong zip, bấm đúp `Chay_may_chu.bat` (để cửa sổ đen đó chạy).
 2. Mở Unity, bấm **Play** → **Chơi online** → tạo tài khoản (lần đầu) → vào sảnh.
 3. Chơi một mình: **Tạo phòng riêng** → **Bắt đầu**: bot lấp đủ chỗ. Hoặc **Vào phòng công khai**: đợi đếm ngược (bỏ phiếu xong thì 5 giây).
-Địa chỉ máy chủ mặc định `ws://127.0.0.1:8787` (chính máy đó); đổi ở màn đăng nhập hoặc tệp `server.txt` cạnh `.exe`.
+Địa chỉ máy chủ mặc định `ws://127.0.0.1:8787` (chính máy đó); đổi ở tệp `Assets/TheDeadlyMonkey/Resources/server_address.txt` (bản 18) rồi build lại.
 - Bot theo trình người chơi: cấp trung bình 1–4 thì bot Dễ, 5–11 Vừa, từ 12 Khó. Bot nhặt vật phẩm, chạy về phía tủ trống để trốn, quái gầm khi khỉ bỏ chạy, tới chỗ khỉ vừa biến mất để lục tủ, dùng cả ba đòn đập, bóp, ném.
 - Menu gọn: Chơi online, Tủ đồ, Cách chơi, Cài đặt (và Quản trị nếu là admin). Cột menu tự co cho vừa màn hình điện thoại.
 - Font mới: Saira Stencil One cho tiêu đề và nút, Barlow cho chữ thường (đều OFL, đủ dấu tiếng Việt).
@@ -99,7 +99,7 @@ Máy không lưu gì xuống ổ đĩa: mã đăng nhập chỉ nằm trong bộ
 - Sảnh online: Vào nhanh, Tạo phòng riêng, Vào phòng bằng mã, đổi tên hiển thị, đổi mật khẩu, bạn bè (kết bạn, nhắn tin, mời vào phòng, xoá).
 - Phòng chờ: bỏ phiếu chế độ, chủ phòng riêng bấm Bắt đầu, chat (câu nhanh và chữ), nút ⋯ cạnh tên để kết bạn, tắt tiếng, chặn, báo cáo.
 - Trong ván: **T** hoặc **Enter** mở chat, **giữ B** để nói (voice, từ 18 tuổi). Hết ván: Về phòng chờ hoặc Rời phòng.
-- Địa chỉ máy chủ: gõ ở màn hình đăng nhập, hoặc đặt tệp `server.txt` (một dòng, ví dụ `ws://192.168.1.10:8787` hay `wss://ten-mien`) cạnh `TheDeadlyMonkey.exe`.
+- Địa chỉ máy chủ (bản 18): chỉ một chỗ, tệp `Assets/TheDeadlyMonkey/Resources/server_address.txt` (ví dụ `ws://192.168.1.10:8787` hay `wss://ten-mien`), sửa rồi build lại.
   Không có thì game dùng `ws://127.0.0.1:8787` (máy chủ chạy trên chính máy đó).
 
 ## Máy chủ online (thư mục `Server` cạnh `TheDeadlyMonkey`)
@@ -155,3 +155,14 @@ Nút cảm ứng chỉ hiện ở bản điện thoại; bản máy tính vẫn 
 - Hộp mù CHƯA có trong game: ô chỉ báo "Sắp có", không có mua bán.
 - Nhập mã quà và Mời bạn chuyển vào bảng Hồ sơ. Đăng xuất tài khoản khách sẽ hỏi lại vì sẽ mất tài khoản.
 - Chơi thử offline vẫn ở menu chính.
+
+## Bản 18 (sửa theo lần thử bản 17 trên điện thoại)
+- Map Kho tối tạm tắt (máy chủ: Room.KHO_ON = false; bỏ khỏi luật phòng riêng và chơi thử offline) vì hình bị đen, sọc đỏ trên điện thoại.
+- Map Tầng 0 trở lại giấy dán tường gốc như bản cũ (ModelLib.USE_PAPER2 = false; tệp l0-wallpaper2.jpg vẫn giữ).
+- Nút Kỹ năng trên điện thoại có hình theo kỹ năng (Đánh hơi, Tàng hình, Đặt bẫy) và vòng hồi chiêu.
+- Đang cầm khỉ: nút "Cầm 1 tay / Cầm 2 tay" (điện thoại) hoặc chuột phải (PC) đổi cách cầm. 2 tay đi chậm hơn và đòn đánh thành xé đôi (vùng ít máu: đập sàn).
+- Quái: vồ sát đất hơn, đang vồ không nhảy được, nên không còn trông như lướt trên không.
+- Màn Đăng nhập và Cài đặt theo ảnh mẫu (bộ hình login + settings). Các mục cài đặt khác (FPS, toàn màn hình, giảm máu me, ngôn ngữ, giấy phép, điều khoản, tài khoản, báo lỗi) nằm ở phần Khác cuối bảng.
+- Menu chính theo bộ hình main_menu (logo 2 dòng, CHƠI ONLINE, CHƠI THỬ OFFLINE, 3 ô, nhãn 18+, + Nạp).
+- Bỏ ô nhập máy chủ; nút Máy chủ ở màn đăng nhập chỉ báo trạng thái (chấm xanh / đỏ). Địa chỉ ở Resources/server_address.txt.
+- Android + iOS đặt sẵn, xem HUONG_DAN_BUILD_DIEN_THOAI.md.

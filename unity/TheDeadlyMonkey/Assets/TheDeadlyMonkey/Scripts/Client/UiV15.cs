@@ -22,7 +22,17 @@ namespace TDM.Client
             var ol = box.gameObject.AddComponent<UnityEngine.UI.Outline>(); ol.effectColor = Theme.Gold; ol.effectDistance = new Vector2(1.5f, -1.5f);
             ageTag = Txt(box.transform, Net.AgeLabel, 18, Theme.Gold, TextAnchor.MiddleCenter, true, "t", false); Fill(ageTag.rectTransform); ageTag.raycastTarget = false;
         }
-        public void TickV15() { TickMeta(); if (ageTag) { var l = Net.AgeLabel; if (ageTag.text != l) ageTag.text = l; ageTag.transform.parent.SetAsLastSibling(); } }
+        public void TickV15()
+        {
+            TickMeta();
+            if (ageTag)
+            {
+                var l = Net.AgeLabel; if (ageTag.text != l) ageTag.text = l; ageTag.transform.parent.SetAsLastSibling();
+                // bản 18: menu chính có nhãn 18+ của bạn ở góc trái; sảnh và màn đăng nhập có thanh trên riêng nên ẩn nhãn nhỏ này
+                bool show = cur != "menu" && cur != "onl" && cur != "acct"; var bx = ageTag.transform.parent.gameObject; if (bx.activeSelf != show) bx.SetActive(show);
+                if (mAge && mAge.text != l) mAge.text = l;
+            }
+        }
 
         // ---------------- sau khi đăng nhập / đăng ký / vào bằng khách
         void AfterAuth()

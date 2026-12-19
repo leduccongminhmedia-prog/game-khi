@@ -248,14 +248,14 @@ namespace TDM.Core
             }
             if (c.isPlayer && I.face.HasValue) c.yaw += AngD(c.yaw, I.face.Value) * MathF.Min(1, 14 * dt);
             else if (mag > 0.1f && c.lungeT <= 0) c.yaw += AngD(c.yaw, MathF.Atan2(mx, mz)) * MathF.Min(1, 8 * dt);
-            if (I.jump && c.ground)
+            if (I.jump && c.ground && c.lungeT <= 0) // bản 18: đang vồ thì không nhảy (vồ + nhảy trông như lướt trên không)
             {
                 c.vel.y = Tuning.MonJump; c.ground = false;
                 float b = mag > 0.1f ? 4.2f * Tuning.SpeedK : 0; c.vel.x += mx * b; c.vel.z += mz * b; c.airCap = Hyp2(c.vel.x, c.vel.z) + 0.5f; Sfx("leap", c.pos);
             }
             if (I.lunge && c.lungeCd <= 0 && c.ground && c.groundT >= 0.07f && MathF.Abs(c.vel.y) < 1.0f && c.holding == null) // vừa nhảy lên (đang bay lên) thì không vồ được
             {
-                var fw = Fwd(c); float lv = LungeV(c); c.lungeT = LungeT(c); c.lungeCd = LungeCd(c); c.vel.x = fw.x * lv; c.vel.z = fw.z * lv; c.vel.y = 2.4f; Sfx("lunge", c.pos); Push(new Ev("dash") { id = c.id }); OnLunge(c);
+                var fw = Fwd(c); float lv = LungeV(c); c.lungeT = LungeT(c); c.lungeCd = LungeCd(c); c.vel.x = fw.x * lv; c.vel.z = fw.z * lv; c.vel.y = 1.0f; // bản 18: vồ sát đất hơn (trước 2.4 trông như bay) Sfx("lunge", c.pos); Push(new Ev("dash") { id = c.id }); OnLunge(c);
             }
             // đang cầm khỉ: chuột trái luôn NÉM (1 hay 2 tay đều vậy), chuột phải đổi 1 tay / 2 tay,
             // G: cầm 1 tay thì nhổ tay khỉ, cầm 2 tay thì xé đôi. Trước đây bấm tóm 2 lần là lỡ sang cầm 2 tay,
@@ -265,7 +265,9 @@ namespace TDM.Core
                 // bản 14: đơn giản hoá: chuột trái = đập / bóp / ném theo góc nhìn; G (nút XÉ) = đòn kết liễu đặc biệt: xé đôi
                 if (I.drop && c.killK == 0 && mode != "nhiem") { c.hand2 = true; StartKill(c, opts.lowGore ? Kill.Slam : Kill.Tear); }
                 if (I.emote && c.killK == 0) LetGo(c); // Q / nút Thả: buông khỉ ra, không giết (khỉ giữ số tay còn lại)
-                if (I.slash) StartKill(c);
+                // bản 18: chuột phải / nút "1 tay · 2 tay" đổi cách cầm. 2 tay: đi chậm hơn, chuột trái thành xé đôi (vùng ít máu: đập sàn)
+                if (I.grab && c.killK == 0 && c.grabT <= 0.25f && c.grabCd <= 0) { c.hand2 = !c.hand2; c.grabCd = 0.3f; Push(new Ev("hand") { id = c.id }); }
+                if (I.slash) StartKill(c, c.hand2 && mode != "nhiem" ? (opts.lowGore ? Kill.Slam : Kill.Tear) : 0);
             }
             else
             {
