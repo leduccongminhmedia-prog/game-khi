@@ -516,7 +516,7 @@ namespace TDM.Client
 
         // ---------------- thông báo nhỏ góc phải (có thể kèm nút)
         RectTransform toasts; readonly List<(RectTransform r, float until)> toastList = new List<(RectTransform, float)>();
-        void BuildToasts() { toasts = New("toasts", root); At(toasts, 1, 1, 480, 600, -24, -120); VList(toasts, 8, 0, TextAnchor.UpperRight); toastList.Clear(); }
+        void BuildToasts() { toasts = New("toasts", root); if (Platform.Touch) { At(toasts, 0.5f, 1, 560, 400, 0, -200); VList(toasts, 8, 0, TextAnchor.UpperCenter); } else { At(toasts, 1, 1, 480, 600, -24, -120); VList(toasts, 8, 0, TextAnchor.UpperRight); } toastList.Clear(); } // bản 20: điện thoại hiện thông báo giữa trên, không đè nút góc phải
         public void Toast(string text, float sec = 7, string act = null, System.Action onAct = null)
         {
             if (!toasts) return;

@@ -59,8 +59,9 @@ namespace TDM.Client
             var bg = Img(rt, tr ? Color.white : new Color(0.08f, 0.09f, 0.1f, 1), tr ? tr : RoundS, "bg"); if (tr) bg.type = Image.Type.Sliced; At(bg.rectTransform, 0, 0.5f, 0, 22, 0, 0, 0, 0.5f); bg.rectTransform.anchorMax = new Vector2(1, 0.5f); bg.rectTransform.offsetMin = new Vector2(0, -11); bg.rectTransform.offsetMax = new Vector2(0, 11);
             var fa = New("fa", rt); fa.anchorMin = new Vector2(0, 0.5f); fa.anchorMax = new Vector2(1, 0.5f); fa.offsetMin = new Vector2(4, -9); fa.offsetMax = new Vector2(-4, 9);
             var fi = Img(fa, fl ? Color.white : Cv.Hex(0xB91C1C), fl ? fl : RoundS, "fill"); if (fl) fi.type = Image.Type.Sliced; fi.rectTransform.offsetMin = fi.rectTransform.offsetMax = Vector2.zero;
-            var ha = New("ha", rt); ha.anchorMin = new Vector2(0, 0); ha.anchorMax = new Vector2(1, 1); ha.offsetMin = new Vector2(20, 0); ha.offsetMax = new Vector2(-20, 0);
-            var kb = Img(ha, kn ? Color.white : Cv.Hex(0x7A7F85), kn ? kn : Circle, "knob", true); kb.rectTransform.sizeDelta = new Vector2(44, 44);
+            // bản 20: Slider kéo núm theo chiều cao vùng núm → để vùng núm cao 0 (giữa thanh) thì núm giữ đúng 38x38, không bị kéo dài thành hình bầu dục
+            var ha = New("ha", rt); ha.anchorMin = new Vector2(0, 0.5f); ha.anchorMax = new Vector2(1, 0.5f); ha.offsetMin = new Vector2(18, 0); ha.offsetMax = new Vector2(-18, 0);
+            var kb = Img(ha, kn ? Color.white : Cv.Hex(0x7A7F85), kn ? kn : Circle, "knob", true); kb.preserveAspect = true; kb.rectTransform.sizeDelta = new Vector2(38, 38);
             var sl = rt.gameObject.AddComponent<UnityEngine.UI.Slider>(); sl.fillRect = fi.rectTransform; sl.handleRect = kb.rectTransform; sl.targetGraphic = kb; sl.direction = UnityEngine.UI.Slider.Direction.LeftToRight;
             sl.minValue = min; sl.maxValue = max; sl.SetValueWithoutNotify(v);
             var pt = Txt(row, label(v), 24, Bone, TextAnchor.MiddleRight, false, "pct", false); LE(pt, 90, 44);

@@ -76,6 +76,8 @@ namespace TDM.Client
             }
             v.view = new RigView(v.rig, ModelLib.Gfx(m), ModelLib.WeaponGfx());
             v.root = v.view.root; v.root.name = c.name ?? "char";
+            // bản 20: viền sáng cho nhân vật (vật liệu dùng chung theo model nên đặt một lần là đủ)
+            foreach (var r in v.root.GetComponentsInChildren<Renderer>(true)) foreach (var mt in r.sharedMaterials) if (mt && mt.HasProperty("_Rim")) mt.SetFloat("_Rim", big ? 0.55f : 0.22f);
             v.Dress(big, c.infected, big ? (bool?)null : c.hat, big ? (bool?)null : c.scarf);
             if (!big && !c.infected && ModelLib.userMonkey == null) { var fi2 = Catalog.Find(Catalog.Fur, c.fur ?? "cocoa"); if (ModelLib.Get("cub-" + fi2.id) == null && ModelLib.Get("cub-ivory") != null) v.TintFur(fi2); }
             foreach (var r in v.view.renderers) v.body.Add(r);

@@ -53,13 +53,16 @@ namespace TDM.Core
             if (c.swing >= 0) { SwingStep(c, dt, mx, mz, mag); return; }
             if (TryGrabBar(c)) { c.st.swings++; SwingStep(c, dt, mx, mz, mag); return; }
             // lướt: phóng nhanh một đoạn ngắn, trong lúc lướt quái không tóm, không chém trúng
-            if (I.lunge && c.dashCd <= 0 && !c.climbing && c.fearT <= 0 && c.ground && c.groundT >= 0.07f && MathF.Abs(c.vel.y) < 1f && c.leapT <= 0 && c.flipT <= 0 && c.mantleT <= 0 && c.vaultT <= 0 && c.stamina >= Tuning.DashCost && !c.tired) // bản 16: chỉ lướt khi đã đứng chắc trên đất, không lướt khi đang nhảy / vừa chạm mép tường // bản 13: chỉ lướt khi đứng trên mặt đất; bản 14: tốn thể lực
+            if (c.ground || c.climbing) c.airDashed = false;
+            // bản 20: lướt được cả khi đang nhảy (bạn chọn "Lao trên không"): mỗi lần nhảy một lần, vẫn rơi tự nhiên, không bay lơ lửng
+            bool dashAir = !c.ground && !c.airDashed;
+            if (I.lunge && c.dashCd <= 0 && !c.climbing && c.fearT <= 0 && (c.ground && c.groundT >= 0.07f && MathF.Abs(c.vel.y) < 1f || dashAir) && c.leapT <= 0 && c.flipT <= 0 && c.mantleT <= 0 && c.vaultT <= 0 && c.stamina >= Tuning.DashCost && !c.tired)
             {
                 c.stamina -= Tuning.DashCost;
                 float dx = mx, dz = mz; if (mag < 0.1f) { var fw = Fwd(c); dx = fw.x; dz = fw.z; }
                 var D = Tuning.Dash;
                 c.dashT = D.t; c.dashCd = D.cd; c.invulnT = MathF.Max(c.invulnT, D.safe);
-                c.vel.x = dx * D.v; c.vel.z = dz * D.v; if (!c.ground) c.vel.y = MathF.Max(c.vel.y, 1.5f); c.airCap = D.v;
+                c.vel.x = dx * D.v; c.vel.z = dz * D.v; if (!c.ground) { c.vel.y = MathF.Min(MathF.Max(c.vel.y, 0f), 2f); c.airDashed = true; } c.airCap = D.v;
                 c.emoteT = 0; Sfx("dash", c.pos); Push(new Ev("dash") { id = c.id });
             }
             if (c.dashT > 0) { c.stamina = MathF.Min(100, c.stamina + 10 * dt); return; }
@@ -253,9 +256,15 @@ namespace TDM.Core
                 c.vel.y = Tuning.MonJump; c.ground = false;
                 float b = mag > 0.1f ? 4.2f * Tuning.SpeedK : 0; c.vel.x += mx * b; c.vel.z += mz * b; c.airCap = Hyp2(c.vel.x, c.vel.z) + 0.5f; Sfx("leap", c.pos);
             }
-            if (I.lunge && c.lungeCd <= 0 && c.ground && c.groundT >= 0.07f && MathF.Abs(c.vel.y) < 1.0f && c.holding == null) // vừa nhảy lên (đang bay lên) thì không vồ được
+            if (c.ground || c.climbing) c.airDashed = false;
+            // bản 20: quái vồ được cả khi đang nhảy (một lần mỗi lần nhảy, vẫn rơi tự nhiên); trên đất vẫn như cũ
+            bool lungeGround = c.ground && c.groundT >= 0.07f && MathF.Abs(c.vel.y) < 1.0f, lungeAir = !c.ground && !c.climbing && !c.airDashed;
+            if (I.lunge && c.lungeCd <= 0 && (lungeGround || lungeAir) && c.holding == null)
             {
-                var fw = Fwd(c); float lv = LungeV(c); c.lungeT = LungeT(c); c.lungeCd = LungeCd(c); c.vel.x = fw.x * lv; c.vel.z = fw.z * lv; c.vel.y = 1.0f; // bản 18: vồ sát đất hơn (trước 2.4 trông như bay) Sfx("lunge", c.pos); Push(new Ev("dash") { id = c.id }); OnLunge(c);
+                var fw = Fwd(c); float lv = LungeV(c); c.lungeT = LungeT(c); c.lungeCd = LungeCd(c); c.vel.x = fw.x * lv; c.vel.z = fw.z * lv;
+                if (lungeGround) c.vel.y = 1.0f; // bản 18: vồ sát đất hơn (trước 2.4 trông như bay)
+                else { c.vel.y = MathF.Min(MathF.Max(c.vel.y, 0f), 2f); c.airDashed = true; }
+                Sfx("lunge", c.pos); Push(new Ev("dash") { id = c.id }); OnLunge(c); // bản 20: ba lệnh này trước nằm sau dấu // nên không chạy (mất tiếng vồ, mất tàng hình của Quỷ Rỗng)
             }
             // đang cầm khỉ: chuột trái luôn NÉM (1 hay 2 tay đều vậy), chuột phải đổi 1 tay / 2 tay,
             // G: cầm 1 tay thì nhổ tay khỉ, cầm 2 tay thì xé đôi. Trước đây bấm tóm 2 lần là lỡ sang cầm 2 tay,

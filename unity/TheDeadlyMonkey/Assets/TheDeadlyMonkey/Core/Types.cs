@@ -35,7 +35,7 @@ namespace TDM.Core
         public string fur = "cocoa", skin = "maw", weap = "saw", fx = "base"; public bool hat, scarf;
         public string Kind => monster ? "monster" : "monkey";
         public V3 pos, vel, wallN, lastN, prev; public float yaw, pyaw, pgait; public float r, h;
-        public bool ground, hasWall, climbing, alive = true, escaped;
+        public bool ground, hasWall, climbing, alive = true, escaped; public bool airDashed; // bản 20: đã lao / lướt một lần trong lần nhảy này
         public float netFoe = -1; // chơi online: máy chủ gửi khoảng cách tới đối thủ gần nhất (để tim đập, không lộ vị trí)
         public bool netHide; // chơi online: máy chủ không cho thấy nhân vật này (sau tường)
         public float climbCd, gait, stride, landT, landV, stamina = 100, health = 100, escapeBar, mashAcc;

@@ -73,17 +73,7 @@ namespace TDM.Client
             lockMat = Mats.Lit(Cv.Hex(0x6f7a5e)); lockMat.SetFloat("_Metallic", 0.5f); lockDark = Mats.Lit(Cv.Hex(0x1c1f18));
             white = Mats.Lit(Cv.Hex(0xeeeeee)); crossM = Mats.Unlit(Cv.Hex(0xdd2233)); yellowM = Mats.Lit(Cv.Hex(0xe8c020)); blackM = Mats.Lit(Cv.Hex(0x222222));
         }
-        // biển chữ: nền tối, chữ màu (TextMesh)
-        static readonly System.Collections.Generic.List<TextMesh> labelTms = new System.Collections.Generic.List<TextMesh>(); static bool fontHooked;
-        static void HookFont()
-        {
-            if (fontHooked) return; fontHooked = true;
-            Font.textureRebuilt += f =>
-            {
-                labelTms.RemoveAll(x => x == null);
-                foreach (var x in labelTms) if (x.font == f) { var s = x.text; x.text = ""; x.text = s; }
-            };
-        }
+        // biển chữ: nền tối, chữ màu (bản 20: Text giao diện trong thế giới)
         public static GameObject Label(string text, Color col, Transform parent, Vector3 pos, float w, float h)
         {
             var g = new GameObject("label"); g.transform.SetParent(parent, false); g.transform.localPosition = pos;
@@ -92,15 +82,21 @@ namespace TDM.Client
             q.GetComponent<MeshRenderer>().sharedMaterial = bgM;
             var font = Resources.Load<Font>("fonts/DejaVuSans-Bold");
             string txt = I18n.T(text);
-            // bản 19: chữ động (dynamic font) đổi bảng ký tự giữa chừng làm TextMesh vẽ sai chữ ("CẦU DAO" thành "OẦU DẦO"):
-            // xin trước đủ ký tự và vẽ lại mọi biển khi bảng ký tự được dựng lại
-            if (font) { font.RequestCharactersInTexture(txt, 64, FontStyle.Normal); HookFont(); }
+            // bản 20: chữ trên biển vẽ bằng Text của giao diện (canvas trong thế giới) thay cho TextMesh.
+            // TextMesh trên máy bạn vẫn vẽ sai dấu ("CẦU DAO" thành "OẦU DẦO") vì bảng ký tự của font động đổi mà lưới chữ không dựng lại;
+            // Text của giao diện tự dựng lại khi bảng ký tự đổi (giống mọi chữ tiếng Việt trong menu).
             for (int side = 0; side < 2; side++)
             {
-                var t = new GameObject("text"); t.transform.SetParent(g.transform, false); t.transform.localPosition = new Vector3(0, 0, side == 0 ? -0.01f : 0.01f);
-                if (side == 1) t.transform.localRotation = Quaternion.Euler(0, 180, 0);
-                var tm = t.AddComponent<TextMesh>(); tm.font = font; tm.text = txt; labelTms.Add(tm); tm.fontSize = 64; tm.characterSize = h * 0.11f; tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.color = col;
-                var r = t.GetComponent<MeshRenderer>(); if (font) r.sharedMaterial = font.material; r.sharedMaterial.renderQueue = 3001;
+                var cg = new GameObject("text", typeof(RectTransform)); cg.transform.SetParent(g.transform, false);
+                cg.transform.localPosition = new Vector3(0, 0, side == 0 ? -0.012f : 0.012f);
+                if (side == 1) cg.transform.localRotation = Quaternion.Euler(0, 180, 0);
+                var cv = cg.AddComponent<Canvas>(); cv.renderMode = RenderMode.WorldSpace; cv.sortingOrder = 1;
+                var crt = (RectTransform)cg.transform; crt.sizeDelta = new Vector2(w * 250, h * 250); crt.localScale = Vector3.one * 0.004f; // chữ dựng ở cỡ lớn rồi thu nhỏ cho nét
+                var tg = new GameObject("t", typeof(RectTransform)); tg.transform.SetParent(cg.transform, false);
+                var trt = (RectTransform)tg.transform; trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one; trt.offsetMin = new Vector2(10, 4); trt.offsetMax = new Vector2(-10, -4);
+                var tx = tg.AddComponent<UnityEngine.UI.Text>(); tx.font = font ? font : UiKit.FB; tx.text = txt; tx.color = col; tx.alignment = TextAnchor.MiddleCenter;
+                tx.fontSize = Mathf.RoundToInt(h * 250 * 0.62f); tx.resizeTextForBestFit = true; tx.resizeTextMinSize = 8; tx.resizeTextMaxSize = tx.fontSize;
+                tx.horizontalOverflow = HorizontalWrapMode.Wrap; tx.verticalOverflow = VerticalWrapMode.Truncate; tx.raycastTarget = false;
             }
             return g;
         }

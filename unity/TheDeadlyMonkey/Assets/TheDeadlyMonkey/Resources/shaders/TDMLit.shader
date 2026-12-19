@@ -14,6 +14,7 @@ Shader "TDM/Lit"
         _Fog ("Fog", Float) = 1
         _Cutoff ("Alpha cutoff", Float) = -1
         _BaseBand ("Baseboard band (wallpaper)", Float) = 0
+        _Rim ("Rim light (characters)", Float) = 0
         _Cull ("Cull", Float) = 2
         _SrcBlend ("Src", Float) = 1
         _DstBlend ("Dst", Float) = 0
@@ -41,7 +42,7 @@ Shader "TDM/Lit"
             #include "UnityCG.cginc"
             sampler2D _MainTex; float4 _MainTex_ST;
             float4 _Color, _EmissionColor;
-            float _Metallic, _Lit, _VCol, _ToneMap, _Fog, _Cutoff, _BaseBand;
+            float _Metallic, _Lit, _VCol, _ToneMap, _Fog, _Cutoff, _BaseBand, _Rim;
             float4 _TDM_Sky, _TDM_Ground, _TDM_FogColor, _TDM_FogParams; // fog: near, far, bật(1/0)
             // bản 14: vũng sáng dưới các đèn trần gần máy quay (xyz vị trí, w cường độ; số đèn theo mức hình)
             float4 _TDM_Lights[16]; float _TDM_LightN, _Pools; float4 _TDM_Pool; float4 _TDM_Lamp; // bản 16: ánh sáng nhẹ quanh máy quay (mất điện vẫn thấy nhân vật) // x nền tối, y độ sáng thêm, z 1/R²
@@ -92,6 +93,13 @@ Shader "TDM/Lit"
                     float3 LL = _TDM_Lamp.xyz - i.wp; float ld2 = max(dot(LL, LL), 0.01);
                     float lw = saturate(dot(ln, LL * rsqrt(ld2)) * 0.5 + 0.5);
                     c += base.rgb * _TDM_Lamp.w * lw / (1 + ld2 * 0.07) * float3(0.85, 0.9, 1.0);
+                }
+                // bản 20: viền sáng nhẹ cho nhân vật (quái lông sẫm không còn thành bóng đen thui khi ngược sáng)
+                if (_Rim > 0.001)
+                {
+                    float3 rn = normalize(i.wn) * (facing > 0 ? 1 : -1); float3 vd = normalize(_WorldSpaceCameraPos - i.wp);
+                    float rim = pow(1 - saturate(dot(rn, vd)), 2.2);
+                    c += (base.rgb * 0.9 + 0.05) * _Rim * (0.35 + rim * 1.4) * float3(1.0, 0.95, 0.85);
                 }
                 c += _EmissionColor.rgb;
                 if (_ToneMap > 0.5) c = neutral(c);

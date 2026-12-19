@@ -186,13 +186,13 @@ namespace TDM.Client
             tSpec = TBtn("spec", 200, -205, 205); tSpec.down = () => Controls.Press(Controls.Act.Attack);
             // bên trái, trên cần gạt: chạy (bấm bật / tắt để khỏi phải giữ thêm một ngón), nhặt / sửa (giữ)
             AddCd(tLunge); AddCd(tDash); AddCd(tRoar);
-            tRun = TBtn("run", 150, 130, 560, 0, 0); tRun.down = () => { Controls.sprintHeld = !Controls.sprintHeld; };
-            tUse = TBtn("use", 150, 300, 600, 0, 0); tUse.down = () => Controls.useHeld = true; tUse.up = () => Controls.useHeld = false;
+            tRun = TBtn("run", 130, 500, 330, 0, 0); // bản 20: cạnh phải cần gạt (bản 19 bị đè lên bản đồ nhỏ) tRun.down = () => { Controls.sprintHeld = !Controls.sprintHeld; };
+            tUse = TBtn("use", 140, 520, 150, 0, 0); tUse.down = () => Controls.useHeld = true; tUse.up = () => Controls.useHeld = false;
             // bản 11: vật phẩm đang cầm (đèn pin / bom khói / băng) và ping "Quái ở đây"
             tItem = TBtn("light", 140, -640, 300); tItem.down = () => Controls.Press(Controls.Act.Item);
-            tPing = TBtn("ping", 110, 300, 780, 0, 0); tPing.down = () => Controls.Press(Controls.Act.Ping); AddCd(tPing);
+            tPing = TBtn("ping", 110, 600, 510, 0, 0); tPing.down = () => Controls.Press(Controls.Act.Ping); AddCd(tPing);
             // bản 15: kỹ năng riêng của mặt quái (đánh hơi / tàng hình / đặt bẫy)
-            tSkill = TBtn("skill", 130, -640, 470); tSkill.down = () => Controls.Press(Controls.Act.Skill); AddCd(tSkill);
+            tSkill = TBtn("skill", 130, -560, 530); tSkill.down = () => Controls.Press(Controls.Act.Skill); AddCd(tSkill);
             { var sim = tSkill.GetComponent<Image>(); var sp0 = TS("skill_sense"); if (sp0) { sim.sprite = sp0; sim.color = Color.white; } }
             // hàng nút nhỏ trên cùng bên phải
             tPause = TBtn("pause", 110, -75, -75, 1, 1); tPause.down = () => R.PauseGame();

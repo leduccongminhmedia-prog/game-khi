@@ -203,7 +203,7 @@ namespace TDM.Client
             props = new PropsView(); props.Build(G, world, null);
             gore.world = world; gore.Clear(); WarmGore(); gore.SetLow(Prefs.LowGore);
             var me = G.player ?? G.chars[0];
-            cam.yaw = me.yaw; cam.pitch = -0.22f; cam.dist = me.monster ? 5.6f : 4.6f; cam.spec = me.id; cam.init = false; cam.deathT = 0; cam.demoT = 0;
+            cam.yaw = me.yaw; cam.pitch = -0.22f; cam.dist = me.monster ? 5.0f : 4.6f; cam.spec = me.id; cam.init = false; cam.deathT = 0; cam.demoT = 0;
             Controls.ClearPend();
             ui.ResetHud(); ui.ForceList(G);
             Sfx.Play("start");
@@ -223,7 +223,7 @@ namespace TDM.Client
             gore.world = world; gore.Clear(); WarmGore(); gore.SetLow(Prefs.LowGore);
             var me = G.player ?? G.chars[0];
             if (G.player != null && !G.player.monster) { var m = G.chars.Find(c => c.monster); monName = m?.name; }
-            cam.yaw = me.yaw; cam.pitch = -0.22f; cam.dist = me.monster ? 5.6f : 4.6f; cam.spec = me.id; cam.init = false; cam.deathT = 0; cam.demoT = 0;
+            cam.yaw = me.yaw; cam.pitch = -0.22f; cam.dist = me.monster ? 5.0f : 4.6f; cam.spec = me.id; cam.init = false; cam.deathT = 0; cam.demoT = 0;
             Controls.ClearPend();
             ui.ResetHud(); ui.ForceList(G);
             Sfx.Play("start");
@@ -251,7 +251,7 @@ namespace TDM.Client
         void BeginPlay()
         {
             state = St.Play; ui.Show("hud");
-            cam.dist = G.player.monster ? 5.6f : 4.6f; cam.yaw = G.player.yaw;
+            cam.dist = G.player.monster ? 5.0f : 4.6f; cam.yaw = G.player.yaw;
             ui.Banner(G.role == "monster" ? "KHỈ ĐANG TRỐN… ĐI SĂN THÔI!" : "TRỐN ĐI, " + Catalog.MonsterName.ToUpperInvariant() + " SẮP ĐƯỢC THẢ", 2.8f);
             Controls.Lock(true);
             ui.StartTut(G, cam);

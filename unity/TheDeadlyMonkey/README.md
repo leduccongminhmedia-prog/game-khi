@@ -156,6 +156,14 @@ Nút cảm ứng chỉ hiện ở bản điện thoại; bản máy tính vẫn 
 - Nhập mã quà và Mời bạn chuyển vào bảng Hồ sơ. Đăng xuất tài khoản khách sẽ hỏi lại vì sẽ mất tài khoản.
 - Chơi thử offline vẫn ở menu chính.
 
+## Bản 20 (sửa theo lần thử bản 19)
+- Trong ván trên điện thoại: giao diện về cỡ bản 18 (khung 1920x1080), chữ và bảng 1,15 lần. Xếp lại nút: Chạy cạnh phải cần gạt, Nhặt/Sửa dưới Chạy, Ping trên Chạy, Đánh hơi lên cao hơn; thanh nhiệm vụ hẹp lại; chữ báo giữa màn và chữ nhiệm vụ tự nhỏ lại khi dài; hướng dẫn nằm dưới thanh nhiệm vụ; thông báo hiện giữa trên. Đã đo bằng hình khung (không chạy Unity) ở 1920x1080, 2340x1080, 2400x1080, 2520x1080 (có trừ tai thỏ): không nút nào đè nhau.
+- Cài đặt: núm thanh trượt tròn đúng tỉ lệ, nằm giữa thanh.
+- Lao trên không: khỉ con lướt và quái vồ đều dùng được khi đang nhảy, mỗi lần nhảy một lần, vẫn rơi tự nhiên. Sửa luôn lỗi bản 18: tiếng vồ, vệt vồ và tàng hình của Quỷ Rỗng khi vồ bị tắt mất.
+- Biển "CẦU DAO", "LỐI RA": vẽ bằng chữ giao diện trong thế giới (như chữ menu) thay cho TextMesh, hết lỗi sai dấu.
+- Máy quay: dừng cách tường xa hơn khi đi sát góc, quái đứng gần hơn một chút (5,6 → 5,0).
+- Nhân vật có viền sáng nhẹ (quái lông sẫm không còn thành bóng đen).
+
 ## Bản 19 (giao diện dễ đọc, sáng hơn, lóa mắt mới, đủ âm thanh)
 - Điện thoại: cả giao diện to hơn khoảng 1,2 lần (khung 1600x900), chữ nhỏ nhất 17, bảng hiện lên chỉ phóng thêm 1,05 lần; màn nào quá rộng thì tự thu lại cho vừa (không tràn), màn nhỏ phóng tối đa 1,35 lần. HUD trong ván 1,2 lần.
 - Đăng nhập: nút Máy chủ nằm góc phải trên, trạng thái kết nối hiện trong khung (không còn dải đè góc), có "Chơi thử offline" ngay dưới; Tên đăng nhập và Tên hiển thị chung một hàng.

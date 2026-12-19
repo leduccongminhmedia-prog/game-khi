@@ -17,7 +17,7 @@ namespace TDM.Client
         readonly Dictionary<string, RectTransform> scr = new Dictionary<string, RectTransform>();
         readonly Dictionary<RectTransform, RectTransform> scrIn = new Dictionary<RectTransform, RectTransform>();
         public string cur; public string from = "menu";
-        public const string Version = "Bản Unity 19";
+        public const string Version = "Bản Unity 20";
 
         public static Ui Me;
         public Ui(GameRunner r)
@@ -77,6 +77,12 @@ namespace TDM.Client
         {
             var rt = Fill(New("scr-" + id, root));
             if (dim) { var d = Img(rt, new Color(0.01f, 0.01f, 0.02f, 0.72f), null, "dim", true); Fill(d.rectTransform); }
+            // bản 20: màn trong ván và màn chỉnh nút giữ khung 1920x1080 như bản 18 (khung chung điện thoại đã ×1,2 nên thu lại 1600/1920)
+            if (Platform.Mobile && (id == "hud" || id == "layout"))
+            {
+                var inner = UiZoom.Make(rt, 1600f / 1920f);
+                scr[id] = rt; rt.gameObject.SetActive(false); scrIn[rt] = inner; return inner;
+            }
             if (Platform.Mobile && id != "hud" && id != "layout")
             {
                 var inner = Fill(New("fit", rt)); var sf = inner.gameObject.AddComponent<ScaleFit>(); sf.need = new Vector2(nw, nh); sf.max = 1.35f;

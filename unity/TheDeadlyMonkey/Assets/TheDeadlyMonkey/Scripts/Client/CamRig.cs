@@ -158,10 +158,10 @@ namespace TDM.Client
             T = ClampFrom(w, new V3(P.x, by + h * 0.6f, P.z), T, 0.3f); T = PushOut(w, T, 0.25f);
             float want = dist * (mon ? 1.12f : 1) * (aiming && !mon ? 0.85f : 1); // bản 16: máy quay gần hơn, nhân vật to hơn trên màn hình
             var back = -Dc;
-            float hit = CamCast(w, T, back, want + 0.3f, 0.2f);
-            float lim = Mathf.Max(0.12f, Mathf.Min(want, hit - 0.3f));
+            float hit = CamCast(w, T, back, want + 0.5f, 0.34f); // bản 20: dò rộng hơn, dừng cách tường xa hơn (đi sát góc tường không chui ra sau tường)
+            float lim = Mathf.Max(0.12f, Mathf.Min(want, hit - 0.45f));
             if (lim < cd) cd = lim; else cd += (lim - cd) * (1 - Mathf.Exp(-dt * 5));
-            var cpos = PushOut(w, T + back * cd, 0.22f);
+            var cpos = PushOut(w, T + back * cd, 0.34f);
             if (cd < 1.2f) SetNear(0.04f);
             if (ceil.HasValue) cpos.y = Mathf.Min(cpos.y, ceil.Value - 0.35f);
             if (shake > 0) { shake = Mathf.Max(0, shake - dt); float s = shake * 0.4f; cpos.x += Rnd() * s; cpos.y += Rnd() * s; cpos.z += Rnd() * s; }

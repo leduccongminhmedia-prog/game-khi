@@ -34,7 +34,7 @@ namespace TDM.Client
             var s = Scr("layout", false);
             var bg = Img(s, new Color(0.05f, 0.045f, 0.03f, 0.92f), null, "bg", true); Fill(bg.rectTransform);
             layEdit = ParseLay(Prefs.lay); layPics.Clear(); laySel = null;
-            float sf = canvas ? canvas.scaleFactor : 1;
+            float sf = (canvas ? canvas.scaleFactor : 1) * s.localScale.x; // bản 20: màn chỉnh nút nằm trong khung thu 1600/1920 trên điện thoại
             foreach (var n in LayNames)
             {
                 if (!tDef.TryGetValue(n, out var d)) continue;
