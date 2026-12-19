@@ -1,0 +1,14 @@
+Mô hình 3D tải từ Sketchfab dùng trong game (bản 14). Ảnh texture đã thu nhỏ cho nhẹ.
+Mô hình CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/): phải ghi tên tác giả. Trong game ghi ở Cài đặt > Giấy phép mô hình.
+- prop-flashlight.glb: "Flashlight" by shortpaca, https://sketchfab.com/3d-models/flashlight-cd54199663b943db97d55cb6ba9f24f4
+- prop-smoke.glb: "Smoke Grenade" by MeeyoMee, https://sketchfab.com/3d-models/smoke-grenade-ac6053f9e5ca4c008ee0610dfc77dd94
+- prop-locker.glb: "Game Locker" by amanpatel9725, https://sketchfab.com/3d-models/game-locker-3c2bea736afa481aa2e74a568655b831
+- prop-breaker.glb: "Distribution_Box" by ESs_3D, https://sketchfab.com/3d-models/distribution-box-18b306c360d24cac9f5cbbfe96cfed41
+- prop-light.glb: "Fluorescent Light Fixtures - 4x 4096px²" by Mark Peters, https://sketchfab.com/3d-models/fluorescent-light-fixtures-4x-4096px2-2a05034d61dc49bf81b33de44add7aa8
+- l0-wallpaper2.jpg: từ "Backrooms Wallpapers" by Huuxloc, https://sketchfab.com/3d-models/backrooms-wallpapers-2c36079726a84d5db6369c7261d73152
+- prop-sling.glb: "Slingshot with grip" by Kuruzeus, https://sketchfab.com/3d-models/slingshot-with-grip-691a1fdbddaf4ceba4bea3c3a2d33e85
+- prop-key.glb: "Victorian Key" by cnseto, https://sketchfab.com/3d-models/victorian-key-8260e2b3b9314b9aa7ef4002398ace2a
+Mô hình giấy phép Sketchfab Standard (dùng trong game được, không ghi công bắt buộc, KHÔNG được đăng tệp gốc công khai):
+- prop-crate.glb: "Stylized Wooden Crate" by Yoo Game Art
+- prop-door.glb: "Wooden Door - Low Poly Animated" by JeffK
+  Hai tệp này có trong zip nhưng không đẩy lên GitHub (repo game-khi đang công khai).

@@ -1,0 +1,68 @@
+# Privacy Policy
+Version 1, 19 December 2026. Applies to The Deadly Monkey and its online game server.
+
+Operator: [your name or studio]. Contact: [contact email].
+
+# What we collect
+Account: username, display name and password. Passwords are stored only as a hash; nobody can read the original.
+
+Email (optional): if you enter one, it is used only to send password reset codes. No marketing.
+
+Date of birth: used only to know your age group (under 13, 13–17, 18+). It stays on the server and is never shown to other players.
+
+Game progress: bananas, banana wallet, items owned, rounds, wins, stats, rank points, weekly leaderboard points, in-game settings and the players you have muted.
+
+Friends and blocks: who your friends are, who you have blocked, and who invited you to the game (if anyone).
+
+Quests, login gifts, gift codes used, rewarded ads watched and the title you wear.
+
+Play time: in regions with play-time limits for under-18s, the server counts daily minutes played by under-18 accounts and deletes them after 3 days.
+
+Chat: room messages and private messages with friends stay only in the server's memory while the room or session is open; they are not written to the database. When you report someone, up to 40 recent messages between you are saved with the report for moderators.
+
+Voice: only accounts aged 18+ can use it. Voice is relayed live to nearby players in the round and is never recorded or stored.
+
+Avatar: if you upload a picture, it is stored on the server and other players can see it.
+
+Technical data: your IP address is used only in memory to limit login attempts and connections; it is not written to the database. The server keeps an operations log (for example account creation, banana purchases, reports, anti-cheat warnings) with your account id or username.
+
+Device code: the game sends a one-way hashed code made from the device ID, only to stop one device redeeming gift codes or invite codes many times.
+
+Automatic error reports: when the game hits an error it sends the error message, where in the code it happened, the game version, operating system and device model (with your account ID if logged in). You can turn this off in Settings.
+
+We do not collect your real name, phone number, location, contacts or payment details.
+
+# Guest accounts
+Guest accounts have no password and last only until you quit the game. They still need a date of birth so the age rules apply. Guest accounts unused for 7 days are deleted. You can upgrade a guest account to a full account and keep your progress.
+
+# How we use it
+To run online play: login, matchmaking, saving progress and items, leaderboards.
+
+To keep players safe: age rules, reports, banning rule breakers, anti-cheat.
+
+We do not sell your data and we use no third-party advertising or analytics.
+
+# Who sees your information
+Other players see your display name, avatar, rank, leaderboard points and the messages you send in rooms.
+
+Game moderators (admin accounts) can see reports and account details to handle rule breaking.
+
+# How long we keep it
+Full accounts are kept until you delete them. Guest accounts are deleted after 7 days without use. Reports are kept until handled and may be kept longer to prevent repeat abuse.
+
+# Your rights
+Delete your account: Settings > Delete account. All progress, friends and sessions are removed and cannot be restored.
+
+To get a copy of your data or correct it, contact [contact email].
+
+# Children
+Players under 13 cannot create an account. Players aged 13–17 cannot use voice, can use only quick chat in rooms, and always have Less gore on. If you are under 18, read this policy with a parent or guardian. Parents who want their child's account deleted can contact [contact email].
+
+# Ads
+The phone version may show rewarded ads, only when you choose to watch one to unlock an item. When ads are on, the ad provider (for example Google AdMob) may collect the device's advertising ID under its own policy; accounts aged 13–17 only get child-appropriate, non-personalised ads. The game server only counts views. Ads are not switched on yet.
+
+# Purchases
+The game has no real-money purchases yet. When it does, payments will be handled by the app store and this policy will be updated first.
+
+# Changes
+When this policy changes, the version number goes up and the game asks you to agree again.

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { collide, stepUp, los, rayHit, insideSolid } from './phys.js';
 import { AGENT, nearest, findPath, flood, pathFrom, reachSet } from './nav.js';
-import { clamp, rnd, pick, angD, hyp2, TAU } from './util.js';
+import { clamp, rnd, pick, angD, hyp2, TAU, lerp } from './util.js';
 
 export const MODES = {
   song: { name: 'Sống sót', time: 210, door: 75, desc: 'Trốn Quái Khỉ cho tới khi cửa thoát mở, rồi chạy ra cửa. Bị bắt là bị loại.' },
@@ -37,6 +37,7 @@ export const FUR = [
 ];
 export const SKIN = [
   { id: 'maw', name: 'Mõm Quỷ', c: 0x5a2a20, price: 0 },
+  { id: 'hollow', name: 'Quỷ Rỗng', c: 0x1c1a1e, price: 0 },
   { id: 'black', name: 'Thợ Mỏ đen', c: 0x2b2725, price: 0 }, { id: 'umber', name: 'Thợ Mỏ nâu', c: 0x6b3f22, price: 0 },
   { id: 'sulfur', name: 'Thợ Mỏ lưu huỳnh', c: 0xc9b03a, price: 0 }, { id: 'ivory', name: 'Thợ Mỏ bạc', c: 0xddd4c0, price: 0 },
 ];
@@ -91,7 +92,8 @@ function spread(nav, set, n, minD, filt) {
 export function createGame(world, opts) {
   const nav = world.nav, M = world.markers;
   const mode = opts.mode || 'song', D = DIFF[opts.diff || 'vua'], ND = DIFF.vua;
-  const role = opts.role === 'random' ? (Math.random() < 1 / Math.max(2, opts.players || 10) * 2 ? 'monster' : 'monkey') : (opts.role || 'monkey');
+  const H = opts.humans || null, mi = H ? (opts.monsterIdx ?? -1) : -1;
+  const role = H ? 'monkey' : opts.role === 'random' ? (Math.random() < 1 / Math.max(2, opts.players || 10) * 2 ? 'monster' : 'monkey') : (opts.role || 'monkey');
   const G = {
     world, mode, role, diff: opts.diff || 'vua', t: 0, left: MODES[mode].time, releaseT: 7, phase: 'play', over: null,
     chars: [], ev: [], peelsOut: [], peelId: 0, pickups: [], coins: [], tasks: [], bins: [], exitsOpen: false, openIdx: [], door: -1, escaped: 0, noise: [], reachUnion: new Uint8Array(nav.N), reachT: 0, player: null,
@@ -102,7 +104,9 @@ export function createGame(world, opts) {
   if (mode === 'song' && M.exit.length) G.door = (Math.random() * M.exit.length) | 0;
   // quái
   const mSpawn = (M.monster[0] || M.monkey[0] || new THREE.Vector3()).clone();
-  const monster = mkChar(G, 'monster', role === 'monster', MONSTER_NAME);
+  const monster = mkChar(G, 'monster', H ? mi >= 0 : role === 'monster', MONSTER_NAME);
+  if (H && mi >= 0) { monster.uid = H[mi].uid; monster.name = H[mi].name; monster.skin = H[mi].skin || 'maw'; monster.weap = H[mi].weap || 'saw'; }
+  const hm = H ? H.filter((_, i) => i !== mi) : null;
   monster.pos.copy(mSpawn); monster.yaw = Math.atan2(-mSpawn.x, -mSpawn.z);
   // khỉ
   const startNode = nearest(nav, (M.monkey[0] || new THREE.Vector3()).clone().setY(0.5), 8);
@@ -112,18 +116,22 @@ export function createGame(world, opts) {
   const names = NAMES.slice().sort(() => Math.random() - 0.5);
   let bi = 0;
   for (let i = 0; i < n - 1; i++) {
-    const isP = role === 'monkey' && i === 0;
+    const hu = hm ? hm[i] : null, isP = hm ? !!hu : role === 'monkey' && i === 0;
     const lb = !isP && opts.bots ? opts.bots[bi++] : null;
-    const c = mkChar(G, 'monkey', isP, isP ? 'Bạn' : lb ? lb.name : names[i]);
-    c.fur = isP ? (opts.fur || 'cocoa') : lb ? lb.fur : BOTFUR[(i + ((Math.random() * 5) | 0)) % BOTFUR.length];
-    c.gear = isP ? opts.gear !== false : Math.random() < 0.7;
+    const c = mkChar(G, 'monkey', isP, hu ? hu.name : isP ? 'Bạn' : lb ? lb.name : names[i]);
+    const o = hu || opts;
+    c.fur = isP ? (o.fur || 'cocoa') : lb ? lb.fur : BOTFUR[(i + ((Math.random() * 5) | 0)) % BOTFUR.length];
+    c.hat = isP ? o.hat !== false : Math.random() < 0.7; c.scarf = isP ? o.scarf !== false : Math.random() < 0.7;
+    if (hu) c.uid = hu.uid;
     c.pos.copy(spawns[i % spawns.length]); c.pos.x += (i >= spawns.length ? rnd(-1, 1) : 0);
     c.yaw = rnd(TAU);
   }
   if (role === 'monster') { monster.name = 'Bạn'; }
-  monster.skin = role === 'monster' ? (opts.skin || 'maw') : pick(['maw', 'maw', 'maw', 'black', 'umber', 'sulfur', 'ivory']);
-  monster.weap = role === 'monster' ? (opts.weap || 'saw') : pick(['saw', 'saw', 'cleaver', 'cleaver', 'talons']);
-  G.player = G.chars.find(c => c.isPlayer);
+  if (!(H && mi >= 0)) {
+    monster.skin = role === 'monster' ? (opts.skin || 'maw') : pick(['maw', 'maw', 'hollow', 'hollow', 'black', 'umber', 'sulfur', 'ivory']);
+    monster.weap = role === 'monster' ? (opts.weap || 'saw') : pick(['saw', 'saw', 'cleaver', 'cleaver', 'talons']);
+  }
+  G.player = H ? null : G.chars.find(c => c.isPlayer);
   if (opts.allBots) for (const c of G.chars) c.bot = true;
   // súng
   const guns = (M.gun.length ? M.gun : spread(nav, monkeyReach, SLING.max, 22)).slice(0, SLING.max);
@@ -161,6 +169,7 @@ function mkChar(G, kind, isPlayer, name) {
     ground: false, wallN: null, lastN: V3(), climbing: false, climbCd: 0, gait: 0, stride: 0, landT: 0, landV: 0, stamina: 100,
     arms: 2, health: 100, alive: true, escaped: false, grabbedBy: null, holding: null, escapeBar: 0, mashAcc: 0,
     stunT: 0, stunImm: 0, emoteT: 0, slashT: 0, slashCd: 0, slashPend: 0, ripT: 0, wallJumpT: 0, dashT: 0, dashCd: 0, peels: PEEL.max, peelRe: 0, carry: 0, lungeT: 0, lungeCd: 2, grabCd: 0, attackCd: 0, roarCd: 6, fireCd: 0, invulnT: 0, gun: null, leapT: 0,
+    hand2: false, killK: 0, killT: 0, killD: 0, limb: 0, ripCd: 0, thrown: null,
     inp: { x: 0, z: 0, sprint: false, jump: false, fire: false, grab: false, lunge: false, roar: false, use: false, mash: 0, drop: false, aim: null, emote: false, slash: false, peel: false },
     ai: { bad: new Map(), unreach: new Map(), pBest: 1e9, pT: 0, pk: -1, t: rnd(0.3), path: null, pi: 0, mode: 'wander', goalP: null, stuckT: 0, lastP: V3(), chkT: 0, idleT: 0, target: null, mem: new Map(), grabT: 0, atkT: 0.6, reach: null, reachT: 0, fireT: 0.4, strafe: rnd() < 0.5 ? 1 : -1 },
     st: { alive: 0, coins: 0, freed: 0, catches: 0, hits: 0, tasks: 0 },
@@ -172,7 +181,7 @@ const center = (c, out) => out.set(c.pos.x, c.pos.y + c.r + c.h * 0.5, c.pos.z);
 const eye = (c, out) => out.set(c.pos.x, c.pos.y + c.r * 2 + c.h * 0.85, c.pos.z);
 const fwd = (c, out) => out.set(Math.sin(c.yaw), 0, Math.cos(c.yaw));
 const isHunter = c => c.alive && c.kind === 'monster';
-const isPrey = c => c.alive && !c.escaped && c.kind === 'monkey';
+const isPrey = c => c.alive && !c.escaped && c.kind === 'monkey' && !c.thrown;
 const sfx = (G, n, p) => G.ev.push({ t: 'sfx', n, x: p ? p.x : null, y: p ? p.y : null, z: p ? p.z : null });
 
 // vùng quái đến được. Nhiều quái (Lây nhiễm) đứng trong vùng của nhau thì dùng chung một kết quả:
@@ -209,18 +218,18 @@ function step(G, dt) {
   if (G.bellT <= 0) {
     G.bellT = BELL.every; G.revealT = BELL.show;
     sfx(G, 'bell'); G.ev.push({ t: 'bell' });
-    if (G.player && G.player.alive && !G.player.escaped) G.ev.push({ t: 'banner', text: G.player.kind === 'monster' ? 'CHUÔNG! THẤY KHỈ XUYÊN TƯỜNG' : 'CHUÔNG! QUÁI ĐANG THẤY BẠN' });
+    for (const p of G.chars) if (p.isPlayer && p.alive && !p.escaped) G.ev.push({ t: 'banner', to: p.id, text: p.kind === 'monster' ? 'CHUÔNG! THẤY KHỈ XUYÊN TƯỜNG' : 'CHUÔNG! QUÁI ĐANG THẤY BẠN' });
   }
   idleRule(G, dt);
   for (const c of G.chars) {
-    if (!c.alive || c.escaped) continue;
+    if (!c.alive || c.escaped || c.thrown) continue;
     if (c.bot) (c.kind === 'monkey' ? aiMonkey : aiHunter)(G, c, dt);
   }
   for (const c of G.chars) {
     if (!c.alive || c.escaped) continue;
     c.st.alive += dt;
-    for (const k of ['stunT', 'stunImm', 'lungeT', 'lungeCd', 'grabCd', 'attackCd', 'roarCd', 'fireCd', 'invulnT', 'climbCd', 'leapT', 'mantleT', 'emoteT', 'ripT', 'slashT', 'slashCd', 'wallJumpT', 'vaultT', 'dashT', 'dashCd']) if (c[k] > 0) c[k] -= dt;
-    if (c.grabbedBy) continue;
+    for (const k of ['stunT', 'stunImm', 'lungeT', 'lungeCd', 'grabCd', 'attackCd', 'roarCd', 'fireCd', 'invulnT', 'climbCd', 'leapT', 'mantleT', 'emoteT', 'ripT', 'slashT', 'slashCd', 'wallJumpT', 'vaultT', 'dashT', 'dashCd', 'flipT', 'tauntCd', 'climbBoostT', 'glideT', 'ripCd']) if (c[k] > 0) c[k] -= dt;
+    if (c.grabbedBy || c.thrown) continue;
     if (c.kind === 'monkey') ctlMonkey(G, c, dt); else ctlHunter(G, c, dt);
     // chuột phải: quái chém (trúng khỉ là nát xác), khỉ đấm vào không khí
     if (c.inp.slash && c.slashCd <= 0 && !c.holding && c.stunT <= 0 && !(c.ripT > 0) && !(c.kind === 'monster' && !c.infected && G.releaseT > 0)) swing(G, c);
@@ -232,14 +241,17 @@ function step(G, dt) {
   }
   // vật lý: di chuyển, tách nhau, rồi mới va chạm tường (để không bị đẩy xuyên tường)
   for (const c of G.chars) {
-    if (!c.alive || c.escaped || c.grabbedBy) continue;
-    if (!c.climbing) c.vel.y -= 22 * dt;
+    if (!c.alive || c.escaped || c.grabbedBy || c.thrown) continue;
+    if (!c.climbing) c.vel.y -= 22 * dt * (c.glideT > 0 ? 0.35 : 1);
     if (c.vel.y < -20) c.vel.y = -20;
-    c.pos.addScaledVector(c.vel, dt);
+    // bay nhanh (cú phóng khỏi tường): chia nhỏ bước di chuyển để không xuyên qua tường mỏng
+    const sub = Math.min(4, Math.ceil(c.vel.length() * dt / (c.r * 0.7)));
+    if (sub > 1) for (let i = 1; i < sub; i++) { c.pos.addScaledVector(c.vel, dt / sub); collide(G.world, c); }
+    c.pos.addScaledVector(c.vel, sub > 1 ? dt / sub : dt);
   }
   separate(G);
   for (const c of G.chars) {
-    if (!c.alive || c.escaped || c.grabbedBy) continue;
+    if (!c.alive || c.escaped || c.grabbedBy || c.thrown) continue;
     const wasG = c.ground, vy = c.vel.y;
     collide(G.world, c);
     if (!wasG && c.ground && vy < -3) { c.landT = 0.22; c.landV = Math.min(1, -vy / 14); if (c.kind === 'monster' && vy < -7) sfx(G, 'thud', c.pos); }
@@ -252,6 +264,8 @@ function step(G, dt) {
     if (c.pos.y < pl.min.y - 6 || c.pos.x < pl.min.x || c.pos.x > pl.max.x || c.pos.z < pl.min.z || c.pos.z > pl.max.z) respawn(G, c);
   }
   grabs(G, dt);
+  holdKills(G, dt);
+  flights(G, dt);
   items(G, dt);
   peels(G, dt);
   for (const c of G.chars) { const I = c.inp; I.jump = I.fire = I.grab = I.lunge = I.roar = I.drop = I.emote = I.slash = I.peel = false; I.mash = 0; }
@@ -273,9 +287,9 @@ function respawn(G, c) {
 function separate(G) {
   const cs = G.chars;
   for (let i = 0; i < cs.length; i++) {
-    const a = cs[i]; if (!a.alive || a.escaped || a.grabbedBy) continue;
+    const a = cs[i]; if (!a.alive || a.escaped || a.grabbedBy || a.thrown) continue;
     for (let j = i + 1; j < cs.length; j++) {
-      const b = cs[j]; if (!b.alive || b.escaped || b.grabbedBy) continue;
+      const b = cs[j]; if (!b.alive || b.escaped || b.grabbedBy || b.thrown) continue;
       if (a.holding === b || b.holding === a) continue;
       const dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, R = a.r + b.r;
       if (Math.abs(dx) > R || Math.abs(dz) > R) continue;
@@ -350,6 +364,9 @@ function ctlMonkey(G, c, dt) {
   vaultCarry(c);
   if (n && c.arms > 0 && (c.ground || c.coyote > 0 || c.vaultT > 0) && !c.climbing && mag > 0.1 && into > 0.5 && c.climbCd <= 0 && vault(G, c, n, 1.75, 4.6)) return;
   let wantClimb = c.arms > 0 && n && mag > 0.1 && into > 0.5 && c.climbCd <= 0 && (!c.bot || I.climb) && c.pos.y < G.world.climbMax;
+  // người chơi đã bám thì dính trên tường (xoay màn hình thoải mái), W trèo lên, S tụt xuống, Space bật đi
+  const stick = c.climbing && c.isPlayer && I.kf != null && n && c.arms > 0;
+  if (stick && !(I.kf < -0.1 && c.ground)) wantClimb = true;
   // vừa bật khỏi tường mà bay trúng tường khác thì tự bám luôn
   if (!wantClimb && c.wallJumpT > 0 && c.arms > 0 && n && !c.ground && c.climbCd <= 0 && c.bounceDir && -(c.bounceDir.x * n.x + c.bounceDir.z * n.z) > 0.45 && c.pos.y < G.world.climbMax) { wantClimb = true; if (!c.climbing) c.autoGrip = true; }
   // đã tự bám: giữ trên tường cho tới khi bấm nhảy hoặc kéo ra khỏi tường
@@ -363,20 +380,22 @@ function ctlMonkey(G, c, dt) {
   if (c.climbing) {
     if (!n) {
       // lên tới mép: đu người qua mép
-      c.vel.y = Math.max(c.vel.y, 4.8); c.vel.x = -c.lastN.x * 3.4; c.vel.z = -c.lastN.z * 3.4; c.climbing = false; c.climbCd = 0.25; c.mantleT = 0.35;
+      c.vel.y = c.climbBoostT > 0 ? Math.min(Math.max(c.vel.y, 4.8), 5.2) : Math.max(c.vel.y, 4.8); c.climbBoostT = 0; c.vel.x = -c.lastN.x * 3.4; c.vel.z = -c.lastN.z * 3.4; c.climbing = false; c.climbCd = 0.25; c.mantleT = 0.35;
     } else if (c.pos.y >= G.world.climbMax) { c.climbing = false; c.climbCd = 1.2; c.vel.set(n.x * 2, 0, n.z * 2); }
     else if (!wantClimb && c.jumpBuf <= 0) { c.climbing = false; c.autoGrip = false; }
     else {
       c.lastN.copy(n);
-      const prev = c.gait || 0; c.gait = prev + dt * (spr ? 2.5 : 1.9) * (c.autoGrip && into <= 0.5 ? 0.15 : 1);
+      const prev = c.gait || 0; c.gait = prev + dt * (spr ? 2.5 : 1.9) * ((stick ? Math.abs(I.kf || 0) < 0.1 && Math.abs(I.ks || 0) < 0.1 : c.autoGrip && into <= 0.5) ? 0.15 : 1);
       if (Math.floor(c.gait * 2) !== Math.floor(prev * 2)) sfx(G, 'climb', c.pos);
       if (into > 0.5) c.autoGrip = false;
-      const hang = c.autoGrip && into <= 0.5; // bám yên một chỗ, trượt xuống rất chậm
-      const sp = hang ? -0.25 : (spr ? 4.7 : 3.5) * armsF * (0.82 + 0.18 * Math.cos(c.gait * TAU * 2));
-      const along = -mx * n.z + mz * n.x;
+      const hang = stick ? Math.abs(I.kf) < 0.1 : c.autoGrip && into <= 0.5; // bám yên một chỗ, trượt xuống rất chậm
+      let sp = hang ? -0.25 : (spr ? 4.7 : 3.5) * armsF * (0.82 + 0.18 * Math.cos(c.gait * TAU * 2));
+      let along = -mx * n.z + mz * n.x;
+      if (stick) { along = -(I.ks || 0); if (I.kf < -0.1) sp = -3.2; }
+      if (c.climbBoostT > 0) sp = CLIMB_BOOST.cub * armsF; // vừa bấm nhảy khi nhìn vào tường: leo vọt lên
       const k = Math.min(1, 14 * dt);
       c.vel.x += (-n.x * 1.2 - n.z * along * 1.8 - c.vel.x) * k; c.vel.z += (-n.z * 1.2 + n.x * along * 1.8 - c.vel.z) * k; c.vel.y += (sp - c.vel.y) * k;
-      if (c.jumpBuf > 0) { wallBounce(G, c, n, mx, mz, mag); return; }
+      if (c.jumpBuf > 0) { if (!lookLeap(G, c, n, I)) wallBounce(G, c, n, mx, mz, mag); return; }
       return;
     }
   }
@@ -413,6 +432,36 @@ function ctlMonkey(G, c, dt) {
     // đạp tường để bật ngược ra
     if (c.jumpBuf > 0 && c.coyote <= 0 && n && c.arms > 0 && c.kickCd <= 0) { wallBounce(G, c, n, mx, mz, mag); c.kickCd = 0.35; }
   }
+  // nhảy qua đầu quái: gần quái mà nhảy về phía nó thì bật cao lộn qua đầu (quái không tóm được khi khỉ đang bay qua đầu)
+  if (c.jumpBuf > 0 && c.coyote > 0 && c.arms > 0) {
+    const m = nearHunter(G, c, 3.4);
+    if (m) {
+      const dx = m.pos.x - c.pos.x, dz = m.pos.z - c.pos.z, d = Math.hypot(dx, dz) || 1;
+      let ux = dx / d, uz = dz / d;
+      const toward = mag > 0.1 ? mx * ux + mz * uz : 1;
+      if (toward > 0.35) {
+        if (mag > 0.1) { ux = ux * 0.6 + mx * 0.4; uz = uz * 0.6 + mz * 0.4; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l; }
+        const H = Math.max(9.5, hyp2(c.vel.x, c.vel.z)) * [0.8, 0.9, 1][c.arms];
+        c.vel.set(ux * H, 11.6, uz * H); c.airCap = H + 0.3; c.yaw = Math.atan2(ux, uz);
+        c.ground = false; c.coyote = 0; c.jumpBuf = 0; c.flipT = 0.75; c.leapT = 0.5; sfx(G, 'leap', c.pos);
+        if (c.tauntCd <= 0) { c.tauntCd = 4; sfx(G, 'emote', c.pos); G.feed(c.name + ' lộn qua đầu ' + m.name + ', trêu tức quái!', 'good'); }
+        return;
+      }
+    }
+  }
+  // rơi trúng đầu quái: nảy lên lại
+  if (!c.ground && c.vel.y < 0 && c.arms > 0) {
+    for (const m of G.chars) {
+      if (m.kind !== 'monster' || !m.alive || m.escaped) continue;
+      const top = m.pos.y + m.r * 2 + m.h, dx = c.pos.x - m.pos.x, dz = c.pos.z - m.pos.z;
+      if (c.pos.y < top - 0.45 || c.pos.y > top + 0.35 || hyp2(dx, dz) > m.r + c.r + 0.15) continue;
+      c.pos.y = Math.max(c.pos.y, top); c.vel.y = 9.6; c.flipT = 0.6; c.coyote = 0; c.jumpBuf = 0;
+      const d = hyp2(dx, dz); if (d > 0.05) { c.vel.x += dx / d * 3; c.vel.z += dz / d * 3; c.airCap = Math.max(c.airCap || 0, hyp2(c.vel.x, c.vel.z)); }
+      sfx(G, 'emote', c.pos);
+      if (c.tauntCd <= 0) { c.tauntCd = 4; G.feed(c.name + ' nhảy lên đầu ' + m.name + ' rồi bật đi!', 'good'); }
+      break;
+    }
+  }
   if (c.jumpBuf > 0 && c.coyote > 0) {
     c.vel.y = MOVE.jump; c.vel.x += mx * 3.0 * mag; c.vel.z += mz * 3.0 * mag;
     const sp = hyp2(c.vel.x, c.vel.z); c.airCap = sp;
@@ -430,13 +479,17 @@ function ctlHunter(G, c, dt) {
   const P = G.diffFor(c);
   let mx = I.x, mz = I.z; const ml = hyp2(mx, mz); const mag = Math.min(1, ml); if (ml > 1e-3) { mx /= ml; mz /= ml; }
   const run = c.isPlayer ? HUNT.run : P.run, walk = c.isPlayer ? HUNT.walk : P.walk;
-  let spd = (I.sprint ? run : walk) * (c.infected ? 0.94 : 1) * (c.holding ? 0.7 : 1) * mag;
+  let spd = (I.sprint ? run : walk) * (c.infected ? 0.94 : 1) * (c.holding ? (c.killK ? 0.15 : c.hand2 ? 0.55 : 0.7) : 1) * mag;
   // leo tường
   const n = c.wallN;
   const into = n ? -(mx * n.x + mz * n.z) : 0;
   vaultCarry(c);
   if (n && (c.ground || c.vaultT > 0) && !c.climbing && !c.holding && c.lungeT <= 0 && mag > 0.1 && into > 0.5 && c.climbCd <= 0 && vault(G, c, n, 2.0, 5.2)) return;
-  const wantClimb = !c.holding && c.lungeT <= 0 && n && mag > 0.1 && into > 0.5 && c.climbCd <= 0 && (!c.bot || I.climb) && c.pos.y < G.world.climbMax;
+  let wantClimb = !c.holding && c.lungeT <= 0 && n && mag > 0.1 && into > 0.5 && c.climbCd <= 0 && (!c.bot || I.climb) && c.pos.y < G.world.climbMax;
+  // người chơi làm quái: bám rồi thì dính trên tường như khỉ con; vừa bật khỏi tường mà bay trúng tường khác thì tự bám
+  const stick = c.climbing && c.isPlayer && I.kf != null && n && !c.holding;
+  if (stick && !(I.kf < -0.1 && c.ground)) wantClimb = true;
+  if (!wantClimb && c.isPlayer && c.wallJumpT > 0 && n && !c.ground && !c.holding && c.climbCd <= 0 && c.bounceDir && -(c.bounceDir.x * n.x + c.bounceDir.z * n.z) > 0.45 && c.pos.y < G.world.climbMax) wantClimb = true;
   if (wantClimb && !c.climbing) {
     let wall = false;
     for (const hy of [0.35, 1.1]) { tRay.origin.set(c.pos.x, c.pos.y + hy, c.pos.z); tRay.direction.set(-n.x, 0, -n.z); const h = G.world.bvh.raycastFirst(tRay, THREE.DoubleSide); if (h && h.distance < c.r + 0.4 && Math.abs(h.face.normal.y) < 0.5) wall = true; }
@@ -444,19 +497,22 @@ function ctlHunter(G, c, dt) {
   }
   if (c.climbing) {
     if (!n) {
-      c.vel.y = Math.max(c.vel.y, 5.0); c.vel.x = -c.lastN.x * 3.8; c.vel.z = -c.lastN.z * 3.8; c.climbing = false; c.climbCd = 0.35; c.mantleT = 0.4;
+      c.vel.y = c.climbBoostT > 0 ? Math.min(Math.max(c.vel.y, 5.0), 5.6) : Math.max(c.vel.y, 5.0); c.climbBoostT = 0; c.vel.x = -c.lastN.x * 3.8; c.vel.z = -c.lastN.z * 3.8; c.climbing = false; c.climbCd = 0.35; c.mantleT = 0.4;
     } else if (c.pos.y >= G.world.climbMax || c.holding) { c.climbing = false; c.climbCd = 1.2; c.vel.set(n.x * 2, 0, n.z * 2); }
     else if (!wantClimb && !I.jump) { c.climbing = false; c.climbCd = 0.2; }
     else {
       c.lastN.copy(n);
-      const prev = c.gait || 0; c.gait = prev + dt * (I.sprint ? 2.6 : 2);
+      const still = stick && Math.abs(I.kf) < 0.1 && Math.abs(I.ks || 0) < 0.1;
+      const prev = c.gait || 0; c.gait = prev + dt * (I.sprint ? 2.6 : 2) * (still ? 0.15 : 1);
       if (Math.floor(c.gait * 2) !== Math.floor(prev * 2)) sfx(G, 'claw', c.pos);
       const base = c.isPlayer ? (I.sprint ? HUNT.climbRun : HUNT.climb) : P.climb * (I.sprint ? 1.2 : 1);
-      const sp = base * (c.infected ? 0.9 : 1) * (0.85 + 0.15 * Math.cos(c.gait * TAU * 2));
-      const along = -mx * n.z + mz * n.x;
+      let sp = base * (c.infected ? 0.9 : 1) * (0.85 + 0.15 * Math.cos(c.gait * TAU * 2));
+      let along = -mx * n.z + mz * n.x;
+      if (stick) { along = -(I.ks || 0); if (I.kf < -0.1) sp = -3.6; else if (Math.abs(I.kf) < 0.1) sp = -0.25; }
+      if (c.climbBoostT > 0) sp = CLIMB_BOOST.mon;
       const k = Math.min(1, 12 * dt);
       c.vel.x += (-n.x * 1.2 - n.z * along * 1.6 - c.vel.x) * k; c.vel.z += (-n.z * 1.2 + n.x * along * 1.6 - c.vel.z) * k; c.vel.y += (sp - c.vel.y) * k;
-      if (I.jump) { c.vel.set(n.x * 5.5 + mx * 1.5, 6.4, n.z * 5.5 + mz * 1.5); c.climbing = false; c.climbCd = 0.5; sfx(G, 'leap', c.pos); }
+      if (I.jump && !lookLeap(G, c, n, I)) { c.vel.set(n.x * 5.5 + mx * 1.5, 6.4, n.z * 5.5 + mz * 1.5); c.climbing = false; c.climbCd = 0.5; sfx(G, 'leap', c.pos); }
       c.yaw += angD(c.yaw, Math.atan2(-n.x, -n.z)) * Math.min(1, 10 * dt);
       if (I.roar && c.roarCd <= 0) roar(G, c);
       return;
@@ -478,11 +534,57 @@ function ctlHunter(G, c, dt) {
   if (I.lunge && c.lungeCd <= 0 && c.ground && !c.holding) {
     fwd(c, tA); c.lungeT = 0.38; c.lungeCd = 5; c.vel.x = tA.x * 15; c.vel.z = tA.z * 15; c.vel.y = 2.4; sfx(G, 'lunge', c.pos);
   }
-  if (c.holding) { if (I.grab) attack(G, c); }
-  else if ((I.grab && c.grabCd <= 0) || c.lungeT > 0) tryGrab(G, c, !I.grab);
+  // vòng 10: đang cầm khỉ thì chuột phải đổi cầm 1 tay / 2 tay, chuột trái ra đòn kết liễu, G nhổ tay khỉ.
+  // Không cầm gì mà bấm G thì vứt cánh tay đang cầm.
+  if (c.holding) {
+    if (I.grab && !c.killK) { c.hand2 = !c.hand2; sfx(G, 'grab', c.holding.pos); }
+    if (I.drop && !c.killK) ripArm(G, c);
+    if (I.slash) startKill(G, c);
+  } else {
+    if (I.drop && c.limb) dropLimb(G, c);
+    if ((I.grab && c.grabCd <= 0) || c.lungeT > 0) tryGrab(G, c, !I.grab);
+  }
   if (I.roar && c.roarCd <= 0) roar(G, c);
 }
 
+// người chơi bám tường mà bấm nhảy:
+// - nhìn vào tường: leo vọt lên (mỗi lần bấm là một cú vươn tay leo nhanh)
+// - nhìn ra chỗ khác: phóng rất nhanh theo hướng màn hình, lướt một đoạn rồi bám tường phía trước
+// Ngẩng lên thì bay cao hơn, cúi xuống thì bay thấp.
+const CLIMB_BOOST = { cub: 8.6, mon: 9.4, t: 0.34 }; // vòng 9: hãm lại, mỗi lần bấm leo vọt khoảng 2,5 m
+function lookLeap(G, c, n, I) {
+  if (!c.isPlayer || I.lookYaw == null) return false;
+  let lx = Math.sin(I.lookYaw), lz = Math.cos(I.lookYaw);
+  const away = lx * n.x + lz * n.z;
+  const mon = c.kind === 'monster';
+  if (away < -0.35) {
+    if (c.pos.y >= G.world.climbMax - 0.5) return false;
+    c.climbBoostT = CLIMB_BOOST.t; c.climbing = true; c.jumpBuf = 0;
+    c.vel.y = mon ? CLIMB_BOOST.mon : CLIMB_BOOST.cub * [0.7, 0.85, 1][c.arms];
+    c.gait = (c.gait || 0) + 0.25; c.boostN = (c.boostN || 0) + 1;
+    sfx(G, mon ? 'claw' : 'climb', c.pos); c.leapT = 0.3;
+    return true;
+  }
+  if (away < 0.3) { lx += n.x * (0.3 - away); lz += n.z * (0.3 - away); }
+  const l = Math.hypot(lx, lz) || 1; lx /= l; lz /= l;
+  const p = clamp(I.lookP || 0, -0.6, 0.9);
+  // vòng 9: hãm lại, ở giữa bản 7 (17,5 m/s) và bản 8 (25,5 m/s)
+  const H = (mon ? 23 : 21 * [0.7, 0.85, 1][c.arms]) * (1 - Math.max(0, p) * 0.3);
+  const vy = clamp(6.2 + Math.sin(p) * 8, 3.4, 12);
+  c.vel.set(lx * H, vy, lz * H); c.airCap = H + 0.3; c.glideT = 0.18;
+  c.climbing = false; c.autoGrip = false; c.climbCd = 0.22; c.jumpBuf = 0; c.wallJumpT = 1.8; c.ground = false; c.climbBoostT = 0;
+  c.yaw = Math.atan2(lx, lz); c.bounceDir = { x: lx, z: lz };
+  sfx(G, 'leap', c.pos); c.leapT = 0.5;
+  return true;
+}
+function nearHunter(G, c, R) {
+  let best = null, bd = R;
+  for (const m of G.chars) {
+    if (m === c || m.kind !== 'monster' || !m.alive || m.escaped || Math.abs(m.pos.y - c.pos.y) > 1.3) continue;
+    const d = hyp2(m.pos.x - c.pos.x, m.pos.z - c.pos.z); if (d < bd) { bd = d; best = m; }
+  }
+  return best;
+}
 // bám tường mà bấm nhảy: bật mạnh ra xa (theo hướng phím đang bấm, mặc định thẳng ra sau lưng) để bay sang tường bên cạnh
 function wallBounce(G, c, n, mx, mz, mag) {
   let dx = n.x, dz = n.z;
@@ -522,7 +624,7 @@ function slashHit(G, c) {
   sfx(G, 'hitcub', m.pos); sfx(G, 'split', m.pos);
   G.ev.push({ t: 'shred', id: m.id, by: c.id, p: m.pos.clone(), dir: tB.clone() });
   G.feed(c.name + ' chém nát ' + m.name + '!', 'bad');
-  if (m.isPlayer) G.ev.push({ t: 'banner', text: 'BẠN ĐÃ BỊ CHÉM NÁT' });
+  if (m.isPlayer) G.ev.push({ t: 'banner', to: m.id, text: 'BẠN ĐÃ BỊ CHÉM NÁT' });
   G.ev.push({ t: 'caught', id: m.id });
 }
 // thả vỏ chuối ngay sau lưng; quái giẫm phải là trượt ngã (khỉ không trượt)
@@ -562,6 +664,7 @@ function tryGrab(G, c, auto) {
   let best = null, bd = 1e9;
   for (const m of G.chars) {
     if (!isPrey(m) || m.grabbedBy || m.invulnT > 0) continue;
+    if (m.flipT > 0 && m.pos.y > c.pos.y + 1.1) continue; // khỉ đang lộn qua đầu quái
     center(m, tC); const dx = tC.x - tA.x, dz = tC.z - tA.z, dy = tC.y - tA.y, d = Math.hypot(dx, dz);
     const reach = auto ? c.r + m.r + 0.45 : 1.55 + c.r;
     if (d > reach || dy > 2.5 || dy < -1.6) continue;
@@ -577,18 +680,106 @@ function tryGrab(G, c, auto) {
   if (best.gun) dropGun(G, best);
   sfx(G, 'grab', best.pos);
   G.feed(c.name + ' tóm được ' + best.name + '!', 'bad');
-  if (best.isPlayer) G.ev.push({ t: 'banner', text: 'BỊ TÓM RỒI, KHÔNG THOÁT ĐƯỢC NỮA!' });
+  if (best.isPlayer) G.ev.push({ t: 'banner', to: best.id, text: 'BỊ TÓM RỒI, KHÔNG THOÁT ĐƯỢC NỮA!' });
 }
-// một đòn là chết: quái xé đôi khỉ đang cầm
-function attack(G, c) {
-  if (c.attackCd > 0) return;
-  const m = c.holding; c.attackCd = 1.2;
-  m.health = 0; G.ev.push({ t: 'hit', id: m.id });
-  caught(G, m, c);
+// ---------------- vòng 10: các đòn kết liễu khi đang cầm khỉ
+// 1 bóp nát trong nắm tay, 2 đập xuống đất, 3 ném vào tường, 4 xé đôi (cầm 2 tay).
+// Cầm 1 tay: đòn chọn theo hướng nhìn của người chơi (ngẩng lên: bóp nát, nhìn xuống: đập, nhìn thẳng: ném).
+export const KILL = { crush: 1, slam: 2, throw: 3, tear: 4 };
+const KILL_T = [0, 0.55, 0.46, 0.34, 0.3];
+export function killChoice(c) {
+  if (c.hand2) return KILL.tear;
+  if (c.bot || !c.inp || c.inp.lookP == null) return c.ai.killPick || KILL.crush;
+  const lp = c.inp.lookP;
+  return lp < -0.4 ? KILL.slam : lp > 0.3 ? KILL.crush : KILL.throw;
+}
+function startKill(G, c) {
+  if (c.attackCd > 0 || c.killK || !c.holding) return;
+  const m = c.holding;
+  if (G.mode === 'nhiem') { c.attackCd = 1.2; G.ev.push({ t: 'hit', id: m.id }); caught(G, m, c); return; }
+  const k = killChoice(c);
+  c.killK = k; c.killT = c.killD = KILL_T[k]; c.attackCd = 1.2;
+  if (k === KILL.crush) sfx(G, 'grab', m.pos);
+  else if (k === KILL.throw) sfx(G, 'lunge', c.pos);
+  else sfx(G, 'swipe', c.pos);
+}
+function holdKills(G, dt) {
+  for (const c of G.chars) {
+    if (!c.killK) continue;
+    const m = c.holding;
+    if (!c.alive || !m || m.grabbedBy !== c) { c.killK = 0; c.killT = 0; continue; }
+    c.killT -= dt; if (c.killT > 0) continue;
+    const k = c.killK; c.killK = 0; c.killT = 0;
+    m.health = 0; G.ev.push({ t: 'hit', id: m.id });
+    if (k === KILL.throw) throwCub(G, c, m);
+    else caught(G, m, c, k);
+  }
+}
+// ném khỉ: khỉ bay theo hướng nhìn, đập vào tường (hoặc rơi xuống sàn) là nát
+const THROW = { v: 24, up: 2.2, max: 2.2 };
+function throwCub(G, c, m) {
+  c.holding = null; m.grabbedBy = null; c.hand2 = false; c.st.catches++;
+  holdPoint(G, c, tB);
+  const I = c.inp || {};
+  const yw = c.isPlayer && I.lookYaw != null ? I.lookYaw : c.yaw, pt = clamp(c.isPlayer && I.lookP != null ? I.lookP : 0.05, -0.5, 0.9);
+  tA.set(Math.sin(yw) * Math.cos(pt), Math.sin(pt), Math.cos(yw) * Math.cos(pt));
+  m.thrown = { by: c.id, t: 0 };
+  m.pos.set(tB.x, tB.y - 0.45, tB.z);
+  m.vel.copy(tA).multiplyScalar(THROW.v); m.vel.y += THROW.up;
+  m.climbing = false; m.ground = false; c.ripT = 0.5;
+  if (m.carry) { if (m.isPlayer) G.ev.push({ t: 'feed', to: m.id, text: 'Mất ' + m.carry + ' chuối đang mang vì chưa kịp cất vào thùng.', cls: 'bad' }); m.carry = 0; }
+  if (m.gun) dropGun(G, m);
+  G.ev.push({ t: 'throw', id: m.id, by: c.id });
+  sfx(G, 'scream', m.pos); sfx(G, 'whoosh', c.pos);
+}
+function flights(G, dt) {
+  for (const m of G.chars) {
+    const f = m.thrown; if (!f || !m.alive) continue;
+    f.t += dt;
+    m.vel.y -= 11 * dt;
+    center(m, tA);
+    const sp = m.vel.length(), step = sp * dt;
+    tC.copy(m.vel).divideScalar(sp || 1);
+    const d = rayHit(G.world, tA, tC, step + m.r);
+    if (d < step + m.r || f.t > THROW.max) {
+      const go = Math.max(0, d - m.r * 0.6);
+      m.pos.addScaledVector(tC, Math.min(go, step));
+      const by = G.chars[f.by] || m; m.thrown = null;
+      splatKill(G, m, by, tA.copy(m.pos).addScaledVector(tC, m.r).setY(m.pos.y + m.r + m.h * 0.5), tC);
+      continue;
+    }
+    m.pos.addScaledVector(m.vel, dt);
+    m.yaw += dt * 9;
+  }
+}
+function splatKill(G, m, by, p, dir) {
+  m.alive = false; m.vel.set(0, 0, 0);
+  sfx(G, 'wallsplat', p);
+  G.ev.push({ t: 'splat', id: m.id, by: by.id, p: p.clone(), dir: dir.clone() });
+  G.feed(by.name + ' ném ' + m.name + ' nát bét vào tường!', 'bad');
+  if (m.isPlayer) G.ev.push({ t: 'banner', to: m.id, text: 'BẠN BỊ NÉM NÁT VÀO TƯỜNG' });
+  G.ev.push({ t: 'caught', id: m.id });
+}
+// G: nhổ một tay khỉ đang cầm (tay trái trước, rồi tay phải). Quái cầm luôn cánh tay đó thay vũ khí.
+function ripArm(G, c) {
+  const m = c.holding; if (!m || c.ripCd > 0) return;
+  c.ripCd = 0.7;
+  if (m.arms <= 0) { if (c.isPlayer) G.ev.push({ t: 'banner', to: c.id, text: 'KHỈ NÀY HẾT TAY ĐỂ NHỔ RỒI' }); return; }
+  m.arms--; c.limb = m.id + 1;
+  const side = m.arms === 1 ? 'L' : 'R';
+  sfx(G, 'armrip', m.pos);
+  G.ev.push({ t: 'limb', id: m.id, by: c.id, side });
+  G.feed(c.name + ' nhổ phăng ' + (side === 'L' ? 'tay trái' : 'tay phải') + ' của ' + m.name + '!', 'bad');
+  if (m.isPlayer) G.ev.push({ t: 'banner', to: m.id, text: side === 'L' ? 'BỊ NHỔ MẤT TAY TRÁI' : 'BỊ NHỔ MẤT CẢ HAI TAY' });
+}
+function dropLimb(G, c) {
+  c.limb = 0;
+  G.ev.push({ t: 'limbDrop', by: c.id });
+  sfx(G, 'thump', c.pos);
 }
 function release(G, m, escaped) {
   const c = m.grabbedBy; if (!c) return;
-  c.holding = null; m.grabbedBy = null; fwd(c, tA);
+  c.holding = null; m.grabbedBy = null; c.hand2 = false; c.killK = 0; c.killT = 0; fwd(c, tA);
   // đặt khỉ trước mặt quái nhưng không lọt vào tường
   const want = c.r + m.r + 0.2, hit = rayHit(G.world, center(c, tB), tA, want + m.r);
   const d = Math.max(0, Math.min(want, hit - m.r - 0.05));
@@ -599,7 +790,7 @@ function release(G, m, escaped) {
     sfx(G, 'free', m.pos);
     G.feed(m.name + ' thoát được! ' + (m.arms === 1 ? 'Mất tay trái!' : 'Mất cả hai tay!'), 'good');
     G.ev.push({ t: 'armlost', id: m.id });
-    if (m.isPlayer) G.ev.push({ t: 'banner', text: m.arms === 1 ? 'THOÁT! MẤT TAY TRÁI' : 'THOÁT! HẾT TAY RỒI' });
+    if (m.isPlayer) G.ev.push({ t: 'banner', to: m.id, text: m.arms === 1 ? 'THOÁT! MẤT TAY TRÁI' : 'THOÁT! HẾT TAY RỒI' });
   }
 }
 // đặt khỉ vừa hoá quái cạnh quái nhưng không lọt vào tường: thử 8 hướng, chọn hướng thoáng nhất
@@ -615,24 +806,36 @@ function safeSpot(G, by, m) {
   const want = by.r + m.r + 0.25, d = Math.max(0, Math.min(want, best - m.r - 0.1));
   m.pos.set(by.pos.x + bx * d, by.pos.y + 0.2, by.pos.z + bz * d);
 }
-function caught(G, m, by) {
-  by.holding = null; m.grabbedBy = null; by.st.catches++;
-  if (m.carry) { if (m.isPlayer) G.feed('Mất ' + m.carry + ' chuối đang mang vì chưa kịp cất vào thùng.', 'bad'); m.carry = 0; }
+function caught(G, m, by, how = KILL.tear) {
+  by.holding = null; m.grabbedBy = null; by.st.catches++; by.hand2 = false;
+  if (m.carry) { if (m.isPlayer) G.ev.push({ t: 'feed', to: m.id, text: 'Mất ' + m.carry + ' chuối đang mang vì chưa kịp cất vào thùng.', cls: 'bad' }); m.carry = 0; }
   if (m.gun) dropGun(G, m);
   if (G.mode === 'nhiem') {
     m.kind = 'monster'; m.infected = true; m.r = 0.42; m.h = 0.75; m.health = 100; m.climbing = false; m.stamina = 100; m.arms = 2;
     safeSpot(G, by, m); m.vel.set(0, 3, 0); m.invulnT = 0; m.stunT = 1.5; m.lungeCd = 3; m.roarCd = 10;
     m.ai.path = null; m.ai.mode = 'patrol'; m.ai.t = 0;
     G.feed(by.name + ' cắn ' + m.name + ', ' + m.name + ' bị nhiễm và thành quái!', 'bad'); sfx(G, 'infect', m.pos); sfx(G, 'bite', m.pos);
-    if (m.isPlayer) G.ev.push({ t: 'banner', text: 'BẠN BỊ NHIỄM! GIỜ ĐI BẮT KHỈ' });
+    if (m.isPlayer) G.ev.push({ t: 'banner', to: m.id, text: 'BẠN BỊ NHIỄM! GIỜ ĐI BẮT KHỈ' });
     G.ev.push({ t: 'gore', id: m.id, by: by.id });
   } else {
     // vị trí lúc chết (để cảnh xé xác bắt đầu đúng chỗ) và hướng ngang của quái (hai nửa văng sang hai bên)
-    m.alive = false; by.ripT = 1.1; sfx(G, 'rip', m.pos);
-    fwd(by, tA);
-    G.ev.push({ t: 'kill', id: m.id, by: by.id, p: m.pos.clone(), right: new THREE.Vector3(tA.z, 0, -tA.x) });
-    G.feed(by.name + ' đã xé xác ' + m.name + '!', 'bad');
-    if (m.isPlayer) G.ev.push({ t: 'banner', text: 'BẠN ĐÃ BỊ XÉ XÁC' });
+    m.alive = false; fwd(by, tA);
+    if (how === KILL.crush) {
+      by.ripT = 0.6; sfx(G, 'crush', m.pos);
+      G.ev.push({ t: 'crush', id: m.id, by: by.id, p: m.pos.clone() });
+      G.feed(by.name + ' bóp nát ' + m.name + ' trong tay!', 'bad');
+      if (m.isPlayer) G.ev.push({ t: 'banner', to: m.id, text: 'BẠN BỊ BÓP NÁT' });
+    } else if (how === KILL.slam) {
+      by.ripT = 0.6; sfx(G, 'thump', m.pos); sfx(G, 'crack', m.pos);
+      G.ev.push({ t: 'slam', id: m.id, by: by.id, p: m.pos.clone(), dir: tA.clone() });
+      G.feed(by.name + ' đập ' + m.name + ' xuống sàn nát bấy!', 'bad');
+      if (m.isPlayer) G.ev.push({ t: 'banner', to: m.id, text: 'BẠN BỊ ĐẬP NÁT XUỐNG SÀN' });
+    } else {
+      by.ripT = 1.1; sfx(G, 'rip', m.pos);
+      G.ev.push({ t: 'kill', id: m.id, by: by.id, p: m.pos.clone(), right: new THREE.Vector3(tA.z, 0, -tA.x) });
+      G.feed(by.name + ' đã xé xác ' + m.name + '!', 'bad');
+      if (m.isPlayer) G.ev.push({ t: 'banner', to: m.id, text: 'BẠN ĐÃ BỊ XÉ XÁC' });
+    }
   }
   G.ev.push({ t: 'caught', id: m.id });
 }
@@ -676,14 +879,14 @@ function fire(G, c, dir) {
   if (hit) {
     c.st.hits++;
     // quái đang cầm khỉ, hoặc vừa bị choáng xong, thì không choáng nữa (bắn liên tục không làm quái thua được)
-    if (hit.stunImm > 0 || hit.holding) { sfx(G, 'hit', hit.pos); if (c.isPlayer) G.ev.push({ t: 'banner', text: hit.holding ? 'QUÁI ĐANG CẦM KHỈ, BẮN KHÔNG ĂN THUA' : 'QUÁI CÒN ĐANG LỲ ĐÒN' }); }
+    if (hit.stunImm > 0 || hit.holding) { sfx(G, 'hit', hit.pos); if (c.isPlayer) G.ev.push({ t: 'banner', to: c.id, text: hit.holding ? 'QUÁI ĐANG CẦM KHỈ, BẮN KHÔNG ĂN THUA' : 'QUÁI CÒN ĐANG LỲ ĐÒN' }); }
     else {
       hit.stunT = SLING.stun; hit.stunImm = SLING.imm; G.feed(c.name + ' bắn trúng ' + hit.name + ', quái khựng lại!', 'good');
       sfx(G, 'stun', hit.pos); G.ev.push({ t: 'stun', id: hit.id });
       hit.lungeT = 0; hit.climbing = false;
     }
   }
-  if (c.gun.ammo <= 0) { c.gun = null; sfx(G, 'break', c.pos); if (c.isPlayer) G.ev.push({ t: 'banner', text: 'SÚNG HẾT ĐẠN, GÃY RỒI' }); }
+  if (c.gun.ammo <= 0) { c.gun = null; sfx(G, 'break', c.pos); if (c.isPlayer) G.ev.push({ t: 'banner', to: c.id, text: 'SÚNG HẾT ĐẠN, GÃY RỒI' }); }
 }
 function dropGun(G, c) {
   if (!c.gun) return;
@@ -696,13 +899,54 @@ function grabs(G, dt) {
   for (const m of G.chars) {
     const c = m.grabbedBy; if (!c) continue;
     if (!c.alive || c.kind !== 'monster') { release(G, m, false); continue; }
-    fwd(c, tA);
-    const up = c.infected ? 1.05 : 1.55;
-    m.pos.set(c.pos.x + tA.x * (c.r + 0.35), c.pos.y + up - m.r - m.h * 0.5, c.pos.z + tA.z * (c.r + 0.35));
+    holdPoint(G, c, tB);
+    m.pos.set(tB.x, tB.y - (c.infected ? 0.75 : 0.6), tB.z); // điểm tay nắm là cổ / ngực khỉ con
     m.vel.set(0, 0, 0); m.yaw = c.yaw + Math.PI;
     // đã bị cầm lên thì không thoát được nữa
     m.escapeBar = 0;
   }
+}
+// quái cầm khỉ con bằng một tay (tay trái, tay kia giữ vũ khí): giơ cao và đưa ra xa theo hướng nhìn.
+// Người chơi: tay theo máy quay (ngẩng lên thì giơ cao hơn). Bot: giơ ra trước mặt, hơi cao.
+// Vòng 10: cầm 2 tay thì khỉ ở giữa ngực, gần người. Lúc ra đòn kết liễu, điểm cầm di chuyển theo đòn:
+// bóp nát (kéo lại gần mặt, rung), đập (giơ lên cao rồi nện xuống sàn trước mặt), ném (vung ra sau rồi ra trước).
+const HOLD = { sh: 1.63, side: 0.31, reach: 1.08, lift: 0.35, out: 0.5 };
+const hRay = new THREE.Vector3(), hSh = new THREE.Vector3();
+const smooth = x => x * x * (3 - 2 * x);
+function holdPoint(G, c, out) {
+  const k = c.infected ? 0.62 : 1, cy = Math.cos(c.yaw), sy = Math.sin(c.yaw);
+  const two = c.hand2 || c.killK === KILL.tear;
+  const side = two ? 0 : HOLD.side;
+  hSh.set(c.pos.x + cy * side * k, c.pos.y + (two ? 1.42 : HOLD.sh) * k, c.pos.z - sy * side * k);
+  const I = c.inp || {};
+  let yw = c.isPlayer && I.lookYaw != null ? I.lookYaw : c.yaw;
+  yw = c.yaw + clamp(angD(c.yaw, yw), -0.9, 0.9) + (two ? 0 : HOLD.out); // lệch sang bên tay trái để không che tầm nhìn
+  let pt = clamp((c.isPlayer && I.lookP != null ? I.lookP : 0) + (two ? 0.05 : HOLD.lift), -0.35, two ? 0.5 : 1.15);
+  let reach = (two ? 0.78 : HOLD.reach) * k, drop = 0;
+  if (c.killK && c.killD > 0) {
+    const u = 1 - c.killT / c.killD;
+    if (c.killK === KILL.crush) { reach *= 1 - 0.3 * smooth(Math.min(1, u * 2)); pt = lerp(pt, 0.55, smooth(Math.min(1, u * 2))); yw += Math.sin(u * 60) * 0.03; }
+    else if (c.killK === KILL.slam) {
+      // giơ lên (0-0.4) rồi nện xuống (0.4-1)
+      if (u < 0.4) { const a = smooth(u / 0.4); pt = lerp(pt, 1.15, a); reach *= lerp(1, 0.75, a); }
+      else { const a = smooth((u - 0.4) / 0.6); pt = lerp(1.15, -1.25, a); reach = lerp(reach * 0.75, 1.35 * k, a); drop = a; }
+      yw = lerp(yw, c.yaw, 0.6);
+    } else if (c.killK === KILL.throw) {
+      // vung ra sau vai rồi lẳng ra trước
+      if (u < 0.6) { const a = smooth(u / 0.6); yw += a * 1.6; pt = lerp(pt, 0.6, a); reach *= lerp(1, 0.7, a); }
+      else { const a = smooth((u - 0.6) / 0.4); yw += (1 - a) * 1.6; pt = lerp(0.6, 0.15, a); reach *= lerp(0.7, 1.15, a); }
+    }
+  }
+  hRay.set(Math.sin(yw) * Math.cos(pt), Math.sin(pt), Math.cos(yw) * Math.cos(pt));
+  const hit = rayHit(G.world, hSh, hRay, reach + 0.4);
+  if (hit < reach + 0.4) reach = Math.max(0.35 * k, hit - 0.4); // không đưa khỉ xuyên vào tường
+  out.copy(hSh).addScaledVector(hRay, reach);
+  if (drop > 0) { // đập: không cho khỉ lún dưới sàn
+    const fd = rayHit(G.world, tD.set(out.x, out.y + 0.6, out.z), tDown, 3);
+    const floorY = out.y + 0.6 - fd + 0.62 * k;
+    if (out.y < floorY) out.y = floorY;
+  }
+  return out;
 }
 function items(G, dt) {
   const cs = G.chars;
@@ -713,7 +957,7 @@ function items(G, dt) {
       if (!(c.inp.use || c.bot)) continue;
       if (Math.hypot(c.pos.x - p.p.x, c.pos.z - p.p.z) < 1.5 && Math.abs(c.pos.y - p.p.y) < 1.3) {
         c.gun = { ammo: p.ammo }; p.on = false; p.t = SLING.respawn; sfx(G, 'pick', c.pos);
-        if (c.isPlayer) G.ev.push({ t: 'banner', text: 'NHẶT SÚNG CAO SU (' + p.ammo + ' VIÊN)' });
+        if (c.isPlayer) G.ev.push({ t: 'banner', to: c.id, text: 'NHẶT SÚNG CAO SU (' + p.ammo + ' VIÊN)' });
         break;
       }
     }
@@ -724,7 +968,7 @@ function items(G, dt) {
     for (const c of cs) {
       if (!isPrey(c) || c.grabbedBy) continue;
       const dx = c.pos.x - k.p.x, dz = c.pos.z - k.p.z, dy = c.pos.y + 0.5 - k.p.y;
-      if (dx * dx + dz * dz < 1.1 && Math.abs(dy) < 1.2) { k.on = false; k.t = 30; c.carry++; if (c.isPlayer) sfx(G, 'coin'); break; }
+      if (dx * dx + dz * dz < 1.1 && Math.abs(dy) < 1.2) { k.on = false; k.t = 30; c.carry++; if (c.isPlayer) G.ev.push({ t: 'sfx', n: 'coin', to: c.id, x: null, y: null, z: null }); break; }
     }
   }
   // cất chuối vào thùng gom
@@ -733,7 +977,7 @@ function items(G, dt) {
     for (const c of cs) {
       if (!isPrey(c) || c.grabbedBy || !c.carry) continue;
       if (Math.hypot(c.pos.x - b.p.x, c.pos.z - b.p.z) < BIN.r && Math.abs(c.pos.y - b.p.y) < 1.4) {
-        c.st.coins += c.carry; if (c.isPlayer) { sfx(G, 'bank', b.p); G.ev.push({ t: 'banner', text: 'ĐÃ CẤT ' + c.carry + ' CHUỐI VÀO THÙNG' }); }
+        c.st.coins += c.carry; if (c.isPlayer) { sfx(G, 'bank', b.p); G.ev.push({ t: 'banner', to: c.id, text: 'ĐÃ CẤT ' + c.carry + ' CHUỐI VÀO THÙNG' }); }
         c.carry = 0; b.pulse = 0.6;
       }
     }
@@ -761,7 +1005,7 @@ function items(G, dt) {
         const ex = e.p.x + e.out.x * 2.4, ez = e.p.z + e.out.z * 2.4;
         if (Math.hypot(c.pos.x - ex, c.pos.z - ez) < 2.1 && Math.abs(c.pos.y - e.p.y) < 2) {
           c.escaped = true; G.escaped++; c.st.coins += c.carry; c.carry = 0; sfx(G, 'escape', c.pos); G.feed(c.name + ' đã chạy thoát ra ngoài!', 'good');
-          if (c.isPlayer) G.ev.push({ t: 'banner', text: 'BẠN ĐÃ THOÁT!' });
+          if (c.isPlayer) G.ev.push({ t: 'banner', to: c.id, text: 'BẠN ĐÃ THOÁT!' });
           break;
         }
       }
@@ -791,6 +1035,7 @@ function idleRule(G, dt) {
   if (G.idleT > IDLE.warn && Math.ceil(IDLE.end - G.idleT) !== Math.ceil(IDLE.end - was)) G.ev.push({ t: 'idle', s: Math.ceil(IDLE.end - G.idleT) });
 }
 function checkEnd(G) {
+  if (G.chars.some(c => c.thrown && c.alive)) return; // khỉ đang bay sau cú ném: đợi đập tường rồi mới tính
   const live = G.chars.filter(isPrey);
   let win = null, why = '';
   if (G.idleT > IDLE.end && live.length) { win = 'monkey'; why = 'Quái đứng yên quá lâu nên ngủ gật'; }
@@ -1028,9 +1273,18 @@ function aiHunter(G, c, dt) {
   if (!c.infected && G.releaseT > 0) return;
   if (c.stunT > 0) { ai.path = null; return; }
   if (c.holding) {
-    ai.atkT -= dt; if (ai.atkT <= 0) { ai.atkT = 0.05; I.grab = true; }
+    // bot: đôi khi nhổ tay khỉ trước, đôi khi chuyển sang cầm 2 tay để xé đôi, rồi ra đòn
+    if (ai.holdPlan == null) { ai.holdPlan = { rip: Math.random() < 0.3, two: Math.random() < 0.3 }; ai.killPick = 1 + ((Math.random() * 3) | 0); }
+    ai.atkT -= dt;
+    if (ai.atkT <= 0) {
+      ai.atkT = 0.35;
+      if (ai.holdPlan.rip && c.holding.arms > 0) { I.drop = true; ai.holdPlan.rip = false; }
+      else if (ai.holdPlan.two && !c.hand2) { I.grab = true; ai.holdPlan.two = false; }
+      else I.slash = true;
+    }
     return;
   }
+  ai.holdPlan = null;
   ai.t -= dt;
   if (ai.t <= 0 && G.thinks < 3) {
     G.thinks++;

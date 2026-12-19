@@ -1,4 +1,4 @@
-THE DEADLY MONKEY  ·  bản chơi offline cho Windows 10/11 (trước đây tên là Khỉ Đu Tay)
+THE DEADLY MONKEY  ·  bản Windows 10/11, chơi một mình hoặc online (trước đây tên là Khỉ Đu Tay)
 ====================================================================================
 
 CÁCH MỞ GAME
@@ -6,15 +6,58 @@ CÁCH MỞ GAME
 2. Bấm đúp TheDeadlyMonkey.exe (biểu tượng là mặt con khỉ quái).
 3. Lần đầu Windows có thể hiện bảng xanh "Windows protected your PC" (vì tệp .exe chưa có chữ ký số).
    Bấm "More info" (Thông tin thêm) rồi "Run anyway" (Vẫn chạy).
-4. Game mở trong một cửa sổ riêng, không cần mạng. F11 để bật/tắt toàn màn hình.
+4. Game mở trong một cửa sổ riêng. Chơi với máy thì không cần mạng. F11 để bật/tắt toàn màn hình.
 
 Game dùng Microsoft Edge WebView2, có sẵn trong Windows 10/11. Nếu máy thiếu, game tự mở bằng
 trình duyệt và hiện một hộp thông báo; chơi xong bấm OK ở hộp đó để tắt.
-Chuối và đồ bạn chọn được lưu trong máy, lần sau mở lại vẫn còn (giữ cả đồ đã lưu từ bản Khỉ Đu Tay).
+Từ bản 9, chuối, đồ đang mặc và cài đặt được lưu trên máy chủ theo tài khoản, không lưu trong máy nữa.
+Lần đầu mở bản 9, game đọc đồ và cài đặt cũ trong máy rồi xoá khỏi máy. Hãy tạo nick ngay trong lần mở
+đó để đưa chúng vào tài khoản; tắt game trước khi tạo nick thì đồ cũ mất (tủ đồ vẫn miễn phí hết).
+Chưa đăng nhập thì vẫn chơi với máy được, nhưng đồ và cài đặt đổi lúc đó sẽ không được giữ khi tắt game.
 
 NGÔN NGỮ
 Cài đặt > Ngôn ngữ: chọn Tiếng Việt hoặc English. Chữ trên màn hình, nút bấm và phần Cách chơi đổi
 ngay, game nhớ lựa chọn cho lần sau. Tên bot (Mít, Ổi...) giữ nguyên.
+
+BẢN 9 CÓ GÌ MỚI
+- Leo vọt khi nhìn vào tường được hãm lại: mỗi lần bấm Space vọt khoảng 2,5 m, tới mép trên thì
+  trèo qua nhẹ nhàng, không còn bắn vọt khỏi tường.
+- Bật xa từ tường này sang tường khác cũng hãm lại, ở khoảng giữa bản 7 và bản 8 (bay khoảng 10 m
+  trong nửa giây đầu, bản 8 là 12–13 m).
+- CHƠI ONLINE (nút "🌐 Chơi online" ở màn hình chính):
+  · Tạo tài khoản: tên đăng nhập, tên hiển thị, mật khẩu, ngày sinh. Ngày sinh chỉ máy chủ giữ,
+    không ai khác thấy. Dưới 13 tuổi không tạo được. Từ 13 đến 17 tuổi: không có giọng nói, trong
+    phòng chỉ dùng câu chat nhanh, chỉ đọc được chữ của bạn bè.
+  · Chơi nhanh (vào phòng đang chờ), Tạo phòng (có mã 5 chữ để rủ bạn), Vào bằng mã.
+    Trong phòng: bỏ phiếu chế độ, chủ phòng bấm Bắt đầu, thiếu người thì bot vào cho đủ 10.
+  · Chat chữ: T hoặc Enter để mở trong ván, có sẵn câu chat nhanh. Giọng nói: giữ B để nói,
+    chỉ người ở gần (khoảng 35 m) nghe thấy. Lần đầu Windows sẽ hỏi quyền dùng micro.
+  · Bạn bè: kết bạn theo tên đăng nhập, nhắn riêng, mời vào phòng. Ảnh đại diện và tên ở mục Hồ sơ.
+  · Bấm vào tên một người (hoặc Esc > Người chơi trong ván) để tắt tiếng, chặn hoặc báo cáo.
+  · Máy chủ quyết định mọi thứ: di chuyển, đòn đánh, bắt khỉ, chuối, đồ trong tủ. Máy bạn chỉ gửi
+    phím bấm, nên sửa game trong máy không gian lận được.
+  · Địa chỉ máy chủ nằm trong tệp server.txt cạnh game (mặc định là chính máy này), hoặc sửa
+    trong màn hình đăng nhập. Muốn tự chạy máy chủ: xem thư mục MayChu.
+  · Chuối nhận được khi chơi online mới được cộng vào tài khoản; chơi với máy không cộng chuối.
+
+BẢN 8 CÓ GÌ MỚI
+- Bám tường: nhìn vào tường rồi bấm Space là vọt lên tường thật nhanh (leo nhanh hơn trèo thường).
+  Quay màn hình ra chỗ khác rồi bấm Space là bật thật xa theo hướng đang nhìn, bay nhanh hơn bản 7 (bản 9 đã hãm lại).
+- Quái Khỉ cầm khỉ con bằng một tay, giơ lên cao và đưa ra xa theo hướng nhìn, không che mặt nữa.
+- Camera không còn nhìn xuyên qua tường khi xoay sát tường hay góc phòng.
+- Nút R và C không bị che, dòng phím tắt tự xuống dòng và ẩn khi cửa sổ hẹp.
+- Tủ đồ có ô Trang phục: bật/tắt riêng Mũ thợ mỏ và Khăn quàng sao, có ảnh minh họa theo màu lông.
+- Thân Quái Khỉ mới "Quỷ Rỗng" (model Hollow của bạn): đã gắn xương và có chuyển động đi, chạy,
+  trèo, chém, tóm như Mõm Quỷ. Cầm vũ khí bạn chọn ở tay phải.
+
+BẢN 7 CÓ GÌ MỚI
+- Bám tường rồi bấm Space: bay thật xa theo hướng màn hình đang nhìn (khỉ con và Quái Khỉ),
+  trúng tường khác là tự bám. Đã bám thì dính trên tường: W trèo, S tụt, A/D bò ngang.
+- Khỉ con chạy về phía quái rồi nhảy là lộn qua đầu nó để trêu; rơi trúng đầu quái thì nảy lên.
+- Giao diện lúc chơi mới: bảng giờ có biểu tượng chế độ, bảng người chơi, ô kỹ năng có phím và
+  vạch hồi chiêu. Dùng ảnh SẢNH CHỜ / LOBBY, TẠM DỪNG / PAUSED, CHIẾN THẮNG, DEFEAT và 3 biểu tượng chế độ.
+- Sửa: khỉ lún vào tường khi bám, đỉnh vách thành nẹp gỗ sẫm (hết dải vàng), tên nhân vật không
+  còn hiện xuyên tường.
 
 BẢN 6 CÓ GÌ MỚI
 - Tên game mới: The Deadly Monkey, logo mới ở menu, màn tải và biểu tượng .exe.
@@ -42,8 +85,8 @@ MỘT VÁN CHƠI
    "Vào ván ngay" để chốt phiếu luôn.
 2. Đầu ván màn hình báo bạn là Khỉ hay Quái Khỉ.
 3. Hết ván có bảng kết quả của mọi người (vai, kết quả, sống được bao lâu) và số chuối nhận được.
-Tủ đồ: tất cả đều miễn phí. Chọn lông khỉ, thân Quái Khỉ (Mõm Quỷ, 4 kiểu Thợ Mỏ),
-vũ khí của quái (Cưa đĩa, Dao phay, Găng ba móng, Tay không), bật/tắt mũ thợ mỏ và khăn quàng.
+Tủ đồ: tất cả đều miễn phí. Chọn lông khỉ, thân Quái Khỉ (Mõm Quỷ, Quỷ Rỗng, 4 kiểu Thợ Mỏ),
+vũ khí của quái (Cưa đĩa, Dao phay, Găng ba móng, Tay không). Ô Trang phục bật/tắt riêng mũ và khăn.
 Khỉ và quái trong menu chính mặc đúng đồ bạn chọn.
 Mỗi món trong Tủ đồ có ảnh minh họa lấy từ ảnh có sẵn trong repo game-khi của bạn.
 Nút bấm, ô tích và thanh trượt dùng bộ nút Level 0 trong repo (Backrooms-Buttons).
@@ -55,8 +98,8 @@ Chung:  chuột để xoay góc nhìn (bấm vào màn hình để khoá chuột
 Khỉ:    W A S D chống tay đẩy người đi, càng đẩy đều càng có đà. Shift phi nhanh (tốn sức).
         Quái Khỉ chạy nhanh hơn khỉ, phải leo trèo và cắt góc để cắt đuôi.
         Đẩy vào tường để leo, lên mép tự trèo qua.
-        Đang bám tường bấm Space: bật thật xa ra sau (giữ A/D để bật chéo). Bay trúng tường bên cạnh
-        là tự bám vào, bấm Space tiếp để bật qua lại giữa hai bức tường.
+        Đang bám tường, nhìn vào tường bấm Space: vọt lên tường thật nhanh. Quay màn hình ra chỗ khác
+        bấm Space: bật thật xa theo hướng nhìn. Bay trúng tường bên cạnh là tự bám vào.
         Chạy thẳng vào thùng gỗ hay bậc thấp (cao tới khoảng 1,7 m) là phốc lên nóc luôn, không phải
         leo. Chồng thùng bậc thang thì phốc liền hai bậc.
         Space nhảy xa. Đang bay mà chạm tường thì bấm Space lần nữa để đạp tường bật đi.
@@ -73,14 +116,22 @@ Khỉ:    W A S D chống tay đẩy người đi, càng đẩy đều càng có
         Trạm điện (chế độ Chạy trốn): đứng cạnh và giữ E để sửa.
 Quái Khỉ:
         W A S D đi, Shift chạy.
-        Đi thẳng vào tường là trèo lên như khỉ, Space để bật ra khỏi tường.
+        Đi thẳng vào tường là trèo lên như khỉ. Nhìn vào tường bấm Space để vọt lên, quay đi chỗ
+        khác bấm Space để bật xa theo hướng nhìn.
         Không trèo được khi đang giữ khỉ.
         Thùng gỗ và bậc thấp (tới khoảng 2 m) thì phốc lên luôn.
         Chuột trái hoặc X chém vào không khí bằng vũ khí trên tay. Chém trúng khỉ con thì xác nó tan
         nát thành nhiều mảnh, máu bắn tung tóe khắp sàn và tường.
-        Chuột phải hoặc F tóm khỉ phía trước (khỉ không thoát ra được), rồi chuột trái để xé xác. Một đòn là chết:
-        quái xé khỉ làm đôi, máu phun từ vết xé, hai nửa xác văng ra rơi xuống sàn, máu bắn lên
-        sàn và tường, vết máu nằm lại tới hết ván. Ở chế độ Lây nhiễm thì quái cắn, khỉ hoá quái.
+        Chuột phải hoặc F tóm khỉ phía trước (khỉ không thoát ra được).
+        Đang cầm khỉ: chuột phải lần nữa để đổi cầm 1 tay / cầm 2 tay. Chuột trái để giết:
+          - cầm 1 tay, ngẩng lên: bóp nát khỉ trong nắm tay
+          - cầm 1 tay, nhìn xuống: đập khỉ xuống sàn nát bấy
+          - cầm 1 tay, nhìn thẳng: ném khỉ vào tường, nát bét trên tường
+          - cầm 2 tay: xé đôi khỉ con
+        Bảng bên phải màn hình hiện kiểu giết đang chọn.
+        G lúc đang cầm khỉ: nhổ phăng một cánh tay của nó (bấm thêm lần nữa nhổ nốt tay kia). Quái cầm
+        luôn cánh tay đó làm vũ khí; tay không cầm khỉ thì G vứt cánh tay xuống đất.
+        Vết máu nằm lại tới hết ván. Ở chế độ Lây nhiễm thì quái cắn, khỉ hoá quái.
         C lao tới (nghỉ 5 giây). R gầm lên làm khỉ ở trên cao gần đó rơi xuống (nghỉ 12 giây).
         Q gầm khoe. Quái Khỉ được thả sau 7 giây đầu ván.
 

@@ -40,6 +40,12 @@ func startServer() (string, error) {
 	mux := http.NewServeMux()
 	models := filepath.Join(exeDir(), "models")
 	mux.Handle("/models/", http.StripPrefix("/models/", noCache(http.FileServer(http.Dir(models)))))
+	// server.txt cạnh tệp .exe: địa chỉ máy chủ online (ws:// hoặc wss://)
+	mux.HandleFunc("/server.txt", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		http.ServeFile(w, r, filepath.Join(exeDir(), "server.txt"))
+	})
 	mux.Handle("/", noCache(http.FileServer(http.FS(sub))))
 	ln, err := net.Listen("tcp", "127.0.0.1:47123")
 	if err != nil {

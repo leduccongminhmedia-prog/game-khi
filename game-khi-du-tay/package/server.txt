@@ -1,0 +1,6 @@
+# Địa chỉ máy chủ online của The Deadly Monkey.
+# Dòng đầu tiên không bắt đầu bằng dấu # sẽ được dùng.
+# Máy chủ chạy ngay trên máy này:
+ws://127.0.0.1:8787
+# Ví dụ máy chủ thuê có tên miền và chứng chỉ (Caddy):
+# wss://game.ten-mien-cua-ban.com
