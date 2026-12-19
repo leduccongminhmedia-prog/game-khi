@@ -14,7 +14,7 @@ namespace TDM.Core
         public string gevKind; public float gevT; float gevNext = -1; int gevCount;
         public static readonly string[] GEV = { "blackout", "fog", "frenzy", "haze" }; // bản 26: khói tràn
         public static string GevName(string k, bool en) => k == "blackout" ? (en ? "BLACKOUT" : "MẤT ĐIỆN") : k == "fog" ? (en ? "THICK FOG" : "SƯƠNG DÀY") : k == "frenzy" ? (en ? "MONSTER FRENZY" : "QUÁI NỔI ĐIÊN") : k == "haze" ? (en ? "SMOKE SPREADING" : "KHÓI TRÀN") : "";
-        public float FrenzyK(Char c) => gevKind == "frenzy" && c.monster && !c.infected ? 1.22f : 1;
+        public float FrenzyK(Char c) => (gevKind == "frenzy" && c.monster && !c.infected ? 1.22f : 1) * (challenge == "nhanh" && c.monster && !c.infected ? 1.3f : 1); // bản 27: thử thách tuần "Quái siêu tốc"
         // quái chỉ thấy khỉ ở gần khi mất điện (máy chủ dùng để giấu vị trí khỉ ở xa)
         public bool Blackout => gevKind == "blackout";
         public List<Trap> traps = new List<Trap>();
@@ -25,7 +25,7 @@ namespace TDM.Core
             {
                 if (gevNext < 0) gevNext = t + Rng.F(55, 85);
                 if (gevKind != null) { gevT -= dt; if (gevT <= 0) { Push(new Ev("gevent") { side = "", n = gevKind }); gevKind = null; } }
-                else if (t >= gevNext && gevCount < 2 && left > 35)
+                else if (t >= gevNext && gevCount < 3 && left > 35)
                 {
                     gevKind = GEV[Rng.I(GEV.Length)]; gevT = gevKind == "frenzy" ? 18 : gevKind == "fog" ? 26 : gevKind == "haze" ? 24 : 22; gevCount++; gevNext = t + Rng.F(60, 90);
                     Push(new Ev("gevent") { side = gevKind, s = (int)gevT });
@@ -48,17 +48,19 @@ namespace TDM.Core
                 {
                     if (c.monster || !c.alive || c.escaped || c.grabbedBy != null || c.hideIn >= 0 || !c.ground) continue;
                     if (Hyp2(c.pos.x - tr.p.x, c.pos.z - tr.p.z) > 0.85f || MathF.Abs(c.pos.y - tr.p.y) > 0.8f) continue;
-                    tr.on = false; c.stunT = MathF.Max(c.stunT, 1.8f); c.vel = V3.Zero; c.spotT = MathF.Max(c.spotT, 4); // dính bẫy: đứng im 1,8 giây, quái thấy vị trí 4 giây
-                    Sfx("trap", tr.p); Push(new Ev("trap") { id = c.id, p = tr.p, by = tr.owner });
-                    Feed(c.name + " dẫm phải bẫy kẹp!", "bad"); if (c.isPlayer) Banner(c.id, "DÍNH BẪY! ĐỨNG IM 2 GIÂY");
+                    // bản 27: bẫy dán: dính chặt 2 giây, khỉ hét to (mọi quái nghe thấy trong 45 m), quái thấy vị trí 4 giây
+                    tr.on = false; c.stunT = MathF.Max(c.stunT, 2f); c.vel = V3.Zero; c.spotT = MathF.Max(c.spotT, 4);
+                    if (c.piggy != null) Unpiggy(c); if (c.piggyBy != null) Unpiggy(c.piggyBy);
+                    Sfx("trap", tr.p); Sfx("scream", c.pos); MakeNoise(c, 45); Push(new Ev("trap") { id = c.id, p = tr.p, by = tr.owner });
+                    Feed(c.name + " dính bẫy dán, hét toáng lên!", "bad"); if (c.isPlayer) Banner(c.id, "DÍNH BẪY DÁN! ĐỨNG IM 2 GIÂY");
                     break;
                 }
             }
         }
         // mặt quái nào dùng kỹ năng nào
         public static string SkillOf(Char c) => !c.monster || c.infected ? null : c.skin == "hollow" ? "invis" : c.skin == "black" || c.skin == "umber" ? "trap" : "sense";
-        public static string SkillName(string k, bool en) => k == "invis" ? (en ? "Vanish" : "Tàng hình") : k == "trap" ? (en ? "Trap" : "Đặt bẫy") : k == "sense" ? (en ? "Sniff" : "Đánh hơi") : "";
-        public static string SkillDesc(string k, bool en) => k == "invis" ? (en ? "Invisible for 5 s (K)" : "Tàng hình 5 giây (K)") : k == "trap" ? (en ? "Drop a hidden trap, max 2 (K)" : "Đặt bẫy kẹp giấu, tối đa 2 cái (K)") : k == "sense" ? (en ? "See cubs within 35 m through walls for 5 s (K)" : "Thấy khỉ trong 35 m xuyên tường 5 giây (K)") : "";
+        public static string SkillName(string k, bool en) => k == "invis" ? (en ? "Vanish" : "Tàng hình") : k == "trap" ? (en ? "Glue trap" : "Bẫy dán") : k == "sense" ? (en ? "Sniff" : "Đánh hơi") : "";
+        public static string SkillDesc(string k, bool en) => k == "invis" ? (en ? "Invisible for 5 s (K)" : "Tàng hình 5 giây (K)") : k == "trap" ? (en ? "Drop a hidden glue trap, max 2: a cub that steps in is stuck 2 s and screams (K)" : "Đặt bẫy dán giấu, tối đa 2 cái: khỉ giẫm vào dính 2 giây và hét to (K)") : k == "sense" ? (en ? "See cubs within 35 m through walls for 5 s (K)" : "Thấy khỉ trong 35 m xuyên tường 5 giây (K)") : "";
         public static float SkillCdOf(string k) => k == "invis" ? 30 : k == "trap" ? 20 : 26;
         void UseSkill(Char c)
         {

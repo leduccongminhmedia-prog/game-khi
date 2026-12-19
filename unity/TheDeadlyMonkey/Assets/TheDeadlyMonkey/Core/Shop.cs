@@ -43,7 +43,7 @@ namespace TDM.Core
             if (Owns(owned, kind, it)) return en ? "You already own it." : "Bạn đã có món này rồi.";
             // bản 14: không khoá đồ theo cấp nữa, chỉ cần đủ chuối (cấp để khoe và xếp hạng)
             if (it.award != null) return en ? "Season reward only: reach " + Ranks.Name(it.award, true) + " this season." : "Chỉ là quà cuối mùa: đạt hạng " + Ranks.Name(it.award, false) + " trong mùa này.";
-            if (it.gift != null) return it.gift == "login7" ? (en ? "Gift for logging in 7 days in a row." : "Quà khi vào game 7 ngày liền.") : it.gift == "starter" ? (en ? "Comes with the Starter pack." : "Có trong Gói khởi đầu.") : (en ? "Gift for inviting a friend." : "Quà khi mời được bạn chơi.");
+            if (it.gift != null) return it.gift == "login7" ? (en ? "Gift for logging in 7 days in a row." : "Quà khi vào game 7 ngày liền.") : it.gift == "starter" ? (en ? "Comes with the Starter pack." : "Có trong Gói khởi đầu.") : it.gift == "challenge" ? (en ? "Win a weekly challenge match with this rule to get it." : "Thắng một ván thử thách tuần có luật này để nhận.") : (en ? "Gift for inviting a friend." : "Quà khi mời được bạn chơi.");
             if (it.price <= 0 && it.ads > 0) return en ? "Unlock it by watching " + it.ads + " ads." : "Mở món này bằng cách xem " + it.ads + " quảng cáo.";
             if (bal < it.price) return en ? "Not enough bananas." : "Không đủ chuối.";
             return null;

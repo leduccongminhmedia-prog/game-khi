@@ -212,6 +212,7 @@ namespace TDM.Client
                 traitor = map != null && offTraitor == 1 && mode != "nhiem", monsters = map != null && mode == "song" ? offMons : 1,
             };
             if (opts.monsters >= 2) opts.players = Mathf.Max(opts.players, 11);
+            if (map != null && !string.IsNullOrEmpty(offChal)) opts.challenge = offChal; // bản 27: thử luật thử thách tuần offline
             G = new Game(world, opts); demo = false;
             monName = bots != null && bots.Count > 0 && G.player != null && !G.player.monster ? bots[bots.Count - 1].name : null;
             acc = 0; HideShow();
@@ -222,7 +223,7 @@ namespace TDM.Client
             var me = G.player ?? G.chars[0];
             cam.yaw = me.yaw; cam.pitch = -0.22f; cam.dist = me.monster ? 5.0f : 4.6f; cam.spec = me.id; cam.init = false; cam.deathT = 0; cam.demoT = 0;
             Controls.ClearPend();
-            ui.ResetHud(); ui.ForceList(G);
+            ui.ResetHud(); ui.ForceList(G); ChalToast();
             Sfx.Play("start");
             role0 = G.player != null && G.player.monster ? "monster" : "monkey";
             state = St.Reveal; revealT = 3.2f; cam.dist = 3.8f; cam.yaw = me.yaw + Mathf.PI * 0.85f;
@@ -243,7 +244,7 @@ namespace TDM.Client
             if (G.player != null && !G.player.monster) { var m = G.chars.Find(c => c.monster); monName = m?.name; }
             cam.yaw = me.yaw; cam.pitch = -0.22f; cam.dist = me.monster ? 5.0f : 4.6f; cam.spec = me.id; cam.init = false; cam.deathT = 0; cam.demoT = 0;
             Controls.ClearPend();
-            ui.ResetHud(); ui.ForceList(G);
+            ui.ResetHud(); ui.ForceList(G); ChalToast();
             Sfx.Play("start");
             role0 = G.player != null && G.player.monster ? "monster" : "monkey";
             state = St.Reveal; revealT = 3.2f; cam.dist = 3.8f; cam.yaw = me.yaw + Mathf.PI * 0.85f;
@@ -449,7 +450,7 @@ namespace TDM.Client
             level?.Tick(time, G != null ? G.Tension : 0);
             LookFx.level = level; LookFx.inGame = G != null; LookFx.tense = G != null ? G.Tension : 0;
             if (G != null && state == St.Play && !replaying) ui.TickHud(G, cam, dt, Danger(), Controls.Locked || ui.chatOpen);
-            TickTele(dt); TickWeak(dt);
+            TickTele(dt); TickWeak(dt); TickFear(dt);
             TickV15(dt);
             if (G != null) ui.Tags(G, cam, state == St.Play && !replaying);
             if (AudioMgr.I)
@@ -631,7 +632,7 @@ namespace TDM.Client
                 case "blind": if (P != null && e.id == P.id) { ui.Glare(); Sfx.Play("blinded"); cam.shake = Mathf.Max(cam.shake, 0.25f); if (Prefs.vib) Platform.Vibrate(); } else { var bv = View(e.id); if (bv?.rig != null) bv.rig.flinch = Mathf.Max(bv.rig.flinch, 0.8f); } break;
                 case "smoke": if (e.p.HasValue) props?.Puff(e.p.Value, 0xc8ccd0, 1.2f, 1, 0.8f, 0.6f, -0.4f); break;
                 case "item": { var c = Ch(e.id); if (c != null && e.s == ItemK.Band) props?.Puff(c.pos, 0xffffff, 0.5f, 1, 0.5f, 0.5f, 1.1f); break; }
-                case "ping": if (e.p.HasValue) { ui.Ping(e.p.Value, e.hit); Sfx.Play("ping"); } break;
+                case "ping": if (e.p.HasValue) { ui.Ping(e.p.Value, e.hit, e.s != 0 ? (I18n.En ? e.side ?? e.text : e.text) : null, e.s); Sfx.Play("ping"); } break;
                 // ---- bản 14
                 case "noise": if (e.p.HasValue && P != null && P.monster) ui.Noise(e.p.Value, e.s); break;
                 case "door": props?.DoorAnim(e.id, e.s); break;

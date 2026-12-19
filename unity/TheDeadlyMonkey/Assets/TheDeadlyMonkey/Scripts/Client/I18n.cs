@@ -508,7 +508,7 @@ namespace TDM.Client
         public static readonly int[] HelpCounts = { 3, 8, 4, 6, 2, 3, 6 };
         // dòng bắt đầu bằng PC| chỉ hiện trên máy tính, TOUCH| chỉ hiện trên điện thoại
         public static readonly string[] HelpVi = {
-            "Sống sót (chế độ chính, phòng công khai luôn chơi chế độ này): có 3 cầu dao (chấm xanh dương trên bản đồ), giữ [E] để bật. Bật đủ 3 cái là cửa thoát mở ngay; chưa đủ thì mỗi cái làm cửa mở sớm 15 giây, và cửa tự mở khi còn 75 giây. Chạy ra cửa hoặc sống tới hết giờ là thắng.",
+            "Sống sót (chế độ chính, phòng công khai luôn chơi chế độ này): có 3 cầu dao (chấm xanh dương trên bản đồ), giữ [E] để bật. Bật đủ 3 cái là cửa thoát mở ngay; chưa đủ thì mỗi cái làm cửa mở sớm 15 giây, và cửa tự mở khi còn 100 giây. Chạy ra cửa hoặc sống tới hết giờ là thắng.",
             "Lây nhiễm: khỉ bị bắt hoá thành quái và đi săn cùng. Còn một con sống tới hết giờ là phe khỉ thắng.",
             "Chạy trốn: đứng cạnh trạm điện, giữ [E] để sửa. Cần 4 trạm; còn 3 khỉ thì chỉ cần 3, còn 1–2 khỉ thì chỉ cần 2. Có điện rồi thì tìm chìa khoá (chấm vàng, đi qua là nhặt) mang tới một cổng để mở cả 2 cổng. Người cầm chìa bị tóm thì chìa rơi xuống đất.",
             "Khỉ không có chân, đi bằng hai tay: [W A S D] chống tay đẩy người, [Shift] phi nhanh. Quái Khỉ luôn chạy nhanh hơn bạn, nên phải leo trèo, cắt góc và trốn để cắt đuôi.",
@@ -527,7 +527,7 @@ namespace TDM.Client
             "[chuột phải] hoặc [F] tóm khỉ trước mặt. Đang cầm khỉ, bấm [chuột trái] thì đòn tuỳ góc nhìn: cúi hẳn xuống là đập khỉ xuống sàn, ngẩng hẳn lên là bóp nát trên tay, nhìn ngang là ném (khỉ chỉ nát khi đập thẳng vào tường cao). Giết xong thì [chuột phải] hoặc [F] để nhặt xác hoặc cánh tay rơi ra, [Q] đặt xuống, [chuột trái] ném đi.",
             "[Q]: thả khỉ ra (không giết). Đang cầm khỉ thì không gầm được.",
             "[chuột trái] hoặc [X] chém bằng vũ khí. [C] vồ tới trước (nghỉ 5 giây). [R] gầm: khỉ gần đó sợ hãi chạy chậm, lộ vị trí, khỉ đang leo thì rơi xuống (nghỉ 12 giây; không gầm được khi đang cầm khỉ).",
-            "Quái được thả sau 7 giây đầu ván. Đứng yên quá 25 giây thì ngủ gật và khỉ thắng. Đang cầm khỉ mà bị đấm 3 phát hoặc bắn ná trúng thì phải thả, nên giết cho nhanh. Bị đèn pin chiếu thì loá mắt một chút.",
+            "Quái được thả sau 12 giây đầu ván. Đứng yên quá 25 giây thì ngủ gật và khỉ thắng. Đang cầm khỉ mà bị đấm 3 phát hoặc bắn ná trúng thì phải thả, nên giết cho nhanh. Bị đèn pin chiếu thì loá mắt một chút.",
             "Mỗi mặt quái có một kỹ năng riêng (ghi trên thẻ trong cửa hàng): Mõm Quỷ vồ xa hơn, Quỷ Rỗng tàng hình 1,6 giây sau cú vồ, các Thợ Mỏ thì gầm hồi nhanh, leo nhanh, ít bị ná choáng hoặc tóm xa hơn.",
             "Khỉ không còn thấy quái xuyên tường. Hãy nghe tiếng bước chân quái: tiếng nghe được theo hướng trái phải, và bị nghẹt đi khi có tường chắn giữa bạn và nó.",
             "Cứ 30 giây chuông kêu một lần, chừng 5 giây. Lúc chuông kêu, Quái Khỉ thấy viền trắng của mọi con khỉ xuyên tường, trừ khỉ đang trốn trong tủ hoặc trong khói.",
@@ -542,7 +542,7 @@ namespace TDM.Client
             "Xếp hạng: phòng công khai tính điểm hạng (thắng +20, thua −12, cứu bạn / bắt khỉ thêm tới +8), ghép trận với người cùng trình. Hạng Đồng, Bạc, Vàng, Bạch kim, Kim cương; hết mùa nhận lông thưởng. Phòng riêng: chủ phòng đặt mật khẩu, thời gian, bản đồ, số quái, không tính điểm hạng. Bảng xếp hạng tuần ở sảnh online.",
         };
         public static readonly string[] HelpEn = {
-            "Survival (the main mode, public rooms always play it): there are 3 breakers (blue dots on the map), hold [E] to flip them. Flip all 3 and the exit opens at once; otherwise each one opens it 15 seconds sooner, and it opens by itself with 75 seconds left. Run out the exit or survive to the end to win.",
+            "Survival (the main mode, public rooms always play it): there are 3 breakers (blue dots on the map), hold [E] to flip them. Flip all 3 and the exit opens at once; otherwise each one opens it 15 seconds sooner, and it opens by itself with 100 seconds left. Run out the exit or survive to the end to win.",
             "Infection: caught monkeys turn into monsters and join the hunt. If one monkey lives until time runs out, the monkeys win.",
             "Escape: stand next to a power station and hold [E] to fix it. 4 are needed; with 3 monkeys left only 3, with 1–2 left only 2. Once there is power, find the key (yellow dot, walk over it) and bring it to a gate to open both gates. If the key carrier is grabbed, the key drops.",
             "Monkeys have no legs and walk on their hands: [W A S D] pushes you along, [Shift] sprints. The Deadly Monkey is always faster, so climb, cut corners and hide to shake it off.",
@@ -561,7 +561,7 @@ namespace TDM.Client
             "[Right click] or [F] grabs the monkey in front of you. While holding it, [left click] depends on where you look: look right down to slam it into the floor, look right up to crush it in your hand, look ahead to throw it (it only splatters head-on into a tall wall). After a kill, [Right click] or [F] picks up the body or a loose arm, [Q] puts it down, [left click] throws it.",
             "[Q]: let the monkey go (no kill). You can't roar while holding a monkey.",
             "[Left click] or [X] slashes with your weapon. [C] lunges forward (5 second cooldown). [R] roars: nearby monkeys panic and slow down, get revealed, and climbers fall (12 second cooldown; no roaring while holding a monkey).",
-            "The Deadly Monkey is released 7 seconds into the round. Stand still for 25 seconds and you fall asleep, and the monkeys win. Punched 3 times or hit by a slingshot while holding a monkey, you have to let go, so kill fast. A flashlight in your face blinds you briefly.",
+            "The Deadly Monkey is released 12 seconds into the round. Stand still for 25 seconds and you fall asleep, and the monkeys win. Punched 3 times or hit by a slingshot while holding a monkey, you have to let go, so kill fast. A flashlight in your face blinds you briefly.",
             "Each monster face has its own perk (shown on its card in the shop): Maw lunges further, Hollow turns invisible for 1.6 seconds after a lunge, and the Miners roar sooner, climb faster, shrug off slingshot stuns or grab from further away.",
             "Monkeys no longer see the monster through walls. Listen for its footsteps instead: you hear them left or right, and muffled when a wall is in between.",
             "Every 30 seconds a bell rings for about 5 seconds. While it rings, the Deadly Monkey sees a white outline of every monkey through walls, except monkeys hiding in a locker or in smoke.",

@@ -17,7 +17,7 @@ namespace TDM.Client
         readonly Dictionary<string, RectTransform> scr = new Dictionary<string, RectTransform>();
         readonly Dictionary<RectTransform, RectTransform> scrIn = new Dictionary<RectTransform, RectTransform>();
         public string cur; public string from = "menu";
-        public const string Version = "Bản Unity 26";
+        public const string Version = "Bản Unity 27";
 
         public static Ui Me;
         public Ui(GameRunner r)
@@ -37,7 +37,7 @@ namespace TDM.Client
             root.gameObject.AddComponent<SafeArea>(); // điện thoại: tránh tai thỏ / thanh vuốt; PC không đổi gì
             // mỗi màn dựng riêng: một màn lỗi thì ghi vào Console (tên màn) và các màn khác vẫn hiện
             Safe("HUD", BuildHud); Safe("menu", BuildMenu); Safe("lobby", BuildLobby); Safe("shop", BuildShop); Safe("help", BuildHelp); Safe("settings", BuildSettings);
-            Safe("pause", BuildPause); Safe("end", BuildEnd); Safe("reveal", BuildReveal); Safe("topup", BuildTopup); Safe("admin", BuildAdmin); Safe("load", BuildLoad); Safe("online", BuildOnline); Safe("v15", BuildV15); Safe("v26", BuildV26);
+            Safe("pause", BuildPause); Safe("end", BuildEnd); Safe("reveal", BuildReveal); Safe("topup", BuildTopup); Safe("admin", BuildAdmin); Safe("load", BuildLoad); Safe("online", BuildOnline); Safe("v15", BuildV15); Safe("v26", BuildV26); Safe("v27", BuildV27);
             lockHint = Txt(root, "Bấm chuột vào màn hình để điều khiển", 26, Theme.Ink, TextAnchor.MiddleCenter, true, "lock");
             At(lockHint.rectTransform, 0.5f, 0.5f, 900, 60, 0, -120); Outline(lockHint, 2); lockHint.gameObject.SetActive(false);
             fps = Txt(root, "", 16, Color.white, TextAnchor.UpperLeft, false, "fps", false); At(fps.rectTransform, 0, 1, 620, 30, 10, -8); fps.raycastTarget = false; fps.gameObject.SetActive(false); Outline(fps);

@@ -129,6 +129,14 @@ namespace TDM.EditorTools
             AssetDatabase.Refresh();
         }
 
+        // bản 27: cửa sổ Game trong Unity mặc định là giao diện máy tính (không nút cảm ứng), kể cả khi đang đặt nền tảng Android/iOS.
+        // Bật mục này để thử giao diện điện thoại ngay trong cửa sổ Game (có hiệu lực từ lần bấm Play sau).
+        const string MOBILE_MENU = "The Deadly Monkey/Thử giao diện điện thoại trong Unity";
+        [MenuItem(MOBILE_MENU)]
+        static void ToggleMobileUi() { bool on = !EditorPrefs.GetBool(TDM.Client.Platform.EDITOR_MOBILE_KEY, false); EditorPrefs.SetBool(TDM.Client.Platform.EDITOR_MOBILE_KEY, on); TDM.Client.Platform.SetEditorMobile(on); Debug.Log(on ? "[The Deadly Monkey] Cửa sổ Game sẽ hiện giao diện điện thoại từ lần Play sau." : "[The Deadly Monkey] Cửa sổ Game dùng giao diện máy tính."); }
+        [MenuItem(MOBILE_MENU, true)]
+        static bool ToggleMobileUiCheck() { Menu.SetChecked(MOBILE_MENU, EditorPrefs.GetBool(TDM.Client.Platform.EDITOR_MOBILE_KEY, false)); return true; }
+
         [MenuItem("The Deadly Monkey/Build bản Windows")]
         public static void BuildWindows()
         {

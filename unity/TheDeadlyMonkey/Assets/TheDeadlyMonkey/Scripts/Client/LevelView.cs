@@ -24,6 +24,15 @@ namespace TDM.Client
         readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
         Texture2D paperTex;
 
+        static Texture2D haloTex;
+        // ảnh quầng sáng tròn mờ dần ra mép (64 x 64, không mipmap)
+        public static Texture2D HaloTex()
+        {
+            if (haloTex) return haloTex;
+            const int N = 64; var t = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "halo" }; var px = new Color32[N * N];
+            for (int j = 0; j < N; j++) for (int i = 0; i < N; i++) { float x = (i + 0.5f) / N * 2 - 1, y = (j + 0.5f) / N * 2 - 1, r = Mathf.Sqrt(x * x + y * y); float a = Mathf.Clamp01(1 - r); a = a * a * (3 - 2 * a); px[j * N + i] = new Color32(255, 255, 255, (byte)(a * 255)); }
+            t.SetPixels32(px); t.Apply(false, true); return haloTex = t;
+        }
         Material Mat(string k)
         {
             if (mats.TryGetValue(k, out var m)) return m;
@@ -39,6 +48,8 @@ namespace TDM.Client
                 case "panel": m = Mats.Unlit(Cv.Hex(0xfff6d8)); break;
                 case "vent": m = Mats.Lit(Cv.Hex(0x5b6066), null, vcol: true); break;
                 case "dark": m = Mats.Unlit(Cv.Hex(0x0c0c0c)); break;
+                case "trim": m = Mats.Unlit(Cv.Hex(0x6a4c2c), null, vcol: true); break; // bản 27: nẹp chân tường
+                case "halo": m = Mats.Transparent(Mats.Unlit(Cv.Hex(0xfff2c8, 0.55f), HaloTex(), false, false, false), true, false, 3000); break; // bản 27: quầng sáng quanh đèn trần (cộng màu, không cần đèn thật)
                 case "wallTop": case "wallCap": case "partition": case "cardboard": case "carpet": case "concrete": case "shelf": case "shelfTop": case "hazard": m = Mats.Lit(Color.white, Tex.Get(k), vcol: true); break;
                 default: m = Mats.Lit(Color.white, Tex.Get("paper"), vcol: true); break;
             }
@@ -163,6 +174,18 @@ namespace TDM.Client
                     else if (d.type == "hazeVent") { dk.Box(d.p.x, 0.005f, d.p.z, 1.4f, 0.02f, 1.4f, Color.white); for (int k = -2; k <= 2; k++) vb.Box(d.p.x + k * 0.28f, 0.01f, d.p.z, 0.06f, 0.03f, 1.4f, Color.white); }
                 }
                 if (pn.Count > 0) L.Add("panels", pn.Build("panels"), L.Mat("panel"));
+                // bản 27: quầng sáng mềm trên trần quanh mỗi tấm đèn: một lưới, một lệnh vẽ; máy yếu nhất bỏ qua cho đỡ tốn điểm ảnh
+                if (Platform.CurQ >= 1)
+                {
+                    var hm = new MeshB(); var dn = new V3(0, -1, 0);
+                    foreach (var d in src.deco)
+                    {
+                        if (d.type != "panel" || d.q.x > 0.5f) continue;
+                        float y = src.ceil - 0.02f, hx = 1.7f, hz = 1.3f;
+                        hm.Quad(hm.V(new V3(d.p.x - hx, y, d.p.z - hz), dn, 0, 0), hm.V(new V3(d.p.x + hx, y, d.p.z - hz), dn, 1, 0), hm.V(new V3(d.p.x + hx, y, d.p.z + hz), dn, 1, 1), hm.V(new V3(d.p.x - hx, y, d.p.z + hz), dn, 0, 1));
+                    }
+                    if (hm.Count > 0) L.Add("halos", hm.Build("halos"), L.Mat("halo"));
+                }
                 if (vb.Count > 0) L.Add("vents", vb.Build("vents"), L.Mat("vent"));
                 if (dk.Count > 0) L.Add("grates", dk.Build("grates"), L.Mat("dark"));
             }

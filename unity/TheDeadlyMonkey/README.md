@@ -156,6 +156,41 @@ Nút cảm ứng chỉ hiện ở bản điện thoại; bản máy tính vẫn 
 - Nhập mã quà và Mời bạn chuyển vào bảng Hồ sơ. Đăng xuất tài khoản khách sẽ hỏi lại vì sẽ mất tài khoản.
 - Chơi thử offline vẫn ở menu chính.
 
+## Bản 27 (10 tính năng mới, ván dài hơn, map rộng hơn, sửa lỗi bản 26)
+
+Sửa lỗi từ ảnh chụp bản 26:
+- **Bản PC không còn nút điện thoại:** bản Windows / Mac không bao giờ hiện nút chạm. Trong Unity mặc định cũng là giao diện PC; muốn thử giao diện điện thoại thì bật menu "The Deadly Monkey > Thử giao diện điện thoại trong Unity". Bản Android / iOS vẫn có nút.
+- **Biển chữ bị ngược, rối (THANG MÁY…):** nền biển giờ đặc, che chữ in ngược ở mặt sau. Áp dụng cho mọi biển trong map: LỐI RA, CẦU DAO, TRẠM ĐIỆN, THANG MÁY, ĐÃ BỊ KHOÁ, PHẢN BỘI.
+- **Lỗi đỏ "ETC compression requires mip resolutions to be a multiple of 4":** ảnh trong mô hình chỉ được nén khi kích thước là luỹ thừa của 2 (từ 4 trở lên), ảnh lẻ giữ nguyên, hết lỗi.
+- **2 quái:** quái này chém được khỉ đang bị quái kia cầm (khỉ chết như bình thường); bấm Tóm cạnh quái đồng đội khi không có khỉ tự do gần đó là lấy khỉ từ tay nó (chuyền khỉ).
+
+10 tính năng mới:
+- **Tiếng bước chân có hướng:** âm trái / phải rõ hơn, tiếng phía sau nhỏ lại; khỉ con thấy vạch đỏ ở rìa màn hình chỉ hướng tiếng bước chân quái.
+- **Nhịp tim và rung:** quái càng gần (dưới 14 m) tim đập càng nhanh, điện thoại rung theo (tắt được bằng tuỳ chọn rung cũ).
+- **Quái giả giọng:** nút Báo hiệu của quái là "Giả giọng": phát câu "Cứu tôi!" giả của một khỉ ngay chỗ quái đứng, 30 giây một lần. Bot quái cũng dùng.
+- **Cõng đồng đội:** khỉ yếu (thể lực dưới 30, kiệt sức, đang hoảng hoặc đang choáng) được bạn cõng bằng Dùng; người cõng đi chậm còn 72%, người được cõng hồi thể lực; tối đa 15 giây, bấm Nhảy để xuống, bị đánh choáng thì rơi xuống.
+- **Đánh dấu cho đồng đội:** bấm Báo hiệu khi nhìn vào chìa khoá, thẻ, đồ, tủ (có người / trống), cầu dao, nắp cống, thang máy, thùng, lối ra là đội thấy nhãn màu xanh kèm khoảng cách. Khỉ yếu hoặc đang bị tóm bấm thì thành "Cứu tôi!" màu vàng.
+- **Bộ đàm:** 2 bộ đàm nằm trong map. Không có bộ đàm thì chat và nói chỉ nghe trong 30 m; hai người cùng có bộ đàm nghe nhau ở mọi khoảng cách.
+- **Bẫy dán:** kỹ năng bẫy của quái thành bẫy dán: khỉ dính đứng im 2 giây và hét to (quái nghe thấy từ xa).
+- **Bò trần:** quái đang trèo gần trần bấm Nhảy để bám trần, bò ngược trên trần (80% tốc độ), bấm Nhảy lần nữa là rơi xuống; rơi trúng khỉ thì tóm luôn.
+- **Sổ tay trang nhật ký:** 12 trang kể chuyện toà nhà; mỗi ván rải 2 trang, đi qua là nhặt. Máy chủ lưu trang đã có; xem ở nút "SỔ TAY" trong sảnh.
+- **Thử thách tuần:** mỗi tuần một luật (Không đèn, Quái siêu tốc, Sương mù dày, Tay không). Nút "THỬ THÁCH TUẦN" trong sảnh vào hàng chờ riêng; khỉ thắng ván thử thách nhận lông riêng của tuần đó (Bóng đêm, Tia chớp, Sương mù, Tay không). Ván thử thách không tính điểm hạng. Chơi thử offline cũng chọn được luật.
+
+Ván dài hơn, map rộng hơn:
+- Sinh tồn 300 giây (cửa mở ở 100 giây), Nhiễm 240 giây, Thoát 360 giây; quái được thả sau 12 giây thay vì 7.
+- Mê cung ngẫu nhiên lớn hơn: lưới 9 x 6 phòng (trước 7 x 5), 4 trạm điện. Phòng công khai vào Mê cung 60% số ván. Mã map tự xếp vẫn là 7 x 5 (mã TDM1), máy chủ đọc được cả mã map lớn TDM2.
+- Tầng 0 (map của bạn) giữ nguyên kích thước.
+
+Đồ hoạ và tối ưu:
+- Quầng sáng mềm quanh mỗi đèn trần ở Mê cung (một lớp lưới, một lệnh vẽ; mức Thấp tắt).
+- Nẹp gỗ sẫm ở chân tường Mê cung.
+- Bụi lơ lửng có cả ở mức Vừa (ít hạt hơn Cao).
+- Khói và bụi dùng lại từ một kho (tối đa 60 cái cùng lúc) thay vì tạo mới; âm thanh tổng hợp được nhớ lại, không dựng lại mỗi lần phát.
+
+Đã kiểm tra: biên dịch, luật chơi trên Tầng 0, map nhỏ, Mê cung lớn và map mã (có khỉ phản bội), 50 ván bot ổn định, máy chủ và các bài thử mạng (có thử thách tuần), 33 bài thử nút chạm, bố cục.
+
+Chưa kiểm được nếu không có Unity hay điện thoại: hình thật của biển chữ, quầng đèn, bò trần, cõng; cảm giác rung; FPS thật trên máy yếu.
+
 ## Bản 26 (14 tính năng mới, đồ hoạ đẹp mà máy yếu vẫn mượt)
 
 Bản đồ và đồ vật:

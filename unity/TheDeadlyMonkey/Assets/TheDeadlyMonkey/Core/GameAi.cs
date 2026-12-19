@@ -246,7 +246,7 @@ namespace TDM.Core
             {
                 if (ai.mode == "item" && ai.path != null) return;
                 Pickup bi = null; float bd2 = 18;
-                foreach (var p in pickups) if (p.on && p.kind != 0 && (p.kind != ItemK.Band || c.stamina < 30)) { float d = V3.Dist(p.p, c.pos); if (d < bd2 && !chars.Any(o => o != c && IsPrey(o) && o.ai.mode == "item" && o.ai.gunP == p)) { bd2 = d; bi = p; } }
+                foreach (var p in pickups) if (p.on && p.kind != 0 && p.kind < PickK.Radio && (p.kind != ItemK.Band || c.stamina < 30)) { float d = V3.Dist(p.p, c.pos); if (d < bd2 && !chars.Any(o => o != c && IsPrey(o) && o.ai.mode == "item" && o.ai.gunP == p)) { bd2 = d; bi = p; } }
                 if (bi != null && Rng.F() < 0.7f) { ai.gunP = bi; if (GoTo(c, nav.Nearest(bi.p.WithY(bi.p.y + 0.4f), 3), "item")) return; }
             }
             if (ai.mode != "coin" || ai.path == null)

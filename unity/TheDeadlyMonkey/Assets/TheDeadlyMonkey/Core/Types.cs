@@ -57,6 +57,8 @@ namespace TDM.Core
         public int swing = -1; public float swingS, swingTh, swingW, swingCd, noiseCd, noiseR; public bool tired, useEaten;
         // bản 26: khỉ phản bội (theo phe quái), thùng gỗ đang bê (-1 không), đang cầm thẻ thang máy, kẹt bao lâu, đang lội nước, giữ nút dùng bao lâu (cạy nắp cống, phá tường, khoá cửa)
         public bool traitor, card; public int crate = -1; public float stuckT, wetT, slipK = 1, holdT, betrayCd, scentT, splashT, bumpT; public V3 stuckP; public int holdWhat = -1;
+        // bản 27: cõng bạn (piggy = đang cõng ai, piggyBy = đang được ai cõng; carried / carrying là cờ cho máy khách), bộ đàm, sổ tay, bò trần, giả giọng
+        public Char piggy, piggyBy; public bool carried, carrying, radio; public float piggyT, ceilT, ceilY, dropT, lureCd; public readonly System.Collections.Generic.List<int> pages = new System.Collections.Generic.List<int>();
         public Inp inp = new Inp(); public AiState ai = new AiState(); public Stats st = new Stats();
     }
 
@@ -90,6 +92,7 @@ namespace TDM.Core
         public int players = 10;
         public List<HumanSlot> humans; public int monsterIdx = -1, monsterIdx2 = -1, monsters = 1; // bản 14: phòng 8–10 người có 2 quái
         public int time; // bản 14: chủ phòng riêng đặt thời gian ván (giây), 0 = mặc định của chế độ
+        public string challenge; // bản 27: luật thử thách tuần ("toi", "nhanh", "suong", "tay"), null = ván thường
         public List<BotLook> bots;
         public string fur = "cocoa", skin = "maw", weap = "saw", fx = "base"; public bool hat = true, scarf = true;
         public bool allBots;

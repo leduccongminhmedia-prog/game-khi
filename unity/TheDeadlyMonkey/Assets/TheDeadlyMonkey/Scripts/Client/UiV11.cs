@@ -23,7 +23,7 @@ namespace TDM.Client
             for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { float dx = (x - n / 2f) / (n / 2f), dy = (y - n / 2f) / (n / 2f); float r = Mathf.Sqrt(dx * dx + dy * dy); float a = Mathf.Lerp(1f, 0.55f, Mathf.SmoothStep(0, 1, r)); px[y * n + x] = new Color(1, 1, 1, a); }
             t.SetPixels(px); t.Apply(); glareSp = Sprite.Create(t, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f)); return glareSp;
         }
-        class PingMark { public V3 p; public float until; public bool seen; public Text t; }
+        class PingMark { public V3 p; public float until; public bool seen; public Text t; public string label; } // bản 27: label = đánh dấu đồ / kêu cứu
         readonly List<PingMark> pings = new List<PingMark>();
 
         public static string ItemName(int k) => k == ItemK.Light ? L("Đèn pin", "Flashlight") : k == ItemK.Smoke ? L("Bom khói", "Smoke bomb") : k == ItemK.Band ? L("Băng gạc", "Bandage") : "";
@@ -42,12 +42,14 @@ namespace TDM.Client
             hReconBg.gameObject.SetActive(false);
         }
 
-        public void Ping(V3 p, bool seen)
+        public void Ping(V3 p, bool seen, string label = null, int kind = 0)
         {
             if (!tagsRoot) return;
-            var t = Txt(tagsRoot, "", 22, seen ? Theme.Red : Cv.Hex(0xffa040), TextAnchor.MiddleCenter, true, "ping", false);
-            t.rectTransform.sizeDelta = new Vector2(220, 60); Outline(t, 2); t.font = FHead;
-            pings.Add(new PingMark { p = p, until = now + Tuning.PingShow, seen = seen, t = t });
+            // bản 27: kind 1 = đồ được đánh dấu (xanh lá), 2 = kêu cứu (vàng)
+            var col = kind == 1 ? Cv.Hex(0x7ee08a) : kind == 2 ? Cv.Hex(0xffd23a) : seen ? Theme.Red : Cv.Hex(0xffa040);
+            var t = Txt(tagsRoot, "", 22, col, TextAnchor.MiddleCenter, true, "ping", false);
+            t.rectTransform.sizeDelta = new Vector2(320, 60); Outline(t, 2); t.font = FHead;
+            pings.Add(new PingMark { p = p, until = now + Tuning.PingShow, seen = seen, t = t, label = label });
         }
 
         void TickHud11(Game G, CamRig cam, Char p, float dt, bool alive, bool meMon, bool tc)
@@ -75,7 +77,7 @@ namespace TDM.Client
                 var rt = (RectTransform)tagsRoot; RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, sp, null, out var lp);
                 k.t.rectTransform.anchorMin = k.t.rectTransform.anchorMax = new Vector2(0.5f, 0.5f); k.t.rectTransform.anchoredPosition = lp;
                 float d = Vector3.Distance(cm.transform.position, wp), left = k.until - now;
-                k.t.text = (k.seen ? "! " : "? ") + L("Quái", "Monster") + " " + Mathf.RoundToInt(d) + " m";
+                k.t.text = k.label != null ? k.label + " " + Mathf.RoundToInt(d) + " m" : (k.seen ? "! " : "? ") + L("Quái", "Monster") + " " + Mathf.RoundToInt(d) + " m";
                 var col = k.t.color; col.a = Mathf.Clamp01(left / 1.2f) * (0.75f + 0.25f * Mathf.Sin(now * 9)); k.t.color = col;
             }
             // mất mạng giữa ván online: máy tự nối lại, ván vẫn chạy trên máy chủ (bot giữ chỗ)
@@ -97,7 +99,7 @@ namespace TDM.Client
                     pr = (tch ? L("Đang trốn trong tủ · Bấm Ra ngoài · ", "Hiding in a locker · Tap Get out · ") : L("Đang trốn trong tủ · E để ra · ", "Hiding in a locker · E to get out · ")) + L("tự ra sau ", "out in ") + s + " s";
                     use = true; return;
                 }
-                if (pr == "" && p.item == 0) foreach (var k in G.pickups) if (k.on && k.kind != 0 && Near(p, k.p, 1.5f, 1.3f)) { if (Prefs.Lv < Tuning.UnlockItems) { pr = L("Vật phẩm mở từ cấp " + Tuning.UnlockItems, "Items unlock at level " + Tuning.UnlockItems); break; } use = true; pr = (tch ? L("Giữ nút Nhặt: ", "Hold Pick up: ") : L("Giữ E để nhặt: ", "Hold E to pick up: ")) + ItemName(k.kind); break; }
+                if (pr == "" && p.item == 0) foreach (var k in G.pickups) if (k.on && k.kind != 0 && k.kind < PickK.Radio && Near(p, k.p, 1.5f, 1.3f)) { if (Prefs.Lv < Tuning.UnlockItems) { pr = L("Vật phẩm mở từ cấp " + Tuning.UnlockItems, "Items unlock at level " + Tuning.UnlockItems); break; } use = true; pr = (tch ? L("Giữ nút Nhặt: ", "Hold Pick up: ") : L("Giữ E để nhặt: ", "Hold E to pick up: ")) + ItemName(k.kind); break; }
                 if (pr == "" && p.ground && G.NearLocker(p, Tuning.LockerReach, false) >= 0) { use = true; pr = tch ? L("Bấm Trốn để chui vào tủ", "Tap Hide to get in the locker") : L("E: chui vào tủ trốn", "E: hide in the locker"); }
             }
             else if (pr == "" && G.mode != "nhiem" && p.holding == null && G.NearLocker(p, Tuning.OpenReach, false) >= 0)

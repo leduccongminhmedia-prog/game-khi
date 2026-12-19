@@ -18,7 +18,9 @@ namespace TDM.Client
         readonly List<DoorV> doorV = new List<DoorV>();
         class SmokeV { public GameObject go; public Material m; public Transform[] balls; }
         class BinV { public Material beam; public Transform ring; }
-        class Fx { public GameObject go; public Material m; public float t, d, a; public bool puff; public Vector3 s0; }
+        class Fx { public GameObject go; public Material m; public float t, d, a; public bool puff, pooled; public Vector3 s0; }
+        // bản 27: khói bụi dùng lại (không tạo vật thể và vật liệu mới mỗi lần, đỡ giật do dọn rác trên điện thoại)
+        readonly Stack<Fx> puffPool = new Stack<Fx>();
         readonly List<Gate> gates = new List<Gate>(); readonly List<Station> stations = new List<Station>(); readonly List<Pick> picks = new List<Pick>();
         readonly List<BinV> bins = new List<BinV>(); readonly List<GameObject> coins = new List<GameObject>();
         readonly List<Fx> fx = new List<Fx>();
@@ -74,10 +76,14 @@ namespace TDM.Client
             white = Mats.Lit(Cv.Hex(0xeeeeee)); crossM = Mats.Unlit(Cv.Hex(0xdd2233)); yellowM = Mats.Lit(Cv.Hex(0xe8c020)); blackM = Mats.Lit(Cv.Hex(0x222222));
         }
         // biển chữ: nền tối, chữ màu (bản 20: Text giao diện trong thế giới)
+        static Material labelBg;
         public static GameObject Label(string text, Color col, Transform parent, Vector3 pos, float w, float h)
         {
             var g = new GameObject("label"); g.transform.SetParent(parent, false); g.transform.localPosition = pos;
-            var bgM = Mats.Transparent(Mats.Unlit(new Color(10 / 255f, 10 / 255f, 14 / 255f, 0.85f), null, false, false, true), false, false, 3000); bgM.SetFloat("_Cull", 0);
+            // bản 27: nền biển đặc và ghi chiều sâu, nên chữ mặt sau bị che hẳn; trước đây nền trong mờ không ghi chiều sâu
+            // nên chữ mặt sau (bị lật ngược) hiện xuyên qua đè lên chữ mặt trước, nhìn như chữ lỗi ("THANG MÁY" thành chữ loằng ngoằng)
+            var bgM = Mats.Unlit(new Color(10 / 255f, 10 / 255f, 14 / 255f, 1), null, false, false, true); bgM.SetFloat("_Cull", 0);
+            if (labelBg == null) labelBg = bgM; else { Object.Destroy(bgM); bgM = labelBg; }
             var q = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.Destroy(q.GetComponent<Collider>()); q.transform.SetParent(g.transform, false); q.transform.localScale = new Vector3(w, h, 1);
             q.GetComponent<MeshRenderer>().sharedMaterial = bgM;
             var font = Resources.Load<Font>("fonts/DejaVuSans-Bold");
@@ -228,6 +234,7 @@ namespace TDM.Client
             }
         }
         static readonly int[] RingCol = { 0xffcc33, 0xfff1a0, 0x9fb4c0, 0xff5566 };
+        static int RingC(int kind) => kind == PickK.Radio ? 0x58c8ff : kind == PickK.Page ? 0xe9dfb8 : RingCol[Mathf.Clamp(kind, 0, 3)];
         Pick MakePick(int kind)
         {
             var g = new GameObject("pickup"); g.transform.SetParent(root.transform, false);
@@ -264,8 +271,24 @@ namespace TDM.Client
                 Part("c1", s.transform, BoxM(0.02f, 0.14f, 0.04f, Color.white), crossM, new Vector3(0.085f, 0.07f, 0));
                 Part("c2", s.transform, BoxM(0.02f, 0.04f, 0.14f, Color.white), crossM, new Vector3(0.085f, 0.07f, 0));
             }
+            else if (kind == PickK.Radio)
+            {
+                // bản 27: bộ đàm: thân đen, ăng ten, đèn đỏ, loa xám
+                s = new GameObject("radio"); s.transform.SetParent(g.transform, false); s.transform.localPosition = new Vector3(0, 0.85f, 0);
+                Part("body", s.transform, BoxM(0.16f, 0.28f, 0.07f, Color.white), blackM, Vector3.zero);
+                Part("ant", s.transform, CylM(0.012f, 0.012f, 0.22f, 6, Color.white), blackM, new Vector3(0.05f, 0.24f, 0));
+                Part("led", s.transform, sphere, Glow(0xff3030, 0.95f, true), new Vector3(-0.04f, 0.12f, 0.04f)).transform.localScale = Vector3.one * 0.025f;
+                Part("spk", s.transform, BoxM(0.11f, 0.09f, 0.01f, Color.white), gray, new Vector3(0, 0.02f, 0.037f));
+            }
+            else if (kind == PickK.Page)
+            {
+                // bản 27: trang sổ tay: tờ giấy ngả vàng, vài dòng chữ mờ
+                s = new GameObject("page"); s.transform.SetParent(g.transform, false); s.transform.localPosition = new Vector3(0, 0.9f, 0);
+                Part("paper", s.transform, BoxM(0.26f, 0.34f, 0.006f, Color.white), Mats.Lit(Cv.Hex(0xe9dfb8), null, false, true, true, true, true), Vector3.zero);
+                for (int i = 0; i < 5; i++) Part("line", s.transform, BoxM(0.18f - (i % 2) * 0.05f, 0.012f, 0.008f, Color.white), blackM, new Vector3(-0.01f, 0.11f - i * 0.05f, 0.002f));
+            }
             else { s = Part("sling", g.transform, CharView.SlingMesh(), CharView.VcolMat, new Vector3(0, 0.85f, 0)); s.transform.localScale = Vector3.one * 1.8f; }
-            var rm = Glow(RingCol[Mathf.Clamp(kind, 0, 3)], 0.6f); Part("ring", g.transform, Ring(0.45f, 0.6f, 24), rm, new Vector3(0, 0.03f, 0));
+            var rm = Glow(RingC(kind), 0.6f); Part("ring", g.transform, Ring(0.45f, 0.6f, 24), rm, new Vector3(0, 0.03f, 0));
             return new Pick { go = g, s = s.transform, ring = rm, kind = kind };
         }
         static Mesh BananaMesh()
@@ -294,9 +317,12 @@ namespace TDM.Client
         public void OpenGates(int[] idx) { for (int i = 0; i < gates.Count; i++) if (idx == null || System.Array.IndexOf(idx, i) >= 0) { gates[i].opening = true; gates[i].lamp.sharedMaterial = green; } }
         public void Puff(V3 p, int color, float r = 0.5f, float sy = 1, float d = 0.6f, float a = 0.7f, float dy = 0.6f)
         {
-            var m = Mats.Transparent(Mats.Unlit(Cv.Hex(color, a)), false, false, 3000);
-            var go = Part("puff", root.transform, sphere, m, Cv.P(p.x, p.y + dy, p.z)); go.transform.localScale = new Vector3(r, r * sy, r);
-            fx.Add(new Fx { go = go, m = m, d = d, a = a, puff = true, s0 = go.transform.localScale });
+            if (fx.Count > 60) return; // quá nhiều khói cùng lúc thì bỏ bớt
+            Fx f;
+            if (puffPool.Count > 0) { f = puffPool.Pop(); f.go.SetActive(true); f.go.transform.localPosition = Cv.P(p.x, p.y + dy, p.z); f.m.SetColor("_Color", Cv.Hex(color, a)); }
+            else { var m = Mats.Transparent(Mats.Unlit(Cv.Hex(color, a)), false, false, 3000); var go = Part("puff", root.transform, sphere, m, Cv.P(p.x, p.y + dy, p.z)); f = new Fx { go = go, m = m, pooled = true }; }
+            f.go.transform.localScale = new Vector3(r, r * sy, r); f.t = 0; f.d = d; f.a = a; f.puff = true; f.s0 = f.go.transform.localScale;
+            fx.Add(f);
         }
         SmokeV MakeSmoke()
         {
@@ -346,7 +372,7 @@ namespace TDM.Client
                 if (p != null && p.kind != o.kind) { Object.Destroy(o.go); picks[i] = o = MakePick(p.kind); }
                 if (o.go.activeSelf != on) o.go.SetActive(on); if (!on) continue;
                 o.go.transform.localPosition = Cv.P(p.p); o.s.Rotate(0, -dt * 1.5f * Mathf.Rad2Deg, 0);
-                var c = Cv.Hex(RingCol[Mathf.Clamp(o.kind, 0, 3)], 0.4f + 0.25f * Mathf.Sin(t * 4)); o.ring.SetColor("_Color", c);
+                var c = Cv.Hex(RingC(o.kind), 0.4f + 0.25f * Mathf.Sin(t * 4)); o.ring.SetColor("_Color", c);
             }
             for (int i = 0; i < bins.Count && i < G.bins.Count; i++)
             {
@@ -410,7 +436,7 @@ namespace TDM.Client
             for (int i = fx.Count - 1; i >= 0; i--)
             {
                 var f = fx[i]; f.t += dt; float k = f.t / f.d;
-                if (k >= 1) { Object.Destroy(f.go); if (f.m) Object.Destroy(f.m); fx.RemoveAt(i); continue; }
+                if (k >= 1) { fx.RemoveAt(i); if (f.pooled && puffPool.Count < 40) { f.go.SetActive(false); puffPool.Push(f); continue; } Object.Destroy(f.go); if (f.m) Object.Destroy(f.m); continue; }
                 if (f.puff) f.go.transform.localScale = f.s0 * (1 + k * 2);
                 if (f.m) { var c = f.m.GetColor("_Color"); c.a = f.a * (1 - k); f.m.SetColor("_Color", c); }
             }

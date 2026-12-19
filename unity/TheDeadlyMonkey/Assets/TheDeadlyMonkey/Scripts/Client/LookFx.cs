@@ -1,7 +1,7 @@
 // Bản 14: phần nhìn hiện đại hơn nhưng vẫn nhẹ, gắn theo mức hình Thấp / Vừa / Cao / Rất cao.
 // - Vũng sáng dưới đèn trần (shader TDM/Lit tự tính, không dùng đèn Unity): Thấp tắt, Vừa 6 đèn, Cao 10, Rất cao 16 đèn gần nhất.
 // - Hậu kỳ (shader Hidden/TDM/Post): Thấp tắt; Vừa chỉnh màu + viền tối + hạt; Cao thêm bloom; Rất cao bloom kỹ hơn.
-// - Bụi lơ lửng quanh máy quay ở Cao / Rất cao. Cuối ván (căng thẳng) màu nhạt đi, viền đỏ, khu mất điện.
+// - Bụi lơ lửng quanh máy quay ở Vừa (ít) / Cao / Rất cao. Cuối ván (căng thẳng) màu nhạt đi, viền đỏ, khu mất điện.
 using System.Collections.Generic;
 using UnityEngine;
 using TDM.Core;
@@ -12,7 +12,7 @@ namespace TDM.Client
     public class LookFx : MonoBehaviour
     {
         public static LevelView level; public static float tense; public static bool inGame; public static float lamp = 0.18f; // bản 16: độ sáng đèn quanh máy quay
-        Material post; ParticleSystem dust; float sortT; readonly List<int> near = new List<int>(); LevelView nearFor; int nearCount;
+        Material post; ParticleSystem dust; int dustQ = -1; float sortT; readonly List<int> near = new List<int>(); LevelView nearFor; int nearCount;
         // bản 14: đèn huỳnh quang (mô hình Sketchfab) treo ở các đèn trần gần máy quay, mức Cao / Rất cao
         readonly List<GameObject> fix = new List<GameObject>(); LevelView fixFor; Transform fixRoot;
         readonly Vector4[] arr = new Vector4[16];
@@ -63,8 +63,10 @@ namespace TDM.Client
             }
             Fixtures(q);
             // bụi lơ lửng trong ánh đèn
-            bool wantDust = inGame && q >= 2;
+            // bản 27: mức Vừa cũng có bụi (ít hạt), số hạt theo mức hình đang dùng
+            bool wantDust = inGame && q >= 1;
             if (wantDust && !dust) MakeDust();
+            if (dust && dustQ != q && q >= 1) { dustQ = q; var dm = dust.main; dm.maxParticles = q >= 3 ? 160 : q == 2 ? 80 : 36; var de = dust.emission; de.rateOverTime = q >= 3 ? 10 : q == 2 ? 5 : 2.5f; }
             if (dust && dust.gameObject.activeSelf != wantDust) dust.gameObject.SetActive(wantDust);
         }
 

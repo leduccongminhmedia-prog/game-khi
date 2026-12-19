@@ -86,7 +86,8 @@ namespace TDM.Core
             Char best = null; float bd = 1e9f;
             foreach (var m in chars)
             {
-                if (!IsPrey(m) || m.traitor || m.grabbedBy != null || m.hideIn >= 0 || m.invulnT > 0) continue;
+                if (!IsPrey(m) || m.traitor || m.hideIn >= 0 || m.invulnT > 0) continue;
+                if (m.grabbedBy != null && !HeldByMate(m, c)) continue; // bản 27: khỉ đang nằm trong tay quái kia thì vẫn chém chết được
                 V3 mc = Center(m); float dx = mc.x - a.x, dz = mc.z - a.z, dy = mc.y - a.y, d = Hyp2(dx, dz);
                 if (d > c.r + m.r + 1.85f || dy > 2.7f || dy < -1.7f) continue;
                 if (d > 0.8f && (dx * fw.x + dz * fw.z) / d < 0.4f) continue;
@@ -95,6 +96,7 @@ namespace TDM.Core
             }
             if (best == null) return;
             var mm = best; c.st.catches++;
+            if (mm.grabbedBy != null) { Detach(mm); if (mode == "nhiem") { c.holding = mm; mm.grabbedBy = c; Caught(mm, c); return; } }
             if (mm.gun != null) DropGun(mm);
             if (mode == "nhiem") { c.holding = mm; mm.grabbedBy = c; Caught(mm, c); return; }
             mm.alive = false; mm.carry = 0; c.ripT = 0.35f;
@@ -120,6 +122,22 @@ namespace TDM.Core
                 if (!world.Los(Eye(c), mc)) continue;
                 if (d < bd) { bd = d; best = m; }
             }
+            // bản 27: hai quái chuyền khỉ cho nhau: không có khỉ rảnh trong tầm thì giật lấy khỉ đang nằm trong tay quái kia
+            if (best == null && !auto && c.holding == null)
+                foreach (var m in chars)
+                {
+                    if (!IsPrey(m) || !HeldByMate(m, c)) continue;
+                    V3 mc = Center(m); float dx = mc.x - a.x, dz = mc.z - a.z, dy = mc.y - a.y, d = Hyp2(dx, dz);
+                    if (d > 2.4f + c.r || dy > 2.5f || dy < -1.6f || (d > 0.9f && (dx * fw.x + dz * fw.z) / d < 0.2f)) continue;
+                    if (dry) return true;
+                    var giver = m.grabbedBy; Detach(m);
+                    if (c.limb != 0) DropBody(c, false);
+                    c.holding = m; c.hand2 = false; c.grabT = 0.6f; m.grabbedBy = c; c.grabCd = 0.9f; c.attackCd = c.isPlayer ? 0.3f : DiffFor(c).atk;
+                    giver.grabCd = MathF.Max(giver.grabCd, 1.2f);
+                    Push(new Ev("grabTry") { id = c.id }); Push(new Ev("grabbed") { id = m.id, by = c.id }); Sfx("grab", m.pos);
+                    Feed(giver.name + " chuyền " + m.name + " cho " + c.name + ".", "bad");
+                    return true;
+                }
             if (dry) return best != null;
             if (!auto) { c.grabCd = best != null ? 0.9f : 0.55f; Push(new Ev("grabTry") { id = c.id }); }
             if (best == null) { if (!auto) Sfx("swipe", c.pos); return false; }
@@ -321,6 +339,15 @@ namespace TDM.Core
             Sfx("grab", m.pos);
             Feed(c.name + " thả " + m.name + " ra.", "good");
             if (m.isPlayer) Banner(m.id, "ĐƯỢC THẢ RA! CHẠY NGAY");
+        }
+        // bản 27: khỉ m đang nằm trong tay một quái khác (không phải c) và quái đó chưa ra đòn kết liễu
+        bool HeldByMate(Char m, Char c) { var h = m.grabbedBy; return h != null && h != c && h.monster && h.alive && h.killK == 0; }
+        // gỡ khỉ khỏi tay quái đang cầm (không văng ra, không được miễn đòn): dùng khi quái kia chém hoặc giật lấy
+        void Detach(Char m)
+        {
+            var h = m.grabbedBy; if (h == null) return;
+            h.holding = null; h.hand2 = false; h.killK = 0; h.killT = 0; m.grabbedBy = null;
+            Push(new Ev("release") { id = m.id, by = h.id });
         }
         void Release(Char m, bool escaped)
         {

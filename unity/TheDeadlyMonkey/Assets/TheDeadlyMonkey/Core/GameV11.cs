@@ -102,6 +102,7 @@ namespace TDM.Core
                     else if (c.hideT >= Tuning.HideMax) LeaveLocker(c, true);
                     continue;
                 }
+                if (c.grabbedBy != null && !c.monster && c.inp.ping && c.pingCd <= 0) HelpPing(c, c.pos); // bản 27: bị tóm vẫn kêu cứu được
                 if (c.grabbedBy != null || c.thrown) continue;
                 if (!c.monster)
                 {
@@ -109,7 +110,7 @@ namespace TDM.Core
                     if (c.inp.item && c.item != 0) UseItem(c);
                     if (c.inp.ping && c.pingCd <= 0) Ping(c);
                     // bản 14: cạnh tủ thì trốn tủ, không thì đóng / mở cửa sập
-                    if (edge && c.holding == null && !c.climbing && (c.crate >= 0 || !NearPickup(c)) && !Use26(c)) { if (NearLocker(c, Tuning.LockerReach, true) >= 0 || !UseDoor(c)) TryHide(c); } // bản 26: Use26 = thùng gỗ, thẻ thang máy
+                    if (edge && c.holding == null && !c.climbing && (c.crate >= 0 || !NearPickup(c)) && !Use27(c) && !Use26(c)) { if (NearLocker(c, Tuning.LockerReach, true) >= 0 || !UseDoor(c)) TryHide(c); } // bản 26: Use26 = thùng gỗ, thẻ thang máy
                 }
                 else
                 {
@@ -139,7 +140,7 @@ namespace TDM.Core
 
         bool NearPickup(Char c)
         {
-            foreach (var p in pickups) if (p.on && Hyp2(c.pos.x - p.p.x, c.pos.z - p.p.z) < 1.5f && MathF.Abs(c.pos.y - p.p.y) < 1.3f) return true;
+            foreach (var p in pickups) if (p.on && p.kind < PickK.Radio && Hyp2(c.pos.x - p.p.x, c.pos.z - p.p.z) < 1.5f && MathF.Abs(c.pos.y - p.p.y) < 1.3f) return true;
             return false;
         }
         public int NearLocker(Char c, float reach, bool free)
@@ -233,7 +234,7 @@ namespace TDM.Core
         }
         bool PickItem(Char c, Pickup p)
         {
-            if (p.kind == 0 || c.item != 0) return false;
+            if (p.kind == 0 || p.kind >= PickK.Radio || c.item != 0) return false;
             if (p.kind == ItemK.Band && c.bot && c.stamina > 30 && Rng.F() < 0.9f) return false; // bot còn khoẻ ít khi nhặt băng
             c.item = p.kind; p.on = false; p.t = Tuning.ItemRespawn; Sfx("pick", c.pos);
             if (c.isPlayer) Banner(c.id, p.kind == ItemK.Light ? "NHẶT ĐÈN PIN: BẤM DÙNG ĐỂ LÀM QUÁI LOÁ" : p.kind == ItemK.Smoke ? "NHẶT BOM KHÓI: BẤM DÙNG ĐỂ CHE MẮT QUÁI" : "NHẶT BĂNG GẠC: BẤM DÙNG ĐỂ HỒI NỬA THỂ LỰC");
@@ -252,6 +253,9 @@ namespace TDM.Core
                 float yw = c.inp.lookYaw ?? c.yaw, pt = c.inp.lookP ?? 0;
                 var dir = new V3(MathF.Sin(yw) * MathF.Cos(pt), MathF.Sin(pt), MathF.Cos(yw) * MathF.Cos(pt)); var e = Eye(c);
                 float d = world.RayHit(e, dir, 40); at = e + dir * MathF.Max(1, d - 0.3f);
+                // bản 27: nhắm vào đồ thì đánh dấu đồ cho đồng đội; đang yếu hoặc dính bẫy thì kêu cứu
+                if (MarkPing(c, e, dir, d)) return;
+                if (Weak(c) || c.stunT > 0.3f) { HelpPing(c, c.pos); return; }
             }
             foreach (var o in chars)
                 if (!o.monster && o.alive && !o.escaped) Push(new Ev("ping") { to = o.id, id = c.id, p = at, hit = seen });

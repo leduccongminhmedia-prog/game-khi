@@ -32,6 +32,7 @@ public class Room
     // bản 14: phòng riêng có mật khẩu và luật của chủ phòng (0 / "" = mặc định)
     public string pass; public readonly HashSet<long> invited = new(); public int rTime, rMons = 1; public string rMap = ""; public bool rTraitor; // bản 26: rMap thêm "ngau" (Mê cung) và "ma:<mã>" (map tự làm); rTraitor: có khỉ phản bội
     public bool duel; // bản 15: khởi động 1 chọi 1 (3 phút, map nhỏ, không tính chuối hay điểm hạng)
+    public string chal; // bản 27: phòng thử thách tuần (luật lạ), không tính điểm hạng
     public double AvgRp() => members.Count == 0 ? 1000 : members.Values.Average(m => (double)m.user.rp);
     public readonly List<ChatRec> chat = new();
     // ván đang chơi
@@ -52,7 +53,7 @@ public class Room
     public JObj Info()
     {
         var pl = members.Values.Select(m => (object)new JObj { ["id"] = m.user.id, ["name"] = m.user.display, ["av"] = m.user.avatarVer, ["vote"] = m.vote, ["voice"] = m.user.agegrp == "adult", ["inGame"] = G != null && byUid.ContainsKey(m.user.id), ["title"] = hub.TitleOf(m.user) }).ToList();
-        return new JObj("room") { ["code"] = code, ["priv"] = priv, ["host"] = host, ["state"] = state, ["count"] = count < 0 ? null : (object)(int)MathF.Ceiling(count), ["players"] = pl, ["max"] = Proto.ROOM_MAX, ["locked"] = pass != null, ["duel"] = duel, ["rules"] = priv ? new JObj { ["time"] = rTime, ["map"] = rMap, ["monsters"] = rMons, ["traitor"] = rTraitor } : null };
+        return new JObj("room") { ["code"] = code, ["priv"] = priv, ["host"] = host, ["state"] = state, ["count"] = count < 0 ? null : (object)(int)MathF.Ceiling(count), ["players"] = pl, ["max"] = Proto.ROOM_MAX, ["locked"] = pass != null, ["duel"] = duel, ["chal"] = chal, ["rules"] = priv ? new JObj { ["time"] = rTime, ["map"] = rMap, ["monsters"] = rMons, ["traitor"] = rTraitor } : null };
     }
     public void Broadcast(JObj msg, Func<Member, bool> filter = null)
     {
@@ -145,13 +146,13 @@ public class Room
         // bản 13: bot giỏi theo trình người chơi: cấp trung bình 1–4 = Dễ, 5–11 = Vừa, từ 12 = Khó
         double avgLv = ms.Average(m => Progress.Level(m.user.coins));
         string diff = avgLv < 5 ? "de" : avgLv < 12 ? DIFF : "kho";
-        // bản 26: map Mê cung (phòng riêng chọn, phòng công khai 45%), map tự làm theo mã của chủ phòng
+        // bản 26: map Mê cung (phòng riêng chọn, phòng công khai 60% từ bản 27), map tự làm theo mã của chủ phòng
         World world;
         if (!duel && priv && rMap.StartsWith("ma:") && Level2.Decode(rMap.Substring(3), out var cells, out var cseed) && Level2.Problem(cells, false) == null) world = Game.SetupWorld(Level2.Build(cells, cseed, true));
         else if (!duel && ((priv && rMap == "ngau") || (!priv && preWorld != null))) world = TakeRandom();
         else world = TakeWorld(small, kho);
         int players = duel ? 2 : (world.src.id == "tam" && small) ? SMALL_MAX : Math.Min(12, Math.Max(PLAYERS, humans.Count + mons));
-        var g = new Game(world, new GameOpts { mode = mode, diff = diff, players = players, humans = humans, monsterIdx = mi, monsterIdx2 = mi2, monsters = mons, time = duel ? 180 : priv ? rTime : 0, lowGore = Hub.Region.lowGore, events = !duel, duel = duel, traitor = !duel && priv && rTraitor && mode != "nhiem" });
+        var g = new Game(world, new GameOpts { mode = mode, diff = diff, players = players, humans = humans, monsterIdx = mi, monsterIdx2 = mi2, monsters = mons, time = duel ? 180 : priv ? rTime : 0, lowGore = Hub.Region.lowGore, events = !duel, duel = duel, traitor = !duel && priv && rTraitor && mode != "nhiem", challenge = duel ? null : chal });
         if (preWorld != null && world.src.id != "ngau") { var pw = preWorld; preWorld = null; } // bỏ bản dựng sẵn không dùng tới
         rec = new ReplayRec(g);
         byUid.Clear(); inputs.Clear(); role0.Clear(); afk.Clear(); seen.Clear(); last.Clear(); pendingEv.Clear();
@@ -231,7 +232,7 @@ public class Room
         {
             if (count > 0)
             {
-                if (!priv && !duel && count < 6 && preWorld == null && !preSkip) { if (Random.Shared.NextDouble() < 0.45) PreBuild(); preSkip = true; }
+                if (!priv && !duel && count < 6 && preWorld == null && !preSkip) { if (Random.Shared.NextDouble() < 0.6) PreBuild(); preSkip = true; } // bản 27: 60% ván công khai vào Mê cung (rộng 9 x 6 phòng)
                 if (priv && rMap == "ngau" && count < 6 && preWorld == null) PreBuild();
                 float before = MathF.Ceiling(count); count -= dt;
                 if (count <= 0) Begin(); else if (MathF.Ceiling(count) != before) Sync();
@@ -427,11 +428,13 @@ public class Room
             if (duel) { r.earn = 0; r.lines.Clear(); r.lines.Add("Khởi động 1 chọi 1: không tính chuối và điểm hạng."); }
             else hub.QuestProgress(uid, c, r.won, role0[uid] == "monster", r.lines);
             int earn = (int)Math.Round(r.earn * mult); if (mult > 1) r.lines.Add($"Sự kiện chuối x{mult:0.#}: tổng thành {earn} 🍌");
-            int catches = c.monster ? c.st.catches : 0, rpd = priv || duel ? 0 : Ranks.Delta(r.won, c.st.rescues, catches);
-            if (!priv && !duel) hub.db.AddWeekly(wk, uid, catches, c.st.rescues);
+            int catches = c.monster ? c.st.catches : 0, rpd = priv || duel || chal != null ? 0 : Ranks.Delta(r.won, c.st.rescues, catches);
+            if (!priv && !duel && chal == null) hub.db.AddWeekly(wk, uid, catches, c.st.rescues);
+            var lore = duel ? null : hub.AddLore(uid, c.pages); if (lore != null) foreach (var pi in lore) r.lines.Add("Sổ tay: nhặt được trang \"" + Lore.Title(pi, false) + "\"");
+            if (!duel && chal != null && r.won && hub.GrantChallenge(uid, chal)) r.lines.Add("Hoàn thành thử thách tuần \"" + Game.ChallengeName(chal, false) + "\": nhận lông riêng!");
             var row = duel ? hub.db.UserById(uid) : hub.AddCoins(uid, earn, r.won, c.st.rescues, catches, c.escaped, role0[uid] == "monster", rpd);
             if (members.TryGetValue(uid, out var m) && !m.Dead)
-                m.conn.Send(new JObj("end") { ["rpd"] = rpd, ["rp"] = row?.rp, ["mult"] = mult, ["won"] = r.won, ["lines"] = r.lines, ["earn"] = earn, ["coins"] = row?.coins, ["bal"] = row?.bal, ["user"] = members.TryGetValue(uid, out var mu) ? mu.user.MeInfo() : null, ["why"] = G.overWhy, ["table"] = table, ["sum"] = Rewards.Summary(G).Select(x => (object)(double)x).ToList(), ["replay"] = rid, ["traitor"] = G.traitorC?.id });
+                m.conn.Send(new JObj("end") { ["rpd"] = rpd, ["rp"] = row?.rp, ["mult"] = mult, ["won"] = r.won, ["lines"] = r.lines, ["earn"] = earn, ["coins"] = row?.coins, ["bal"] = row?.bal, ["user"] = members.TryGetValue(uid, out var mu) ? mu.user.MeInfo() : null, ["why"] = G.overWhy, ["table"] = table, ["sum"] = Rewards.Summary(G).Select(x => (object)(double)x).ToList(), ["replay"] = rid, ["traitor"] = G.traitorC?.id, ["lore"] = lore?.Select(x => (object)(double)x).ToList() });
         }
     }
     void ToLobby()
@@ -452,6 +455,15 @@ public class Room
         if (G == null || state != "play") return true;
         return Side(from) == "live" || Side(to) == "ghost";
     }
+    // bản 27: trong ván, hai người còn sống chỉ nghe nhau khi đứng gần, trừ khi cả hai cùng có bộ đàm
+    public const float CHAT_RANGE = 30;
+    public bool InRange(long from, long to, float range)
+    {
+        if (G == null || state != "play" || Side(from) != "live" || Side(to) != "live") return true;
+        if (!byUid.TryGetValue(from, out var ca) || !byUid.TryGetValue(to, out var cb)) return true;
+        if (ca.radio && cb.radio) return true;
+        return V3.Dist(ca.pos, cb.pos) <= range;
+    }
     public List<Member> VoiceTargets(long from)
     {
         var o = new List<Member>(); Char ca = null; if (G != null) byUid.TryGetValue(from, out ca);
@@ -459,7 +471,7 @@ public class Room
         {
             if (m.user.id == from || m.Dead || m.user.agegrp != "adult") continue;
             if (!CanHear(from, m.user.id)) continue;
-            if (G != null && state == "play" && ca != null && Side(from) == "live" && byUid.TryGetValue(m.user.id, out var cb) && Side(m.user.id) == "live" && V3.Dist(cb.pos, ca.pos) > Proto.VOICE_RANGE) continue;
+            if (!InRange(from, m.user.id, Proto.VOICE_RANGE)) continue;
             o.Add(m);
         }
         return o;

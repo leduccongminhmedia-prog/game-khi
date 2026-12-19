@@ -10,8 +10,15 @@ namespace TDM.Client
     {
         // điện thoại / máy tính bảng (Android, iOS)
         public static bool Mobile => UnityEngine.Device.Application.isMobilePlatform || BuildIsMobile; // bản Device: cũng đúng khi thử bằng Device Simulator
-        // bản 19: khi dự án đang đặt nền tảng Android/iOS thì cửa sổ Game trong Unity cũng hiện giao diện điện thoại (chữ hướng dẫn, nút chạm)
-#if UNITY_ANDROID || UNITY_IOS
+        // bản 27: trong Unity (Editor) cửa sổ Game luôn là giao diện máy tính, kể cả khi dự án đang đặt nền tảng Android/iOS;
+        // muốn thử giao diện điện thoại thì dùng Device Simulator hoặc bật menu The Deadly Monkey > Thử giao diện điện thoại trong Unity.
+        // Bản build Windows không bao giờ có nút cảm ứng; chỉ bản build Android/iOS mới có.
+        public const string EDITOR_MOBILE_KEY = "TDM_EditorMobileUi";
+        static int edMob = -1;
+        public static void SetEditorMobile(bool on) { edMob = on ? 1 : 0; }
+#if UNITY_EDITOR
+        static bool BuildIsMobile => edMob >= 0 ? edMob == 1 : (edMob = UnityEditor.EditorPrefs.GetBool(EDITOR_MOBILE_KEY, false) ? 1 : 0) == 1;
+#elif UNITY_ANDROID || UNITY_IOS
         const bool BuildIsMobile = true;
 #else
         const bool BuildIsMobile = false;
@@ -27,6 +34,32 @@ namespace TDM.Client
         {
 #if UNITY_ANDROID || UNITY_IOS
             if (Mobile) Handheld.Vibrate();
+#endif
+        }
+        // bản 27: rung ngắn có độ mạnh (Android 8 trở lên: ms 10–200, amp 1–255); máy khác rung thường, nhưng không quá 2 lần mỗi giây
+        static float lastBuzz;
+        public static void Buzz(int ms, int amp)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (!Mobile) return;
+            try
+            {
+                using (var up = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                using (var act = up.GetStatic<AndroidJavaObject>("currentActivity"))
+                using (var vib = act.Call<AndroidJavaObject>("getSystemService", "vibrator"))
+                using (var ver = new AndroidJavaClass("android.os.Build$VERSION"))
+                {
+                    if (vib == null) return;
+                    if (ver.GetStatic<int>("SDK_INT") >= 26)
+                        using (var ve = new AndroidJavaClass("android.os.VibrationEffect"))
+                        using (var eff = ve.CallStatic<AndroidJavaObject>("createOneShot", (long)Mathf.Clamp(ms, 10, 200), Mathf.Clamp(amp, 1, 255)))
+                            vib.Call("vibrate", eff);
+                    else vib.Call("vibrate", (long)Mathf.Clamp(ms, 10, 200));
+                }
+            }
+            catch { }
+#elif UNITY_IOS && !UNITY_EDITOR
+            if (Mobile && Time.unscaledTime - lastBuzz > 0.5f && amp > 150) { lastBuzz = Time.unscaledTime; Handheld.Vibrate(); }
 #endif
         }
         // Unity 6 đổi tên velocity → linearVelocity, drag → linearDamping (gom ở đây cho dễ sửa khi Unity đổi tiếp)

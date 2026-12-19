@@ -301,7 +301,7 @@ namespace TDM.Client
             if (!rCode || room == null) return;
             string code = Json.S(room.GetValueOrDefault("code")); bool priv = Json.B(room.GetValueOrDefault("priv")); long host = (long)Json.Num(room.GetValueOrDefault("host"));
             string st = Json.S(room.GetValueOrDefault("state")); var cnt = room.GetValueOrDefault("count");
-            rCode.text = (I18n.En ? "Room " : "Phòng ") + code + (priv ? (I18n.En ? " · private" : " · riêng") : "") + (Json.B(room.GetValueOrDefault("locked")) ? (I18n.En ? " · locked" : " · có khoá") : "");
+            rCode.text = (I18n.En ? "Room " : "Phòng ") + code + (priv ? (I18n.En ? " · private" : " · riêng") : "") + (Json.B(room.GetValueOrDefault("locked")) ? (I18n.En ? " · locked" : " · có khoá") : "") + (Json.S(room.GetValueOrDefault("chal")) is string chal ? " · " + L("Thử thách: ", "Challenge: ") + Game.ChallengeName(chal, I18n.En) : "");
             // bản 14: luật phòng riêng (chủ phòng đổi, người khác chỉ xem)
             Show(rRules, priv); Show(rRulesBox, priv);
             if (priv && room.GetValueOrDefault("rules") is JObj ru)

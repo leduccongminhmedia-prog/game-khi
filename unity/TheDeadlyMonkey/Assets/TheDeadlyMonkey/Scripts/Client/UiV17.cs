@@ -129,6 +129,10 @@ namespace TDM.Client
             var rb = LBtn(rr, "btn_steel", "", 22, 400, 60, () => { int i = System.Array.FindIndex(RoleOpts, o => o.id == role); SetRole(RoleOpts[(i + 1) % RoleOpts.Length].id); });
             lobRoleT = rb.GetComponentInChildren<Text>();
             LBtn(rr, "btn_steel", L("1 CHỌI 1", "1 VS 1"), 22, 182, 60, () => JoinRoom("room.duel", null));
+            // bản 27: thử thách tuần, sổ tay khám phá
+            var rr2 = New("rr2", col); HList(rr2, 18, 0, TextAnchor.MiddleLeft); LE(rr2, 600, 56);
+            LBtn(rr2, "btn_steel", L("THỬ THÁCH TUẦN", "WEEKLY CHALLENGE"), 20, 340, 56, ChallengeModal);
+            LBtn(rr2, "btn_steel", L("SỔ TAY", "NOTEBOOK"), 20, 242, 56, LoreModal);
             lobNews = Txt(col, "", 21, Amber, TextAnchor.MiddleLeft, true, "news", false); LE(lobNews, 600, 30);
             hubRoleB.Clear();
 

@@ -9,7 +9,7 @@ namespace TDM.Core
 {
     public static partial class Proto26
     {
-        public const int F_CARD = 1 << 18;
+        public const int F_CARD = 1 << 18, F_RADIO = 1 << 19, F_CARRIED = 1 << 20, F_CARRYING = 1 << 21, F_CEIL = 1 << 22; // bản 27: bộ đàm, được cõng, đang cõng, bò trên trần
         static void N(StringBuilder sb, float v) => Json.Num(sb, Proto.R2(v));
         // thùng gỗ [id, trạng thái, người bê, x, y, z, hướng]
         public static string Crates(Game G)
@@ -51,6 +51,7 @@ namespace TDM.Core
         {
             var src = G.world.src;
             if (src.code != null && (src.id == "ngau" || src.id == "ma")) o["code"] = src.code;
+            if (!string.IsNullOrEmpty(G.challenge)) o["chal"] = G.challenge; // bản 27: cho máy người chơi biết ván này là thử thách tuần
             if (G.elevs.Count > 0) o["el0"] = G.elevs.Select(e => (object)new List<object> { (double)Proto.R2(e.p.x), (double)Proto.R2(e.p.y), (double)Proto.R2(e.p.z), (double)Proto.R3(e.yaw) }).ToList();
             if (G.hatches.Count > 0) o["hc0"] = G.hatches.Select(h => (object)new List<object> { (double)Proto.R2(h.p.x), (double)Proto.R2(h.p.z) }).ToList();
             if (G.puddles.Count > 0) o["pd"] = G.puddles.Select(p => (object)new List<object> { (double)Proto.R2(p[0]), (double)Proto.R2(p[1]), (double)Proto.R2(p[2]) }).ToList();

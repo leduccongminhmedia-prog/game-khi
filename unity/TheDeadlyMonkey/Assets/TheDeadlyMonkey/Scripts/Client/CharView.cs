@@ -23,7 +23,7 @@ namespace TDM.Client
         public Char c; public string key; public Rigged rig; public RigView view; public GameObject root;
         public GameObject sling, stars, blob; Material blobMat;
         public float vyaw; bool vyawInit; public float wallOff, wallNx, wallNz; bool hasWallN;
-        float flipD, flipLeft; float headS = -1, armS = -1; public float grabFx, sawT;
+        float flipD, flipLeft; float headS = -1, armS = -1; public float grabFx, sawT; float ceilK;
         float spin, rollT, rollD = 1; TrailRenderer trail; static Material trailMat; // lộn vòng khi bị ném / lăn khi rơi xuống; vệt chém của vũ khí
         readonly GameObject[] stumps = new GameObject[2];
         public GameObject limbObj; public Transform limbPalm; // tay khỉ quái đang cầm (Gore gắn vào)
@@ -384,6 +384,10 @@ namespace TDM.Client
                 spin = 0;
                 if (rollT > 0) { rollT -= dt; float k = MathX.Clamp(1 - rollT / rollD, 0, 1); Tumble(ref pos, ref rot, vyaw, Mathf.PI * 2 * k * (2 - k), (c.r + c.h * 0.5f) * 0.6f); }
             }
+            // bản 27: quái bò trên trần thì lộn ngược, chân bám trần; khỉ được cõng thì ngả người ra trước bám vai bạn
+            ceilK += ((c.ceilT > 0 ? 1 : 0) - ceilK) * Mathf.Min(1, dt * 10);
+            if (ceilK > 0.01f) { rot = rot * Q.AxisAngle(new V3(0, 0, 1), Mathf.PI * ceilK); pos.y += (c.r * 2 + c.h) * ceilK; }
+            if (c.carried) rot = rot * Q.AxisX(0.5f);
             w.pos = pos; w.rot = rot;
             if (sling) sling.SetActive(c.gun != null);
             if (stars) { stars.SetActive(c.stunT > 0); if (c.stunT > 0) stars.transform.Rotate(0, -dt * 5 * Mathf.Rad2Deg, 0, Space.Self); }

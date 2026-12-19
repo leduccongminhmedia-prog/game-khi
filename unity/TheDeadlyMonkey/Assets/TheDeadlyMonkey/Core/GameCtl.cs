@@ -122,7 +122,7 @@ namespace TDM.Core
                     return;
                 }
             }
-            float top = (spr ? MV.sprint : MV.walk) * armsF * (c.fearT > 0 ? Tuning.RoarSlow : 1) * (c.tired ? Tuning.TiredSlow : 1);
+            float top = (spr ? MV.sprint : MV.walk) * armsF * (c.fearT > 0 ? Tuning.RoarSlow : 1) * (c.tired ? Tuning.TiredSlow : 1) * (c.piggy != null ? PIGGY_SLOW : 1);
             float sp0 = Hyp2(c.vel.x, c.vel.z);
             if (c.ground)
             {

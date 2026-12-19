@@ -114,6 +114,11 @@ namespace TDM.Client
                 mb.Add(Btn(xr, L("1 quái", "1 monster"), () => { GameRunner.offMons = 1; PaintX(); }, "opt", 18, 165, 56, false));
                 mb.Add(Btn(xr, L("2 quái", "2 monsters"), () => { GameRunner.offMons = 2; PaintX(); }, "opt", 18, 165, 56, false));
                 PaintX();
+                // bản 27: thử luật thử thách tuần
+                var cr2 = Row(p, 56, 6); var cb = new List<(Button, string)>();
+                void PaintC() { foreach (var (b, k) in cb) SetOn(b, GameRunner.offChal == k); }
+                foreach (var k in new[] { "", "toi", "nhanh", "suong", "tay" }) { var kk = k; cb.Add((Btn(cr2, k == "" ? L("Ván thường", "Normal") : Game.ChallengeName(k, I18n.En), () => { GameRunner.offChal = kk; PaintC(); }, "opt", 16, 130, 52, false), k)); }
+                PaintC();
                 var modes = new List<(string, string, string)>(); foreach (var m in Catalog.Modes) modes.Add((m.id, m.name, m.nameEn));
                 Line("Chế độ", "Mode", "mode", modes.ToArray());
                 Paint();

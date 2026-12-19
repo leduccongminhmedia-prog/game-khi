@@ -25,13 +25,16 @@ namespace TDM.Client
                 {
                     t.wrapMode = TextureWrapMode.Repeat; t.anisoLevel = Platform.Mobile ? 1 : 4;
                     // bản 24: điện thoại nén ảnh vân mô hình (ETC2/ASTC tuỳ máy) và bỏ bản sao trong RAM: ít bộ nhớ, đỡ băng thông GPU
-                    if (Platform.Mobile) { try { t.Compress(false); } catch { } t.Apply(false, true); }
+                    // bản 27: chỉ nén khi hai cạnh là luỹ thừa của 2 (mọi tầng mipmap đều chia hết cho 4); ảnh 2048x1536 có tầng 8x6 làm ETC báo lỗi đỏ
+                    if (Platform.Mobile) { if (CanCompress(t)) t.Compress(false); t.Apply(false, true); }
                     tex[i] = t;
                 }
             }
             meshes = new Mesh[m.meshes.Count];
             for (int i = 0; i < meshes.Length; i++) meshes[i] = BuildMesh(m.meshes[i]);
         }
+        static bool Pow2(int n) => n >= 4 && (n & (n - 1)) == 0;
+        public static bool CanCompress(Texture2D t) => Pow2(t.width) && Pow2(t.height);
         // một GMesh -> một Mesh, mỗi primitive là một submesh
         Mesh BuildMesh(GMesh gm)
         {

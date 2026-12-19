@@ -18,7 +18,7 @@ namespace TDM.Client
         bool UseMap26(string id, string code)
         {
             if (id != "ngau" && id != "ma") { if (levelRand?.root) levelRand.root.SetActive(false); return false; }
-            if (string.IsNullOrEmpty(code) || !Level2.Decode(code, out var cells, out var seed)) { seed = Level2.NewSeed(); cells = Level2.RandomLayout(seed); code = Level2.Encode(cells, seed); }
+            if (string.IsNullOrEmpty(code) || !Level2.Decode(code, out var cells, out var seed)) { seed = Level2.NewSeed(); cells = Level2.RandomLayout(seed, id == "ngau"); code = Level2.Encode(cells, seed); }
             if (randCode != code || levelRand == null)
             {
                 if (levelRand?.root) Object.Destroy(levelRand.root);
@@ -143,6 +143,7 @@ namespace TDM.Client
         // bản 26: hiệu ứng cho sự kiện mới (bụi gỗ, gạch vụn, khói, nước bắn); trả về true khi đã xử lý xong
         bool One26(Ev e, Char P)
         {
+            if (One27(e, P)) return true;
             switch (e.type)
             {
                 case "crate":

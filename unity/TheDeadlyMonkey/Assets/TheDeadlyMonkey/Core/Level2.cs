@@ -22,8 +22,16 @@ namespace TDM.Core
 
     public static class Level2
     {
-        public const int CW = 7, CH = 5, N = CW * CH;
-        public const float S = 14, CEIL = 6.5f, T = 0.5f, O = 1, HX = CW * S / 2, HZ = CH * S / 2;
+        // bản 27: lưới 7 x 5 (map tự xếp, mã TDM1) hoặc 9 x 6 (Mê cung ngẫu nhiên rộng hơn, mã TDM2).
+        // Cỡ lưới đang dùng giữ riêng cho từng luồng (máy chủ dựng map trước ở luồng nền), mặc định 7 x 5.
+        [ThreadStatic] static int bigT;
+        public const int CW0 = 7, CH0 = 5, CW1 = 9, CH1 = 6;
+        public static int CW => bigT == 1 ? CW1 : CW0; public static int CH => bigT == 1 ? CH1 : CH0; public static int N => CW * CH;
+        public const float S = 14, CEIL = 6.5f, T = 0.5f, O = 1, TRIM = 0.16f;
+        static float HX => CW * S / 2; static float HZ => CH * S / 2;
+        public static bool IsBig(int[] c) => c != null && c.Length == CW1 * CH1;
+        // đặt cỡ lưới theo bảng phòng (35 ô hay 54 ô) trong lúc làm việc, xong trả lại cỡ cũ
+        struct Dims : IDisposable { readonly int old; public Dims(bool big) { old = bigT; bigT = big ? 1 : 0; } public void Dispose() { bigT = old; } }
         public const int NONE = 0, OPEN = 1, PILLAR = 2, MAZE = 3, OFFICE = 4, STORE = 5, LEAK = 6, BARS = 7, PODS = 8, EXIT = 9, ELEV = 10, HATCH = 11, CUB = 12, MON = 13, POWER = 14, SMOKE = 15;
         public const string RandName = "Mê cung", CustomName = "Bản đồ tự làm";
         // tên các loại phòng (trình xếp bản đồ dùng)
@@ -42,11 +50,12 @@ namespace TDM.Core
         const string B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
         public static string Encode(int[] cells, uint seed)
         {
+            using var dm = new Dims(IsBig(cells));
             var b = new byte[1 + 3 + (N + 1) / 2 + 1];
-            b[0] = 1; b[1] = (byte)(seed & 255); b[2] = (byte)((seed >> 8) & 255); b[3] = (byte)((seed >> 16) & 255);
+            b[0] = (byte)(bigT == 1 ? 2 : 1); b[1] = (byte)(seed & 255); b[2] = (byte)((seed >> 8) & 255); b[3] = (byte)((seed >> 16) & 255);
             for (int k = 0; k < N; k++) { int v = Math.Max(0, Math.Min(15, cells[k])); b[4 + k / 2] |= (byte)(k % 2 == 0 ? v : v << 4); }
             byte x = 0x5A; for (int i = 0; i < b.Length - 1; i++) x = (byte)((x * 31 + b[i]) & 255); b[b.Length - 1] = x;
-            var sb = new StringBuilder("TDM1"); int acc = 0, bits = 0;
+            var sb = new StringBuilder(bigT == 1 ? "TDM2" : "TDM1"); int acc = 0, bits = 0;
             foreach (var v in b) { acc = (acc << 8) | v; bits += 8; while (bits >= 5) { bits -= 5; sb.Append(B32[(acc >> bits) & 31]); } }
             if (bits > 0) sb.Append(B32[(acc << (5 - bits)) & 31]);
             var o = new StringBuilder();
@@ -58,10 +67,11 @@ namespace TDM.Core
             cells = null; seed = 0; if (string.IsNullOrEmpty(code) || code.Length > 80) return false;
             var s = new StringBuilder();
             foreach (char ch in code.ToUpperInvariant()) { char c = ch == 'O' ? '0' : ch == 'I' || ch == 'L' ? '1' : ch; if (char.IsLetterOrDigit(c)) s.Append(c); }
-            var str = s.ToString(); if (!str.StartsWith("TDM1")) return false; str = str.Substring(4);
+            var str = s.ToString(); if (!str.StartsWith("TDM1") && !str.StartsWith("TDM2")) return false; bool big = str[3] == '2'; str = str.Substring(4);
+            using var dm = new Dims(big);
             var bytes = new List<byte>(); int acc = 0, bits = 0;
             foreach (char c in str) { int v = B32.IndexOf(c); if (v < 0) return false; acc = (acc << 5) | v; bits += 5; if (bits >= 8) { bits -= 8; bytes.Add((byte)((acc >> bits) & 255)); } }
-            int need = 1 + 3 + (N + 1) / 2 + 1; if (bytes.Count < need || bytes[0] != 1) return false;
+            int need = 1 + 3 + (N + 1) / 2 + 1; if (bytes.Count < need || bytes[0] != (big ? 2 : 1)) return false;
             byte x = 0x5A; for (int i = 0; i < need - 1; i++) x = (byte)((x * 31 + bytes[i]) & 255); if (x != bytes[need - 1]) return false;
             seed = (uint)(bytes[1] | bytes[2] << 8 | bytes[3] << 16);
             cells = new int[N]; for (int k = 0; k < N; k++) { int v = bytes[4 + k / 2]; cells[k] = k % 2 == 0 ? v & 15 : v >> 4; }
@@ -69,8 +79,9 @@ namespace TDM.Core
         }
 
         // ---------------- xếp ngẫu nhiên (mỗi ván một kiểu)
-        public static int[] RandomLayout(uint seed)
+        public static int[] RandomLayout(uint seed, bool big = false)
         {
+            using var dm = new Dims(big);
             var r = new Prng(seed ^ 0x51ED270Bu); var c = new int[N];
             int[] pool = { OPEN, OPEN, PILLAR, PILLAR, MAZE, MAZE, OFFICE, OFFICE, STORE, STORE, LEAK, BARS, PODS, PODS, SMOKE };
             for (int k = 0; k < N; k++) c[k] = pool[r.I(pool.Length)];
@@ -83,8 +94,8 @@ namespace TDM.Core
             c[Idx(CW - 1 - ci, Math.Clamp(CH - 1 - cj + (r.P(0.5f) ? 0 : (cj == 0 ? -1 : 1)), 0, CH - 1))] = EXIT;
             c[Idx(Math.Clamp(CW / 2 + (r.P(0.5f) ? 1 : -1), 0, CW - 1), CH - 1 - cj)] = ELEV;
             c[Idx(r.P(0.5f) ? 1 : CW - 2, Math.Clamp(cj == 0 ? CH - 2 : 1, 0, CH - 1))] = HATCH;
-            // 3 cầu dao rải đều
-            int[][] pw = { new[] { CW - 1 - ci, cj }, new[] { ci, CH - 1 - cj }, new[] { CW / 2, cj } };
+            // 3 cầu dao rải đều (map rộng thêm 1 cái ở giữa cạnh kia)
+            int[][] pw = big ? new[] { new[] { CW - 1 - ci, cj }, new[] { ci, CH - 1 - cj }, new[] { CW / 2, cj }, new[] { CW / 2 - 2, CH - 1 - cj } } : new[] { new[] { CW - 1 - ci, cj }, new[] { ci, CH - 1 - cj }, new[] { CW / 2, cj } };
             foreach (var p in pw) { int k = Idx(p[0], p[1]); if (c[k] != CUB && c[k] != EXIT && c[k] != ELEV && c[k] != MON) c[k] = POWER; }
             return c;
         }
@@ -93,6 +104,7 @@ namespace TDM.Core
         // ---------------- kiểm tra map tự làm (trình xếp bản đồ hiện lỗi này)
         public static string Problem(int[] c, bool en)
         {
+            using var dm = new Dims(IsBig(c));
             int rooms = 0; foreach (var v in c) if (v != NONE) rooms++;
             if (rooms < 6) return en ? "Place at least 6 rooms." : "Cần ít nhất 6 phòng.";
             var comp = Biggest(c); int nc = 0; foreach (var b in comp) if (b) nc++;
@@ -130,14 +142,15 @@ namespace TDM.Core
         }
 
         // ---------------- dựng map từ bảng loại phòng
-        public static MapSource BuildRandom(uint seed) { var S0 = Build(RandomLayout(seed), seed, false); return S0; }
+        public static MapSource BuildRandom(uint seed) { var S0 = Build(RandomLayout(seed, true), seed, false); return S0; }
         public static MapSource Build(int[] cells0, uint seed, bool custom)
         {
+            using var dm = new Dims(IsBig(cells0));
             var c = (int[])cells0.Clone();
             // chỉ giữ cụm phòng lớn nhất; quá ít phòng thì dùng map ngẫu nhiên
             var keep = Biggest(c); int rooms = 0;
             for (int k = 0; k < N; k++) { if (!keep[k]) c[k] = NONE; if (c[k] != NONE) rooms++; }
-            if (rooms < 4) { c = RandomLayout(seed); custom = false; }
+            if (rooms < 4) { c = RandomLayout(seed, bigT == 1); custom = false; }
             var r = new Prng(seed * 2654435761u ^ 0xA5A5u);
             int cub = Array.IndexOf(c, CUB);
             if (cub < 0) { int best = int.MaxValue; for (int k = 0; k < N; k++) if (c[k] != NONE && (k % CW) + (k / CW) < best) { best = (k % CW) + (k / CW); cub = k; } c[cub] = CUB; }
@@ -187,6 +200,8 @@ namespace TDM.Core
                 {
                     if (s1 - s0 < 0.02f) return; float m = (s0 + s1) / 2, l = s1 - s0;
                     if (alongX) box(m, y, line, l, hh, T, "l0paper", noTop: y + hh >= CEIL - 0.01f); else box(line, y, m, T, hh, l, "l0paper", noTop: y + hh >= CEIL - 0.01f);
+                    // bản 27: nẹp chân tường gỗ sẫm (chỉ là hình, không va chạm)
+                    if (y < 0.01f) { if (alongX) box(m, 0, line, l, TRIM, T + 0.05f, "trim", collide: false); else box(line, 0, m, T + 0.05f, TRIM, l, "trim", collide: false); }
                 }
                 if (w <= 0) { seg(a, b, 0, CEIL); return; }
                 seg(a, off - w / 2, 0, CEIL); seg(off + w / 2, b, 0, CEIL); seg(off - w / 2, off + w / 2, h, CEIL - h);
@@ -211,7 +226,7 @@ namespace TDM.Core
                     }
                 }
             // ---- ô trống: khối đặc cao tới trần
-            for (int k = 0; k < N; k++) if (c[k] == NONE) box(CX(k), 0, CZ(k), S, CEIL, S, "l0paper", noTop: true);
+            for (int k = 0; k < N; k++) if (c[k] == NONE) { box(CX(k), 0, CZ(k), S, CEIL, S, "l0paper", noTop: true); box(CX(k), 0, CZ(k), S + 0.05f, TRIM, S + 0.05f, "trim", collide: false); }
             // ---- tường bao và cửa ra (phòng chờ 6 m bên ngoài như Tầng 0)
             float EW = 4f, EH = 4.2f;
             var holes = new List<(int side, float c)>();
@@ -230,6 +245,7 @@ namespace TDM.Core
                 {
                     if (b - a < 0.02f) return;
                     if (zs) box((a + b) / 2, y, line, b - a, hh, O, "l0paper", noTop: true); else box(line, y, (a + b) / 2, O, hh, b - a, "l0paper", noTop: true);
+                    if (y < 0.01f) { if (zs) box((a + b) / 2, 0, line, b - a, TRIM, O + 0.05f, "trim", collide: false); else box(line, 0, (a + b) / 2, O + 0.05f, TRIM, b - a, "trim", collide: false); }
                 }
                 foreach (float hc in hs)
                 {

@@ -31,6 +31,21 @@ namespace TDM.Client
             R.Add((new Regex("^(.+) húc sập một bức tường mỏng!$"), "{1} smashed through a thin wall!"));
             R.Add((new Regex("^(.+) cạy được nắp cống! Nhảy xuống để thoát\\.$"), "{1} pried the sewer hatch open! Drop in to escape."));
             R.Add((new Regex("^Bản đồ chưa chơi được: (.+)$"), "This map isn't playable yet: {1}"));
+            // bản 27
+            R.Add((new Regex("^(.+) chuyền (.+) cho (.+)\\.$"), "{1} handed {2} over to {3}."));
+            D["NHẶT BỘ ĐÀM: NÓI ĐƯỢC VỚI ĐỒNG ĐỘI Ở XA CÓ BỘ ĐÀM"] = "GOT A WALKIE-TALKIE: TALK TO FAR TEAMMATES WHO HAVE ONE";
+            D["ĐANG BÒ TRÊN TRẦN: ĐÁNH HOẶC NHẢY ĐỂ RƠI XUỐNG TÓM KHỈ"] = "ON THE CEILING: ATTACK OR JUMP TO DROP ON A CUB";
+            D["DÍNH BẪY DÁN! ĐỨNG IM 2 GIÂY"] = "GLUE TRAP! STUCK FOR 2 SECONDS";
+            R.Add((new Regex("^ĐANG CÕNG (.+): DÙNG ĐỂ ĐẶT XUỐNG$"), "CARRYING {1}: USE TO PUT DOWN"));
+            R.Add((new Regex("^ĐƯỢC (.+) CÕNG: NHẢY ĐỂ XUỐNG$"), "{1} IS CARRYING YOU: JUMP TO GET DOWN"));
+            R.Add((new Regex("^NHẶT TRANG SỔ TAY: (.+)$"), "NOTEBOOK PAGE: {1}"));
+            R.Add((new Regex("^ĐÃ GIẢ GIỌNG (.+) KÊU CỨU$"), "FAKED {1} CALLING FOR HELP"));
+            R.Add((new Regex("^(.+) cõng (.+) chạy!$"), "{1} is carrying {2} to safety!"));
+            R.Add((new Regex("^(.+): Cứu tôi!$"), "{1}: Help me!"));
+            R.Add((new Regex("^(.+) từ trên trần rơi xuống tóm gọn (.+)!$"), "{1} dropped from the ceiling and grabbed {2}!"));
+            R.Add((new Regex("^(.+) dính bẫy dán, hét toáng lên!$"), "{1} is stuck in a glue trap and screaming!"));
+            R.Add((new Regex("^Sổ tay: nhặt được trang \"(.+)\"$"), "Notebook: found the page \"{1}\""));
+            R.Add((new Regex("^Hoàn thành thử thách tuần \"(.+)\": nhận lông riêng!$"), "Weekly challenge \"{1}\" done: exclusive fur unlocked!"));
         }
     }
 }

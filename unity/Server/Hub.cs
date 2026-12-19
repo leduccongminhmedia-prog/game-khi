@@ -319,7 +319,7 @@ public partial class Hub
                     if (x.Dead) continue; long to = x.user.id;
                     if (to != u.id)
                     {
-                        if (Blocked(u.id, to) || !r.CanHear(u.id, to)) continue;
+                        if (Blocked(u.id, to) || !r.CanHear(u.id, to) || !r.InRange(u.id, to, Room.CHAT_RANGE)) continue;
                         if (!quick && x.user.agegrp != "adult" && !IsFriend(u.id, to)) continue;
                     }
                     x.conn.SendRaw(msg);
@@ -335,7 +335,7 @@ public partial class Hub
                 double bestScore = double.MaxValue;
                 foreach (var r in rooms.Values)
                 {
-                    if (r.priv || r.state != "lobby" || r.Size >= Proto.ROOM_MAX || r.members.Keys.Any(id => Blocked(id, u.id))) continue;
+                    if (r.priv || r.chal != null || r.state != "lobby" || r.Size >= Proto.ROOM_MAX || r.members.Keys.Any(id => Blocked(id, u.id))) continue;
                     double gap = Math.Abs(r.AvgRp() - u.rp), score = Math.Max(0, gap - 150) / 50.0 - r.Size;
                     if (gap > 600) continue; // lệch quá xa thì mở phòng mới
                     if (score < bestScore) { bestScore = score; best = r; }
@@ -426,7 +426,7 @@ public partial class Hub
                 return new JObj { ["ok"] = $"Đã kết thúc mùa {Season() - 1}. {n} người nhận quà, điểm hạng đã hạ về gần 1000." };
             },
         };
-        AddHandlers15(); AddHandlersMeta(); AddHandlers26();
+        AddHandlers15(); AddHandlersMeta(); AddHandlers26(); AddHandlers27();
     }
     // ---------------- bản 14: mùa giải, thông báo, sự kiện (giữ trong bảng meta của cơ sở dữ liệu)
     static object contentObj; static object ContentObj() => contentObj ??= (Content.Raw != null && Json.TryParse(Content.Raw, out var o) ? o : null);

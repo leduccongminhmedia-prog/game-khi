@@ -12,7 +12,7 @@ namespace TDM.Core
         public const float DT = 1f / 60f;
         public World world;
         public string mode, role, diff;
-        public float t, left, releaseT = 7;
+        public float t, left, releaseT = 12; // bản 27: khỉ được chạy trước 12 giây (trước là 7) cho ván dài hơn
         public bool over; public string overWin, overWhy; public float overAt;
         public List<Char> chars = new List<Char>();
         public List<Ev> ev = new List<Ev>();
@@ -181,7 +181,7 @@ namespace TDM.Core
                 foreach (var p in Spread(nav, mReach, Tuning.Breakers, 22, k => monkeyReach[k] != 0 && nav.Y[k] < 0.5f)) tasks.Add(new TaskStation { p = p });
             }
             Init11(nav, monkeyReach);
-            Init26(nav, monkeyReach);
+            Init26(nav, monkeyReach); Init27(nav, monkeyReach);
             foreach (var c in chars) { int k = nav.Nearest(c.pos.WithY(c.pos.y + 0.5f), 6); if (k >= 0) c.pos.y = MathF.Max(c.pos.y, nav.Y[k] + 0.02f); }
             var md = Catalog.Mode(mode);
             Feed(md.name + ": " + md.desc, "sys");
@@ -254,7 +254,7 @@ namespace TDM.Core
                 if (!c.alive || c.escaped || c.thrown || c.hideIn >= 0) continue;
                 if (c.bot) { if (c.monster) AiHunter(c, dt); else AiMonkey(c, dt); }
             }
-            Step11(dt); Step14(dt); Step15(dt); Step26(dt);
+            Step11(dt); Step14(dt); Step15(dt); Step26(dt); Step27(dt);
             foreach (var c in chars)
             {
                 if (!c.alive || c.escaped) continue;
@@ -263,9 +263,10 @@ namespace TDM.Core
                 Tick(ref c.roarCd, dt); Tick(ref c.fearT, dt); Tick(ref c.spotT, dt); Tick(ref c.roarT, dt); Tick(ref c.workT, dt); Tick(ref c.fireCd, dt); Tick(ref c.invulnT, dt); Tick(ref c.climbCd, dt); Tick(ref c.leapT, dt); Tick(ref c.mantleT, dt);
                 Tick(ref c.emoteT, dt); Tick(ref c.ripT, dt); Tick(ref c.slashT, dt); Tick(ref c.slashCd, dt); Tick(ref c.wallJumpT, dt); Tick(ref c.vaultT, dt);
                 Tick(ref c.dashT, dt); Tick(ref c.dashCd, dt); Tick(ref c.flipT, dt); Tick(ref c.tauntCd, dt); Tick(ref c.climbBoostT, dt); Tick(ref c.glideT, dt); Tick(ref c.ripCd, dt); Tick(ref c.rescueT, dt); Tick(ref c.grabT, dt);
-                if (c.grabbedBy != null || c.thrown || c.hideIn >= 0) continue;
+                if (c.grabbedBy != null || c.thrown || c.hideIn >= 0 || c.piggyBy != null) continue;
                 if (c.isPlayer) Buffer(c, dt);
                 if (!c.monster) CtlMonkey(c, dt); else CtlHunter(c, dt);
+                if (c.ceilT > 0) CeilMove(c, dt); // bản 27: quái bò trên trần
                 // chuột trái: quái chém (trúng khỉ là nát xác), khỉ đấm vào không khí
                 if (c.inp.slash && c.slashCd <= 0 && c.holding == null && c.stunT <= 0 && !(c.ripT > 0) && !(c.monster && !c.infected && releaseT > 0)) Swing(c);
                 if (c.slashPend > 0) { c.slashPend -= dt; if (c.slashPend <= 0) SlashHit(c); }
@@ -277,8 +278,8 @@ namespace TDM.Core
             // vật lý: di chuyển, tách nhau, rồi va chạm tường
             foreach (var c in chars)
             {
-                if (!c.alive || c.escaped || c.grabbedBy != null || c.thrown || c.hideIn >= 0) continue;
-                if (!c.climbing && c.swing < 0) c.vel.y -= Tuning.Gravity * dt * (c.glideT > 0 ? 0.35f : 1);
+                if (!c.alive || c.escaped || c.grabbedBy != null || c.thrown || c.hideIn >= 0 || c.piggyBy != null) continue;
+                if (!c.climbing && c.swing < 0 && c.ceilT <= 0) c.vel.y -= Tuning.Gravity * dt * (c.glideT > 0 ? 0.35f : 1);
                 if (c.vel.y < -20) c.vel.y = -20;
                 int sub = Math.Min(4, (int)MathF.Ceiling(c.vel.Length * dt / (c.r * 0.7f)));
                 if (sub > 1) for (int i = 1; i < sub; i++) { c.pos += c.vel * (dt / sub); world.Collide(c); }
@@ -287,7 +288,7 @@ namespace TDM.Core
             Separate();
             foreach (var c in chars)
             {
-                if (!c.alive || c.escaped || c.grabbedBy != null || c.thrown || c.hideIn >= 0) continue;
+                if (!c.alive || c.escaped || c.grabbedBy != null || c.thrown || c.hideIn >= 0 || c.piggyBy != null) continue;
                 bool wasG = c.ground; float vy = c.vel.y;
                 world.Collide(c);
                 if (!wasG && c.ground && vy < -3) { c.landT = 0.22f; c.landV = MathF.Min(1, -vy / 14); if (c.monster && vy < -7) Sfx("thud", c.pos); else if (vy < -6) Sfx("land", c.pos); }
@@ -302,7 +303,7 @@ namespace TDM.Core
             Grabs();
             HoldKills(dt);
             TickBodies(dt);
-            TickCrates(dt); Post26(dt);
+            TickCrates(dt); Post26(dt); Post27(dt);
             Flights(dt);
             Items(dt);
             Post11();
@@ -358,10 +359,10 @@ namespace TDM.Core
             var cs = chars;
             for (int i = 0; i < cs.Count; i++)
             {
-                var a = cs[i]; if (!a.alive || a.escaped || a.grabbedBy != null || a.thrown || a.hideIn >= 0) continue;
+                var a = cs[i]; if (!a.alive || a.escaped || a.grabbedBy != null || a.thrown || a.hideIn >= 0 || a.piggyBy != null) continue;
                 for (int j = i + 1; j < cs.Count; j++)
                 {
-                    var b = cs[j]; if (!b.alive || b.escaped || b.grabbedBy != null || b.thrown || b.hideIn >= 0) continue;
+                    var b = cs[j]; if (!b.alive || b.escaped || b.grabbedBy != null || b.thrown || b.hideIn >= 0 || b.piggyBy != null) continue;
                     if (a.holding == b || b.holding == a) continue;
                     float dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, R = a.r + b.r;
                     if (MathF.Abs(dx) > R || MathF.Abs(dz) > R) continue;

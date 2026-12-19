@@ -129,7 +129,7 @@ namespace TDM.Client
             ["drop"] = new[] { "Bỏ ná", "Drop" }, ["spec"] = new[] { "Đổi người", "Switch" }, ["run"] = new[] { "Chạy", "Run" }, ["use"] = new[] { "Nhặt · Sửa", "Use" },
             ["wave"] = new[] { "Vẫy tay", "Wave" }, ["view"] = new[] { "Góc nhìn", "View" }, ["pause"] = new[] { "", "" }, ["chat"] = new[] { "Chat", "Chat" }, ["voice"] = new[] { "Nói", "Talk" },
             ["light"] = new[] { "Đèn pin", "Flashlight" }, ["smoke"] = new[] { "Bom khói", "Smoke" }, ["bandage"] = new[] { "Băng", "Bandage" }, ["hide"] = new[] { "Trốn", "Hide" },
-            ["unhide"] = new[] { "Ra ngoài", "Get out" }, ["open"] = new[] { "Mở tủ", "Open" }, ["ping"] = new[] { "Quái ở đây", "Monster here" }, ["skill"] = new[] { "Kỹ năng", "Skill" }, ["skill_sense"] = new[] { "Đánh hơi", "Sniff" }, ["skill_invis"] = new[] { "Tàng hình", "Vanish" }, ["skill_trap"] = new[] { "Đặt bẫy", "Trap" }, ["emo"] = new[] { "Biểu cảm", "Emote" },
+            ["unhide"] = new[] { "Ra ngoài", "Get out" }, ["open"] = new[] { "Mở tủ", "Open" }, ["ping"] = new[] { "Báo hiệu", "Ping" }, ["lure"] = new[] { "Giả giọng", "Fake call" }, ["help"] = new[] { "Kêu cứu", "Call help" }, ["carry"] = new[] { "Cõng bạn", "Carry" }, ["putdown"] = new[] { "Đặt xuống", "Put down" }, ["skill"] = new[] { "Kỹ năng", "Skill" }, ["skill_sense"] = new[] { "Đánh hơi", "Sniff" }, ["skill_invis"] = new[] { "Tàng hình", "Vanish" }, ["skill_trap"] = new[] { "Bẫy dán", "Glue trap" }, ["emo"] = new[] { "Biểu cảm", "Emote" },
             // bản 26
             ["crate"] = new[] { "Bê thùng", "Lift crate" }, ["place"] = new[] { "Đặt thùng", "Put down" }, ["pry"] = new[] { "Cạy nắp", "Pry open" }, ["call"] = new[] { "Gọi thang", "Call lift" }, ["lockx"] = new[] { "Khoá lối", "Lock exit" }, ["breakw"] = new[] { "Phá tường", "Break wall" },
         };
@@ -266,7 +266,7 @@ namespace TDM.Client
                 if (kv.Key == "stick") { tPad.home = (t.pos + new Vector2(v.x, v.y)) * hk; tPad.radius = 88 * v.z / 100f * hk; tPad.knob.sizeDelta = Vector2.one * 107 * v.z / 100f * hk; }
             }
         }
-        static bool NearPick(Game G, Char p) { foreach (var k in G.pickups) if (k.on && (k.kind != 0 ? p.item == 0 : p.gun == null) && Near(p, k.p, 1.6f, 1.3f)) return true; foreach (var s in G.tasks) if (!s.done && Near(p, s.p, 1.9f)) return true; return false; }
+        static bool NearPick(Game G, Char p) { foreach (var k in G.pickups) if (k.on && k.kind < PickK.Radio && (k.kind != 0 ? p.item == 0 : p.gun == null) && Near(p, k.p, 1.6f, 1.3f)) return true; foreach (var s in G.tasks) if (!s.done && Near(p, s.p, 1.9f)) return true; return false; }
         // hiện / ẩn từng nút theo vai và tình huống (gọi mỗi khung lúc đang chơi)
         void TickTouch(Game G)
         {
@@ -314,7 +314,10 @@ namespace TDM.Client
             }
             bool it = free && !mon && p.item != 0;
             Show(tItem, it); if (it) TSet(tItem, p.item == ItemK.Light ? "light" : p.item == ItemK.Smoke ? "smoke" : "bandage");
-            Show(tPing, alive && !mon && !held); if (!mon) tPing.Cd(p.pingCd / Tuning.PingCd);
+            // bản 27: khỉ: báo quái / đánh dấu đồ / kêu cứu (cả khi đang bị tóm); quái: giả giọng khỉ kêu cứu
+            Show(tPing, alive && !hid && !(mon && (hold || p.infected)));
+            if (!mon) { tPing.Cd(p.pingCd / Tuning.PingCd); TSet(tPing, "ping", held || Game.Weak(p) || p.stunT > 0.3f ? "help" : "ping"); }
+            else { tPing.Cd(p.lureCd / Game.LURE_CD); TSet(tPing, "ping", "lure"); }
             Show(tWave, free && !hold && carry == null); Show(tView, alive);
             Show(tChat, R.online); Show(tVoice, R.online && room != null && Net.Adult);
             tVoice.SetOn(tVoice.held);

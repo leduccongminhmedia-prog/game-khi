@@ -9,9 +9,9 @@ namespace TDM.Core
         public const string MonsterName = "Quái Khỉ";
         public static ModeDef[] Modes =
         {
-            new ModeDef { id = "song", name = "Sống sót", nameEn = "Survival", time = 210, door = 75, desc = "Bật đủ 3 cầu dao là cửa thoát mở ngay, rồi chạy ra. Không kịp thì cửa tự mở khi còn 75 giây.", descEn = "Flip all 3 breakers and the exit opens at once, then run out. Otherwise it opens by itself with 75 seconds left." },
-            new ModeDef { id = "nhiem", name = "Lây nhiễm", nameEn = "Infection", time = 180, desc = "Khỉ bị bắt hoá thành quái và đi săn cùng. Còn một con sống đến hết giờ là thắng.", descEn = "Caught cubs turn into monsters and hunt too. One cub alive at the end wins." },
-            new ModeDef { id = "thoat", name = "Chạy trốn", nameEn = "Escape", time = 270, desc = "Sửa 4 trạm điện, tìm chìa khoá mang tới cổng, rồi chạy ra ngoài.", descEn = "Fix 4 power stations, bring the key to a gate, then run out." },
+            new ModeDef { id = "song", name = "Sống sót", nameEn = "Survival", time = 300, door = 100, desc = "Bật đủ 3 cầu dao là cửa thoát mở ngay, rồi chạy ra. Không kịp thì cửa tự mở khi còn 100 giây.", descEn = "Flip all 3 breakers and the exit opens at once, then run out. Otherwise it opens by itself with 100 seconds left." },
+            new ModeDef { id = "nhiem", name = "Lây nhiễm", nameEn = "Infection", time = 240, desc = "Khỉ bị bắt hoá thành quái và đi săn cùng. Còn một con sống đến hết giờ là thắng.", descEn = "Caught cubs turn into monsters and hunt too. One cub alive at the end wins." },
+            new ModeDef { id = "thoat", name = "Chạy trốn", nameEn = "Escape", time = 360, desc = "Sửa 4 trạm điện, tìm chìa khoá mang tới cổng, rồi chạy ra ngoài.", descEn = "Fix 4 power stations, bring the key to a gate, then run out." },
         };
         public static ModeDef Mode(string id) { foreach (var m in Modes) if (m.id == id) return m; return Modes[0]; }
 
@@ -26,6 +26,11 @@ namespace TDM.Core
             new Item { id = "ngay7", name = "Huyền thoại", nameEn = "Legend", c = 0xb0302a, gift = "login7" },
             new Item { id = "khoidau", name = "Tân binh", nameEn = "Rookie", c = 0x4a7a3a, gift = "starter" },
             new Item { id = "banbe", name = "Bạn thân", nameEn = "Best buddy", c = 0xd77fb0, gift = "ref" },
+            // bản 27: lông thưởng thử thách tuần (thắng một ván thử thách của luật đó)
+            new Item { id = "tt_toi", name = "Bóng đêm", nameEn = "Pitch black", c = 0x1a1d2e, gift = "challenge" },
+            new Item { id = "tt_nhanh", name = "Tia chớp", nameEn = "Lightning", c = 0x3aa0e8, gift = "challenge" },
+            new Item { id = "tt_suong", name = "Sương mù", nameEn = "Mist", c = 0xa8b4bc, gift = "challenge" },
+            new Item { id = "tt_tay", name = "Tay không", nameEn = "Bare hands", c = 0xc0603a, gift = "challenge" },
             new Item { id = "s_bac", name = "Bạc mùa giải", nameEn = "Season Silver", c = 0xb8bcc4, award = "bac" },
             new Item { id = "s_vang", name = "Vàng mùa giải", nameEn = "Season Gold", c = 0xe2b23c, award = "vang" },
             new Item { id = "s_kc", name = "Kim cương mùa giải", nameEn = "Season Diamond", c = 0x6fe3ff, award = "kc" },

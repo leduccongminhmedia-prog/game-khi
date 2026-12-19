@@ -219,13 +219,13 @@ namespace TDM.Client
         {
             code = (code ?? "").Trim();
             if (code.StartsWith("ma:")) code = code.Substring(3);
-            if (!Level2.Decode(code, out var c, out var sd)) { if (mkMsg) { mkMsg.text = L("Mã bản đồ không đúng.", "That map code isn't valid."); mkMsg.color = Theme.Red; } return; }
+            if (!Level2.Decode(code, out var c, out var sd) || c.Length != Level2.N) { if (mkMsg) { mkMsg.text = L("Mã bản đồ không đúng.", "That map code isn't valid."); mkMsg.color = Theme.Red; } return; }
             mk = c; mkSeed = sd; PaintMk();
         }
         public void OpenMapMaker(string from)
         {
             mkFrom = from; CloseModal();
-            if (!string.IsNullOrEmpty(myMapCode) && Level2.Decode(myMapCode, out var c, out var sd)) { mk = c; mkSeed = sd; }
+            if (!string.IsNullOrEmpty(myMapCode) && Level2.Decode(myMapCode, out var c, out var sd) && c.Length == Level2.N) { mk = c; mkSeed = sd; }
             else if (System.Array.TrueForAll(mk, x => x == Level2.NONE)) { mkSeed = Level2.NewSeed(); mk = Level2.RandomLayout(mkSeed); }
             Show("mapmk"); PaintMk(); RefreshSavedMaps();
         }

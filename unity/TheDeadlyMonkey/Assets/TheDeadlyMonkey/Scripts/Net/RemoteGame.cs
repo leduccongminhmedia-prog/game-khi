@@ -60,6 +60,7 @@ namespace TDM.Client
             G.world.blockers.RemoveAll(b => b.kind == 2 || b.kind == 4); G.crates.Clear(); G.elevs.Clear(); G.hatches.Clear(); G.puddles.Clear();
             G.cardOn = false; G.cardBy = null; G.traitorC = null; G.scents.Clear(); G.hazes.Clear();
             foreach (var c in G.chars) { c.traitor = false; c.card = false; c.crate = -1; }
+            G.challenge = Json.S(init.GetValueOrDefault("chal")); // bản 27
             var el = Json.A(init.GetValueOrDefault("el0")); if (el != null) foreach (var o in el) { var a = Json.A(o); if (a != null && a.Count >= 4) G.AddElev(new V3(Json.F(a[0]), Json.F(a[1]), Json.F(a[2])), Json.F(a[3])); }
             var hc = Json.A(init.GetValueOrDefault("hc0")); if (hc != null) foreach (var o in hc) { var a = Json.A(o); if (a != null && a.Count >= 2) G.hatches.Add(new Hatch { p = new V3(Json.F(a[0]), 0, Json.F(a[1])) }); }
             var pd = Json.A(init.GetValueOrDefault("pd")); if (pd != null) foreach (var o in pd) { var a = Json.A(o); if (a != null && a.Count >= 3) G.puddles.Add(new[] { Json.F(a[0]), Json.F(a[1]), Json.F(a[2]) }); }
@@ -208,6 +209,7 @@ namespace TDM.Client
             c.hideIn = (int)At(a, 36) - 1; c.blindT = At(a, 37); c.invisT = At(a, 38); if (c != G.player) c.item = (int)At(a, 39); c.emoteId = (int)At(a, 40); c.senseT = At(a, 41);
             c.vel = new V3(At(a, 5), At(a, 6), At(a, 7));
             c.card = (f & Proto26.F_CARD) != 0;
+            c.radio = (f & Proto26.F_RADIO) != 0; c.carried = (f & Proto26.F_CARRIED) != 0; c.carrying = (f & Proto26.F_CARRYING) != 0; c.ceilT = (f & Proto26.F_CEIL) != 0 ? 1 : 0; // bản 27
         }
 
         static float Ang(float a, float b, float t) { float d = (b - a) % (Mathf.PI * 2); if (d > Mathf.PI) d -= Mathf.PI * 2; if (d < -Mathf.PI) d += Mathf.PI * 2; return a + d * t; }
