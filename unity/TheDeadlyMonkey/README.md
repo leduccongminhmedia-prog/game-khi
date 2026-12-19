@@ -156,6 +156,18 @@ Nút cảm ứng chỉ hiện ở bản điện thoại; bản máy tính vẫn 
 - Nhập mã quà và Mời bạn chuyển vào bảng Hồ sơ. Đăng xuất tài khoản khách sẽ hỏi lại vì sẽ mất tài khoản.
 - Chơi thử offline vẫn ở menu chính.
 
+## Bản 30 (4 mô hình khỉ mới)
+
+- Thêm 4 mô hình Thắng gửi (Sketchfab, CC BY 4.0): lông khỉ con **Tím Lạc Lối** (cub-lost, cấp 6, 700 chuối) và **Xác Trắng** (cub-deadape, cấp 8, 1000 chuối);
+  thân quái **Khổng Lồ Máu** (monster-ogdus, cấp 9, 1200 chuối) và **Lão Tay Đen** (monster-olddus, cấp 10, 1400 chuối). Thân quái mới chỉ khác ngoại hình.
+- Mô hình gốc ở tư thế chữ T hoặc đang bước, có loại không có xương: công cụ Tools/khi_lethal chỉnh tư thế (tay chống sàn, quái khom lưng co gối)
+  và gắn vào đúng bộ xương khỉ con / quái của game. Đã chạy thử đứng, đi, chạy, leo, nhảy bằng mã cử động của game (ngoài Unity), vũ khí cầm đúng tay.
+- Quái có chân: thêm khớp Feet đứng yên dưới sàn, chân co duỗi theo thân (lúc nằm bụng thì ngồi xổm).
+- Ghi công 4 tác giả trong Cài đặt > Giấy phép mô hình; khung ghi công rộng hơn, dòng dài xuống hai dòng không đè nhau.
+- Sửa lỗi: lông quà, lông thử thách tuần và món thêm trong content.json bị trả về đồ mặc định mỗi lần đăng nhập lại (máy chủ chỉ nhận danh sách cố định). Giờ nhận mọi món có trong danh mục; món chưa sở hữu vẫn bị trả về mặc định.
+- Lông mới không có mũ bảo hộ và khăn ngôi sao (mô hình gốc không có), bật hay tắt hai món đó không đổi gì.
+- Chưa chạy trong Unity và chưa thử trên điện thoại.
+
 ## Bản 29 (map Tầng 0 mới từ mô hình Original Backrooms: rộng hơn, trần cao, tường tới trần)
 
 - **Map mới dựng từ mô hình "Original Backrooms" (Huuxloc, CC BY 4.0) bạn gửi.** Phòng gốc 25 x 25 m, trần 2,7 m được phóng to (ngang x2,4, cao x2,8): mỗi phòng 60 x 60 m, **trần 7,6 m, tường cao tới trần**.

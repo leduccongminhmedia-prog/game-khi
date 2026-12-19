@@ -21,6 +21,9 @@ namespace TDM.Core
             new Item { id = "cocoa", name = "Nâu ca cao", nameEn = "Cocoa", c = 0x6b4a2e }, new Item { id = "black", name = "Đen than", nameEn = "Charcoal", c = 0x2b2725, lv = 2, price = 150 },
             new Item { id = "honey", name = "Vàng mật ong", nameEn = "Honey", c = 0xd9a23a, lv = 3, price = 300 }, new Item { id = "ivory", name = "Trắng ngà", nameEn = "Ivory", c = 0xe9e0cc, lv = 5, price = 500 },
             new Item { id = "lagoon", name = "Xanh đầm", nameEn = "Lagoon", c = 0x3f8f8a, lv = 7, price = 800, ads = 5 },
+            // bản 30: hai mô hình khỉ Thắng gửi (Sketchfab, CC BY 4.0, ghi công trong Cài đặt > Ghi công)
+            new Item { id = "lost", name = "Tím Lạc Lối", nameEn = "Lost Purple", c = 0x9a2ee0, lv = 6, price = 700 },
+            new Item { id = "deadape", name = "Xác Trắng", nameEn = "Pale Corpse", c = 0xd8d0cc, lv = 8, price = 1000 },
             // bản 14: lông thưởng cuối mùa xếp hạng (không bán, award = hạng thấp nhất được nhận)
             // bản 15: lông quà (không bán)
             new Item { id = "ngay7", name = "Huyền thoại", nameEn = "Legend", c = 0xb0302a, gift = "login7" },
@@ -42,6 +45,9 @@ namespace TDM.Core
             new Item { id = "black", name = "Thợ Mỏ đen", nameEn = "Black Miner", c = 0x2b2725, lv = 2, price = 200 }, new Item { id = "umber", name = "Thợ Mỏ nâu", nameEn = "Umber Miner", c = 0x6b3f22, lv = 4, price = 400 },
             new Item { id = "sulfur", name = "Thợ Mỏ lưu huỳnh", nameEn = "Sulfur Miner", c = 0xc9b03a, lv = 6, price = 700 }, new Item { id = "ivory", name = "Thợ Mỏ bạc", nameEn = "Silver Miner", c = 0xddd4c0, lv = 8, price = 1000 },
             new Item { id = "gaunt", name = "Ma Đói", nameEn = "Hungry Ghost", c = 0x4a3f2c, lv = 7, price = 900 }, // bản 22: dựng từ Mõm Quỷ, tay dài, thân gầy, kinh dị hơn
+            // bản 30: hai mô hình khỉ đột Thắng gửi (Sketchfab, CC BY 4.0), có chân: chân đứng trên sàn, thân khom, tay chống
+            new Item { id = "ogdus", name = "Khổng Lồ Máu", nameEn = "Blood Giant", c = 0x8a1c1c, lv = 9, price = 1200 },
+            new Item { id = "olddus", name = "Lão Tay Đen", nameEn = "Old Blackhands", c = 0x1a1a1a, lv = 10, price = 1400 },
         };
         public static Item[] Weap =
         {
@@ -85,6 +91,8 @@ namespace TDM.Core
                 case "sulfur": return en ? "Slingshot stun 35% shorter" : "Bị ná choáng ngắn hơn 35%";
                 case "ivory": return en ? "Grabs from a little further" : "Tóm xa hơn một chút";
                 case "gaunt": return en ? "Looks only: long arms, starved body" : "Chỉ khác ngoại hình: tay dài, thân đói khát";
+                case "ogdus": return en ? "Looks only: tall blood-spattered giant on two legs" : "Chỉ khác ngoại hình: khổng lồ đứng hai chân, lông dính máu";
+                case "olddus": return en ? "Looks only: hunched old ape with long black arms" : "Chỉ khác ngoại hình: khỉ đột già khom lưng, tay đen dài";
             }
             return "";
         }

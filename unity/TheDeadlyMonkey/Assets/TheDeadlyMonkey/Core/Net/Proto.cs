@@ -13,8 +13,8 @@ namespace TDM.Core
     {
         public const int PROTO = 18, TERMS_VER = 1, TICK = 60, SNAP_HZ = 20, INPUT_HZ = 30, ROOM_MAX = 12, MAX_CHAT = 200, MIN_AGE = 13, ADULT_AGE = 18;
         public const float VOICE_RANGE = 35;
-        public static readonly string[] FUR_IDS = { "cocoa", "black", "honey", "ivory", "lagoon" };
-        public static readonly string[] SKIN_IDS = { "maw", "hollow", "black", "umber", "sulfur", "ivory", "gaunt" }; // bản 23: thêm Ma Đói (bản 22 quên, mặc vào bị trả về Mõm Quỷ)
+        public static readonly string[] FUR_IDS = { "cocoa", "black", "honey", "ivory", "lagoon", "lost", "deadape" };
+        public static readonly string[] SKIN_IDS = { "maw", "hollow", "black", "umber", "sulfur", "ivory", "gaunt", "ogdus", "olddus" }; // bản 23: thêm Ma Đói (bản 22 quên, mặc vào bị trả về Mõm Quỷ)
         public static readonly string[] WEAP_IDS = { "saw", "cleaver", "talons" };
         public static readonly string[] FX_IDS = { "base", "ember", "frost", "toxic", "void", "gold" };
         public static readonly string[] MODE_IDS = { "song", "nhiem", "thoat" };
@@ -134,13 +134,16 @@ namespace TDM.Core
         static readonly Regex LayRe = new Regex(@"^([a-z0-9_]{1,12}:-?\d{1,4}:-?\d{1,4}:\d{2,3};){0,40}$");
         static double Clamp(object v, double a, double b, double d) => Json.IsNum(v) ? Math.Min(b, Math.Max(a, Json.Num(v))) : d;
         static string Pick(object v, string[] list, string d) => v is string s && list.Contains(s) ? s : d;
+        // bản 30: lông / thân quái / vũ khí / hiệu ứng nhận mọi món có trong danh mục (kể cả lông quà, lông thử thách và món thêm trong content.json).
+        // Trước đây chỉ nhận danh sách cố định nên lông quà bị trả về Nâu ca cao mỗi lần đăng nhập. Món chưa sở hữu vẫn bị Shop.Lock trả về mặc định.
+        static string PickItem(object v, string[] list, Item[] cat, string d) => v is string s && (list.Contains(s) || Catalog.Has(cat, s)) ? s : d;
         // chỉ nhận các trường biết, đúng kiểu, đúng danh sách
         public static SaveData CleanSave(object o, SaveData b = null)
         {
             b = b ?? new SaveData();
             var s = new SaveData
             {
-                fur = Pick(Json.Get(o, "fur"), FUR_IDS, b.fur), skin = Pick(Json.Get(o, "skin"), SKIN_IDS, b.skin), weap = Pick(Json.Get(o, "weap"), WEAP_IDS, b.weap), fx = Pick(Json.Get(o, "fx"), FX_IDS, b.fx),
+                fur = PickItem(Json.Get(o, "fur"), FUR_IDS, Catalog.Fur, b.fur), skin = PickItem(Json.Get(o, "skin"), SKIN_IDS, Catalog.Skin, b.skin), weap = PickItem(Json.Get(o, "weap"), WEAP_IDS, Catalog.Weap, b.weap), fx = PickItem(Json.Get(o, "fx"), FX_IDS, Catalog.Fx, b.fx),
                 hat = Json.Get(o, "hat") is bool h ? h : b.hat, scarf = Json.Get(o, "scarf") is bool sc ? sc : b.scarf,
                 vol = Clamp(Json.Get(o, "vol"), 0, 1, b.vol), mus = Clamp(Json.Get(o, "mus"), 0, 1, b.mus), sens = Clamp(Json.Get(o, "sens"), 0.2, 3, b.sens),
                 inv = Json.Get(o, "inv") is bool iv ? iv : b.inv,
