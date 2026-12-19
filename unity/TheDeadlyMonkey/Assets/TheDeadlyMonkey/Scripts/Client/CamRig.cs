@@ -58,7 +58,7 @@ namespace TDM.Client
         void Fov(float want, float dt)
         {
             if (Mathf.Abs(fov - want) > 0.05f) fov += (want - fov) * (1 - Mathf.Exp(-dt * 6));
-            kick = Mathf.MoveTowards(kick, 0, Time.deltaTime * 2.2f); cam.fieldOfView = VFov(fov + 9 * Mathf.Sin(Mathf.Clamp01(kick) * Mathf.PI * 0.5f));
+            kick = Mathf.MoveTowards(kick, 0, Time.deltaTime * 2.2f); cam.fieldOfView = VFov(fov + 6 * Mathf.Sin(Mathf.Clamp01(kick) * Mathf.PI)); // bản 21: góc nhìn nở ra rồi thu lại êm (trước bật +9° ngay khung đầu nên lao trông giật)
         }
         // three dùng góc dọc giống Unity: giữ nguyên số
         static float VFov(float f) => f;

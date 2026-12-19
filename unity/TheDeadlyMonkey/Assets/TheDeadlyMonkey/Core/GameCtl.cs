@@ -40,6 +40,13 @@ namespace TDM.Core
         static float ArmsF(Char c, float a0, float a1) => c.arms <= 0 ? a0 : c.arms == 1 ? a1 : 1f;
 
         // ---------------- khỉ con: chống hai tay để đi, áp tường để leo, đạp tường để bật
+        // bản 21: 25% cuối của cú lướt / vồ: tốc độ ngang hạ dần về ~60% (trước giữ nguyên rồi khựng lại)
+        static void EaseOut(Char c, float left, float v0)
+        {
+            if (left >= 0.25f) return;
+            float want = v0 * (0.6f + 0.4f * MathF.Max(0, left) / 0.25f), h = Hyp2(c.vel.x, c.vel.z);
+            if (h > want && h > 1e-3f) { float k = want / h; c.vel.x *= k; c.vel.z *= k; }
+        }
         void CtlMonkey(Char c, float dt)
         {
             var I = c.inp; var MV = Tuning.Move;
@@ -65,7 +72,12 @@ namespace TDM.Core
                 c.vel.x = dx * D.v; c.vel.z = dz * D.v; if (!c.ground) { c.vel.y = MathF.Min(MathF.Max(c.vel.y, 0f), 2f); c.airDashed = true; } c.airCap = D.v;
                 c.emoteT = 0; Sfx("dash", c.pos); Push(new Ev("dash") { id = c.id });
             }
-            if (c.dashT > 0) { c.stamina = MathF.Min(100, c.stamina + 10 * dt); return; }
+            if (c.dashT > 0)
+            {
+                c.stamina = MathF.Min(100, c.stamina + 10 * dt);
+                EaseOut(c, c.dashT / Tuning.Dash.t, Tuning.Dash.v); // bản 21: cuối cú lướt giảm tốc êm, không khựng lại
+                return;
+            }
             bool spr = Stamina(c, I.sprint, mag, dt);
             if (mag > 0.1f && !(c.isPlayer && I.face.HasValue && (c.gun != null || I.fp))) c.yaw += AngD(c.yaw, MathF.Atan2(mx, mz)) * MathF.Min(1, 12 * dt);
             if (c.isPlayer && (c.gun != null || I.fp) && I.face.HasValue) c.yaw += AngD(c.yaw, I.face.Value) * MathF.Min(1, 16 * dt);
@@ -205,10 +217,11 @@ namespace TDM.Core
             float kf = I.kf ?? 0, ks = I.ks ?? 0;
             VaultCarry(c);
             if (hasN && (c.ground || c.vaultT > 0) && !c.climbing && c.holding == null && c.lungeT <= 0 && mag > 0.1f && into > 0.5f && c.climbCd <= 0 && Vault(c, n, 2.0f, 5.2f * Tuning.SpeedK)) return;
-            bool wantClimb = c.holding == null && c.lungeT <= 0 && hasN && mag > 0.1f && into > 0.5f && c.climbCd <= 0 && (!c.bot || I.climb) && c.pos.y < world.climbMax;
-            bool stick = c.climbing && c.isPlayer && I.kf.HasValue && hasN && c.holding == null;
+            bool canHoldClimb = c.holding == null || c.killK == 0; // bản 21: đang cầm khỉ vẫn leo được (chỉ không leo khi đang ra đòn kết liễu)
+            bool wantClimb = canHoldClimb && c.lungeT <= 0 && hasN && mag > 0.1f && into > 0.5f && c.climbCd <= 0 && (!c.bot || I.climb) && c.pos.y < world.climbMax;
+            bool stick = c.climbing && c.isPlayer && I.kf.HasValue && hasN && canHoldClimb;
             if (stick && !(kf < -0.1f && c.ground)) wantClimb = true;
-            if (!wantClimb && c.isPlayer && c.wallJumpT > 0 && hasN && !c.ground && c.holding == null && c.climbCd <= 0 && c.hasBounce && -(c.bounceX * n.x + c.bounceZ * n.z) > 0.45f && c.pos.y < world.climbMax) wantClimb = true;
+            if (!wantClimb && c.isPlayer && c.wallJumpT > 0 && hasN && !c.ground && canHoldClimb && c.climbCd <= 0 && c.hasBounce && -(c.bounceX * n.x + c.bounceZ * n.z) > 0.45f && c.pos.y < world.climbMax) wantClimb = true;
             if (wantClimb && !c.climbing && RealWall(c, n, 0.35f, 1.1f, 0.4f)) { c.climbing = true; c.vel.y = MathF.Max(c.vel.y, 0); Sfx("scrape", c.pos); }
             if (c.climbing)
             {
@@ -217,7 +230,7 @@ namespace TDM.Core
                     c.vel.y = c.climbBoostT > 0 ? MathF.Min(MathF.Max(c.vel.y, 5.0f), 5.6f) : MathF.Max(c.vel.y, 5.0f); c.climbBoostT = 0;
                     c.vel.x = -c.lastN.x * 3.8f; c.vel.z = -c.lastN.z * 3.8f; c.climbing = false; c.climbCd = 0.35f; c.mantleT = 0.4f;
                 }
-                else if (c.pos.y >= world.climbMax || c.holding != null) { c.climbing = false; c.climbCd = 1.2f; c.vel = new V3(n.x * 2, 0, n.z * 2); }
+                else if (c.pos.y >= world.climbMax || !canHoldClimb) { c.climbing = false; c.climbCd = 1.2f; c.vel = new V3(n.x * 2, 0, n.z * 2); }
                 else if (!wantClimb && !I.jump) { c.climbing = false; c.climbCd = 0.2f; }
                 else
                 {
@@ -226,7 +239,7 @@ namespace TDM.Core
                     float prev = c.gait; c.gait = prev + dt * (I.sprint ? 2.6f : 2) * (still ? 0.15f : 1);
                     if (MathF.Floor(c.gait * 2) != MathF.Floor(prev * 2)) Sfx("claw", c.pos);
                     float bas = c.isPlayer ? (I.sprint ? HU.climbRun : HU.climb) : P.climb * (I.sprint ? 1.2f : 1);
-                    float sp = bas * ClimbK(c) * (c.infected ? 0.9f : 1) * (0.85f + 0.15f * MathF.Cos(c.gait * TAU * 2));
+                    float sp = bas * ClimbK(c) * (c.infected ? 0.9f : 1) * (c.holding != null ? (c.hand2 ? 0.6f : 0.8f) : 1) * (0.85f + 0.15f * MathF.Cos(c.gait * TAU * 2));
                     float along = -mx * n.z + mz * n.x;
                     if (stick) { along = -ks; if (kf < -0.1f) sp = -3.6f; else if (MathF.Abs(kf) < 0.1f) sp = -0.25f; }
                     if (c.climbBoostT > 0) sp = Tuning.ClimbBoost.mon;
@@ -234,11 +247,11 @@ namespace TDM.Core
                     c.vel.x += (-n.x * 1.2f - n.z * along * 1.6f - c.vel.x) * k; c.vel.z += (-n.z * 1.2f + n.x * along * 1.6f - c.vel.z) * k; c.vel.y += (sp - c.vel.y) * k;
                     if (I.jump && !LookLeap(c, n, I)) { c.vel = new V3(n.x * 5.5f + mx * 1.5f, 6.4f, n.z * 5.5f + mz * 1.5f); c.climbing = false; c.climbCd = 0.5f; Sfx("leap", c.pos); }
                     c.yaw += AngD(c.yaw, MathF.Atan2(-n.x, -n.z)) * MathF.Min(1, 10 * dt);
-                    if (I.roar && c.roarCd <= 0) Roar(c);
+                    if (I.roar && c.roarCd <= 0 && c.holding == null) Roar(c);
                     return;
                 }
             }
-            if (c.lungeT > 0) { /* đang lao: giữ đà */ }
+            if (c.lungeT > 0) { EaseOut(c, c.lungeT / LungeT(c), LungeV(c)); } // bản 21: giữ đà rồi giảm tốc êm ở cuối cú vồ
             else if (c.ground)
             {
                 float k = MathF.Min(1, 6.5f * dt); c.vel.x += (mx * spd - c.vel.x) * k; c.vel.z += (mz * spd - c.vel.z) * k;

@@ -156,6 +156,11 @@ Nút cảm ứng chỉ hiện ở bản điện thoại; bản máy tính vẫn 
 - Nhập mã quà và Mời bạn chuyển vào bảng Hồ sơ. Đăng xuất tài khoản khách sẽ hỏi lại vì sẽ mất tài khoản.
 - Chơi thử offline vẫn ở menu chính.
 
+## Bản 21 (sửa theo lần thử bản 20)
+- Quái đang cầm khỉ vẫn leo tường: cầm 1 tay leo bằng 80% tốc độ, cầm 2 tay 60%. Đang ra đòn kết liễu thì không leo; đang leo mà cầm khỉ thì không gầm.
+- Quái hết đen thui: lông của Mõm Quỷ và quái đen trong model gần như màu đen tuyệt đối (khoảng 1,5%), nên dưới đèn vẫn đen. Lông Tufts/Fur/Leather của hai mặt quái này được nâng lên nâu sẫm, viền sáng không còn phụ thuộc màu lông. Các mặt quái khác giữ nguyên.
+- Lao / lướt mượt hơn: 25% cuối cú lao giảm tốc dần (trước giữ nguyên rồi khựng lại); góc nhìn nở ra rồi thu lại êm thay vì bật +9° ngay lập tức; chơi trực tuyến, nhân vật của mình trễ 75 ms (trước 50 ms, bằng nhịp gói nên hay đứng rồi nhảy) và tự đi tiếp theo vận tốc khi gói sau chưa tới. Mô phỏng chạy cố định 60 nhịp/giây và hình vẽ nội suy giữa hai nhịp, nên 30, 60 hay 120 khung hình đều đi cùng một đường.
+
 ## Bản 20 (sửa theo lần thử bản 19)
 - Trong ván trên điện thoại: giao diện về cỡ bản 18 (khung 1920x1080), chữ và bảng 1,15 lần. Xếp lại nút: Chạy cạnh phải cần gạt, Nhặt/Sửa dưới Chạy, Ping trên Chạy, Đánh hơi lên cao hơn; thanh nhiệm vụ hẹp lại; chữ báo giữa màn và chữ nhiệm vụ tự nhỏ lại khi dài; hướng dẫn nằm dưới thanh nhiệm vụ; thông báo hiện giữa trên. Đã đo bằng hình khung (không chạy Unity) ở 1920x1080, 2340x1080, 2400x1080, 2520x1080 (có trừ tai thỏ): không nút nào đè nhau.
 - Cài đặt: núm thanh trượt tròn đúng tỉ lệ, nằm giữa thanh.

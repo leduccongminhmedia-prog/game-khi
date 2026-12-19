@@ -98,8 +98,8 @@ Shader "TDM/Lit"
                 if (_Rim > 0.001)
                 {
                     float3 rn = normalize(i.wn) * (facing > 0 ? 1 : -1); float3 vd = normalize(_WorldSpaceCameraPos - i.wp);
-                    float rim = pow(1 - saturate(dot(rn, vd)), 2.2);
-                    c += (base.rgb * 0.9 + 0.05) * _Rim * (0.35 + rim * 1.4) * float3(1.0, 0.95, 0.85);
+                    float rim = pow(1 - saturate(dot(rn, vd)), 2.2); // ×1,14 ở dưới ≈ mũ 2,5
+                    c += _Rim * (0.04 + 0.5 * pow(rim, 1.14)) * float3(1.0, 0.92, 0.78); // bản 21: viền sáng không phụ thuộc màu lông (lông gần đen thì viền vẫn thấy)
                 }
                 c += _EmissionColor.rgb;
                 if (_ToneMap > 0.5) c = neutral(c);

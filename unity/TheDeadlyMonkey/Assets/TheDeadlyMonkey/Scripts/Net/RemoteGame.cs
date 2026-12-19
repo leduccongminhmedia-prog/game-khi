@@ -11,7 +11,7 @@ namespace TDM.Client
 {
     public class RemoteGame
     {
-        const float DELAY = 0.1f, DELAY_ME = 0.05f;
+        const float DELAY = 0.1f, DELAY_ME = 0.075f; // bản 21: 0,05 đúng bằng nhịp gói 20/giây nên hay thiếu gói sau → đứng rồi nhảy (lao trông giật)
         class Snap { public double gt; public List<object> c; }
         public readonly Game G; public readonly JObj init; public JObj end; public bool gotOver;
         readonly List<Snap> snaps = new List<Snap>(); double? offset;
@@ -173,7 +173,12 @@ namespace TDM.Client
                     yaw = Ang(At(a0, 8), At(a1, 8), kk); gait = Mathf.Lerp(At(a0, 9), At(a1, 9), kk); stride = Mathf.Lerp(At(a0, 10), At(a1, 10), kk);
                     if (Mathf.Abs(At(a1, 9) - At(a0, 9)) > 0.5f) gait = At(a1, 9);
                 }
-                else { var a = a0 ?? a1; x = At(a, 2); y = At(a, 3); z = At(a, 4); yaw = At(a, 8); gait = At(a, 9); stride = At(a, 10); }
+                else
+                {
+                    var a = a0 ?? a1; x = At(a, 2); y = At(a, 3); z = At(a, 4); yaw = At(a, 8); gait = At(a, 9); stride = At(a, 10);
+                    // bản 21: gói sau chưa tới thì đi tiếp theo vận tốc gói trước (tối đa 0,12 giây) thay vì đứng chờ rồi nhảy
+                    if (a0 != null) { float ex = Mathf.Clamp((float)(t - s0.gt), 0, 0.12f); x += At(a, 5) * ex; z += At(a, 7) * ex; y += Mathf.Max(-0.5f, At(a, 6) * ex); }
+                }
                 c.pos = new V3(x, y, z); c.yaw = yaw; c.gait = gait; c.stride = stride;
                 c.prev = c.pos; c.pyaw = c.yaw; c.pgait = c.gait;
             }

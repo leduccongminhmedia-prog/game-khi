@@ -77,7 +77,16 @@ namespace TDM.Client
             v.view = new RigView(v.rig, ModelLib.Gfx(m), ModelLib.WeaponGfx());
             v.root = v.view.root; v.root.name = c.name ?? "char";
             // bản 20: viền sáng cho nhân vật (vật liệu dùng chung theo model nên đặt một lần là đủ)
-            foreach (var r in v.root.GetComponentsInChildren<Renderer>(true)) foreach (var mt in r.sharedMaterials) if (mt && mt.HasProperty("_Rim")) mt.SetFloat("_Rim", big ? 0.55f : 0.22f);
+            // bản 21: quái lông đen (Mõm Quỷ, đen) có màu lông gần như 0 nên dưới đèn vẫn đen thui: nâng lông lên nâu sẫm (chỉ một lần cho vật liệu dùng chung)
+            string skinId = big && ModelLib.userMonster == null ? (ModelLib.Get("monster-" + (c.skin ?? "maw")) != null ? c.skin ?? "maw" : "maw") : null;
+            bool darkFur = skinId == "maw" || skinId == "black";
+            foreach (var r in v.root.GetComponentsInChildren<Renderer>(true)) foreach (var mt in r.sharedMaterials)
+            {
+                if (!mt || !mt.HasProperty("_Rim") || mt.GetFloat("_Rim") > 0) continue;
+                mt.SetFloat("_Rim", big ? 0.55f : 0.22f);
+                string mn = mt.name.ToLowerInvariant();
+                if (darkFur && (mn.StartsWith("tufts") || mn.StartsWith("fur") || mn.StartsWith("leather"))) { var col = mt.GetVector("_Color"); mt.SetVector("_Color", new Vector4(col.x * 2.6f, col.y * 2.1f, col.z * 1.7f, col.w)); }
+            }
             v.Dress(big, c.infected, big ? (bool?)null : c.hat, big ? (bool?)null : c.scarf);
             if (!big && !c.infected && ModelLib.userMonkey == null) { var fi2 = Catalog.Find(Catalog.Fur, c.fur ?? "cocoa"); if (ModelLib.Get("cub-" + fi2.id) == null && ModelLib.Get("cub-ivory") != null) v.TintFur(fi2); }
             foreach (var r in v.view.renderers) v.body.Add(r);
