@@ -195,6 +195,7 @@ namespace TDM.Core
                     foreach (var c in chars)
                     {
                         if (!IsPrey(c) || c.grabbedBy != null || c.hideIn >= 0 || !c.inp.use) continue;
+                        if (c.traitor) { if (Hyp2(c.pos.x - s.p.x, c.pos.z - s.p.z) < 1.9f && MathF.Abs(c.pos.y - s.p.y) < 1.5f) { s.who++; c.workT = 0.2f; } continue; } // bản 26: kẻ phản bội làm bộ sửa
                         if (Hyp2(c.pos.x - s.p.x, c.pos.z - s.p.z) < 1.9f && MathF.Abs(c.pos.y - s.p.y) < 1.5f) { s.prog += dt / (brk ? Tuning.BreakerHold : 9); s.who++; c.st.tasks += dt; c.workT = 0.2f; }
                     }
                     if (s.who > 0 && Rng.F() < dt * 3) Sfx("work", s.p);
@@ -228,9 +229,10 @@ namespace TDM.Core
             {
                 foreach (var c in chars)
                 {
-                    if (!IsPrey(c) || c.grabbedBy != null || c.hideIn >= 0) continue;
+                    if (!IsPrey(c) || c.grabbedBy != null || c.hideIn >= 0 || c.traitor) continue;
                     foreach (var e in OpenExitList())
                     {
+                        if (ExitLocked(world.markers.exit.IndexOf(e))) continue; // bản 26: kẻ phản bội vừa khoá cửa
                         float ex = e.p.x + e.outDir.x * 2.4f, ez = e.p.z + e.outDir.z * 2.4f;
                         if (Hyp2(c.pos.x - ex, c.pos.z - ez) < 2.1f && MathF.Abs(c.pos.y - e.p.y) < 2)
                         {
@@ -298,7 +300,7 @@ namespace TDM.Core
             var ex = world.markers.exit;
             openIdx = idx ?? Enumerable.Range(0, ex.Count).ToList();
             foreach (var b in world.blockers) if (b.exit != null && openIdx.Contains(ex.IndexOf(b.exit))) b.on = false;
-            MarkGates(world);
+            Regate();
             Banner(-1, openIdx.Count > 1 ? "CỔNG ĐÃ MỞ! CHẠY RA NGOÀI!" : "CỬA THOÁT ĐÃ MỞ! CHẠY RA CỬA!");
             Push(new Ev("gates") { idx = openIdx.ToArray() }); Sfx("gate", null);
             Feed(openIdx.Count > 1 ? "Hai cổng đã mở." : "Cửa thoát đã mở. Theo mũi tên xanh để chạy ra.", "good");
@@ -316,7 +318,7 @@ namespace TDM.Core
         void CheckEnd()
         {
             if (chars.Any(c => c.thrown && c.alive)) return;
-            var live = chars.Where(IsPrey).ToList();
+            var live = chars.Where(c => IsPrey(c) && !c.traitor).ToList();
             string win = null, why = "";
             if (idleT > Tuning.IdleEnd && live.Count > 0) { win = "monkey"; why = "Quái đứng yên quá lâu nên ngủ gật"; }
             if (live.Count == 0) { if (escaped > 0) { win = "monkey"; why = escaped + " khỉ đã thoát ra ngoài"; } else { win = "monster"; why = "Tất cả khỉ đã bị bắt"; } }

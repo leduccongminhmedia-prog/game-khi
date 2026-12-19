@@ -55,6 +55,8 @@ namespace TDM.Core
         public float skillCd = 8, senseT; public int emoteId; // bản 15
         // bản 14: đu xà (swing: số xà, -1 là không đu), tiếng động, mệt (hết thể lực: đi chậm tới khi hồi 30)
         public int swing = -1; public float swingS, swingTh, swingW, swingCd, noiseCd, noiseR; public bool tired, useEaten;
+        // bản 26: khỉ phản bội (theo phe quái), thùng gỗ đang bê (-1 không), đang cầm thẻ thang máy, kẹt bao lâu, đang lội nước, giữ nút dùng bao lâu (cạy nắp cống, phá tường, khoá cửa)
+        public bool traitor, card; public int crate = -1; public float stuckT, wetT, slipK = 1, holdT, betrayCd, scentT, splashT, bumpT; public V3 stuckP; public int holdWhat = -1;
         public Inp inp = new Inp(); public AiState ai = new AiState(); public Stats st = new Stats();
     }
 
@@ -94,5 +96,6 @@ namespace TDM.Core
         public bool duel; // bản 15: khởi động 1 chọi 1
         public bool events; // bản 15: sự kiện ngẫu nhiên trong ván (mất điện, sương, quái nổi điên)
         public bool lowGore; // bản 15: vùng phát hành bật chế độ ít máu: không xé đôi, không nhổ tay
+        public bool traitor; // bản 26: một khỉ con bí mật theo phe quái
     }
 }

@@ -25,7 +25,7 @@ namespace TDM.Core
         public float[] pen; public byte[] ok, blocked, clear;
         public int blockVer, lastIters;
 
-        public static Nav Build(World world, Box bounds, float cell = 0.5f, float maxY = float.PositiveInfinity)
+        public static Nav Build(World world, Box bounds, float cell = 0.5f, float maxY = float.PositiveInfinity, bool strict = false)
         {
             var nav = new Nav { cell = cell, x0 = bounds.min.x, z0 = bounds.min.z };
             nav.W = (int)MathF.Ceiling((bounds.max.x - nav.x0) / cell); nav.H = (int)MathF.Ceiling((bounds.max.z - nav.z0) / cell);
@@ -50,6 +50,7 @@ namespace TDM.Core
                             if (d > 0.02f || (d > -0.02f && h2.ny < -0.5f)) head = MathF.Min(head, MathF.Max(0, d));
                         }
                         if (head < 1.2f) continue;
+                        if (strict && world.Overlaps(x - cell * 0.45f, y + 0.25f, z - cell * 0.45f, x + cell * 0.45f, y + 1.1f, z + cell * 0.45f)) continue; // bản 26: vách mỏng nằm lọt giữa hai tâm ô
                         bool dup = false; foreach (int k in list) if (MathF.Abs(Y[k] - y) < 0.05f) dup = true;
                         if (dup) continue;
                         int id = X.Count; X.Add(x); Y.Add(y); Z.Add(z); HD.Add(MathF.Min(head, 99)); CI.Add(j * W + i); list.Add(id);

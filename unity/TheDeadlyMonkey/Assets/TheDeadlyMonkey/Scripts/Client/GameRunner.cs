@@ -10,7 +10,7 @@ using Char = TDM.Core.Char;
 
 namespace TDM.Client
 {
-    public class GameRunner : MonoBehaviour
+    public partial class GameRunner : MonoBehaviour
     {
         public enum St { Boot, Menu, Reveal, Play, Pause, End }
         public St state = St.Boot;
@@ -170,8 +170,9 @@ namespace TDM.Client
         }
         void UseMap(bool small) => UseMap(small ? "nho" : "tam");
         // bản 15: "tam" Tầng 0, "nho" Tầng 0 nhỏ, "kho" Kho tối
-        void UseMap(string id)
+        void UseMap(string id, string code = null)
         {
+            if (UseMap26(id, code)) return; // bản 26: Mê cung, map tự làm
             bool small = id == "nho", kho = id == "kho";
             if (small && srcSmall == null)
             {
@@ -201,17 +202,22 @@ namespace TDM.Client
         public void StartMatch(string mode, List<BotLook> bots, string map = null, string role = null)
         {
             ClearMatch();
-            UseMap(map ?? (Prefs.map == "nho" ? "nho" : "tam"));
+            // bản 26: "ngau" = Mê cung mới, "ma:<mã>" = map tự làm
+            string mcode = map != null && map.StartsWith("ma:") ? map.Substring(3) : null; if (mcode != null) map = "ma";
+            UseMap(map ?? (Prefs.map == "nho" ? "nho" : "tam"), mcode);
             var opts = new GameOpts
             {
                 mode = mode, diff = Prefs.diff, role = role ?? Prefs.role, players = map == "nho" ? 5 : map != null ? Prefs.players : Prefs.PlayersEff, events = map != null,
                 fur = Prefs.fur, skin = Prefs.skin, weap = Prefs.weap, fx = Prefs.fx, hat = Prefs.hat, scarf = Prefs.scarf, bots = bots,
+                traitor = map != null && offTraitor == 1 && mode != "nhiem", monsters = map != null && mode == "song" ? offMons : 1,
             };
+            if (opts.monsters >= 2) opts.players = Mathf.Max(opts.players, 11);
             G = new Game(world, opts); demo = false;
             monName = bots != null && bots.Count > 0 && G.player != null && !G.player.monster ? bots[bots.Count - 1].name : null;
             acc = 0; HideShow();
             foreach (var c in G.chars) AddView(c);
-            props = new PropsView(); props.Build(G, world, null);
+            props = new PropsView(); props.Build(G, world, null); BuildViews26();
+            offRec = new ReplayRec(G); replayId = null; // bản 26: ghi để xem lại
             gore.world = world; gore.Clear(); bodiesV.Clear(); WarmGore(); gore.SetLow(Prefs.LowGore);
             var me = G.player ?? G.chars[0];
             cam.yaw = me.yaw; cam.pitch = -0.22f; cam.dist = me.monster ? 5.0f : 4.6f; cam.spec = me.id; cam.init = false; cam.deathT = 0; cam.demoT = 0;
@@ -226,11 +232,12 @@ namespace TDM.Client
         public void StartOnline(JObj init)
         {
             ClearMatch();
-            UseMap(Json.S(init.GetValueOrDefault("map")) ?? "tam");
+            UseMap(Json.S(init.GetValueOrDefault("map")) ?? "tam", Json.S(init.GetValueOrDefault("code")));
             RG = new RemoteGame(world, init); G = RG.G; demo = false; online = true;
             monName = null; acc = 0; sendT = 0; HideShow();
             foreach (var c in G.chars) AddView(c);
-            props = new PropsView(); props.Build(G, world, null);
+            props = new PropsView(); props.Build(G, world, null); BuildViews26();
+            offRec = null; replayId = null;
             gore.world = world; gore.Clear(); bodiesV.Clear(); WarmGore(); gore.SetLow(Prefs.LowGore);
             var me = G.player ?? G.chars[0];
             if (G.player != null && !G.player.monster) { var m = G.chars.Find(c => c.monster); monName = m?.name; }
@@ -246,7 +253,7 @@ namespace TDM.Client
         public void OnEnd(JObj m)
         {
             if (!online || RG == null) return;
-            RG.end = m;
+            RG.end = m; replayId = Json.S(m.GetValueOrDefault("replay"));
             state = St.End; Controls.Lock(false); ui.CloseChat();
             ui.ShowEndOnline(m);
         }
@@ -278,6 +285,7 @@ namespace TDM.Client
         {
             foreach (var v in views.Values) v.Destroy(); views.Clear();
             if (props != null) { props.Destroy(); props = null; }
+            ClearViews26();
             gore?.Clear(); G = null; RG = null; cam.deathT = 0;
         }
         // chạy thử hiệu ứng xé xác một lần lúc vào ván (rồi xoá ngay) để máy dịch sẵn shader: nhát chém đầu tiên không giật
@@ -338,6 +346,7 @@ namespace TDM.Client
         {
             ClearMatch(); demo = false;
             if (levelBig != null && level != levelBig) UseMap("tam");
+            replaying = false;
             BuildShow(); show.init = false;
             state = St.Menu;
         }
@@ -400,7 +409,8 @@ namespace TDM.Client
                 Voice.Tick(canTalk, canTalk && (Input.GetKey(KeyCode.B) || Controls.voiceHeld));
             }
             if (ui.cur == "lobby") ui.TickLobby(dt);
-            if (online && RG != null && G != null)
+            if (replaying) TickReplay(dt);
+            else if (online && RG != null && G != null)
             {
                 bool playing = state == St.Play && !ui.chatOpen;
                 if (playing) Controls.Poll(G, cam, dt, ToggleView, ToggleMusic);
@@ -414,6 +424,7 @@ namespace TDM.Client
                 acc += dt; int n = 0;
                 while (acc >= Game.DT && n < 4) { if (state == St.Play) Controls.Feed(G, cam, true); G.Step(Game.DT); acc -= Game.DT; n++; }
                 if (n == 4) acc = 0;
+                if (n > 0) RecStep();
                 Events();
                 if (!demo && G.over && state == St.Play && G.t - G.overAt > 2.6f) EndScreen();
             }
@@ -428,18 +439,19 @@ namespace TDM.Client
             {
                 if (online) acc = Game.DT; // ván online: vị trí đã nội suy sẵn
                 DrawChars(dt);
-                props?.Tick(G, dt, time);
+                props?.Tick(G, dt, time); TickViews26(dt);
                 if (state != St.Pause) gore.Tick(dt);
                 bodiesV.Tick(G, gore, View, dt);
-                bool fpWanted = Prefs.fp && !demo && (state == St.Play || state == St.Pause) && G.player != null && G.player.alive && !G.player.escaped && !(cam.deathT > 0);
+                bool fpWanted = Prefs.fp && !demo && !replaying && (state == St.Play || state == St.Pause) && G.player != null && G.player.alive && !G.player.escaped && !(cam.deathT > 0);
                 cam.Place(G, dt, time, demo, fpWanted, world, src.ceil > 0 ? src.ceil : (float?)null, View, bodiesV.CorpseOf(G.player != null ? G.player.id : -1) ?? gore.LastCenter());
             }
             else if (state == St.Menu) TickShow(dt);
             level?.Tick(time, G != null ? G.Tension : 0);
             LookFx.level = level; LookFx.inGame = G != null; LookFx.tense = G != null ? G.Tension : 0;
-            if (G != null && state == St.Play) ui.TickHud(G, cam, dt, Danger(), Controls.Locked || ui.chatOpen);
+            if (G != null && state == St.Play && !replaying) ui.TickHud(G, cam, dt, Danger(), Controls.Locked || ui.chatOpen);
+            TickTele(dt); TickWeak(dt);
             TickV15(dt);
-            if (G != null) ui.Tags(G, cam, state == St.Play);
+            if (G != null) ui.Tags(G, cam, state == St.Play && !replaying);
             if (AudioMgr.I)
             {
                 AudioMgr.I.listener = Cv.V(camera.transform.position);
@@ -516,14 +528,15 @@ namespace TDM.Client
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 if (ui.CloseModalIfOpen()) return;
+                if (replaying) { ExitReplay(); return; }
                 if (state == St.Play) Pause();
                 else if (state == St.Pause && ui.cur == "pause") Resume();
                 else if (ui.cur == "settings" || ui.cur == "help") ui.Show(ui.from == "pause" && state == St.Pause ? "pause" : "menu");
                 else if (ui.cur == "shop") { show.focus = "menu"; ui.Show("menu"); }
             }
         }
-        void OnApplicationFocus(bool f) { if (!f && state == St.Play) Pause(); }
-        void OnApplicationPause(bool p) { if (p && state == St.Play) Pause(); } // điện thoại: bị đưa xuống nền (cuộc gọi, về màn hình chính)
+        void OnApplicationFocus(bool f) { if (!f && state == St.Play && !replaying) Pause(); }
+        void OnApplicationPause(bool p) { if (p && state == St.Play && !replaying) Pause(); } // điện thoại: bị đưa xuống nền (cuộc gọi, về màn hình chính)
         void OnApplicationQuit() { Voice.StopAll(); Net.Close(); }
         static bool TypingField()
         {
@@ -556,6 +569,7 @@ namespace TDM.Client
         Char Ch(int id) => id >= 0 && id < G.chars.Count ? G.chars[id] : null;
         void One(Ev e, Char P)
         {
+            if (One26(e, P)) return;
             switch (e.type)
             {
                 case "feed": ui.Feed(e.text, e.cls); break;
@@ -622,7 +636,7 @@ namespace TDM.Client
                 case "noise": if (e.p.HasValue && P != null && P.monster) ui.Noise(e.p.Value, e.s); break;
                 case "door": props?.DoorAnim(e.id, e.s); break;
                 // bản 15: sự kiện trong ván, bẫy, đánh hơi
-                case "gevent": if (!string.IsNullOrEmpty(e.side)) { ui.Banner(Game.GevName(e.side, I18n.En) + "!", 3.5f); Sfx.Play(e.side == "blackout" ? "outage" : e.side == "fog" ? "fog" : e.side == "frenzy" ? "frenzy" : "bell"); gevLast = e.side; } else if (gevLast == "blackout") { Sfx.Play("power"); gevLast = null; } else gevLast = null; break;
+                case "gevent": if (!string.IsNullOrEmpty(e.side)) { ui.Banner(Game.GevName(e.side, I18n.En) + "!", 3.5f); Sfx.Play(e.side == "blackout" ? "outage" : e.side == "fog" ? "fog" : e.side == "frenzy" ? "frenzy" : e.side == "haze" ? "hiss" : "bell"); gevLast = e.side; } else if (gevLast == "blackout") { Sfx.Play("power"); gevLast = null; } else gevLast = null; break;
                 case "trap": if (e.p.HasValue) { props?.Puff(e.p.Value, 0x777777, 0.4f, 0.5f, 0.4f, 0.6f, 0.3f); Sfx.Play("thump", e.p.Value); } break;
                 case "sense": if (G?.player != null && e.id == G.player.id) ui.Banner(I18n.En ? "SNIFFING: cubs nearby show through walls" : "ĐANG ĐÁNH HƠI: thấy khỉ gần xuyên tường", 2.5f); break;
                 case "doorhit": props?.DoorAnim(e.id, -1); if (P != null && e.p.HasValue && V3.Dist(P.pos, e.p.Value) < 8) cam.shake = Mathf.Max(cam.shake, 0.12f); break;

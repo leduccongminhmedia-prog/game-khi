@@ -15,7 +15,11 @@ namespace TDM.Client
         class Snap { public double gt; public List<object> c; }
         public readonly Game G; public readonly JObj init; public JObj end; public bool gotOver;
         readonly List<Snap> snaps = new List<Snap>(); double? offset;
-        static double Now => Time.realtimeSinceStartupAsDouble;
+        // bản 26: bản phát lại dùng đồng hồ riêng (tua nhanh, tạm dừng); ván thật dùng giờ máy
+        public System.Func<double> clock; public bool replay;
+        double Now => clock != null ? clock() : Time.realtimeSinceStartupAsDouble;
+        // bản 26: độ trễ nội suy tự tăng khi mạng chập chờn (gói tới không đều), để hình vẫn mượt
+        public float jitter, gapMax; double lastArrive; public float delayNow = DELAY;
 
         public RemoteGame(World world, JObj init)
         {
@@ -48,6 +52,45 @@ namespace TDM.Client
             var lk = Json.A(init.GetValueOrDefault("lk"));
             if (lk != null) foreach (var o in lk) { var a = Json.A(o); if (a == null || a.Count < 4) continue; G.lockers.Add(new Locker { p = new V3(Json.F(a[0]), Json.F(a[1]), Json.F(a[2])), yaw = Json.F(a[3]) }); }
             if (Json.IsInt(init.GetValueOrDefault("sc"))) G.startCubs = Json.I(init["sc"]);
+            Init26(init);
+        }
+        // bản 26: thùng gỗ, thang máy, nắp cống, vũng nước do máy chủ đặt (bỏ những thứ bản sao tự đặt)
+        void Init26(JObj init)
+        {
+            G.world.blockers.RemoveAll(b => b.kind == 2 || b.kind == 4); G.crates.Clear(); G.elevs.Clear(); G.hatches.Clear(); G.puddles.Clear();
+            G.cardOn = false; G.cardBy = null; G.traitorC = null; G.scents.Clear(); G.hazes.Clear();
+            foreach (var c in G.chars) { c.traitor = false; c.card = false; c.crate = -1; }
+            var el = Json.A(init.GetValueOrDefault("el0")); if (el != null) foreach (var o in el) { var a = Json.A(o); if (a != null && a.Count >= 4) G.AddElev(new V3(Json.F(a[0]), Json.F(a[1]), Json.F(a[2])), Json.F(a[3])); }
+            var hc = Json.A(init.GetValueOrDefault("hc0")); if (hc != null) foreach (var o in hc) { var a = Json.A(o); if (a != null && a.Count >= 2) G.hatches.Add(new Hatch { p = new V3(Json.F(a[0]), 0, Json.F(a[1])) }); }
+            var pd = Json.A(init.GetValueOrDefault("pd")); if (pd != null) foreach (var o in pd) { var a = Json.A(o); if (a != null && a.Count >= 3) G.puddles.Add(new[] { Json.F(a[0]), Json.F(a[1]), Json.F(a[2]) }); }
+            G.exitLock = new float[G.world.markers.exit.Count];
+            ApplyCrates(Json.A(init.GetValueOrDefault("cr0")));
+        }
+        void ApplyCrates(List<object> cr)
+        {
+            if (cr == null) return;
+            foreach (var c in G.chars) c.crate = -1;
+            foreach (var o in cr)
+            {
+                var a = Json.A(o); if (a == null || a.Count < 7) continue; int id = Json.I(a[0]);
+                Crate k = null; foreach (var x in G.crates) if (x.id == id) { k = x; break; }
+                var p = new V3(Json.F(a[3]), Json.F(a[4]), Json.F(a[5]));
+                if (k == null) k = G.AddCrate(p, id);
+                k.st = Json.I(a[1]); k.by = Json.I(a[2], -1); k.p = p; k.yaw = Json.F(a[6]); k.b.on = k.st == 0; Game.SetCrateBox(k);
+                if (k.st == 1 && k.by >= 0 && k.by < G.chars.Count) G.chars[k.by].crate = k.id;
+            }
+        }
+        void Apply26(JObj g)
+        {
+            ApplyCrates(Json.A(g.GetValueOrDefault("cr")));
+            if (g.GetValueOrDefault("tw") is string tw) for (int i = 0; i < G.world.thin.Count && i < tw.Length; i++) G.world.thin[i].on = tw[i] == '1';
+            var el = Json.A(g.GetValueOrDefault("el")); if (el != null) for (int i = 0; i < el.Count && i < G.elevs.Count; i++) { var a = Json.A(el[i]); if (a == null || a.Count < 3) continue; var e = G.elevs[i]; e.st = Json.I(a[0]); e.t = Json.F(a[1]); e.lockT = Json.F(a[2]); e.door.on = e.st != 1; }
+            var hh = Json.A(g.GetValueOrDefault("hh")); if (hh != null) for (int i = 0; i < hh.Count && i < G.hatches.Count; i++) { var a = Json.A(hh[i]); if (a == null || a.Count < 3) continue; G.hatches[i].prog = Json.F(a[0]); G.hatches[i].open = Json.I(a[1]) == 1; G.hatches[i].lockT = Json.F(a[2]); }
+            var cd = Json.A(g.GetValueOrDefault("cd")); if (cd != null && cd.Count >= 5) { G.cardOn = Json.I(cd[0]) == 1; G.cardP = new V3(Json.F(cd[1]), Json.F(cd[2]), Json.F(cd[3])); int b = Json.I(cd[4], -1); G.cardBy = b >= 0 && b < G.chars.Count ? G.chars[b] : null; }
+            var xl = Json.A(g.GetValueOrDefault("xl")); for (int i = 0; i < G.exitLock.Length; i++) G.exitLock[i] = xl != null && i < xl.Count ? Json.F(xl[i]) : 0;
+            var hz = Json.A(g.GetValueOrDefault("hz")); G.hazes.Clear(); if (hz != null) foreach (var o in hz) { var a = Json.A(o); if (a != null && a.Count >= 5) G.hazes.Add(new Haze { p = new V3(Json.F(a[0]), 0, Json.F(a[1])), r = Json.F(a[2]), t = Json.F(a[3]), max = Json.F(a[4]) }); }
+            var sn = Json.A(g.GetValueOrDefault("sn")); if (sn != null) { G.scents.Clear(); foreach (var o in sn) { var a = Json.A(o); if (a != null && a.Count >= 4) G.scents.Insert(0, new Scent { p = new V3(Json.F(a[0]), Json.F(a[1]), Json.F(a[2])), t = G.t - Json.F(a[3]) }); } }
+            if (Json.IsInt(g.GetValueOrDefault("tt"))) { int t = Json.I(g["tt"]); if (t >= 0 && t < G.chars.Count && G.traitorC != G.chars[t]) { if (G.traitorC != null) G.traitorC.traitor = false; G.traitorC = G.chars[t]; G.traitorC.traitor = true; } }
         }
         static IEnumerable<V3> Vs(object o) { var l = Json.A(o); if (l == null) yield break; foreach (var x in l) { var v = Proto.Vec(x); if (v.HasValue) yield return v.Value; } }
 
@@ -55,8 +98,17 @@ namespace TDM.Client
         public void OnSnapshot(JObj m)
         {
             double gt = Json.Num(m.GetValueOrDefault("gt")), now = Now;
-            offset = offset == null ? gt - now : offset + (gt - now - offset.Value) * 0.1;
-            if (gt - now > offset.Value + 0.25) offset = gt - now; // gói tới sớm hẳn: bắt kịp
+            if (replay) offset = 0;
+            else
+            {
+                offset = offset == null ? gt - now : offset + (gt - now - offset.Value) * 0.1;
+                if (gt - now > offset.Value + 0.25) offset = gt - now; // gói tới sớm hẳn: bắt kịp
+                // bản 26: đo độ chập chờn (gói tới lệch so với nhịp 20 gói/giây) để nới độ trễ nội suy
+                double rt = Time.realtimeSinceStartupAsDouble;
+                if (lastArrive > 0) { float gap = (float)(rt - lastArrive); jitter = Mathf.Lerp(jitter, Mathf.Abs(gap - 1f / Proto.SNAP_HZ), 0.1f); gapMax = Mathf.Max(gapMax * 0.995f, gap); }
+                lastArrive = rt;
+                delayNow = Mathf.Lerp(delayNow, Mathf.Clamp(DELAY + jitter * 2.5f, DELAY, 0.3f), 0.05f);
+            }
             var cs = Json.A(m.GetValueOrDefault("c")) ?? new List<object>();
             snaps.Add(new Snap { gt = gt, c = cs }); if (snaps.Count > 40) snaps.RemoveAt(0);
             if (m.GetValueOrDefault("g") is JObj g)
@@ -79,6 +131,7 @@ namespace TDM.Client
                 if (g.GetValueOrDefault("dr") is string dr) for (int i = 0; i < G.world.doors.Count && i < dr.Length; i++) { var dd = G.world.doors[i]; dd.st = dr[i] - '0'; dd.b.on = dd.st == 1; }
                 var ge = Json.A(g.GetValueOrDefault("ge")); if (ge != null && ge.Count >= 2) { G.gevKind = Json.S(ge[0]); G.gevT = Json.F(ge[1]); } else G.gevKind = null;
                 var tr = Json.A(g.GetValueOrDefault("tr")); G.traps.Clear(); if (tr != null) for (int i = 0; i + 2 < tr.Count; i += 3) G.traps.Add(new Trap { p = new V3(Json.F(tr[i]), Json.F(tr[i + 1]), Json.F(tr[i + 2])) });
+                Apply26(g);
                 if (g.GetValueOrDefault("co") is string co) for (int i = 0; i < G.coins.Count && i < co.Length; i++) G.coins[i].on = co[i] == '1';
                 var bd = Json.A(g.GetValueOrDefault("bd")); // bản 24: xác / cánh tay rời
                 if (bd != null)
@@ -154,6 +207,7 @@ namespace TDM.Client
             c.fearT = At(a, 31); c.spotT = At(a, 32); c.dashT = At(a, 33); c.roarT = At(a, 34); c.workT = At(a, 35);
             c.hideIn = (int)At(a, 36) - 1; c.blindT = At(a, 37); c.invisT = At(a, 38); if (c != G.player) c.item = (int)At(a, 39); c.emoteId = (int)At(a, 40); c.senseT = At(a, 41);
             c.vel = new V3(At(a, 5), At(a, 6), At(a, 7));
+            c.card = (f & Proto26.F_CARD) != 0;
         }
 
         static float Ang(float a, float b, float t) { float d = (b - a) % (Mathf.PI * 2); if (d > Mathf.PI) d -= Mathf.PI * 2; if (d < -Mathf.PI) d += Mathf.PI * 2; return a + d * t; }
@@ -168,7 +222,7 @@ namespace TDM.Client
             G.t = Mathf.Max(G.t, (float)(now - DELAY_ME));
             foreach (var c in G.chars)
             {
-                double t = now - (c == G.player ? DELAY_ME : DELAY);
+                double t = now - (c == G.player ? Mathf.Max(DELAY_ME, delayNow - 0.025f) : delayNow);
                 Snap s0 = null, s1 = null; List<object> a0 = null, a1 = null;
                 for (int i = snaps.Count - 1; i >= 0; i--)
                 {
@@ -191,7 +245,7 @@ namespace TDM.Client
                 {
                     var a = a0 ?? a1; x = At(a, 2); y = At(a, 3); z = At(a, 4); yaw = At(a, 8); gait = At(a, 9); stride = At(a, 10);
                     // bản 21: gói sau chưa tới thì đi tiếp theo vận tốc gói trước (tối đa 0,12 giây) thay vì đứng chờ rồi nhảy
-                    if (a0 != null) { float ex = Mathf.Clamp((float)(t - s0.gt), 0, 0.12f); x += At(a, 5) * ex; z += At(a, 7) * ex; y += Mathf.Max(-0.5f, At(a, 6) * ex); }
+                    if (a0 != null) { float ex = Mathf.Clamp((float)(t - s0.gt), 0, 0.25f); x += At(a, 5) * ex; z += At(a, 7) * ex; y += Mathf.Max(-0.5f, At(a, 6) * ex); }
                 }
                 c.pos = new V3(x, y, z); c.yaw = yaw; c.gait = gait; c.stride = stride;
                 c.prev = c.pos; c.pyaw = c.yaw; c.pgait = c.gait;

@@ -25,7 +25,7 @@ pre{white-space:pre-wrap;word-break:break-word;font-size:12px;color:var(--mut);m
 <input id="u" placeholder="Tên đăng nhập" autocomplete="username"><input id="p" type="password" placeholder="Mật khẩu" autocomplete="current-password">
 <div class="row"><button class="on" id="go">Đăng nhập</button><span id="lerr" class="mut"></span></div></div>
 <div id="app" style="display:none"><header><b>Quản trị</b><span id="who"></span>
-<nav><button data-t="dash" class="on">Tổng quan</button><button data-t="rep">Báo cáo</button><button data-t="old">Đã xử lý</button><button data-t="usr">Người chơi</button><button data-t="crash">Lỗi game</button><button data-t="code">Mã quà</button><button data-t="ops">Bảo trì · thông báo</button><button data-t="srv">Máy chủ</button><button id="out">Thoát</button></nav></header>
+<nav><button data-t="dash" class="on">Tổng quan</button><button data-t="rep">Báo cáo</button><button data-t="old">Đã xử lý</button><button data-t="usr">Người chơi</button><button data-t="crash">Lỗi game</button><button data-t="code">Mã quà</button><button data-t="ops">Bảo trì · thông báo</button><button data-t="srv">Máy chủ</button><button data-t="beta">Chơi thử kín · FPS</button><button id="out">Thoát</button></nav></header>
 <main id="main"></main></div><div id="msg"></div>
 <script>
 const $=s=>document.querySelector(s);let ws,rid=1,wait={},token=null,tab="rep";
@@ -41,7 +41,7 @@ $("#go").onclick=async()=>{$("#lerr").textContent="";try{await connect();const r
 $("#p").onkeydown=e=>{if(e.key=="Enter")$("#go").click()};
 $("#out").onclick=()=>{call("logout",{token}).finally(()=>{token=null;ws.close();location.reload()})};
 document.querySelectorAll("nav button[data-t]").forEach(b=>b.onclick=()=>show(b.dataset.t));
-function show(t){tab=t;document.querySelectorAll("nav button[data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t==t));const m=$("#main");m.textContent="";({dash,rep:()=>reports(false),old:()=>reports(true),usr:users,crash:crashes,code:codes,ops,srv:server})[t]()}
+function show(t){tab=t;document.querySelectorAll("nav button[data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t==t));const m=$("#main");m.textContent="";({dash,rep:()=>reports(false),old:()=>reports(true),usr:users,crash:crashes,code:codes,ops,srv:server,beta})[t]()}
 const RS={chat:"Chat",voice:"Voice",name:"Tên",avatar:"Ảnh đại diện",cheat:"Gian lận",other:"Khác"};
 function banBox(name,after){const r=el("div",{class:"row"});const d=el("select");for(const[v,l]of[["1","1 ngày"],["3","3 ngày"],["7","7 ngày"],["30","30 ngày"],["0","Vĩnh viễn"]])d.append(el("option",{value:v,text:l}));const why=el("input",{placeholder:"Lý do (người chơi sẽ thấy)"});
 r.append(d,why,el("button",{class:"red",text:"Khoá",on:()=>{if(!confirm("Khoá "+name+"?"))return;call("admin.ban",{username:name,on:true,days:+d.value,reason:why.value,handle:true}).then(x=>{toast(x.ok);after()})}}));return r}
@@ -73,6 +73,17 @@ m.append(el("div",{class:"card"},el("b",{text:"Bảo trì có đếm ngược"})
 el("div",{class:"row"},mins,mt,el("button",{class:"red",text:"Bắt đầu đếm ngược",on:()=>{if(confirm("Bảo trì sau "+mins.value+" phút?"))call("admin.maint",{minutes:+mins.value,text:mt.value}).then(x=>toast(x.ok))}}),el("button",{class:"ok",text:"Tắt bảo trì",on:()=>call("admin.maint",{minutes:0}).then(x=>toast(x.ok))}))),
 el("div",{class:"card"},el("b",{text:"Thông báo"}),el("div",{class:"row"},ann,el("button",{text:"Đăng",on:()=>call("admin.announce",{text:ann.value}).then(x=>toast(x.ok))}))),
 el("div",{class:"card"},el("b",{text:"Sự kiện chuối"}),el("div",{class:"row"},mu,hrs,el("button",{text:"Bật",on:()=>call("admin.event",{mult:+mu.value,hours:+hrs.value}).then(x=>toast(x.ok))}),el("button",{text:"Tắt",on:()=>call("admin.event",{mult:1,hours:0}).then(x=>toast(x.ok))}))))}
+async function beta(){const m=$("#main");const r=await call("admin.beta");
+const n=el("input",{type:"number",value:"10",placeholder:"Số mã"}),uses=el("input",{type:"number",value:"1",placeholder:"Lượt mỗi mã"}),note=el("input",{placeholder:"Ghi chú (vd. bạn bè)"});
+m.append(el("div",{class:"card"},el("b",{text:"Bản chơi thử kín"}),el("p",{class:"mut",text:"Bật thì chỉ người có mã mời mới tạo được tài khoản mới (đăng ký hoặc khách). Tài khoản đã có vẫn vào bình thường."}),
+el("div",{class:"row"},el("span",{class:"tag",text:r.on?"ĐANG BẬT":"đang tắt"}),el("button",{class:r.on?"red":"ok",text:r.on?"Tắt chơi thử kín":"Bật chơi thử kín",on:()=>call("admin.betaset",{on:!r.on}).then(x=>{toast(x.ok);show(tab)})})),
+el("div",{class:"row",style:"margin-top:8px"},n,uses,note,el("button",{class:"on",text:"Tạo mã mời",on:()=>call("admin.betaadd",{n:+n.value,uses:+uses.value,note:note.value}).then(x=>{toast(x.ok);show(tab)})}))));
+const cl=el("div",{class:"card"},el("b",{text:"Mã mời"}));if(!r.list.length)cl.append(el("p",{class:"mut",text:"Chưa có mã nào."}));
+for(const c of r.list)cl.append(el("div",{class:"row"},el("b",{text:c.code}),el("span",{class:"mut",text:c.used+"/"+c.max+" lượt"+(c.note?" · "+c.note:"")+" · "+when(c.created)}),el("button",{class:"red",text:"Xoá",on:()=>call("admin.betadel",{code:c.code}).then(()=>show(tab))})));
+m.append(cl);const t=await call("admin.tele",{days:7});const ft=el("div",{class:"card"},el("b",{text:"FPS theo máy (7 ngày)"}),el("p",{class:"mut",text:"Game gửi số đo khoảng mỗi phút trong ván: FPS trung bình, FPS thấp nhất, ping, mức hình. Mức hình 0 Thấp, 1 Vừa, 2 Cao, 3 Rất cao."}));
+if(!t.list.length)ft.append(el("p",{class:"mut",text:"Chưa có số đo nào."}));
+for(const d of t.list)ft.append(el("div",{class:"row"},el("b",{text:d.dev}),el("span",{class:"tag",text:d.fps+" FPS"}),el("span",{class:"tag",text:"thấp nhất "+d.fmin}),el("span",{class:"tag",text:"ping "+d.ping+" ms"}),el("span",{class:"tag",text:"mức hình "+d.qmin+"–"+d.qmax}),el("span",{class:"mut",text:d.os+" · "+d.gpu+" · "+d.users+" người · "+d.n+" lần đo · RAM "+d.mem+" MB · "+when(d.last)})));
+m.append(ft)}
 async function server(){const m=$("#main");const r=await call("admin.server");const g=el("div",{class:"grid"});
 for(const[l,v]of[["Tài khoản",r.users],["Khách",r.guests],["Đang online",r.online],["Phòng",r.rooms],["Báo cáo mới",r.reports],["Dấu hiệu gian lận",r.anomalies]])g.append(el("div",{class:"card"},el("div",{class:"mut",text:l}),el("div",{class:"big",text:String(v)})));
 m.append(g,el("div",{class:"card"},el("div",{text:"Vùng phát hành: "+r.region.id+" · nhãn tuổi "+r.region.label+" · "+(r.region.teenLimit?"giới hạn "+r.region.teenMin+" phút/ngày cho dưới 18":"không giới hạn giờ")+" · "+(r.region.lowGore?"chế độ ít máu":"máu đầy đủ")}),

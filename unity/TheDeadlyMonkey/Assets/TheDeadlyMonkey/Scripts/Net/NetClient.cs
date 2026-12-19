@@ -209,7 +209,10 @@ namespace TDM.Client
         }
         public static void Login(string username, string password, Action<JObj> ok, Action<string> no) =>
             Req("login", new JObj { ["username"] = username, ["password"] = password }, r => { TakeAuth(r); ok?.Invoke(r); }, no);
-        public static void Register(JObj o, Action<JObj> ok, Action<string> no) => Req("register", o, r => { TakeAuth(r); ok?.Invoke(r); }, no);
+        public static void Register(JObj o, Action<JObj> ok, Action<string> no) { if (BetaCode.Length > 0) o["beta"] = BetaCode; Req("register", o, r => { TakeAuth(r); ok?.Invoke(r); }, BetaNo(no)); }
+        // bản 26: bản chơi thử kín: máy chủ đòi mã mời khi tạo tài khoản mới (lỗi bắt đầu bằng "BETA:")
+        public static string BetaCode = ""; public static Action OnBetaNeeded;
+        static Action<string> BetaNo(Action<string> no) => e => { if (e != null && e.StartsWith("BETA:")) { e = e.Substring(5).Trim(); OnBetaNeeded?.Invoke(); } no?.Invoke(e); };
         public static void Logout(Action done)
         {
             Req("logout", new JObj { ["token"] = token }, _ => Fin(), _ => Fin());
@@ -226,7 +229,7 @@ namespace TDM.Client
         public static bool RegionLowGore => region != null && Json.B(region.GetValueOrDefault("lowGore"));
         public static bool PlayLimited => play != null && Json.B(play.GetValueOrDefault("limited"));
         public static int PlayLeft => play != null ? Json.I(play.GetValueOrDefault("left"), -1) : -1;
-        public static void Guest_(string dob, JObj save, Action<JObj> ok, Action<string> no) => Req("guest", new JObj { ["dob"] = dob, ["save"] = save }, r => { TakeAuth(r); ok?.Invoke(r); }, no);
+        public static void Guest_(string dob, JObj save, Action<JObj> ok, Action<string> no) => Req("guest", new JObj { ["dob"] = dob, ["save"] = save, ["beta"] = BetaCode.Length > 0 ? BetaCode : null }, r => { TakeAuth(r); ok?.Invoke(r); }, BetaNo(no));
         public static void AcceptTerms(Action<JObj> ok, Action<string> no) => Req("terms.accept", new JObj { ["ver"] = (double)Proto.TERMS_VER }, r => { TakeMe(r); ok?.Invoke(r); }, no);
         public static void Upgrade(JObj o, Action<JObj> ok, Action<string> no) => Req("guest.upgrade", o, r => { token = r.GetValueOrDefault("token") as string ?? token; TakeMe(r); ok?.Invoke(r); }, no);
     }

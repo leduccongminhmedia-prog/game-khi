@@ -54,6 +54,7 @@ namespace TDM.Core
             if (v.monster && !c.monster && d > 2.5f && SmokeBlocks(Eye(v), Center(c))) return true;
             if (!v.monster && c.monster && c.invisT > 0 && d > 5 && v.grabbedBy != c) return true;
             if (v.monster && !c.monster && Blackout && d > 9 && v.senseT <= 0) return true; // bản 15: mất điện
+            if (v.monster && !c.monster && d > 3.5f && hazes.Count > 0 && HazeBlocks(Eye(v), Center(c))) return true; // bản 26: khói trong toà nhà
             return false;
         }
         public bool SmokeBlocks(V3 a, V3 b)
@@ -74,7 +75,7 @@ namespace TDM.Core
         }
 
         // ---------------- cửa thoát theo số khỉ còn lại
-        public int CubsLeft() { int n = 0; foreach (var c in chars) if (IsPrey(c) && !c.infected) n++; return n; }
+        public int CubsLeft() { int n = 0; foreach (var c in chars) if (IsPrey(c) && !c.infected && !c.traitor) n++; return n; }
         public float DoorAt()
         {
             float b = Catalog.Mode("song").door;
@@ -108,7 +109,7 @@ namespace TDM.Core
                     if (c.inp.item && c.item != 0) UseItem(c);
                     if (c.inp.ping && c.pingCd <= 0) Ping(c);
                     // bản 14: cạnh tủ thì trốn tủ, không thì đóng / mở cửa sập
-                    if (edge && c.holding == null && !c.climbing && !NearPickup(c)) { if (NearLocker(c, Tuning.LockerReach, true) >= 0 || !UseDoor(c)) TryHide(c); }
+                    if (edge && c.holding == null && !c.climbing && (c.crate >= 0 || !NearPickup(c)) && !Use26(c)) { if (NearLocker(c, Tuning.LockerReach, true) >= 0 || !UseDoor(c)) TryHide(c); } // bản 26: Use26 = thùng gỗ, thẻ thang máy
                 }
                 else
                 {

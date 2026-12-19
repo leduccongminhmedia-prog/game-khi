@@ -37,7 +37,7 @@ namespace TDM.Core
         public static World SetupWorld(MapSource src, float cell = 0.5f)
         {
             var w = new World(src);
-            w.nav = Nav.Build(w, src.bounds, cell, src.climbMax);
+            w.nav = Nav.Build(w, src.bounds, cell, src.climbMax, src.bake);
             foreach (var e in src.markers.exit)
             {
                 var tan = new V3(-e.outDir.z, 0, e.outDir.x);
@@ -52,8 +52,16 @@ namespace TDM.Core
                 var half = new V3(MathF.Abs(dm.tan.x) * dm.w / 2 + MathF.Abs(nrm.x) * 0.15f, dm.h / 2, MathF.Abs(dm.tan.z) * dm.w / 2 + MathF.Abs(nrm.z) * 0.15f);
                 var c = dm.p; c.y += dm.h / 2;
                 var d = new Door { i = w.doors.Count, p = dm.p, tan = dm.tan, w = dm.w, h = dm.h };
-                d.b = new Blocker { box = new Box(c - half, c + half), on = false, door = d };
+                d.b = new Blocker { box = new Box(c - half, c + half), on = false, door = d, kind = 1 };
                 w.blockers.Add(d.b); w.doors.Add(d);
+            }
+            // bản 26: tường mỏng chắn lối (quái húc sập được): như cổng, lưới dẫn đường coi là chặn cho tới khi vỡ
+            foreach (var tm in src.markers.thin)
+            {
+                var nrm = new V3(-tm.tan.z, 0, tm.tan.x);
+                var half = new V3(MathF.Abs(tm.tan.x) * tm.w / 2 + MathF.Abs(nrm.x) * 0.12f, tm.h / 2, MathF.Abs(tm.tan.z) * tm.w / 2 + MathF.Abs(nrm.z) * 0.12f);
+                var c = tm.p; c.y += tm.h / 2;
+                var b = new Blocker { box = new Box(c - half, c + half), on = true, kind = 3, tag = tm }; w.blockers.Add(b); w.thin.Add(b);
             }
             MarkGates(w);
             return w;
@@ -63,7 +71,7 @@ namespace TDM.Core
             var nav = w.nav; Array.Clear(nav.blocked, 0, nav.blocked.Length); nav.blockVer++;
             foreach (var g in w.blockers)
             {
-                if (!g.on || g.door != null) continue; var b = g.box.Expand(0.35f);
+                if (!g.on || g.door != null || g.kind == 2) continue; var b = g.box.Expand(0.35f); // bản 26: thùng gỗ dời được không chặn lưới dẫn đường
                 for (int k = 0; k < nav.N; k++)
                 {
                     float x = nav.X[k], z = nav.Z[k], y = nav.Y[k];
@@ -96,6 +104,7 @@ namespace TDM.Core
             role = H != null ? "monkey" : opts.role == "random" ? (Rng.F() < 1f / Math.Max(2, opts.players) * 2 ? "monster" : "monkey") : (opts.role ?? "monkey");
             left = opts.time >= 120 ? Math.Min(opts.time, 420) : Catalog.Mode(mode).time;
             reachUnion = new byte[nav.N];
+            w.blockers.RemoveAll(b => b.kind == 2 || b.kind == 4); // bản 26: thùng gỗ và buồng thang máy của ván trước (thế giới dùng lại)
             foreach (var b in w.blockers) b.on = b.door == null; foreach (var d in w.doors) { d.st = 0; d.hp = 0; d.t = 0; d.cd = 0; } MarkGates(w);
             int n = Clamp(opts.players, opts.duel ? 2 : 4, 12); // bản 15: khởi động 1 chọi 1 chỉ có 2 nhân vật
             if (mode == "song" && M.exit.Count > 0) door = Rng.I(M.exit.Count);
@@ -172,6 +181,7 @@ namespace TDM.Core
                 foreach (var p in Spread(nav, mReach, Tuning.Breakers, 22, k => monkeyReach[k] != 0 && nav.Y[k] < 0.5f)) tasks.Add(new TaskStation { p = p });
             }
             Init11(nav, monkeyReach);
+            Init26(nav, monkeyReach);
             foreach (var c in chars) { int k = nav.Nearest(c.pos.WithY(c.pos.y + 0.5f), 6); if (k >= 0) c.pos.y = MathF.Max(c.pos.y, nav.Y[k] + 0.02f); }
             var md = Catalog.Mode(mode);
             Feed(md.name + ": " + md.desc, "sys");
@@ -244,7 +254,7 @@ namespace TDM.Core
                 if (!c.alive || c.escaped || c.thrown || c.hideIn >= 0) continue;
                 if (c.bot) { if (c.monster) AiHunter(c, dt); else AiMonkey(c, dt); }
             }
-            Step11(dt); Step14(dt); Step15(dt);
+            Step11(dt); Step14(dt); Step15(dt); Step26(dt);
             foreach (var c in chars)
             {
                 if (!c.alive || c.escaped) continue;
@@ -292,6 +302,7 @@ namespace TDM.Core
             Grabs();
             HoldKills(dt);
             TickBodies(dt);
+            TickCrates(dt); Post26(dt);
             Flights(dt);
             Items(dt);
             Post11();

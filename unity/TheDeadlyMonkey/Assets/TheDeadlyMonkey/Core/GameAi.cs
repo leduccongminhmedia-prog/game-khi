@@ -166,7 +166,7 @@ namespace TDM.Core
             if (c.gun != null && th != null && vis && td < 9 && th.stunT <= 0 && (th.stunImm <= 0 || th.holding != null) && td < 7.5f && th.lungeT <= 0) { ai.mode = "shoot"; ai.target = th; ai.path = null; return; }
             if (ai.mode == "rescue" && ai.target != null && ai.target.holding != null) return;
             // cứu bạn: quái đang cầm khỉ ở gần, không có quái khác sát bên thì lao vào đấm (khoảng một nửa số khỉ dám làm)
-            if (th != null && th.holding != null && th.holding.grabbedBy == th && td < 12 && c.arms > 0 && t > ai.noRescueT && MathF.Abs(th.pos.y - c.pos.y) < 1.8f
+            if (th != null && th.holding != null && th.holding.grabbedBy == th && td < 12 && c.arms > 0 && t > ai.noRescueT && !c.traitor && MathF.Abs(th.pos.y - c.pos.y) < 1.8f
                 && ((c.id + (int)(t / 10)) % 2 == 0 || P.react < 0.2f) && !chars.Any(o => o != th && IsHunter(o) && o.holding == null && V3.Dist(o.pos, th.pos) < 6))
             { ai.mode = "rescue"; ai.target = th; ai.path = null; ai.rescueT = 7; return; }
             if (ai.mode == "shoot") ai.mode = "idle";
@@ -177,7 +177,8 @@ namespace TDM.Core
                 if (ai.mode != "flee" || ai.path == null || (++ai.fleeT) > 3) { ai.fleeT = 0; ChooseFlee(c, th, node); }
                 return;
             }
-            if (exitsOpen)
+            if (Think26(c, th, td)) return; // bản 26: thang máy, nắp cống, thẻ thang máy
+            if (exitsOpen && !c.traitor)
             {
                 if (ai.mode != "exit" || ai.path == null)
                 {
@@ -328,7 +329,7 @@ namespace TDM.Core
                 V3 eyeP = Eye(c), fw = Fwd(c);
                 foreach (var m in chars)
                 {
-                    if (!IsPrey(m) || m.grabbedBy != null || m.hideIn >= 0) continue;
+                    if (!IsPrey(m) || m.traitor || m.grabbedBy != null || m.hideIn >= 0) continue;
                     if (revealT > 0 || m.spotT > 0) { ai.mem[m.id] = new Mem { p = m.pos, t = t, m = m }; continue; }
                     float d = V3.Dist(m.pos, c.pos);
                     if (d > P.vision) continue;
@@ -344,12 +345,12 @@ namespace TDM.Core
                 {
                     var mm = ai.mem[id]; var m = mm.m;
                     if (m.hideIn >= 0 && t - mm.t < 3 && IsPrey(m)) { ai.noiseP = mm.p; ai.hasNoise = true; } // bản 13: khỉ biến mất gần đây: tới chỗ đó lục tủ
-                    if (!IsPrey(m) || m.grabbedBy != null || m.hideIn >= 0 || t - mm.t > 5) { ai.mem.Remove(id); continue; }
+                    if (!IsPrey(m) || m.traitor || m.grabbedBy != null || m.hideIn >= 0 || t - mm.t > 5) { ai.mem.Remove(id); continue; }
                     int k = nav.Nearest(mm.p.WithY(mm.p.y + 0.4f), 3);
                     bool reach = k >= 0 && ai.reach != null && ai.reach[k] != 0;
                     float s = Hyp2(mm.p.x - c.pos.x, mm.p.z - c.pos.z) + MathF.Abs(mm.p.y - c.pos.y) * 2 + (reach ? 0 : 14) + (m.invulnT > 0 ? 6 : 0) + (ai.unreach.TryGetValue(id, out float ut) && ut > t ? 25 : 0);
                     if (ai.target == m) s -= 4;
-                    s += chars.Count(o => o != c && IsHunter(o) && o.ai.target == m) * 5;
+                    s += chars.Count(o => o != c && IsHunter(o) && o.ai.target == m) * 12; // bản 26: hai quái chia nhau săn hai con khác nhau
                     if (s < ts) { ts = s; tgt = m; }
                 }
                 ai.target = tgt;
@@ -380,7 +381,7 @@ namespace TDM.Core
                         }
                         if (goal < 0 && ai.reach != null)
                         {
-                            var live = chars.Where(IsPrey).ToList();
+                            var live = chars.Where(x => IsPrey(x) && !x.traitor).ToList();
                             bool hasHint = live.Count > 0 && Rng.F() < 0.55f; V3 hint = hasHint ? Rng.Pick(live).pos : default;
                             for (int tries = 0; tries < 60; tries++)
                             {

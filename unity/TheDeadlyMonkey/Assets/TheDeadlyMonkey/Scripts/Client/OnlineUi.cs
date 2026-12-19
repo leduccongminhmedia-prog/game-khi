@@ -237,7 +237,7 @@ namespace TDM.Client
         public void LeaveRoomNow() { if (room == null) return; room = null; chatLog.Clear(); Net.Req("room.leave", null, null); }
 
         // ---------------- phòng chờ online
-        Text rCode, rState, rMsg; RectTransform rPlayers, rModes, rRules, rChat, rQuick, rInv; InputField roomPass; readonly List<(Button b, string k, object v)> rRuleBtn = new List<(Button, string, object)>(); InputField rChatIn; Button rStart; readonly Dictionary<string, Button> rModeBtn = new Dictionary<string, Button>();
+        Text rCode, rState, rMsg; RectTransform rPlayers, rModes, rRules, rRulesBox, rChat, rQuick, rInv; InputField roomPass; readonly List<(Button b, string k, object v)> rRuleBtn = new List<(Button, string, object)>(); InputField rChatIn; Button rStart; readonly Dictionary<string, Button> rModeBtn = new Dictionary<string, Button>();
         void BuildRoom()
         {
             var s = Scr("room", true, 1820, 960);
@@ -261,15 +261,17 @@ namespace TDM.Client
                 rModeBtn[id] = b;
             }
             // bản 14: luật của chủ phòng riêng
-            rRules = New("rules", mid.transform); VList(rRules, 6); LE(rRules, -1, 214); rRuleBtn.Clear();
+            rRulesBox = New("rulesbox", mid.transform); LE(rRulesBox, -1, 214); rRules = Scroll(rRulesBox, out _); Fill((RectTransform)rRules.parent); VList(rRules, 6); Fit(rRules); rRuleBtn.Clear(); // bản 26: luật nhiều hơn nên cuộn được
             void RuleRow(string vi, string en, string key, (string vi, string en, object v)[] opts)
             {
                 var row = Row(rRules, 46, 6); var lb = Txt(row, L(vi, en), 19, Theme.Mut, TextAnchor.MiddleLeft, true, "l", false); LE(lb, 120, 40);
-                foreach (var o in opts) { var ov = o.v; var b = Btn(row, L(o.vi, o.en), () => SetRule(key, ov), "opt", 18, 128, 44, false); rRuleBtn.Add((b, key, ov)); }
+                foreach (var o in opts) { var ov = o.v; var b = Btn(row, L(o.vi, o.en), () => SetRule(key, ov), "opt", 18, 118, 44, false); rRuleBtn.Add((b, key, ov)); }
             }
             RuleRow("Thời gian", "Time", "time", new (string, string, object)[] { ("Mặc định", "Default", 0), ("3 phút", "3 min", 180), ("5 phút", "5 min", 300), ("7 phút", "7 min", 420) });
-            RuleRow("Bản đồ", "Map", "map", new (string, string, object)[] { ("Tự chọn", "Auto", ""), ("Tầng 0", "Level 0", "tam"), ("Tầng 0 nhỏ", "Small", "nho") }); // bản 18: Kho tối tạm tắt
+            RuleRow("Bản đồ", "Map", "map", new (string, string, object)[] { ("Tự chọn", "Auto", ""), ("Tầng 0", "Level 0", "tam"), ("Tầng 0 nhỏ", "Small", "nho"), ("Mê cung", "Maze", "ngau") }); // bản 18: Kho tối tạm tắt; bản 26: thêm Mê cung ghép ngẫu nhiên
             RuleRow("Số quái", "Monsters", "monsters", new (string, string, object)[] { ("1 quái", "1", 1), ("2 quái", "2", 2) });
+            RuleRow("Phản bội", "Traitor", "traitor", new (string, string, object)[] { ("Tắt", "Off", 0), ("Có 1 khỉ phản bội", "1 traitor cub", 1) });
+            RoomMapRow(rRules);
             var pr = Row(rRules, 46, 6); var pl0 = Txt(pr, L("Mật khẩu", "Password"), 17, Theme.Mut, TextAnchor.MiddleLeft, true, "l", false); LE(pl0, 120, 40);
             roomPass = Field(pr, L("để trống = không khoá", "empty = open"), 300, 44, false, 12);
             Btn(pr, L("Đặt", "Set"), () => SetRule("pass", roomPass.text.Trim()), "sec", 16, 110, 42, false);
@@ -301,14 +303,15 @@ namespace TDM.Client
             string st = Json.S(room.GetValueOrDefault("state")); var cnt = room.GetValueOrDefault("count");
             rCode.text = (I18n.En ? "Room " : "Phòng ") + code + (priv ? (I18n.En ? " · private" : " · riêng") : "") + (Json.B(room.GetValueOrDefault("locked")) ? (I18n.En ? " · locked" : " · có khoá") : "");
             // bản 14: luật phòng riêng (chủ phòng đổi, người khác chỉ xem)
-            Show(rRules, priv);
+            Show(rRules, priv); Show(rRulesBox, priv);
             if (priv && room.GetValueOrDefault("rules") is JObj ru)
                 foreach (var (b, k, v) in rRuleBtn)
                 {
-                    object cur = ru.GetValueOrDefault(k); bool isOn = v is string sv ? (Json.S(cur) ?? "") == sv : Json.I(cur) == (int)v;
+                    object cur = ru.GetValueOrDefault(k); bool isOn = v is string sv ? (Json.S(cur) ?? "") == sv : k == "traitor" ? Json.B(cur) == ((int)v != 0) : Json.I(cur) == (int)v;
                     SetOn(b, isOn); b.interactable = host == Net.MyId && st == "lobby";
                 }
             if (roomPass) roomPass.transform.parent.gameObject.SetActive(priv && host == Net.MyId);
+            RenderRoomMap(priv, host == Net.MyId && st == "lobby");
             var pl = Json.A(room.GetValueOrDefault("players")) ?? new List<object>();
             rState.text = st == "playing" ? T("Ván đang chơi") : Json.IsNum(cnt) ? (I18n.En ? "Starting in " : "Bắt đầu sau ") + Json.I(cnt) + "s · " + pl.Count + "/" + Proto.ROOM_MAX
                 : (host == Net.MyId ? T("Bấm Bắt đầu khi đủ người") : T("Đợi chủ phòng bắt đầu")) + " · " + pl.Count + "/" + Proto.ROOM_MAX;
@@ -346,7 +349,7 @@ namespace TDM.Client
         void SetRule(string key, object v)
         {
             var ru = room?.GetValueOrDefault("rules") as JObj; if (ru == null) return;
-            var o = new JObj { ["time"] = ru.GetValueOrDefault("time"), ["map"] = ru.GetValueOrDefault("map"), ["monsters"] = ru.GetValueOrDefault("monsters") };
+            var o = new JObj { ["time"] = ru.GetValueOrDefault("time"), ["map"] = ru.GetValueOrDefault("map"), ["monsters"] = ru.GetValueOrDefault("monsters"), ["traitor"] = Json.B(ru.GetValueOrDefault("traitor")) };
             if (key == "pass") o["pass"] = v; else o[key] = v is int iv ? (double)iv : v;
             Net.Req("room.rules", o, _ => { if (key == "pass") Msg(rMsg, (string)v == "" ? L("Đã bỏ mật khẩu phòng.", "Password removed.") : L("Đã đặt mật khẩu phòng.", "Password set.")); }, e => Msg(rMsg, e, true));
         }

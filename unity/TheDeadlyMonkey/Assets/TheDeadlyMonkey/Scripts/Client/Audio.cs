@@ -380,6 +380,15 @@ namespace TDM.Client
                 case "sniff": return Render(0.9f, o => { for (int i = 0; i < 3; i++) Nz(o, i * 0.22f, 0.16f, 0.16f * v, 3200, 2, FT.Band, 2200); Tone(o, 0.6f, 0.25f, W.Sine, 0.08f * v, 220, 180); });
                 case "vanish": return Render(0.9f, o => { Nz(o, 0, 0.8f, 0.12f * v, 4000, 1, FT.High); Tone(o, 0, 0.8f, W.Sine, 0.08f * v, 900, 180); Tone(o, 0, 0.8f, W.Sine, 0.05f * v, 1350, 270); });
                 case "blinded": return Render(1.1f, o => { Nz(o, 0, 0.12f, 0.25f * v, 6000, 1, FT.High); Tone(o, 0, 1f, W.Sine, 0.06f, 3200, 3100); Growl(o, 0.05f, 0.2f * v); });
+                // bản 26: thùng, tường mỏng, nắp cống, khoá, khói, nước
+                case "throw": return Render(0.35f, o => { Nz(o, 0, 0.25f, 0.18f * v, 900, 1, FT.Band, 1400); Tone(o, 0, 0.2f, W.Sine, 0.08f * v, 260, 140); });
+                case "crash": return Render(0.9f, o => { for (int i = 0; i < 5; i++) Crack(o, i * 0.05f + Random.value * 0.03f, 0.3f * Mathf.Max(v, 0.3f)); Nz(o, 0, 0.5f, 0.3f * v, 800, 0.8f, FT.Low); Tone(o, 0, 0.3f, W.Sine, 0.35f * v, 80, 40); });
+                case "wallbreak": return Render(1.3f, o => { for (int i = 0; i < 8; i++) Crack(o, i * 0.06f + Random.value * 0.05f, 0.32f * Mathf.Max(v, 0.3f)); Nz(o, 0, 1.1f, 0.3f * v, 500, 0.7f, FT.Low); Tone(o, 0, 0.6f, W.Sine, 0.45f * v, 55, 28); });
+                case "pry": return Render(0.45f, o => { Nz(o, 0, 0.4f, 0.16f * v, 2600, 6, FT.Band, 1600); Tone(o, 0, 0.35f, W.Saw, 0.04f * v, 1500, 900); Tone(o, 0.3f, 0.1f, W.Square, 0.06f * v, 300, 180); });
+                case "lock": return Render(0.5f, o => { Tone(o, 0, 0.06f, W.Square, 0.12f * v, 520, 300); Nz(o, 0, 0.08f, 0.2f * v, 1200, 1); Tone(o, 0.12f, 0.08f, W.Square, 0.12f * v, 380, 200); Nz(o, 0.12f, 0.1f, 0.22f * v, 800, 1); });
+                case "hiss": return Render(1.8f, o => { Nz(o, 0, 1.7f, 0.14f * v, 5200, 0.6f, FT.High); Nz(o, 0, 1.2f, 0.06f * v, 1500, 1, FT.Band, 1000); });
+                case "splash": return Render(0.5f, o => { Nz(o, 0, 0.35f, 0.2f * v, 1800, 1.2f, FT.Band, 1200); for (int i = 0; i < 4; i++) Tone(o, 0.04f + i * 0.05f, 0.06f, W.Sine, 0.06f * v, 900 + Random.value * 600, 400); });
+                case "elev": return Render(1.2f, o => { Tone(o, 0, 0.5f, W.Sine, 0.12f, 1175); Tone(o, 0.05f, 0.5f, W.Sine, 0.08f, 1760); Nz(o, 0.4f, 0.8f, 0.1f * v, 400, 0.7f, FT.Low); });
                 case "keypick": return Render(0.5f, o => { Tone(o, 0, 0.05f, W.Square, 0.06f, 2600); Tone(o, 0.06f, 0.05f, W.Square, 0.05f, 3100); var f = new[] { 784f, 1175 }; for (int i = 0; i < 2; i++) Tone(o, 0.12f + i * 0.08f, 0.2f, W.Tri, 0.12f, f[i]); });
                 case "rescue": return Render(0.9f, o => { var f = new[] { 440f, 554, 659, 880 }; for (int i = 0; i < 4; i++) Tone(o, i * 0.08f, 0.35f, W.Tri, 0.12f, f[i]); });
                 case "outage": return Render(2.2f, o => { Tone(o, 0, 0.15f, W.Square, 0.15f, 120, 60); Nz(o, 0, 0.2f, 0.3f, 2000, 1, FT.Band); Tone(o, 0.1f, 2f, W.Saw, 0.06f, 110, 40); });

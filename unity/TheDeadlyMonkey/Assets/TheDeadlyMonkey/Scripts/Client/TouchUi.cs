@@ -130,6 +130,8 @@ namespace TDM.Client
             ["wave"] = new[] { "Vẫy tay", "Wave" }, ["view"] = new[] { "Góc nhìn", "View" }, ["pause"] = new[] { "", "" }, ["chat"] = new[] { "Chat", "Chat" }, ["voice"] = new[] { "Nói", "Talk" },
             ["light"] = new[] { "Đèn pin", "Flashlight" }, ["smoke"] = new[] { "Bom khói", "Smoke" }, ["bandage"] = new[] { "Băng", "Bandage" }, ["hide"] = new[] { "Trốn", "Hide" },
             ["unhide"] = new[] { "Ra ngoài", "Get out" }, ["open"] = new[] { "Mở tủ", "Open" }, ["ping"] = new[] { "Quái ở đây", "Monster here" }, ["skill"] = new[] { "Kỹ năng", "Skill" }, ["skill_sense"] = new[] { "Đánh hơi", "Sniff" }, ["skill_invis"] = new[] { "Tàng hình", "Vanish" }, ["skill_trap"] = new[] { "Đặt bẫy", "Trap" }, ["emo"] = new[] { "Biểu cảm", "Emote" },
+            // bản 26
+            ["crate"] = new[] { "Bê thùng", "Lift crate" }, ["place"] = new[] { "Đặt thùng", "Put down" }, ["pry"] = new[] { "Cạy nắp", "Pry open" }, ["call"] = new[] { "Gọi thang", "Call lift" }, ["lockx"] = new[] { "Khoá lối", "Lock exit" }, ["breakw"] = new[] { "Phá tường", "Break wall" },
         };
         static string TL(string key) => TLAB.TryGetValue(key, out var v) ? v[I18n.En ? 1 : 0] : key;
         readonly Dictionary<TouchBtn, Text> tLab = new Dictionary<TouchBtn, Text>();
@@ -279,7 +281,7 @@ namespace TDM.Client
             // nút chính: quái chém / giết khỉ đang cầm / ném xác; khỉ đấm; bị tóm thì nút này thành Giãy; chết thì đổi người xem
             Show(tSpec, !alive);
             Show(tAttack, alive && !hid && !held);
-            if (alive) { if (!mon) TSet(tAttack, "punch"); else if (carry != null) TSet(tAttack, "attack", "throw"); else TSet(tAttack, "attack"); }
+            if (alive) { if (!mon) TSet(tAttack, p.crate >= 0 ? "attack" : "punch", p.crate >= 0 ? "throw" : null); else if (carry != null) TSet(tAttack, "attack", "throw"); else TSet(tAttack, "attack"); }
             // nhảy (bị tóm thì khỉ không tự thoát được, chỉ đồng đội cứu, nên ẩn cả nhảy lẫn đấm)
             Show(tJump, free);
             // nút phụ: quái tóm khỉ hoặc nhặt xác; khỉ có ná thì bắn
@@ -300,13 +302,14 @@ namespace TDM.Client
             if (!alive && Controls.sprintHeld) Controls.sprintHeld = false;
             tRun.SetOn(Controls.sprintHeld);
             // nút dùng đổi theo chỗ đứng: nhặt / sửa, trốn vào tủ, ra khỏi tủ, quái mở tủ
-            bool useOn = alive && !held && (hid || tUse.held || (mon ? G.NearLocker(p, Tuning.OpenReach, false) >= 0 && !hold : nearUse || (p.ground && G.NearLocker(p, Tuning.LockerReach, false) >= 0)));
+            bool useOn = alive && !held && (hid || tUse.held || use26 != null || (mon ? G.NearLocker(p, Tuning.OpenReach, false) >= 0 && !hold : nearUse || (p.ground && G.NearLocker(p, Tuning.LockerReach, false) >= 0)));
             Show(tUse, useOn);
             if (useOn)
             {
                 if (hid) TSet(tUse, "hide", "unhide");
                 else if (mon) TSet(tUse, "hide", "open");
                 else if (p.ground && G.NearLocker(p, Tuning.LockerReach, false) >= 0 && !NearPick(G, p)) TSet(tUse, "hide");
+                else if (use26 != null) TSet(tUse, "use", use26);
                 else TSet(tUse, "use");
             }
             bool it = free && !mon && p.item != 0;

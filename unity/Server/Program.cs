@@ -130,6 +130,14 @@ app.MapPost("/crash", async (HttpContext ctx) =>
     lock (hub.L) hub.Crash(IpOf(ctx), row?.id ?? 0, o);
     return Results.Text("{\"ok\":true}", "application/json");
 });
+// bản 26: tải bản ghi phát lại một ván (mã ngẫu nhiên gửi cho người trong ván lúc hết ván, giữ 30 phút)
+app.MapGet("/replay/{id}", (string id, HttpContext ctx) =>
+{
+    if (id.Length != 16 || !id.All(char.IsAsciiHexDigitLower) && !id.All(char.IsAsciiHexDigit)) return Results.NotFound();
+    var gz = hub.GetReplay(id); if (gz == null) return Results.NotFound();
+    ctx.Response.Headers.CacheControl = "private, max-age=1800";
+    return Results.Bytes(gz, "application/gzip");
+});
 // bản 15: trang quản trị trên trình duyệt (đăng nhập bằng tài khoản admin). Trang chỉ là HTML tĩnh, mọi lệnh đi qua /ws như trong game.
 app.MapGet("/admin", (HttpContext ctx) =>
 {

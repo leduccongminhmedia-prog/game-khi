@@ -21,7 +21,7 @@ namespace TDM.Core
             }
             return new[] { esc, live, dead, kills, resc };
         }
-        public static bool SideWon(Game g, Char p) => p != null && g.over && g.overWin == (p.monster ? "monster" : "monkey");
+        public static bool SideWon(Game g, Char p) => p != null && g.over && g.overWin == (p.monster || p.traitor ? "monster" : "monkey"); // bản 26: kẻ phản bội thắng cùng quái
 
         // role0: vai lúc đầu ván ("monkey" hoặc "monster"). Cộng chuối đang mang vào p.st.coins.
         public static Reward Compute(Game g, Char p, string role0, bool en = false)
@@ -44,6 +44,7 @@ namespace TDM.Core
                 if (st.tasks > 1) L.Add((en ? "Time spent fixing stations: " : "Thời gian sửa trạm: ") + MathF.Round(st.tasks) + (en ? " s" : " giây"));
             }
             if (st.catches > 0) { earn += st.catches * 3; L.Add(en ? $"Cubs caught: {st.catches}, +{st.catches * 3} 🍌" : $"Bắt được khỉ: {st.catches} con, +{st.catches * 3} 🍌"); }
+            if (p.traitor) L.Add(en ? "You were the traitor" : "Bạn là kẻ phản bội");
             if (r.won) { earn += 5; L.Add(en ? "Your side won: +5 🍌" : "Phe bạn thắng: +5 🍌"); }
             L.Insert(0, (en ? "Bananas kept this match: " : "Chuối giữ được trong ván: ") + st.coins + " 🍌");
             L.Add((en ? "Total bananas: " : "Tổng chuối nhận: ") + earn + " 🍌");

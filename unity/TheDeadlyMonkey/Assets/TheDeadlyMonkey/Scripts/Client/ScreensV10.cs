@@ -174,7 +174,10 @@ namespace TDM.Client
             var row = New("btns", p); HList(row, 30, 0, TextAnchor.MiddleCenter); LE(row, -1, 104);
             eMenu = ArtBtn(row, "btn_menu", "Về menu", "Main menu", () => { if (endOnline) LeaveRoomFromEnd(); else R.ToMenu(); }, 300, 100, out eMenuL, Theme.Ink);
             eAgain = ArtBtn(row, "btn_again", "Chơi lại", "Play again", () => R.PlayAgain(), 520, 100, out eAgainL, Ink2);
+            // bản 26: xem lại cả ván từ góc nhìn của quái
+            eReplay = ArtBtn(row, "btn_menu", "Xem lại", "Replay", () => R.StartReplay(), 300, 100, out eReplayL, Theme.Ink); SetArtBtn(eReplay, eReplayL, "btn_menu", L("Xem lại góc quái", "Monster-view replay")); eReplay.gameObject.SetActive(false);
         }
+        Button eReplay; Text eReplayL;
         RectTransform eStats, eTable;
         void LeaveRoomFromEnd() => R.ToMenu();
         // nút ảnh của bạn: tiếng Việt dùng ảnh có chữ, tiếng Anh / chữ khác dùng bản trơn + chữ vẽ bằng code
@@ -299,7 +302,7 @@ namespace TDM.Client
                 string res; Color rc;
                 if (c.escaped) { res = "Đã thoát"; rc = Theme.Green; } else if (big) { res = "Bắt " + c.st.catches + " con"; rc = Theme.Gold; }
                 else if (c.infected) { res = "Bị nhiễm"; rc = Theme.Red; } else if (!c.alive) { res = "Bị bắt"; rc = Theme.Red; } else { res = "Còn sống"; rc = Theme.Green; }
-                TRow(new[] { c.name, T(big ? Catalog.MonsterName : c.infected ? "Khỉ nhiễm" : "Khỉ"), T(res), big ? "" : Mmss(c.st.alive) }, rc, false, c.isPlayer);
+                TRow(new[] { c.name, T(big ? Catalog.MonsterName : c.traitor ? "Khỉ phản bội" : c.infected ? "Khỉ nhiễm" : "Khỉ"), T(res), big ? "" : Mmss(c.st.alive) }, rc, false, c.isPlayer);
             }
             Show("end");
         }

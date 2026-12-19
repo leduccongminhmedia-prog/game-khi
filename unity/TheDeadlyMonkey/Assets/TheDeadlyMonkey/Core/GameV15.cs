@@ -12,8 +12,8 @@ namespace TDM.Core
     {
         // ---------------- sự kiện ngẫu nhiên
         public string gevKind; public float gevT; float gevNext = -1; int gevCount;
-        public static readonly string[] GEV = { "blackout", "fog", "frenzy" };
-        public static string GevName(string k, bool en) => k == "blackout" ? (en ? "BLACKOUT" : "MẤT ĐIỆN") : k == "fog" ? (en ? "THICK FOG" : "SƯƠNG DÀY") : k == "frenzy" ? (en ? "MONSTER FRENZY" : "QUÁI NỔI ĐIÊN") : "";
+        public static readonly string[] GEV = { "blackout", "fog", "frenzy", "haze" }; // bản 26: khói tràn
+        public static string GevName(string k, bool en) => k == "blackout" ? (en ? "BLACKOUT" : "MẤT ĐIỆN") : k == "fog" ? (en ? "THICK FOG" : "SƯƠNG DÀY") : k == "frenzy" ? (en ? "MONSTER FRENZY" : "QUÁI NỔI ĐIÊN") : k == "haze" ? (en ? "SMOKE SPREADING" : "KHÓI TRÀN") : "";
         public float FrenzyK(Char c) => gevKind == "frenzy" && c.monster && !c.infected ? 1.22f : 1;
         // quái chỉ thấy khỉ ở gần khi mất điện (máy chủ dùng để giấu vị trí khỉ ở xa)
         public bool Blackout => gevKind == "blackout";
@@ -27,9 +27,10 @@ namespace TDM.Core
                 if (gevKind != null) { gevT -= dt; if (gevT <= 0) { Push(new Ev("gevent") { side = "", n = gevKind }); gevKind = null; } }
                 else if (t >= gevNext && gevCount < 2 && left > 35)
                 {
-                    gevKind = GEV[Rng.I(GEV.Length)]; gevT = gevKind == "frenzy" ? 18 : gevKind == "fog" ? 26 : 22; gevCount++; gevNext = t + Rng.F(60, 90);
+                    gevKind = GEV[Rng.I(GEV.Length)]; gevT = gevKind == "frenzy" ? 18 : gevKind == "fog" ? 26 : gevKind == "haze" ? 24 : 22; gevCount++; gevNext = t + Rng.F(60, 90);
                     Push(new Ev("gevent") { side = gevKind, s = (int)gevT });
-                    Feed(gevKind == "blackout" ? "Mất điện toàn kho! Quái chỉ thấy khỉ ở thật gần." : gevKind == "fog" ? "Sương dày tràn vào, nhìn xa không thấy gì." : "Quái nổi điên, chạy nhanh hơn trong 18 giây!", gevKind == "frenzy" ? "bad" : "good");
+                    if (gevKind == "haze") HazeEvent();
+                    Feed(gevKind == "blackout" ? "Mất điện toàn kho! Quái chỉ thấy khỉ ở thật gần." : gevKind == "fog" ? "Sương dày tràn vào, nhìn xa không thấy gì." : gevKind == "haze" ? "Khói tràn vào vài nơi trong toà nhà: trốn vào khói thì quái khó thấy." : "Quái nổi điên, chạy nhanh hơn trong 18 giây!", gevKind == "frenzy" ? "bad" : "good");
                     Sfx(gevKind == "blackout" ? "power" : "horn", null);
                 }
             }

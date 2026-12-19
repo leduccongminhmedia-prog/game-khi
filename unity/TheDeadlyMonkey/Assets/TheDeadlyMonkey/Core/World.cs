@@ -13,9 +13,15 @@ namespace TDM.Core
         public List<V3> monkey = new List<V3>(), monster = new List<V3>(), gun = new List<V3>(), coin = new List<V3>(), task = new List<V3>();
         public List<ExitMarker> exit = new List<ExitMarker>();
         public List<Bar> bars = new List<Bar>(); public List<DoorMarker> doors = new List<DoorMarker>();
+        // bản 26: thùng gỗ dời được, tường mỏng quái phá được, thang máy, nắp cống, vũng nước dột (x, z, bán kính), chỗ khói bốc lên
+        public List<V3> crates = new List<V3>(), hatch = new List<V3>(), haze = new List<V3>();
+        public List<ThinMarker> thin = new List<ThinMarker>(); public List<ElevMarker> elev = new List<ElevMarker>();
+        public List<float[]> puddles = new List<float[]>();
     }
+    public class ThinMarker { public V3 p, tan; public float w, h; }
+    public class ElevMarker { public V3 p; public float yaw; } // p: tâm sàn buồng thang, yaw: hướng cửa buồng quay ra
 
-    public class Blocker { public Box box; public bool on = true; public ExitMarker exit; public Door door; }
+    public class Blocker { public Box box; public bool on = true; public ExitMarker exit; public Door door; public int kind; public object tag; } // bản 26: kind 0 cổng, 1 cửa sập, 2 thùng gỗ, 3 tường mỏng, 4 buồng thang máy
     // bản 14: xà để đu (đoạn thẳng nằm ngang a-b) và khung cửa khỉ đóng sập được (p: tâm sàn, tan: hướng bề ngang cửa)
     public class Bar { public V3 a, b; }
     public class DoorMarker { public V3 p, tan; public float w, h = 4f; }
@@ -40,6 +46,7 @@ namespace TDM.Core
         public Box play, bounds;
         public List<(float x, float z, float rot)> copies = new List<(float, float, float)>(); public float copyK = 1; // giãn ngang mô hình map (x, z)
         public float wallH;
+        public string id = "tam", code; public bool bake; // bản 26: mã map ("ngau" xếp ngẫu nhiên, "ma" map tự làm), mã chia sẻ, đổ bóng sẵn vào màu đỉnh
     }
 
     public struct RayHitInfo { public float dist; public V3 n; public V3 point; public int box; }
@@ -49,7 +56,7 @@ namespace TDM.Core
         public MapSource src;
         public Box[] boxes;
         public List<Blocker> blockers = new List<Blocker>();
-        public List<Door> doors = new List<Door>();
+        public List<Door> doors = new List<Door>(); public List<Blocker> thin = new List<Blocker>(); // bản 26: tường mỏng
         public Markers markers;
         public float climbMax;
         public Box play;
@@ -96,6 +103,13 @@ namespace TDM.Core
             return qbuf;
         }
 
+        // bản 26: có hộp nào chạm vùng [x0..x1]x[y0..y1]x[z0..z1] không (lưới dẫn đường của map Mê cung bỏ ô bị vách mỏng cắt ngang)
+        public bool Overlaps(float x0, float y0, float z0, float x1, float y1, float z1)
+        {
+            var l = Query(x0, z0, x1, z1);
+            foreach (int k in l) { var b = boxes[k]; if (b.max.x > x0 && b.min.x < x1 && b.max.z > z0 && b.min.z < z1 && b.max.y > y0 && b.min.y < y1) return true; }
+            return false;
+        }
         // ---------------- tia
         // Mặt hộp tính cả hai phía (như DoubleSide): gốc nằm trong hộp thì tia chạm mặt ra.
         static bool RayBox(in Box b, V3 o, V3 d, out float t, out V3 n)

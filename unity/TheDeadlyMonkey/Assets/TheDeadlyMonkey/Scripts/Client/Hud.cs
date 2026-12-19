@@ -284,7 +284,7 @@ namespace TDM.Client
                                                     : L("Đang cầm " + (cb.kind == 0 ? "xác" : "cánh tay") + " · Q: đặt xuống · Chuột trái: ném", "Carrying " + (cb.kind == 0 ? "a body" : "an arm") + " · Q: put down · Left click: throw");
                 else if (pr == "" && G.BodyInReach(p) is Body nb) pr = Platform.Touch ? L("Bấm Tóm để nhặt " + (nb.kind == 0 ? "xác" : "cánh tay"), "Tap Grab to pick up the " + (nb.kind == 0 ? "body" : "arm")) : L("Chuột phải để nhặt " + (nb.kind == 0 ? "xác" : "cánh tay"), "Right click to pick up the " + (nb.kind == 0 ? "body" : "arm"));
             }
-            HudTexts11(G, p, meMon, alive, ref pr, ref use); HudTexts14(G, p, meMon, alive, ref pr, ref use);
+            HudTexts11(G, p, meMon, alive, ref pr, ref use); HudTexts14(G, p, meMon, alive, ref pr, ref use); HudTexts26(G, p, meMon, alive, ref pr, ref use);
             nearUse = use;
             if (pr != lastPr) { lastPr = pr; Set(hPrompt, StripEmoji(I18n.En && pr.StartsWith("Giữ E") || pr.StartsWith("Hết") ? T(pr) : pr)); }
             Show(hPrompt, pr != "");

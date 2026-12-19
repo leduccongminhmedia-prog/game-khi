@@ -11,7 +11,7 @@ namespace TDM.Core
 {
     public static class Proto
     {
-        public const int PROTO = 16, TERMS_VER = 1, TICK = 60, SNAP_HZ = 20, INPUT_HZ = 30, ROOM_MAX = 10, MAX_CHAT = 200, MIN_AGE = 13, ADULT_AGE = 18;
+        public const int PROTO = 17, TERMS_VER = 1, TICK = 60, SNAP_HZ = 20, INPUT_HZ = 30, ROOM_MAX = 12, MAX_CHAT = 200, MIN_AGE = 13, ADULT_AGE = 18;
         public const float VOICE_RANGE = 35;
         public static readonly string[] FUR_IDS = { "cocoa", "black", "honey", "ivory", "lagoon" };
         public static readonly string[] SKIN_IDS = { "maw", "hollow", "black", "umber", "sulfur", "ivory", "gaunt" }; // bản 23: thêm Ma Đói (bản 22 quên, mặc vào bị trả về Mõm Quỷ)
@@ -171,6 +171,7 @@ namespace TDM.Core
             if (c.alive) f |= F_ALIVE; if (c.escaped) f |= F_ESCAPED; if (c.infected) f |= F_INFECTED; if (c.climbing) f |= F_CLIMBING; if (c.ground) f |= F_GROUND;
             if (c.gun != null) f |= F_GUN; if (c.monster) f |= F_MONSTER; if (c.bot) f |= F_BOT; if (c.hasWall) f |= F_WALL; if (c.inp != null && c.inp.sprint) f |= F_SPRINT;
             if (c.hand2) f |= F_HAND2; if (c.thrown) f |= F_THROWN; if (c.swing >= 0) f |= F_SWING; if (c.tired) f |= F_TIRED;
+            if (c.card) f |= Proto26.F_CARD; // bản 26: đang cầm thẻ thang máy
             return f;
         }
         static readonly float[] tmp = new float[42];

@@ -156,6 +156,34 @@ Nút cảm ứng chỉ hiện ở bản điện thoại; bản máy tính vẫn 
 - Nhập mã quà và Mời bạn chuyển vào bảng Hồ sơ. Đăng xuất tài khoản khách sẽ hỏi lại vì sẽ mất tài khoản.
 - Chơi thử offline vẫn ở menu chính.
 
+## Bản 26 (14 tính năng mới, đồ hoạ đẹp mà máy yếu vẫn mượt)
+
+Bản đồ và đồ vật:
+- **Mê cung ngẫu nhiên:** mỗi ván ghép một bản đồ Backrooms mới từ lưới 7 x 5 phòng (phòng rộng, phòng cột, mê vách, văn phòng, kho thùng, phòng dột, phòng xà, bục cao, phòng khói…). Phòng công khai có 45% ván vào Mê cung; phòng riêng và chơi thử chọn được.
+- **Thùng gỗ đa dụng:** khỉ bê thùng (Dùng), đặt xuống để chặn cửa hoặc chồng lên để trèo, ném (Tấn công) trúng quái thì quái choáng 1,3 giây và buông khỉ đang cầm. Quái chém hoặc húc vào thùng là vỡ; thùng tự về chỗ cũ sau 45 giây.
+- **Tường mỏng và lỗ thông gió:** quái chém hoặc lao vào tường mỏng là sập; lỗ thông gió 1,4 x 1,9 m chỉ khỉ con chui lọt.
+- **Lối thoát phụ:** thang máy cần thẻ (thẻ nằm đâu đó trong toà nhà, chở 2 khỉ, đóng sau 15 giây), nắp cống phải giữ Dùng 10 giây để cạy (mỗi lần mở lọt 1 khỉ rồi đóng sập). Hai lối này chỉ dùng được khi điện gần đủ (còn thiếu 1 cầu dao hoặc trạm), cửa chính đã mở, hoặc còn dưới 60 giây; chế độ Nhiễm không có.
+- **Vệt mùi:** khỉ đi để lại mùi 25 giây, chỉ quái thấy (đốm xanh); lội nước hoặc trốn tủ là mất mùi. Bot quái biết lần theo mùi.
+- **Thời tiết trong nhà:** phòng dột có vũng nước trơn (khó dừng, khó đổi hướng; quái ít trượt hơn), phòng khói thỉnh thoảng phun khói che tầm nhìn; sự kiện mới "Khói tràn".
+- **Tự xếp bản đồ:** màn 7 x 5 ô chọn loại phòng, kiểm tra chơi được hay chưa, ra mã TDM1-… để chép / dán / gửi bạn; lưu tối đa 8 map trên máy chủ; chủ phòng riêng dán mã để cả phòng chơi map đó.
+
+Chế độ và người chơi:
+- **Khỉ phản bội** (tuỳ chọn phòng riêng và chơi thử): một khỉ bí mật theo phe quái, giữ Dùng 2,5 giây để khoá lối thoát 15 giây hoặc phá tường mỏng (40 giây một lần). Quái biết ai là kẻ phản bội.
+- **2 quái** khi phòng có từ 10 người thật; phòng tối đa 12 người.
+- **Xem lại ván từ góc nhìn quái:** nút "Xem lại góc quái" ở màn kết quả; có dừng / chạy, x1 / x2 / x4, thanh thời gian. Máy chủ giữ bản ghi 30 phút.
+- **Chống kẹt:** kẹt trong tường hoặc đứng im ở chỗ không có lối đi quá 3 giây thì tự được đưa ra chỗ trống.
+- **Mạng yếu:** độ trễ hiển thị tự tăng giảm theo độ giật của mạng, dự đoán xa hơn; hiện nhãn "Mạng yếu · … ms" khi ping cao.
+- **Bản chơi thử kín:** admin bật trong trang web /admin (thẻ "Chơi thử kín · FPS"), tạo mã mời; tài khoản mới phải nhập mã. Trò chơi gửi FPS, ping, máy, chất lượng đồ hoạ 1 phút một lần; trang admin có bảng FPS theo từng loại máy. Lỗi văng vẫn tự gửi như bản 15.
+
+Đồ hoạ cho máy yếu:
+- Mê cung dùng ánh sáng nướng sẵn vào màu đỉnh (đèn trần, đèn hỏng chập chờn, tối dần ở góc và chân tường) thay cho đèn thật, nên không tốn thêm đèn hay bóng đổ.
+- Thùng, vũng nước, giọt dột, khói, vệt mùi dùng chung vật liệu (MaterialPropertyBlock) và được dựng sẵn một lần; số giọt dột giảm theo mức đồ hoạ.
+- Đã kiểm tra: 50 ván bot liên tiếp chạy ổn định, mô phỏng chậm nhất 0,2 ms mỗi bước (khung 60 Hz có 16,7 ms), bộ nhớ không tăng.
+
+Công cụ mới: Tools/chay_50_van (chạy 50 ván bot kiểm tra độ ổn định, cần .NET 8: `dotnet run -c Release`).
+
+Chưa kiểm được nếu không có Unity hay điện thoại: hình thật của Mê cung và ánh sáng nướng, cảm giác chạm, FPS thật trên máy yếu, build APK/iOS thật.
+
 ## Bản 25 (kiểm tra lại toàn bộ, không thêm tính năng)
 
 Đã sửa:

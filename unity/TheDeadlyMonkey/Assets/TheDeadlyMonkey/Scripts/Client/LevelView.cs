@@ -12,6 +12,7 @@ namespace TDM.Client
 {
     public class LevelView
     {
+        public static World BakeWorld; // bản 26: thế giới va chạm của map đang dựng (để đổ bóng góc tường)
         public GameObject root;
         class Flick { public Material m; public Vector4 baseC; public float ph, sp, k = 1; }
         // bản 14: vị trí các đèn trần (gom từ mặt tán đèn của level0.glb), f = số đèn hỏng chập chờn (-1 là đèn thường)
@@ -33,6 +34,11 @@ namespace TDM.Client
                 case "exitWall": m = Mats.Lit(Cv.Hex(0xd9cfa0), Tex.Get("paper"), vcol: true); break;
                 case "ceiling": m = Mats.Lit(Color.white, Tex.Get("ceiling")); break;
                 case "exitLight": m = Mats.Unlit(Cv.Hex(0xd8f0ff)); break;
+                case "rcarpet": m = Mats.Unlit(Cv.Hex(0xb9ad78), Tex.Get("carpet"), vcol: true); break; // bản 26: thảm map Mê cung, ánh sáng đổ sẵn vào màu đỉnh
+                case "rceil": m = Mats.Unlit(Cv.Hex(0xe8e2c4), Tex.Get("ceiling"), vcol: true); break;
+                case "panel": m = Mats.Unlit(Cv.Hex(0xfff6d8)); break;
+                case "vent": m = Mats.Lit(Cv.Hex(0x5b6066), null, vcol: true); break;
+                case "dark": m = Mats.Unlit(Cv.Hex(0x0c0c0c)); break;
                 case "wallTop": case "wallCap": case "partition": case "cardboard": case "carpet": case "concrete": case "shelf": case "shelfTop": case "hazard": m = Mats.Lit(Color.white, Tex.Get(k), vcol: true); break;
                 default: m = Mats.Lit(Color.white, Tex.Get("paper"), vcol: true); break;
             }
@@ -40,7 +46,7 @@ namespace TDM.Client
         }
 
         // ---- hộp của mình: mặt bên và mặt trên tách vật liệu, toạ độ ảnh và độ tối theo độ cao như finish()
-        static string Kind(string mat) => mat == "carpet" || mat == "hazard" ? "floor" : mat == "concrete" ? "side" : mat == "cardboard" ? "prop" : mat == "l0paper" ? "paper" : mat == "l0base" ? "prop" : "side";
+        static string Kind(string mat) => mat == "carpet" || mat == "hazard" || mat == "rcarpet" ? "floor" : mat == "concrete" ? "side" : mat == "cardboard" ? "prop" : mat == "l0paper" ? "paper" : mat == "l0base" ? "prop" : "side";
         static void Finish(MeshB b, V3 p, V3 n, string kind)
         {
             float x = p.x, y = p.y, z = p.z, ax = System.Math.Abs(n.x), az = System.Math.Abs(n.z), u, v, c = 1;
@@ -52,9 +58,43 @@ namespace TDM.Client
                 case "floor": u = (x - P / 2) / P + 0.5f; v = (z - P / 2) / P + 0.5f; break;
                 default: u = (ax > az ? z : x) / 1.2f; v = y / 1.2f; c = 0.8f + 0.2f * Mathf.Min(1, y / 2); break;
             }
+            if (bakeL != null) { float k = BakeAt(p, n); b.V(p, n, u, v, new Color(c * k, c * k * 0.985f, c * k * 0.93f, 1)); return; }
             b.V(p, n, u, v, new Color(c, c, c, 1));
         }
+        // bản 26: đổ sáng sẵn (máy yếu vẫn đẹp): độ sáng mỗi đỉnh theo khoảng cách tới các tấm đèn trần, tối dần sát chân tường và góc phòng.
+        // Không cần đèn thật hay bóng đổ lúc chơi, nên mọi mức hình đều có cùng ánh sáng.
+        static List<Vector2> bakeL; static float bakeCeil; static World bakeW;
+        static float BakeAt(V3 p, V3 n)
+        {
+            float sum = 0;
+            foreach (var l in bakeL)
+            {
+                float dx = p.x - l.x, dz = p.z - l.y, dy = bakeCeil - p.y, d2 = dx * dx + dz * dz + dy * dy * 0.6f;
+                if (d2 > 160) continue; sum += 26f / (d2 + 18f);
+            }
+            float k = 0.42f + Mathf.Min(0.75f, sum);
+            // sàn sát tường tối hơn (giả bóng tối góc)
+            if (bakeW != null && n.y > 0.5f)
+            {
+                float occ = 0; var o = new V3(p.x, p.y + 0.3f, p.z);
+                foreach (var dv in AO) { float h = bakeW.RayHit(o, dv, 1.2f); if (h < 1.2f) occ += (1.2f - h) / 1.2f; }
+                k *= 1 - Mathf.Min(0.45f, occ * 0.22f);
+            }
+            else if (n.y < 0.5f && n.y > -0.5f) k *= 0.78f + 0.22f * Mathf.Clamp01(p.y / 1.2f);
+            return Mathf.Min(1.18f, k);
+        }
+        static readonly V3[] AO = { new V3(1, 0, 0), new V3(-1, 0, 0), new V3(0, 0, 1), new V3(0, 0, -1) };
         static void Face(MeshB b, V3 o, V3 du, V3 dv, V3 n, string kind)
+        {
+            if (bakeL != null && (du.Length > 2.2f || dv.Length > 2.2f))
+            {
+                int nu = Mathf.Clamp(Mathf.CeilToInt(du.Length / 2f), 1, 16), nv = Mathf.Clamp(Mathf.CeilToInt(dv.Length / 2f), 1, 8);
+                for (int a = 0; a < nu; a++) for (int c = 0; c < nv; c++) Face1(b, o + du * (a / (float)nu) + dv * (c / (float)nv), du / nu, dv / nv, n, kind);
+                return;
+            }
+            Face1(b, o, du, dv, n, kind);
+        }
+        static void Face1(MeshB b, V3 o, V3 du, V3 dv, V3 n, string kind)
         {
             int i = b.Count;
             Finish(b, o, n, kind); Finish(b, o + du, n, kind); Finish(b, o + du + dv, n, kind); Finish(b, o + dv, n, kind);
@@ -85,6 +125,9 @@ namespace TDM.Client
         public static LevelView Build(MapSource src, GltfModel glb, ModelGfx gfx, Texture2D paper, Transform parent)
         {
             var L = new LevelView { paperTex = paper, root = new GameObject("map") };
+            // bản 26: map có tấm đèn trần (Mê cung) thì đổ sáng sẵn vào màu đỉnh
+            bakeL = null; bakeW = null;
+            if (src.bake) { bakeL = new List<Vector2>(); foreach (var d in src.deco) if (d.type == "panel") bakeL.Add(new Vector2(d.p.x, d.p.z)); bakeCeil = src.ceil; bakeW = BakeWorld; }
             if (parent) L.root.transform.SetParent(parent, false);
             var bag = new Dictionary<string, MeshB>();
             // bản 14: thùng gỗ từ mô hình Sketchfab thay cho hộp các-tông tự vẽ (giữ nguyên kích thước va chạm)
@@ -101,6 +144,28 @@ namespace TDM.Client
             }
             foreach (var kv in bag) L.Add("map-" + kv.Key, kv.Value.Build(kv.Key), L.Mat(kv.Key));
             if (glb != null) L.AddGlb(src, glb, gfx);
+            else if (src.bake)
+            {
+                // trần chia ô 2 m để đổ sáng, tấm đèn trần, khung lỗ thông gió, lưới thoát khói
+                var c = new MeshB(); var b0 = src.bounds;
+                Face(c, new V3(b0.min.x, src.ceil, b0.min.z), new V3(b0.max.x - b0.min.x, 0, 0), new V3(0, 0, b0.max.z - b0.min.z), new V3(0, -1, 0), "top");
+                L.Add("ceiling", c.Build("ceiling"), L.Mat("rceil"));
+                var pn = new MeshB(); var vb = new MeshB(); var dk = new MeshB();
+                foreach (var d in src.deco)
+                {
+                    if (d.type == "panel") { pn.Box(d.p.x, d.p.y - 0.04f, d.p.z, 1.3f, 0.05f, 0.65f, Color.white, false, true); L.lights.Add((Cv.P(d.p.x, d.p.y - 0.5f, d.p.z), d.q.x > 0.5f ? -2 : -1)); }
+                    else if (d.type == "vent")
+                    {
+                        bool ax = d.q.x > 0.5f; float VW = 1.4f, VH = 1.9f, fr = 0.12f, dep = 0.7f;
+                        if (ax) { vb.Box(d.p.x - VW / 2 - fr / 2, 0, d.p.z, fr, VH + fr, dep, Color.white); vb.Box(d.p.x + VW / 2 + fr / 2, 0, d.p.z, fr, VH + fr, dep, Color.white); vb.Box(d.p.x, VH, d.p.z, VW + 2 * fr, fr, dep, Color.white); }
+                        else { vb.Box(d.p.x, 0, d.p.z - VW / 2 - fr / 2, dep, VH + fr, fr, Color.white); vb.Box(d.p.x, 0, d.p.z + VW / 2 + fr / 2, dep, VH + fr, fr, Color.white); vb.Box(d.p.x, VH, d.p.z, dep, fr, VW + 2 * fr, Color.white); }
+                    }
+                    else if (d.type == "hazeVent") { dk.Box(d.p.x, 0.005f, d.p.z, 1.4f, 0.02f, 1.4f, Color.white); for (int k = -2; k <= 2; k++) vb.Box(d.p.x + k * 0.28f, 0.01f, d.p.z, 0.06f, 0.03f, 1.4f, Color.white); }
+                }
+                if (pn.Count > 0) L.Add("panels", pn.Build("panels"), L.Mat("panel"));
+                if (vb.Count > 0) L.Add("vents", vb.Build("vents"), L.Mat("vent"));
+                if (dk.Count > 0) L.Add("grates", dk.Build("grates"), L.Mat("dark"));
+            }
             else if (src.bounds.max.x > src.bounds.min.x)
             {
                 var c = new MeshB(); var b = src.bounds;
@@ -118,7 +183,7 @@ namespace TDM.Client
             }
             if (cr.Count > 0) L.Add("ceil-rects", cr.Build("ceilRects"), L.Mat("ceiling"));
             var ex = new MeshB();
-            foreach (var d in src.deco) if (d.type == "exitLight") ex.Box(d.p.x, d.p.y - 0.03f, d.p.z, 3.2f, 0.06f, 1.2f, Color.white, true, true);
+            foreach (var d in src.deco) if (d.type == "exitLight") { if (d.q.z > 0.5f) ex.Box(d.p.x, d.p.y - 0.03f, d.p.z, 1.2f, 0.06f, 3.2f, Color.white, true, true); else ex.Box(d.p.x, d.p.y - 0.03f, d.p.z, 3.2f, 0.06f, 1.2f, Color.white, true, true); }
             if (ex.Count > 0) L.Add("exit-lights", ex.Build("exitLights"), L.Mat("exitLight"));
             // bản 15: đèn treo của map Kho tối (vừa là hình, vừa là vũng sáng cho LookFx)
             var lp = new MeshB();
@@ -126,6 +191,7 @@ namespace TDM.Client
             if (lp.Count > 0) L.Add("lamps", lp.Build("lamps"), L.Mat("exitLight"));
             // bản 24: gộp tĩnh mọi vật không bao giờ di chuyển của map (nhất là các thùng gỗ, mỗi thùng một mô hình) thành ít lệnh vẽ hơn
             try { StaticBatchingUtility.Combine(L.root); } catch (System.Exception ex2) { Debug.LogWarning("Static batching: " + ex2.Message); }
+            bakeL = null; bakeW = null;
             return L;
         }
 
@@ -193,6 +259,7 @@ namespace TDM.Client
         public float LightK(int i, float t, float tense)
         {
             var (p, f) = lights[i]; float k = f >= 0 && f < flick.Count ? flick[f].k : 1;
+            if (f == -2) k = Mathf.Sin(t * 7.3f + i * 1.7f) + Mathf.Sin(t * 19.1f + i) > -0.7f ? 1 : 0.15f; // bản 26: tấm đèn hỏng chập chờn
             if (tense > 0)
             {
                 int zx = Mathf.FloorToInt(p.x / 24), zz = Mathf.FloorToInt(p.z / 24); float h = Mathf.Abs(Mathf.Sin(zx * 12.9898f + zz * 78.233f) * 43758.5453f) % 1;

@@ -86,7 +86,7 @@ namespace TDM.Core
             Char best = null; float bd = 1e9f;
             foreach (var m in chars)
             {
-                if (!IsPrey(m) || m.grabbedBy != null || m.hideIn >= 0 || m.invulnT > 0) continue;
+                if (!IsPrey(m) || m.traitor || m.grabbedBy != null || m.hideIn >= 0 || m.invulnT > 0) continue;
                 V3 mc = Center(m); float dx = mc.x - a.x, dz = mc.z - a.z, dy = mc.y - a.y, d = Hyp2(dx, dz);
                 if (d > c.r + m.r + 1.85f || dy > 2.7f || dy < -1.7f) continue;
                 if (d > 0.8f && (dx * fw.x + dz * fw.z) / d < 0.4f) continue;
@@ -111,7 +111,7 @@ namespace TDM.Core
             Char best = null; float bd = 1e9f;
             foreach (var m in chars)
             {
-                if (!IsPrey(m) || m.grabbedBy != null || m.hideIn >= 0 || m.invulnT > 0) continue;
+                if (!IsPrey(m) || m.traitor || m.grabbedBy != null || m.hideIn >= 0 || m.invulnT > 0) continue;
                 if (m.flipT > 0 && m.pos.y > c.pos.y + 1.1f) continue;
                 V3 mc = Center(m); float dx = mc.x - a.x, dz = mc.z - a.z, dy = mc.y - a.y, d = Hyp2(dx, dz);
                 float reach = (auto ? c.r + m.r + 0.5f : 2.05f + c.r) + ReachK(c);
@@ -406,7 +406,7 @@ namespace TDM.Core
             V3 a = Eye(c); int n = 0, fell = 0;
             foreach (var m in chars)
             {
-                if (!IsPrey(m) || m.grabbedBy != null || m.hideIn >= 0) continue;
+                if (!IsPrey(m) || m.traitor || m.grabbedBy != null || m.hideIn >= 0) continue;
                 V3 b = Center(m); float d = V3.Dist(a, b); if (d > Tuning.RoarR) continue;
                 bool los = world.Los(a, b);
                 if (!los && d > Tuning.RoarRWall) continue;

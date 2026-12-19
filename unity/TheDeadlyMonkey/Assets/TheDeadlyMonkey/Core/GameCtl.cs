@@ -143,12 +143,13 @@ namespace TDM.Core
                     float dot = sp0 > 0.5f ? (c.vel.x * mx + c.vel.z * mz) / sp0 : 1;
                     float acc = (dot < 0.3f ? MV.turnAccel : MV.accel) * dt;
                     if (sp0 > top * 1.02f && dot > 0.7f) acc = 4 * dt;
+                    acc *= c.slipK; // bản 26: sàn nước dột trơn, khó đổi hướng
                     if (dl > acc) { dvx *= acc / dl; dvz *= acc / dl; }
                     c.vel.x += dvx; c.vel.z += dvz;
                 }
                 else
                 {
-                    float acc = MV.brake * dt;
+                    float acc = MV.brake * dt * c.slipK;
                     if (sp0 <= acc) { c.vel.x = 0; c.vel.z = 0; } else { c.vel.x -= c.vel.x / sp0 * acc; c.vel.z -= c.vel.z / sp0 * acc; }
                 }
             }

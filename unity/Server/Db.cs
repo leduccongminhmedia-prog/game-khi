@@ -98,6 +98,9 @@ CREATE TABLE IF NOT EXISTS gift_codes (code TEXT PRIMARY KEY, bal INTEGER NOT NU
 CREATE TABLE IF NOT EXISTS code_uses (code TEXT NOT NULL, uid INTEGER NOT NULL, dev TEXT, at INTEGER NOT NULL, PRIMARY KEY (code, uid));
 CREATE TABLE IF NOT EXISTS adviews (uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, key TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (uid, key));
 CREATE TABLE IF NOT EXISTS playtime (uid INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, day TEXT NOT NULL, secs REAL NOT NULL DEFAULT 0, PRIMARY KEY (uid, day));");
+        // bản 26: số đo FPS gửi từ bản chơi thử, mã mời cho bản chơi thử kín
+        Exec(@"CREATE TABLE IF NOT EXISTS tele (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, uid INTEGER NOT NULL, dev TEXT, os TEXT, gpu TEXT, q INTEGER, fps REAL, fmin REAL, ping REAL, mem INTEGER, ver TEXT, map TEXT);
+CREATE TABLE IF NOT EXISTS beta (code TEXT PRIMARY KEY, max INTEGER NOT NULL DEFAULT 1, used INTEGER NOT NULL DEFAULT 0, note TEXT, created INTEGER NOT NULL);");
         SetMeta("schema", SCHEMA.ToString());
     }
     // phiên bản cấu trúc cơ sở dữ liệu: tăng mỗi lần thêm cột / bảng (các bước nâng cấp ở trên chạy lại được nhiều lần không hỏng)
@@ -322,4 +325,29 @@ CREATE TABLE IF NOT EXISTS playtime (uid INTEGER NOT NULL REFERENCES users(id) O
         return o;
     }
     public void HandleReport(long id) => Exec("UPDATE reports SET handled = 1 WHERE id = $1", id);
+
+    // ---------------- bản 26
+    public void AddTele(long at, long uid, string dev, string os, string gpu, int q, double fps, double fmin, double ping, long mem, string ver, string map)
+    {
+        Exec("INSERT INTO tele (at, uid, dev, os, gpu, q, fps, fmin, ping, mem, ver, map) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)", at, uid, dev, os, gpu, q, fps, fmin, ping, mem, ver, map);
+    }
+    public void PruneTele() => Exec("DELETE FROM tele WHERE id NOT IN (SELECT id FROM tele ORDER BY id DESC LIMIT 20000)");
+    public List<object> TeleByDevice(long since)
+    {
+        var o = new List<object>();
+        using var k = Cmd("SELECT dev, os, gpu, COUNT(*), AVG(fps), AVG(fmin), AVG(ping), MAX(q), MIN(q), COUNT(DISTINCT uid), MAX(at), AVG(mem) FROM tele WHERE at > $1 GROUP BY dev ORDER BY COUNT(*) DESC LIMIT 80", since);
+        using var r = k.ExecuteReader();
+        while (r.Read()) o.Add(new TDM.Core.JObj { ["dev"] = r.IsDBNull(0) ? "?" : r.GetString(0), ["os"] = r.IsDBNull(1) ? "" : r.GetString(1), ["gpu"] = r.IsDBNull(2) ? "" : r.GetString(2), ["n"] = r.GetInt64(3), ["fps"] = Math.Round(r.GetDouble(4), 1), ["fmin"] = Math.Round(r.GetDouble(5), 1), ["ping"] = Math.Round(r.GetDouble(6)), ["qmax"] = r.GetInt64(7), ["qmin"] = r.GetInt64(8), ["users"] = r.GetInt64(9), ["last"] = r.GetInt64(10), ["mem"] = Math.Round(r.GetDouble(11)) });
+        return o;
+    }
+    public List<object> BetaCodes()
+    {
+        var o = new List<object>(); using var k = Cmd("SELECT code, max, used, note, created FROM beta ORDER BY created DESC LIMIT 200"); using var r = k.ExecuteReader();
+        while (r.Read()) o.Add(new TDM.Core.JObj { ["code"] = r.GetString(0), ["max"] = r.GetInt64(1), ["used"] = r.GetInt64(2), ["note"] = r.IsDBNull(3) ? "" : r.GetString(3), ["created"] = r.GetInt64(4) });
+        return o;
+    }
+    public void AddBeta(string code, int max, string note, long now) => Exec("INSERT INTO beta (code, max, used, note, created) VALUES ($1, $2, 0, $3, $4)", code, max, note, now);
+    public void DelBeta(string code) => Exec("DELETE FROM beta WHERE code = $1", code);
+    // dùng một lượt mã mời: true nếu còn lượt
+    public bool UseBeta(string code) => Exec("UPDATE beta SET used = used + 1 WHERE code = $1 AND used < max", code) == 1;
 }

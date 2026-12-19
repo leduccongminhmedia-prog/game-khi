@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace TDM.Client
 {
-    public static class I18n
+    public static partial class I18n
     {
         public static string Lang = "vi";
         public static bool En => Lang == "en";
@@ -662,6 +662,7 @@ namespace TDM.Client
         static I18n()
         {
             foreach (var kv in D2) D[kv.Key] = kv.Value;
+            Add26();
             R.Add((new Regex("^ĐANG TRỐN TRONG TỦ \\(TỐI ĐA (\\d+) GIÂY\\)$"), "HIDING IN A LOCKER (UP TO {1} SECONDS)"));
             R.Add((new Regex("^(.+) mở tủ và lôi (.+) ra!$"), "{1} opened a locker and dragged {2} out!"));
             R.Add((new Regex("^(.+) băng bó lại, hồi thể lực\\.$"), "{1} bandaged up, stamina restored."));

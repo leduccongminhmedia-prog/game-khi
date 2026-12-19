@@ -77,7 +77,7 @@ public partial class Hub
     public readonly Limiter limAvatar = new(10, 10 / 3600.0);
 
     public Hub(Db db) { this.db = db; }
-    public void Housekeep() { lock (L) { foreach (var l in new[] { limRegister, limRegTry, limLoginIp, limLoginUser, limConn, limAvatar }) l.Sweep(); db.CleanSessions(Now); Housekeep15(); } }
+    public void Housekeep() { lock (L) { foreach (var l in new[] { limRegister, limRegTry, limLoginIp, limLoginUser, limConn, limAvatar }) l.Sweep(); db.CleanSessions(Now); Housekeep15(); Housekeep26(); } }
     public void TickSecond() { lock (L) TickMaint(); }
     static string CleanDev(object o) => o is string s && s.Length >= 8 && s.Length <= 64 && s.All(char.IsLetterOrDigit) ? s : null;
 
@@ -361,8 +361,13 @@ public partial class Hub
             {
                 var u = Need(c); var r = c.room; if (r == null) Fail("Bạn chưa ở trong phòng.");
                 if (!r.priv || r.host != u.id) Fail("Chỉ chủ phòng riêng mới đổi luật được."); if (r.state != "lobby") Fail("Ván đang chơi.");
+                // bản 26: kiểm tra mã map tự làm trước khi đổi gì (mã sai thì giữ nguyên luật cũ)
+                var mp = m.GetValueOrDefault("map") as string; string nm = mp == "tam" || mp == "nho" || mp == "kho" || mp == "ngau" ? mp : ""; // bản 16: bản 15 quên cho chọn Kho tối
+                if (mp != null && mp.StartsWith("ma:")) { if (!Level2.Decode(mp.Substring(3), out var cells, out var sd)) Fail("Mã bản đồ không đúng."); var pr = Level2.Problem(cells, false); if (pr != null) Fail("Bản đồ chưa chơi được: " + pr); nm = "ma:" + Level2.Encode(cells, sd); }
+                if (m.GetValueOrDefault("pass") is string npw0 && npw0.Trim().Length > 12) Fail("Mật khẩu phòng tối đa 12 ký tự.");
                 int t = Json.I(m.GetValueOrDefault("time"), 0); r.rTime = t == 0 ? 0 : Math.Clamp(t / 30 * 30, 120, 420);
-                var mp = m.GetValueOrDefault("map") as string; r.rMap = mp == "tam" || mp == "nho" || mp == "kho" ? mp : ""; // bản 16: bản 15 quên cho chọn Kho tối
+                r.rMap = nm;
+                if (m.ContainsKey("traitor")) r.rTraitor = Json.B(m["traitor"]);
                 r.rMons = Math.Clamp(Json.I(m.GetValueOrDefault("monsters"), 1), 1, 2);
                 if (m.GetValueOrDefault("pass") is string npw) { npw = npw.Trim(); if (npw.Length > 12) Fail("Mật khẩu phòng tối đa 12 ký tự."); r.pass = npw.Length > 0 ? npw : null; }
                 r.Sync(); return new JObj();
@@ -421,7 +426,7 @@ public partial class Hub
                 return new JObj { ["ok"] = $"Đã kết thúc mùa {Season() - 1}. {n} người nhận quà, điểm hạng đã hạ về gần 1000." };
             },
         };
-        AddHandlers15(); AddHandlersMeta();
+        AddHandlers15(); AddHandlersMeta(); AddHandlers26();
     }
     // ---------------- bản 14: mùa giải, thông báo, sự kiện (giữ trong bảng meta của cơ sở dữ liệu)
     static object contentObj; static object ContentObj() => contentObj ??= (Content.Raw != null && Json.TryParse(Content.Raw, out var o) ? o : null);
@@ -467,7 +472,7 @@ public partial class Hub
         lock (L)
         {
             if (c.user != null) Fail("Bạn đã đăng nhập.");
-            CheckMaint(c, false);
+            CheckMaint(c, false); BetaGate(m); // bản 26: bản chơi thử kín
             if (!limRegTry.Take(c.ip) || !limRegister.Can(c.ip) || !limRegAll.Can("all")) Fail("Tạo tài khoản quá nhiều lần, hãy thử lại sau.");
             username = (m.GetValueOrDefault("username") as string ?? "").ToLowerInvariant();
             if (!Proto.OkUsername(username)) Fail("Tên đăng nhập 3-16 ký tự: chữ thường không dấu, số, dấu _.");
