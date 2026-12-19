@@ -44,7 +44,7 @@ Shader "TDM/Lit"
             float _Metallic, _Lit, _VCol, _ToneMap, _Fog, _Cutoff, _BaseBand;
             float4 _TDM_Sky, _TDM_Ground, _TDM_FogColor, _TDM_FogParams; // fog: near, far, bật(1/0)
             // bản 14: vũng sáng dưới các đèn trần gần máy quay (xyz vị trí, w cường độ; số đèn theo mức hình)
-            float4 _TDM_Lights[16]; float _TDM_LightN, _Pools; float4 _TDM_Pool; // x nền tối, y độ sáng thêm, z 1/R²
+            float4 _TDM_Lights[16]; float _TDM_LightN, _Pools; float4 _TDM_Pool; float4 _TDM_Lamp; // bản 16: ánh sáng nhẹ quanh máy quay (mất điện vẫn thấy nhân vật) // x nền tối, y độ sáng thêm, z 1/R²
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; float4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 wn : TEXCOORD1; float3 wp : TEXCOORD2; float4 col : COLOR; };
             v2f vert (appdata v)
@@ -85,6 +85,13 @@ Shader "TDM/Lit"
                         acc += _TDM_Lights[k].w * ndl / (1 + d2 * _TDM_Pool.z);
                     }
                     c *= _TDM_Pool.x + _TDM_Pool.y * acc * float3(1, 0.95, 0.82);
+                }
+                if (_Lit > 0.5 && _TDM_Lamp.w > 0.001)
+                {
+                    float3 ln = normalize(i.wn) * (facing > 0 ? 1 : -1);
+                    float3 LL = _TDM_Lamp.xyz - i.wp; float ld2 = max(dot(LL, LL), 0.01);
+                    float lw = saturate(dot(ln, LL * rsqrt(ld2)) * 0.5 + 0.5);
+                    c += base.rgb * _TDM_Lamp.w * lw / (1 + ld2 * 0.07) * float3(0.85, 0.9, 1.0);
                 }
                 c += _EmissionColor.rgb;
                 if (_ToneMap > 0.5) c = neutral(c);

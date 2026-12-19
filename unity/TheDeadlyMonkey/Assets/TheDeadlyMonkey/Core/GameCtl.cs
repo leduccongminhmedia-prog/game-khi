@@ -45,7 +45,7 @@ namespace TDM.Core
             var I = c.inp; var MV = Tuning.Move;
             float mx = I.x, mz = I.z; float ml = Hyp2(mx, mz); float mag = MathF.Min(1, ml); if (ml > 1e-3f) { mx /= ml; mz /= ml; }
             float armsF = ArmsF(c, 0.55f, 0.75f);
-            c.jumpBuf = MathF.Max(0, c.jumpBuf - dt); c.coyote = MathF.Max(0, c.coyote - dt); c.kickCd = MathF.Max(0, c.kickCd - dt);
+            c.jumpBuf = MathF.Max(0, c.jumpBuf - dt); c.coyote = MathF.Max(0, c.coyote - dt); c.kickCd = MathF.Max(0, c.kickCd - dt); c.groundT = c.ground ? c.groundT + dt : 0;
             if (I.jump) c.jumpBuf = MV.buffer;
             if (c.ground) c.coyote = MV.coyote;
             if (c.stunT > 0) { if (c.swing >= 0) { c.swing = -1; c.swingCd = 0.8f; } if (c.ground) { float f = MathF.Exp(-5 * dt); c.vel.x *= f; c.vel.z *= f; } c.climbing = false; return; }
@@ -53,7 +53,7 @@ namespace TDM.Core
             if (c.swing >= 0) { SwingStep(c, dt, mx, mz, mag); return; }
             if (TryGrabBar(c)) { c.st.swings++; SwingStep(c, dt, mx, mz, mag); return; }
             // lướt: phóng nhanh một đoạn ngắn, trong lúc lướt quái không tóm, không chém trúng
-            if (I.lunge && c.dashCd <= 0 && !c.climbing && c.fearT <= 0 && (c.ground || c.coyote > 0) && c.vel.y < 1.5f && c.stamina >= Tuning.DashCost && !c.tired) // bản 13: chỉ lướt khi đứng trên mặt đất; bản 14: tốn thể lực
+            if (I.lunge && c.dashCd <= 0 && !c.climbing && c.fearT <= 0 && c.ground && c.groundT >= 0.07f && MathF.Abs(c.vel.y) < 1f && c.leapT <= 0 && c.flipT <= 0 && c.mantleT <= 0 && c.vaultT <= 0 && c.stamina >= Tuning.DashCost && !c.tired) // bản 16: chỉ lướt khi đã đứng chắc trên đất, không lướt khi đang nhảy / vừa chạm mép tường // bản 13: chỉ lướt khi đứng trên mặt đất; bản 14: tốn thể lực
             {
                 c.stamina -= Tuning.DashCost;
                 float dx = mx, dz = mz; if (mag < 0.1f) { var fw = Fwd(c); dx = fw.x; dz = fw.z; }
@@ -193,7 +193,7 @@ namespace TDM.Core
             if (!c.infected && releaseT > 0) { c.vel.x = c.vel.z = 0; c.climbing = false; return; }
             if (c.stunT > 0) { float f = MathF.Exp(-6 * dt); c.vel.x *= f; c.vel.z *= f; c.climbing = false; return; }
             if (c.ripT > 0) { float f = MathF.Exp(-10 * dt); c.vel.x *= f; c.vel.z *= f; c.climbing = false; return; }
-            var P = DiffFor(c); var HU = Tuning.Hunt;
+            var P = DiffFor(c); var HU = Tuning.Hunt; c.groundT = c.ground ? c.groundT + dt : 0;
             float mx = I.x, mz = I.z; float ml = Hyp2(mx, mz); float mag = MathF.Min(1, ml); if (ml > 1e-3f) { mx /= ml; mz /= ml; }
             float run = c.isPlayer ? HU.run : P.run, walk = c.isPlayer ? HU.walk : P.walk;
             float spd = (I.sprint ? run : walk) * HunterTenseK * FrenzyK(c) * (c.infected ? 0.94f : 1) * (c.holding != null ? (c.killK != 0 ? 0.15f : c.hand2 ? 0.55f : 0.7f) : 1) * (c.roarT > 0 ? 0.45f : 1) * (c.blindT > 0 ? Tuning.BlindSlow : 1) * mag;
@@ -253,7 +253,7 @@ namespace TDM.Core
                 c.vel.y = Tuning.MonJump; c.ground = false;
                 float b = mag > 0.1f ? 4.2f * Tuning.SpeedK : 0; c.vel.x += mx * b; c.vel.z += mz * b; c.airCap = Hyp2(c.vel.x, c.vel.z) + 0.5f; Sfx("leap", c.pos);
             }
-            if (I.lunge && c.lungeCd <= 0 && c.ground && c.vel.y < 1.0f && c.holding == null) // vừa nhảy lên (đang bay lên) thì không vồ được
+            if (I.lunge && c.lungeCd <= 0 && c.ground && c.groundT >= 0.07f && MathF.Abs(c.vel.y) < 1.0f && c.holding == null) // vừa nhảy lên (đang bay lên) thì không vồ được
             {
                 var fw = Fwd(c); float lv = LungeV(c); c.lungeT = LungeT(c); c.lungeCd = LungeCd(c); c.vel.x = fw.x * lv; c.vel.z = fw.z * lv; c.vel.y = 2.4f; Sfx("lunge", c.pos); Push(new Ev("dash") { id = c.id }); OnLunge(c);
             }

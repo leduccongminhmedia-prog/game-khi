@@ -24,7 +24,7 @@ public class Conn
     static int nextId = 1;
     public readonly int id = Interlocked.Increment(ref nextId);
     public readonly WebSocket ws; public readonly string ip;
-    public User user; public Room room; public bool replaced, web; public int strikes; public string dev;
+    public User user; public Room room; public bool replaced, web; public int strikes; public string dev; public string role = ""; // bản 16: vai muốn chơi ("", "mon", "cub") để chơi thử
     public long muteUntil, muteLen; public readonly Queue<long> overs = new(); public readonly Queue<(string key, long at)> recent = new();
     public readonly List<ChatRec> dms = new();
     public readonly Bucket limMsg = new(80, 60), limInput = new(45, 40), limChat = new(5, 1 / 1.2), limSocial = new(15, 15 / 60.0), limVoice = new(40, 30), limReport = new(5, 5 / 3600.0);
@@ -351,12 +351,18 @@ public partial class Hub
                 r.pass = pw.Length > 0 ? pw : null;
                 rooms[r.code] = r; r.Join(u, c); return new JObj { ["code"] = r.code };
             },
+            ["role.set"] = (c, m) =>
+            {
+                Need(c); var ro = m.GetValueOrDefault("role") as string ?? "";
+                c.role = ro == "mon" || ro == "cub" ? ro : "";
+                return new JObj { ["role"] = c.role };
+            },
             ["room.rules"] = (c, m) =>
             {
                 var u = Need(c); var r = c.room; if (r == null) Fail("Bạn chưa ở trong phòng.");
                 if (!r.priv || r.host != u.id) Fail("Chỉ chủ phòng riêng mới đổi luật được."); if (r.state != "lobby") Fail("Ván đang chơi.");
                 int t = Json.I(m.GetValueOrDefault("time"), 0); r.rTime = t == 0 ? 0 : Math.Clamp(t / 30 * 30, 120, 420);
-                var mp = m.GetValueOrDefault("map") as string; r.rMap = mp == "tam" || mp == "nho" ? mp : "";
+                var mp = m.GetValueOrDefault("map") as string; r.rMap = mp == "tam" || mp == "nho" || mp == "kho" ? mp : ""; // bản 16: bản 15 quên cho chọn Kho tối
                 r.rMons = Math.Clamp(Json.I(m.GetValueOrDefault("monsters"), 1), 1, 2);
                 if (m.GetValueOrDefault("pass") is string npw) { npw = npw.Trim(); if (npw.Length > 12) Fail("Mật khẩu phòng tối đa 12 ký tự."); r.pass = npw.Length > 0 ? npw : null; }
                 r.Sync(); return new JObj();

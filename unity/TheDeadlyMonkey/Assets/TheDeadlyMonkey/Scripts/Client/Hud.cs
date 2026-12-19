@@ -12,7 +12,7 @@ namespace TDM.Client
     public partial class Ui
     {
         public float blood, flash;
-        RectTransform hud, hFeed, hList, hArrow, hBot, tagsRoot;
+        RectTransform hud, hFeed, hList, hArrow, hBot, tagsRoot; Text listArrow; bool listOpen = true;
         Image hBlood, hVig, hModeIc, hStam, hCross, hObjBg; Text hKillIc;
         Text hMode, hTime, hObj, hListN, hBanner, hPrompt, hEscW, hSpec, hArrowT;
         Chip cArms, cStam, cAmmo, cLunge, cRoar, cDash, cCoins;
@@ -71,14 +71,26 @@ namespace TDM.Client
             var arT = Txt(hArrow, "▲", 48, Theme.Green, TextAnchor.MiddleCenter, true, "i", false); At(arT.rectTransform, 0.5f, 1, 60, 60, 0, 0, 0.5f, 0.5f); arT.rectTransform.anchoredPosition = new Vector2(0, -30); Outline(arT, 2); arrowTxt = arT;
             hArrowT = Txt(hArrow, "", 20, Theme.Green, TextAnchor.MiddleCenter, true, "t", false); At(hArrowT.rectTransform, 0.5f, 0, 300, 28, 0, 0); Outline(hArrowT, 2);
             // danh sách người chơi
-            var lw = Glass(hc, "list"); At(lw.rectTransform, 1, 1, 300, 10, -18, touch ? -112 : -18); VList(lw, 3, 12); Fit(lw);
+            // bản 16: điện thoại đặt bảng người chơi bên trái dưới bản đồ nhỏ và thu gọn sẵn (chạm tiêu đề để mở),
+            // không còn đè lên các nút Nói / Chat / Vẫy tay / Góc nhìn / Tạm dừng / Lướt ở góc phải.
+            var lw = Glass(hc, "list");
+            if (touch) At(lw.rectTransform, 0, 1, 300, 10, 18, -18 - MAP - 12); else At(lw.rectTransform, 1, 1, 300, 10, -18, -18);
+            VList(lw, 3, 12); Fit(lw);
             var lh = New("lh", lw.transform); HList(lh, 6); LE(lh, -1, 26);
             var lt = Txt(lh, "NGƯỜI CHƠI", 16, Theme.Gold, TextAnchor.MiddleLeft, true); LE(lt, -1, 24, 1);
             hListN = Txt(lh, "", 16, Theme.Ink, TextAnchor.MiddleRight, true, "n", false); LE(hListN, 120, 24);
             hList = New("rows", lw.transform); VList(hList, 2); LE(hList, -1, -1);
+            if (touch)
+            {
+                listArrow = Txt(lh, "▼", 16, Theme.Gold, TextAnchor.MiddleRight, true, "ar", false); LE(listArrow, 24, 24);
+                lw.raycastTarget = true; var lb = lw.gameObject.AddComponent<Button>(); lb.transition = Selectable.Transition.None;
+                lb.onClick.AddListener(() => { listOpen = !listOpen; Show(hList, listOpen); listArrow.text = listOpen ? "▲" : "▼"; });
+                listOpen = false; Show(hList, false);
+            }
             // bản đồ nhỏ góc trái trên, tin tức ngay dưới
             BuildMinimap(hc);
-            hFeed = New("feed", hc); At(hFeed, 0, 1, 560, 300, 18, -18 - MAP - 14); VList(hFeed, 4, 0, TextAnchor.UpperLeft);
+            hFeed = New("feed", hc); At(hFeed, 0, 1, 560, 300, 18, -18 - MAP - 14 - (touch ? 62 : 0)); VList(hFeed, 4, 0, TextAnchor.UpperLeft);
+            if (touch) lw.transform.SetAsLastSibling();
             // giữa màn hình
             hCross = Img(hc, new Color(1, 1, 1, 0.85f), Circle, "cross"); At(hCross.rectTransform, 0.5f, 0.5f, 7, 7);
             var ol = hCross.gameObject.AddComponent<Outline>(); ol.effectColor = new Color(0, 0, 0, 0.7f);
@@ -121,8 +133,9 @@ namespace TDM.Client
         {
             var c = cls == "bad" ? Cv.Hex(0xff6a5a) : cls == "good" ? Cv.Hex(0x7be08c) : cls == "kill" ? Cv.Hex(0xff4a32) : Theme.Ink;
             var t = Txt(hFeed, StripEmoji(T(text)), 18, c, TextAnchor.MiddleLeft, true, "f", false); Outline(t, 1.5f); LE(t, 620, -1);
-            feed.Add((t, now + 7.2f));
-            while (feed.Count > 6) { if (feed[0].t) Object.Destroy(feed[0].t.gameObject); feed.RemoveAt(0); }
+            feed.Add((t, now + 5f));
+            while (feed.Count > 3) // bản 16: tối đa 3 dòng cho đỡ rối
+                 { if (feed[0].t) Object.Destroy(feed[0].t.gameObject); feed.RemoveAt(0); }
         }
         public void Banner(string text, float sec = 2.4f) { hBanner.text = StripEmoji(T(text)); banT = sec; SetA(hBanner, 1); }
 

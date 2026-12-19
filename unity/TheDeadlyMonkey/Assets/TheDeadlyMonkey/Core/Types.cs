@@ -44,7 +44,7 @@ namespace TDM.Core
         public float stunT, stunImm, emoteT, slashT, slashCd, slashPend, ripT, wallJumpT, dashT, dashCd, lungeT, lungeCd = 2, grabCd, attackCd, roarCd = 6, fireCd, invulnT, leapT;
         // gầm: fearT khỉ con hoảng sợ (chạy chậm, không lướt), spotT khỉ con bị lộ vị trí cho quái, roarT quái đang gầm (đi chậm)
         public float fearT, spotT, roarT, workT, grabBuf, slashBuf; // *Buf: đệm phím bấm sớm (đang hồi chiêu) để không bị nuốt phím // workT: đang sửa cầu dao / trạm (để vẽ tư thế)
-        public float mantleT, vaultT, vaultX, vaultZ, vaultF, flipT, tauntCd, climbBoostT, glideT, ripCd, killT, killD, airCap, jumpBuf, coyote, kickCd;
+        public float mantleT, vaultT, vaultX, vaultZ, vaultF, flipT, tauntCd, climbBoostT, glideT, ripCd, killT, killD, airCap, jumpBuf, coyote, kickCd, groundT; // groundT bản 16: đứng chắc trên đất bao lâu (chặn lướt/vồ giữa không trung)
         public bool hand2, autoGrip, hasBounce; public float grabT; public float bounceX, bounceZ;
         public Gun gun;
         public bool thrown; public int thrownBy = -1; public float thrownT, thrownD;

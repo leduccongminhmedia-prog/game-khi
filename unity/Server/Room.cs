@@ -115,14 +115,27 @@ public class Room
         var humans = ms.Select(m => { var s = m.user.save; return new HumanSlot { uid = m.user.id.ToString(), name = m.user.display, fur = s.fur, hat = s.hat, scarf = s.scarf, skin = s.skin, weap = s.weap, fx = s.fx, lv = Progress.Level(m.user.coins) }; }).ToList();
         // chọn quái: nhiều người thật thì một người ngẫu nhiên; một mình thì như "ngẫu nhiên" ở bản offline
         int mi = humans.Count >= 2 ? Random.Shared.Next(humans.Count) : (Random.Shared.NextDouble() < 0.25 ? 0 : -1);
+        // bản 16: người chơi chọn vai trước ván (để chơi thử). Có người chọn quái thì bốc thăm trong số đó;
+        // ai chọn khỉ con thì không bị làm quái; tất cả chọn khỉ con thì máy làm quái.
+        var roles = ms.Select(m => m.conn?.role ?? "").ToList();
+        var wantMon = Enumerable.Range(0, roles.Count).Where(i => roles[i] == "mon").ToList();
+        var okMon = Enumerable.Range(0, roles.Count).Where(i => roles[i] != "cub").ToList();
+        if (wantMon.Count > 0) mi = wantMon[Random.Shared.Next(wantMon.Count)];
+        else if (okMon.Count == 0) mi = -1;
+        else if (mi >= 0 && roles[mi] == "cub") mi = okMon[Random.Shared.Next(okMon.Count)];
         // bản 14: phòng có 8–10 người thật thì chế độ chính có 2 quái (quái thứ hai cũng là người thật)
         // phòng riêng: chủ phòng chọn 1 hay 2 quái (chỉ chế độ Sống sót); quái thứ hai là người thật khi phòng có từ 3 người, không thì máy chơi
         int mons = mode != "song" ? 1 : priv ? rMons : humans.Count >= 8 ? 2 : 1, mi2 = -1;
-        if (mons == 2 && humans.Count >= 3 && mi >= 0) { do mi2 = Random.Shared.Next(humans.Count); while (mi2 == mi); }
+        if (mons == 2 && humans.Count >= 3 && mi >= 0)
+        {
+            var pick = Enumerable.Range(0, roles.Count).Where(i => i != mi && roles[i] == "mon").ToList();
+            if (pick.Count == 0) pick = Enumerable.Range(0, roles.Count).Where(i => i != mi && roles[i] != "cub").ToList();
+            mi2 = pick.Count > 0 ? pick[Random.Shared.Next(pick.Count)] : -1;
+        }
         bool small = priv && rMap == "nho" ? humans.Count <= SMALL_MAX : priv && (rMap == "tam" || rMap == "kho") ? false : humans.Count >= SMALL_MIN && humans.Count <= SMALL_MAX;
         // bản 15: map thứ hai "Kho tối": chủ phòng riêng chọn, phòng công khai đông người thì 35% vào Kho tối
         bool kho = !small && (priv ? rMap == "kho" : Random.Shared.NextDouble() < 0.35);
-        if (duel) { small = true; kho = false; mode = "song"; mons = 1; mi2 = -1; mi = Random.Shared.NextDouble() < 0.5 ? 0 : -1; }
+        if (duel) { small = true; kho = false; mode = "song"; mons = 1; mi2 = -1; mi = roles.Count > 0 && roles[0] == "mon" ? 0 : roles.Count > 0 && roles[0] == "cub" ? -1 : Random.Shared.NextDouble() < 0.5 ? 0 : -1; }
         // bản 13: bot giỏi theo trình người chơi: cấp trung bình 1–4 = Dễ, 5–11 = Vừa, từ 12 = Khó
         double avgLv = ms.Average(m => Progress.Level(m.user.coins));
         string diff = avgLv < 5 ? "de" : avgLv < 12 ? DIFF : "kho";

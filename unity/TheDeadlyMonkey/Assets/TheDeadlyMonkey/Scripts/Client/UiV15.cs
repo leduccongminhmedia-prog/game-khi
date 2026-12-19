@@ -134,7 +134,7 @@ namespace TDM.Client
         {
             bool g = Net.Guest;
             if (oUpg) Show(oUpg, g); if (oPwRow) Show(oPwRow, !g);
-            if (g && oCoins) oCoins.text += L(" · tài khoản khách: thoát game là mất, hãy nâng cấp", " · guest account: lost when you quit, please upgrade");
+            if (g && oCoins) oCoins.text += L(" · tài khoản khách: nâng cấp để giữ tiến trình", " · guest: upgrade to keep progress");
         }
         string PlayLine()
         {

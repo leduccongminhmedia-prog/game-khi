@@ -29,7 +29,7 @@ namespace TDM.Client
             switch (k)
             {
                 case "l0paper": m = Mats.Unlit(Cv.Hex(0xe2dca8), paperTex ? (Texture)paperTex : Tex.Get("paper"), vcol: true); break;
-                case "l0base": m = Mats.Unlit(Cv.Hex(0x3a2a14)); break;
+                case "l0base": m = Mats.Lit(Cv.Hex(0x9a8a58)); break; // bản 16: nẹp đỉnh vách sáng màu, hết vệt đen
                 case "exitWall": m = Mats.Lit(Cv.Hex(0xd9cfa0), Tex.Get("paper"), vcol: true); break;
                 case "ceiling": m = Mats.Lit(Color.white, Tex.Get("ceiling")); break;
                 case "exitLight": m = Mats.Unlit(Cv.Hex(0xd8f0ff)); break;

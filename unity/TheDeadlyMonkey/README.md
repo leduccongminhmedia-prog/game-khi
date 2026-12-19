@@ -136,3 +136,13 @@ Nút cảm ứng chỉ hiện ở bản điện thoại; bản máy tính vẫn 
 - Ảnh nút ở `Assets/StreamingAssets/ui/touch`. Thay ảnh cùng tên là đổi nút; ảnh `en_*.png` dùng khi chọn tiếng Anh.
 - Thử trên máy tính: Window > General > Device Simulator, chọn một điện thoại rồi bấm Play.
 - Xuất bản: File > Build Profiles, chọn Android, Switch Platform, Build.
+
+## Bản 16 (sửa theo lần chạy thử bản 15)
+- Sửa lỗi 628 dòng ArgumentOutOfRange ở LookFx.cs:73 (danh sách đèn của map trước còn sót khi đổi map).
+- Màn hình gần như đen: Kho tối sáng hơn, mất điện vẫn tối nhưng nhìn được; có ánh sáng nhẹ quanh máy quay để luôn thấy nhân vật gần mình. Bớt hạt nhiễu, bớt bụi.
+- Khỉ con chỉ lướt (C) khi đã đứng chắc trên đất; không lướt được khi đang nhảy, đang bay hay vừa chạm mép tường. Quái cũng không vồ trên không.
+- Chọn vai trước ván: Ngẫu nhiên / Làm quái / Làm khỉ con (trong sảnh và trong phòng chờ). Nhiều người chọn quái thì bốc thăm.
+- CHƠI THỬ OFFLINE (tạm thời): nút ở menu chính, chọn vai, bản đồ, chế độ; không cần máy chủ, không cộng chuối. Tắt bằng GameRunner.OFFLINE_TEST = false.
+- Giao diện: màn đăng nhập gọn (ô nhập to, địa chỉ máy chủ ẩn vào nút Máy chủ, email + mã mời ẩn vào dòng không bắt buộc), sảnh chỉ còn nút CHƠI NGAY to, hàng chọn vai, một hàng phòng, một hàng 4 nút; Hồ sơ và Thêm là bảng riêng. Tin trong ván tối đa 3 dòng.
+- Điện thoại: bảng người chơi chuyển sang trái dưới bản đồ nhỏ, thu gọn sẵn (chạm để mở), không còn đè nút.
+- Máy quay gần hơn nên nhân vật to hơn trên màn hình. Mặt trên vách và thảm bớt rối mắt. Phòng riêng chọn được Kho tối (bản 15 máy chủ bỏ qua).

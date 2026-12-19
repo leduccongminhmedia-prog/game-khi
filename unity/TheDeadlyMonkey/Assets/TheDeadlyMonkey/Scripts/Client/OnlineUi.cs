@@ -22,8 +22,9 @@ namespace TDM.Client
         {
             var bg = Img(p, new Color(0, 0, 0, 0.45f), RoundS, "field", true); LE(bg, w, h);
             var ol = bg.gameObject.AddComponent<Outline>(); ol.effectColor = new Color(1, 1, 1, 0.12f); ol.effectDistance = new Vector2(1, -1);
-            var t = Txt(bg.transform, "", 20, Theme.Ink, TextAnchor.MiddleLeft, false, "text", false); Fill(t.rectTransform, 14, 4, 14, 4); t.supportRichText = false; t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            var phT = Txt(bg.transform, ph, 20, new Color(1, 1, 1, 0.3f), TextAnchor.MiddleLeft, false, "ph"); Fill(phT.rectTransform, 14, 4, 14, 4); phT.fontStyle = FontStyle.Italic;
+            int fs = Mathf.Clamp(Mathf.RoundToInt(h * 0.4f), 18, 26);
+            var t = Txt(bg.transform, "", fs, Theme.Ink, TextAnchor.MiddleLeft, false, "text", false); Fill(t.rectTransform, 14, 4, 14, 4); t.supportRichText = false; t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var phT = Txt(bg.transform, ph, fs, new Color(1, 1, 1, 0.34f), TextAnchor.MiddleLeft, false, "ph"); Fill(phT.rectTransform, 14, 4, 14, 4); phT.fontStyle = FontStyle.Italic;
             var f = bg.gameObject.AddComponent<InputField>(); f.textComponent = t; f.placeholder = phT; f.targetGraphic = bg; f.characterLimit = max;
             if (pass) { f.contentType = InputField.ContentType.Password; f.asteriskChar = '•'; }
             return f;
@@ -37,39 +38,48 @@ namespace TDM.Client
 
         // ---------------- tài khoản
         Text aSt, aMsg; InputField aSrv, lUser, lPass, rUser, rName, rPass, rPass2, rDay, rMon, rYear, rEmail, rRef; RectTransform aLogin, aReg; Button tLogin, tReg;
+        // bản 16: màn tài khoản làm lại cho gọn và to: chỉ còn 2 thẻ, ô nhập cao, chữ to.
+        // Địa chỉ máy chủ ẩn vào nút "Máy chủ"; email + mã mời ẩn vào dòng "không bắt buộc".
+        RectTransform aSrvRow, aOpt; Button aOptB;
         void BuildAcct()
         {
-            var s = Scr("acct", true, 1000, 1060);
-            var p = Panel(s, "panel"); At(p.rectTransform, 0.5f, 0.5f, 920, 1040); VList(p, 6, 18);
-            H2(p.transform, "Tài khoản", 36);
-            var sr = Row(p.transform, 50);
-            var sl = Txt(sr, "Địa chỉ máy chủ", 18, Theme.Mut, TextAnchor.MiddleLeft, true); LE(sl, 190, 48);
-            aSrv = Field(sr, "ws://127.0.0.1:8787", 440, 48, false, 200);
-            Btn(sr, "Lưu", () => { Net.SetUrl(aSrv.text); aSrv.text = Net.url; RefreshAcct(); }, "sec", 18, 110, 48);
-            aSt = Note(p.transform, "", 17, null, 28);
-            var tabs = Row(p.transform, 52);
-            tLogin = Btn(tabs, "Đăng nhập", () => ATab(true), "opt", 20, 250, 50); tReg = Btn(tabs, "Tạo tài khoản", () => ATab(false), "opt", 20, 250, 50);
-            aLogin = New("login", p.transform); VList(aLogin, 10); LE(aLogin, -1, -1);
-            lUser = Field(aLogin, "Tên đăng nhập", -1, 52, false, 16); lPass = Field(aLogin, "Mật khẩu", -1, 52, true, 128);
-            Btn(aLogin, "Đăng nhập", () => DoLogin(), "main", 22, -1, 58);
-            Btn(aLogin, "Quên mật khẩu?", ForgotModal, "sec", 18, -1, 46);
-            aReg = New("reg", p.transform); VList(aReg, 8); LE(aReg, -1, -1);
-            rUser = Field(aReg, "Tên đăng nhập (3-16 ký tự: chữ thường không dấu, số, dấu _)", -1, 48, false, 16);
-            rName = Field(aReg, "Tên hiển thị trong game", -1, 48, false, 20);
-            rPass = Field(aReg, "Mật khẩu (ít nhất 8 ký tự)", -1, 48, true, 128); rPass2 = Field(aReg, "Nhập lại mật khẩu", -1, 48, true, 128);
-            rEmail = Field(aReg, "Email (không bắt buộc, chỉ để lấy lại mật khẩu)", -1, 48, false, 254); rEmail.contentType = InputField.ContentType.EmailAddress;
-            rRef = Field(aReg, L("Mã giới thiệu: tên đăng nhập người mời bạn (không bắt buộc)", "Invite code: the username of who invited you (optional)"), -1, 48, false, 16);
-            var dr = Row(aReg, 48);
-            var dl = Txt(dr, "Ngày sinh", 18, Theme.Mut, TextAnchor.MiddleLeft, true); LE(dl, 150, 46);
-            rDay = Field(dr, I18n.En ? "Day" : "Ngày", 110, 46, false, 2); rMon = Field(dr, I18n.En ? "Month" : "Tháng", 110, 46, false, 2); rYear = Field(dr, I18n.En ? "Year" : "Năm", 150, 46, false, 4);
+            var s = Scr("acct", true, 860, 900);
+            var p = Panel(s, "panel"); At(p.rectTransform, 0.5f, 0.5f, 800, 10); VList(p, 12, 30); Fit(p);
+            H2(p.transform, "The Deadly Monkey", 44);
+            var tabs = Row(p.transform, 64, 12);
+            tLogin = Btn(tabs, "Đăng nhập", () => ATab(true), "opt", 26, 364, 62); tReg = Btn(tabs, "Tạo tài khoản", () => ATab(false), "opt", 26, 364, 62);
+            aLogin = New("login", p.transform); VList(aLogin, 12); LE(aLogin, -1, -1);
+            lUser = Field(aLogin, "Tên đăng nhập", -1, 66, false, 16); lPass = Field(aLogin, "Mật khẩu", -1, 66, true, 128);
+            lPass.onEndEdit.AddListener(_ => { if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) DoLogin(); });
+            Btn(aLogin, "Đăng nhập", () => DoLogin(), "main", 30, -1, 74);
+            Btn(aLogin, "Quên mật khẩu?", ForgotModal, "sec", 20, -1, 50);
+            aReg = New("reg", p.transform); VList(aReg, 10); LE(aReg, -1, -1);
+            rUser = Field(aReg, "Tên đăng nhập (chữ thường, số, dấu _)", -1, 60, false, 16);
+            rName = Field(aReg, "Tên hiển thị trong game", -1, 60, false, 20);
+            var pr = Row(aReg, 60, 10);
+            rPass = Field(pr, "Mật khẩu (8+ ký tự)", 365, 60, true, 128); rPass2 = Field(pr, "Nhập lại mật khẩu", 365, 60, true, 128);
+            var dr = Row(aReg, 60, 10);
+            var dl = Txt(dr, "Ngày sinh", 22, Theme.Mut, TextAnchor.MiddleLeft, true); LE(dl, 160, 58);
+            rDay = Field(dr, I18n.En ? "Day" : "Ngày", 150, 60, false, 2); rMon = Field(dr, I18n.En ? "Month" : "Tháng", 170, 60, false, 2); rYear = Field(dr, I18n.En ? "Year" : "Năm", 230, 60, false, 4);
             foreach (var f in new[] { rDay, rMon, rYear }) f.contentType = InputField.ContentType.IntegerNumber;
-            Note(aReg, "Ngày sinh chỉ dùng để xác nhận tuổi một lần và không ai khác thấy. Dưới 13 tuổi không tạo được tài khoản. Từ 13 đến 17 tuổi: không dùng voice, trong phòng chỉ dùng câu chat nhanh, nhắn chữ tự do với bạn bè.", 16, null, 66);
-            Btn(aReg, "Tạo tài khoản", () => DoRegister(), "main", 22, -1, 56);
-            aMsg = Note(p.transform, "", 18, null, 30);
-            var br = Row(p.transform, 56);
-            Btn(br, "Chơi bằng tài khoản khách", GuestModal, "sec", 20, 380, 52);
+            Note(aReg, "Ngày sinh chỉ để xác nhận tuổi, không ai khác thấy. Dưới 13 tuổi không tạo được tài khoản.", 18, null, 50);
+            aOptB = Btn(aReg, L("+ Email và mã mời (không bắt buộc)", "+ Email and invite code (optional)"), () => { Show(aOpt, !aOpt.gameObject.activeSelf); }, "sec", 19, -1, 48, false);
+            aOpt = New("opt", aReg); VList(aOpt, 10); LE(aOpt, -1, -1);
+            rEmail = Field(aOpt, "Email (chỉ để lấy lại mật khẩu)", -1, 56, false, 254); rEmail.contentType = InputField.ContentType.EmailAddress;
+            rRef = Field(aOpt, L("Mã mời: tên đăng nhập người mời bạn", "Invite code: who invited you"), -1, 56, false, 16);
+            Show(aOpt, false);
+            Btn(aReg, "Tạo tài khoản", () => DoRegister(), "main", 28, -1, 70);
+            aMsg = Note(p.transform, "", 20, null, 30);
+            aSt = Note(p.transform, "", 18, null, 26);
+            aSrvRow = Row(p.transform, 56, 10);
+            aSrv = Field(aSrvRow, "ws://127.0.0.1:8787", 560, 54, false, 200);
+            Btn(aSrvRow, "Lưu", () => { Net.SetUrl(aSrv.text); aSrv.text = Net.url; RefreshAcct(); }, "sec", 20, 160, 54);
+            Show(aSrvRow, false);
+            var br = Row(p.transform, 58, 10);
+            Btn(br, "Chơi bằng tài khoản khách", GuestModal, "sec", 22, 420, 56);
             var sp = New("sp", br); LE(sp, -1, -1, 1);
-            Btn(br, "Về menu", () => R.ToMenu(), "sec", 20, 220, 52);
+            Btn(br, L("Máy chủ", "Server"), () => Show(aSrvRow, !aSrvRow.gameObject.activeSelf), "sec", 20, 150, 56, false);
+            Btn(br, "Về menu", () => R.ToMenu(), "sec", 20, 160, 56);
             ATab(true);
         }
         void ATab(bool login) { Show(aLogin, login); Show(aReg, !login); SetOn(tLogin, login); SetOn(tReg, !login); Msg(aMsg, null); }
@@ -77,8 +87,9 @@ namespace TDM.Client
         {
             if (!aSt) return;
             if (aSrv && !aSrv.isFocused) aSrv.text = Net.url ?? "";
-            aSt.text = Net.ready ? T("Đã kết nối " + Net.url) : Net.connecting ? T("Đang kết nối " + Net.url + "…") : T(string.IsNullOrEmpty(Net.status) ? "Chưa kết nối được máy chủ." : Net.status) + " (" + Net.url + ")";
-            aSt.color = Net.ready ? Theme.Green : Theme.Mut;
+            aSt.text = Net.ready ? "" : Net.connecting ? T("Đang kết nối máy chủ…") : T(string.IsNullOrEmpty(Net.status) ? "Chưa kết nối được máy chủ." : Net.status) + "  " + L("(bấm Máy chủ để đổi địa chỉ)", "(tap Server to change the address)");
+            aSt.color = Net.ready ? Theme.Green : Theme.Red;
+            Show(aSt, !Net.ready);
         }
         void DoLogin()
         {
@@ -101,62 +112,42 @@ namespace TDM.Client
         Text oWho, oCoins, oMsg, oNews, dmTitle; Text[] oStat; int[] oStatV; InputField oCode, fAdd, mName, mOld, mNew, dmIn; RectTransform fList, dmBox, dmLines;
         void BuildHub()
         {
-            var s = Scr("onl", true, 1600, 960);
-            var left = Panel(s, "left"); At(left.rectTransform, 0.5f, 0.5f, 760, 940, -400, 0); VList(left, 10, 28);
-            H2(left.transform, "Chơi online", 38);
-            oWho = Txt(left.transform, "", 24, Theme.Gold, TextAnchor.MiddleLeft, true, "who", false); LE(oWho, -1, 34);
-            oCoins = Note(left.transform, "", 18, null, 28);
-            // bản 13: hai cách vào ván. Phòng công khai: ghép với người khác, đếm ngược rồi bot lấp chỗ trống.
-            // Phòng riêng: chủ phòng bấm Bắt đầu lúc nào cũng được (một mình cũng chơi được với bot).
-            // bản 14: thông báo của quản trị / sự kiện chuối
-            oNews = Txt(left.transform, "", 18, Theme.Gold, TextAnchor.MiddleLeft, true, "news", false); LE(oNews, -1, 26);
-            var qr = Row(left.transform, 74);
-            Btn(qr, "Vào phòng công khai", () => JoinRoom("room.quick", null), "main", 26, 340, 70);
-            Btn(qr, "Tạo phòng riêng", CreateModal, "sec", 24, 300, 70);
-            var cr = Row(left.transform, 56);
-            oCode = Field(cr, I18n.En ? "Room code" : "Mã phòng", 200, 54, false, 5); oCode.characterValidation = InputField.CharacterValidation.Alphanumeric;
-            Btn(cr, "Vào phòng", () => { var c = oCode.text.Trim(); if (c.Length > 0) JoinRoom("room.join", c); }, "sec", 20, 200, 54);
-            Btn(cr, L("Bảng xếp hạng", "Leaderboards"), LeaderModal, "sec", 20, 230, 54);
-            // bản 15: nhiệm vụ, quà hằng ngày, danh hiệu, mã quà, giới thiệu bạn, khởi động 1 chọi 1
-            var xr = Row(left.transform, 52, 6);
-            oQuestB = Btn(xr, L("Nhiệm vụ", "Quests"), QuestModal, "sec", 15, 112, 50, false);
-            oDailyB = Btn(xr, L("Quà ngày", "Daily gift"), DailyModal, "sec", 15, 112, 50, false);
-            Btn(xr, L("Danh hiệu", "Titles"), TitleModal, "sec", 15, 112, 50, false);
-            Btn(xr, L("Nhập mã", "Code"), CodeModal, "sec", 15, 104, 50, false);
-            Btn(xr, L("Mời bạn", "Invite"), RefModal, "sec", 15, 104, 50, false);
-            Btn(xr, L("1 chọi 1", "1v1"), () => JoinRoom("room.duel", null), "main", 15, 104, 50, false);
-            var hs = Txt(left.transform, "Hồ sơ", 22, Theme.Gold, TextAnchor.MiddleLeft, true); LE(hs, -1, 32);
-            // bản 12: thống kê hồ sơ (số kiểu công nghiệp)
-            var sr = Row(left.transform, 78, 8);
-            string[] sl = { "Ván", "Tỉ lệ thắng", "Cứu bạn", "Thoát", "Làm quái", "Bắt khỉ" };
-            Color[] sc = { Theme.Ink, Theme.Gold, Theme.Green, Theme.Green, Theme.Blood2, Theme.Blood2 };
-            oStat = new Text[sl.Length]; oStatV = new int[sl.Length];
-            for (int i = 0; i < sl.Length; i++)
-            {
-                var cell = Img(sr, Theme.Card2, RoundS, "st"); LE(cell, 112, 76); VList(cell, 0, 4, TextAnchor.MiddleCenter);
-                oStat[i] = StatNum(cell.transform, sc[i], 32); LE(oStat[i], -1, 42);
-                var lb = Txt(cell.transform, sl[i], 14, Theme.Mut, TextAnchor.MiddleCenter, false, "l"); LE(lb, -1, 22);
-                oStatV[i] = -1;
-            }
-            var nr = Row(left.transform, 50);
-            mName = Field(nr, "Tên hiển thị", 420, 48, false, 20);
-            Btn(nr, "Lưu tên", () => Net.Req("profile", new JObj { ["display"] = mName.text }, r => { Net.user = r.GetValueOrDefault("user") as JObj ?? Net.user; RenderHub(); Msg(oMsg, "Đã đổi tên."); }, e => Msg(oMsg, e, true)), "sec", 18, 160, 48);
-            var pr = Row(left.transform, 50); oPwRow = pr;
-            mOld = Field(pr, I18n.En ? "Old password" : "Mật khẩu cũ", 230, 48, true, 128); mNew = Field(pr, I18n.En ? "New password" : "Mật khẩu mới", 230, 48, true, 128);
-            Btn(pr, "Đổi mật khẩu", () => Net.Req("password", new JObj { ["oldPassword"] = mOld.text, ["newPassword"] = mNew.text }, r => { Net.token = r.GetValueOrDefault("token") as string ?? Net.token; mOld.text = mNew.text = ""; Msg(oMsg, "Đã đổi mật khẩu. Các máy khác đã bị đăng xuất."); }, e => Msg(oMsg, e, true)), "sec", 16, 190, 48);
-            oMsg = Note(left.transform, "", 18, null, 30);
-            var br = Row(left.transform, 56);
-            Btn(br, "Đăng xuất", () => { LeaveRoomNow(); Net.Logout(() => OpenAcct()); }, "red", 18, 180, 50);
-            oUpg = Btn(br, "Nâng cấp tài khoản", UpgradeModal, "main", 18, 260, 50);
+            // bản 16: sảnh làm lại cho gọn: một nút CHƠI to, chọn vai, một hàng phòng, một hàng 4 nút.
+            // Hồ sơ (thống kê, đổi tên, đổi mật khẩu, đăng xuất) và các mục ít dùng (danh hiệu, nhập mã, mời bạn) gom vào bảng riêng.
+            var s = Scr("onl", true, 1480, 900);
+            var left = Panel(s, "left"); At(left.rectTransform, 0.5f, 0.5f, 860, 10, -300, 0); VList(left, 14, 30); Fit(left);
+            var hr = Row(left.transform, 56, 12);
+            oWho = Txt(hr, "", 30, Theme.Gold, TextAnchor.MiddleLeft, true, "who", false); LE(oWho, -1, 54, 1);
+            Btn(hr, L("Hồ sơ", "Profile"), ProfileModal, "sec", 20, 150, 52, false);
+            oCoins = Note(left.transform, "", 20, null, 30);
+            oNews = Txt(left.transform, "", 20, Theme.Gold, TextAnchor.MiddleLeft, true, "news", false); LE(oNews, -1, 30);
+            Btn(left.transform, L("CHƠI NGAY", "PLAY NOW"), () => JoinRoom("room.quick", null), "main", 40, -1, 100, false);
+            var rl = Txt(left.transform, L("Vai của bạn khi vào ván", "Your role in the match"), 20, Theme.Mut, TextAnchor.MiddleLeft, true, "rl", false); LE(rl, -1, 28);
+            var ro = Row(left.transform, 64, 10); hubRoleB.Clear();
+            foreach (var (id, vi, en) in RoleOpts) { var rid = id; hubRoleB.Add((Btn(ro, L(vi, en), () => SetRole(rid), "opt", 24, 258, 62, false), rid)); }
+            var cr = Row(left.transform, 64, 10);
+            Btn(cr, "Tạo phòng riêng", CreateModal, "sec", 22, 270, 62);
+            oCode = Field(cr, I18n.En ? "Room code" : "Mã phòng", 190, 62, false, 5); oCode.characterValidation = InputField.CharacterValidation.Alphanumeric;
+            Btn(cr, L("Vào", "Join"), () => { var c = oCode.text.Trim(); if (c.Length > 0) JoinRoom("room.join", c); }, "sec", 22, 120, 62, false);
+            Btn(cr, L("1 chọi 1", "1v1"), () => JoinRoom("room.duel", null), "sec", 22, 180, 62, false);
+            var xr = Row(left.transform, 66, 10);
+            oQuestB = Btn(xr, L("Nhiệm vụ", "Quests"), QuestModal, "sec", 22, 192, 64, false);
+            oDailyB = Btn(xr, L("Quà ngày", "Daily gift"), DailyModal, "sec", 22, 192, 64, false);
+            Btn(xr, L("Xếp hạng", "Ranks"), LeaderModal, "sec", 22, 192, 64, false);
+            Btn(xr, L("Thêm…", "More…"), MoreModal, "sec", 22, 192, 64, false);
+            oMsg = Note(left.transform, "", 20, null, 30);
+            var br = Row(left.transform, 60, 10);
+            oUpg = Btn(br, "Nâng cấp tài khoản", UpgradeModal, "main", 20, 300, 56);
             var sp = New("sp", br); LE(sp, -1, -1, 1);
-            Btn(br, "Về menu", () => R.ToMenu(), "sec", 20, 200, 50);
+            Btn(br, "Về menu", () => R.ToMenu(), "sec", 20, 200, 56);
+            oStat = null;
 
-            var right = Panel(s, "right"); At(right.rectTransform, 0.5f, 0.5f, 600, 940, 330, 0); VList(right, 10, 24);
+            var right = Panel(s, "right"); At(right.rectTransform, 0.5f, 0.5f, 560, 860, 430, 0); VList(right, 10, 24);
             H2(right.transform, "Bạn bè", 32);
             var ar = Row(right.transform, 50);
-            fAdd = Field(ar, "Tên đăng nhập", 360, 48, false, 16);
+            fAdd = Field(ar, "Tên đăng nhập", 330, 54, false, 16);
             Btn(ar, "Kết bạn", () => { var n = fAdd.text.Trim().ToLowerInvariant(); if (n.Length == 0) return; Net.Req("friend.add", new JObj { ["username"] = n }, r => { TakeFriends(r); fAdd.text = ""; Msg(oMsg, Json.S(r.GetValueOrDefault("note")) ?? "Đã gửi lời mời kết bạn."); }, e => Msg(oMsg, e, true)); }, "sec", 18, 160, 48);
-            var fv = New("fv", right.transform); LE(fv, -1, 430);
+            var fv = New("fv", right.transform); LE(fv, -1, 360);
             fList = Scroll(fv, out _); Fill((RectTransform)fList.parent); VList(fList, 4); Fit(fList);
             dmBox = (RectTransform)Panel(right.transform, "dm", Theme.Card2, false).transform; VList(dmBox, 6, 12); LE(dmBox, -1, 300);
             var dt = Row(dmBox, 34); dmTitle = Txt(dt, "", 19, Theme.Gold, TextAnchor.MiddleLeft, true, "t", false); LE(dmTitle, -1, 32, 1);
@@ -173,7 +164,7 @@ namespace TDM.Client
         {
             if (!Net.LoggedIn) { OpenAcct(); return; }
             if (Net.NeedTerms) { ShowTerms(false); return; }
-            Show("onl"); Net.Req("friends", null, TakeFriends);
+            Show("onl"); Net.Req("friends", null, TakeFriends); SyncRole();
         }
         void RenderHub()
         {
@@ -208,15 +199,15 @@ namespace TDM.Client
             {
                 long id = Id(f); string name = Json.S(f.GetValueOrDefault("name")), st = Json.S(f.GetValueOrDefault("state"));
                 bool on = Json.B(f.GetValueOrDefault("online")), inRoom = Json.B(f.GetValueOrDefault("room"));
-                var r = Img(fList, Theme.Card2, RoundS, "f"); HList(r, 8, 8); LE(r, -1, 50);
+                var r = Img(fList, Theme.Card2, RoundS, "f"); HList(r, 8, 8); LE(r, -1, 58);
                 var dot = Img(r.transform, on ? Theme.Green : new Color(1, 1, 1, 0.2f), Circle, "dot"); LE(dot, 12, 12);
                 string sub = st == "in" ? T("muốn kết bạn với bạn") : st == "out" ? T("đã gửi lời mời") : inRoom ? T("đang trong phòng") : on ? T("đang online") : T("offline");
-                var t = Txt(r.transform, name + "  <size=15><color=#a59a86>" + sub + "</color></size>", 18, Theme.Ink, TextAnchor.MiddleLeft, true, "n", false); LE(t, -1, 40, 1);
-                if (st == "in") Btn(r.transform, "Đồng ý", () => Net.Req("friend.accept", new JObj { ["id"] = id }, TakeFriends, e => Msg(oMsg, e, true)), "main", 15, 100, 38);
-                if (st == "ok") Btn(r.transform, dmUnread.Contains(id) ? "Nhắn tin •" : "Nhắn tin", () => OpenDm(id, name), "sec", 15, 120, 38);
-                if (st == "ok" && on && room == null && !inRoom) Btn(r.transform, L("Rủ chơi", "Play"), () => PlayWith(id), "main", 15, 100, 38, false);
-                if (st == "ok" && on && room != null) Btn(r.transform, "Mời", () => Net.Req("room.invite", new JObj { ["to"] = id }, _ => Toast(T("Đã gửi lời mời.")), e => Toast(T(e))), "sec", 15, 80, 38);
-                Btn(r.transform, "×", () => Net.Req("friend.remove", new JObj { ["id"] = id }, TakeFriends), "sec", 18, 44, 38, false);
+                var t = Txt(r.transform, name + "  <size=17><color=#a59a86>" + sub + "</color></size>", 21, Theme.Ink, TextAnchor.MiddleLeft, true, "n", false); LE(t, -1, 50, 1);
+                if (st == "in") Btn(r.transform, "Đồng ý", () => Net.Req("friend.accept", new JObj { ["id"] = id }, TakeFriends, e => Msg(oMsg, e, true)), "main", 18, 110, 46);
+                if (st == "ok") Btn(r.transform, dmUnread.Contains(id) ? "Nhắn tin •" : "Nhắn tin", () => OpenDm(id, name), "sec", 18, 130, 46);
+                if (st == "ok" && on && room == null && !inRoom) Btn(r.transform, L("Rủ chơi", "Play"), () => PlayWith(id), "main", 18, 110, 46, false);
+                if (st == "ok" && on && room != null) Btn(r.transform, "Mời", () => Net.Req("room.invite", new JObj { ["to"] = id }, _ => Toast(T("Đã gửi lời mời.")), e => Toast(T(e))), "sec", 18, 90, 46);
+                Btn(r.transform, "×", () => Net.Req("friend.remove", new JObj { ["id"] = id }, TakeFriends), "sec", 20, 48, 46, false);
             }
         }
         void OpenDm(long id, string name) { dmWith = id; dmName = name; dmUnread.Remove(id); Show(dmBox, true); RenderDm(); RenderFriends(); }
@@ -335,11 +326,11 @@ namespace TDM.Client
 
             var mid = Panel(s, "mid"); At(mid.rectTransform, 0.5f, 0.5f, 700, 940, -10, 0); VList(mid, 12, 24);
             H2(mid.transform, I18n.En ? "Vote for the mode" : "Bỏ phiếu chọn chế độ", 30);
-            rModes = New("modes", mid.transform); VList(rModes, 8); LE(rModes, -1, 300);
+            rModes = New("modes", mid.transform); VList(rModes, 8); LE(rModes, -1, 260);
             foreach (var m in Catalog.Modes)
             {
                 string id = m.id;
-                var b = Btn(rModes, "", () => Net.Req("room.vote", new JObj { ["mode"] = id }, null, e => Msg(rMsg, e, true)), "opt", 22, -1, 94, false);
+                var b = Btn(rModes, "", () => Net.Req("room.vote", new JObj { ["mode"] = id }, null, e => Msg(rMsg, e, true)), "opt", 22, -1, 80, false);
                 var lab = Label(b); lab.alignment = TextAnchor.MiddleLeft; lab.rectTransform.offsetMin = new Vector2(120, 4);
                 var ic = ModeIcon(id); if (ic) { var im = Img(b.transform, Color.white, ic, "ic"); im.preserveAspect = true; At(im.rectTransform, 0, 0.5f, 90, 90, 14, 0); }
                 rModeBtn[id] = b;
@@ -348,8 +339,8 @@ namespace TDM.Client
             rRules = New("rules", mid.transform); VList(rRules, 6); LE(rRules, -1, 214); rRuleBtn.Clear();
             void RuleRow(string vi, string en, string key, (string vi, string en, object v)[] opts)
             {
-                var row = Row(rRules, 44, 6); var lb = Txt(row, L(vi, en), 17, Theme.Mut, TextAnchor.MiddleLeft, true, "l", false); LE(lb, 120, 40);
-                foreach (var o in opts) { var ov = o.v; var b = Btn(row, L(o.vi, o.en), () => SetRule(key, ov), "opt", 16, 128, 40, false); rRuleBtn.Add((b, key, ov)); }
+                var row = Row(rRules, 46, 6); var lb = Txt(row, L(vi, en), 19, Theme.Mut, TextAnchor.MiddleLeft, true, "l", false); LE(lb, 120, 40);
+                foreach (var o in opts) { var ov = o.v; var b = Btn(row, L(o.vi, o.en), () => SetRule(key, ov), "opt", 18, 128, 44, false); rRuleBtn.Add((b, key, ov)); }
             }
             RuleRow("Thời gian", "Time", "time", new (string, string, object)[] { ("Mặc định", "Default", 0), ("3 phút", "3 min", 180), ("5 phút", "5 min", 300), ("7 phút", "7 min", 420) });
             RuleRow("Bản đồ", "Map", "map", new (string, string, object)[] { ("Tự chọn", "Auto", ""), ("Tầng 0", "Level 0", "tam"), ("Tầng 0 nhỏ", "Small", "nho"), ("Kho tối", "Warehouse", "kho") });
@@ -358,6 +349,7 @@ namespace TDM.Client
             roomPass = Field(pr, L("để trống = không khoá", "empty = open"), 300, 44, false, 12);
             Btn(pr, L("Đặt", "Set"), () => SetRule("pass", roomPass.text.Trim()), "sec", 16, 110, 42, false);
             Txt(mid.transform, "Người chơi trong phòng", 1, Color.clear); // giữ chỗ dịch
+            RoleRowRoom(mid.transform); // bản 16: chọn vai (để chơi thử)
             rInv = New("inv", mid.transform); HList(rInv, 8, 0, TextAnchor.MiddleLeft); LE(rInv, -1, 48);
             rMsg = Note(mid.transform, "", 18, null, 30);
             var br = Row(mid.transform, 60);
@@ -376,7 +368,7 @@ namespace TDM.Client
             rChatIn.onEndEdit.AddListener(_ => { if (Platform.Touch || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) { SendChatText(rChatIn); rChatIn.ActivateInputField(); } });
             Btn(ci, "Gửi", () => SendChatText(rChatIn), "main", 18, 100, 46);
         }
-        public void ShowRoom() { Show("room"); }
+        public void ShowRoom() { Show("room"); PaintRole(); }
         public void RenderRoom()
         {
             if (!rCode || room == null) return;
@@ -462,12 +454,13 @@ namespace TDM.Client
 
         // ---------------- người khác: kết bạn, tắt tiếng, chặn, báo cáo
         RectTransform modal;
-        void Modal(System.Action<RectTransform> build)
+        void Modal(System.Action<RectTransform> build, float w = 640)
         {
             if (modal) Object.Destroy(modal.gameObject);
             modal = Fill(New("modal", root)); var d = Img(modal, new Color(0, 0, 0, 0.6f), null, "dim", true); Fill(d.rectTransform);
             var b = d.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None; b.onClick.AddListener(CloseModal);
-            var p = Panel(modal, "box"); At(p.rectTransform, 0.5f, 0.5f, 560, 10); VList(p, 10, 26); Fit(p);
+            var p = Panel(modal, "box"); At(p.rectTransform, 0.5f, 0.5f, w, 10); VList(p, 12, 28); Fit(p);
+            if (Platform.Mobile) p.transform.localScale = new Vector3(1.15f, 1.15f, 1); // bản 16: điện thoại chữ to hơn
             build((RectTransform)p.transform);
             if (R.state == GameRunner.St.Play) Controls.Lock(false);
         }

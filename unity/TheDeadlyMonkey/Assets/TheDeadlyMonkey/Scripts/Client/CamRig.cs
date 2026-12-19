@@ -10,7 +10,7 @@ namespace TDM.Client
     public class CamRig
     {
         public Camera cam;
-        public float yaw, pitch = -0.25f, dist = 5.8f, shake, fov = 70, cd = 5.2f, deathT, demoT, kick; // kick: góc nhìn mở rộng thoáng chốc khi lướt
+        public float yaw, pitch = -0.25f, dist = 4.7f, shake, fov = 70, cd = 5.2f, deathT, demoT, kick; // kick: góc nhìn mở rộng thoáng chốc khi lướt
         public V3 tp; public bool init; public int spec;
         public bool fpNow; // vừa đặt máy quay ở mắt người chơi
         public CamRig(Camera c) { cam = c; }
@@ -96,7 +96,7 @@ namespace TDM.Client
                 }
                 float sp = MathX.Hyp2(dc.vel.x, dc.vel.z);
                 if (sp > 1) yaw += MathX.AngD(yaw, Mathf.Atan2(dc.vel.x, dc.vel.z)) * (1 - Mathf.Exp(-dt * 1.6f));
-                pitch = -0.3f; dist = 5.8f;
+                pitch = -0.3f; dist = 4.7f;
             }
             // vừa bị xé xác: lượn quanh xác vài giây
             if (deathT > 0 && !demo)
@@ -156,7 +156,7 @@ namespace TDM.Client
             bool aiming = c == G.player && (c.gun != null || mon);
             if (aiming) T = T + new V3(-Mathf.Cos(yaw), 0, Mathf.Sin(yaw)) * (mon ? 0.7f : 0.55f);
             T = ClampFrom(w, new V3(P.x, by + h * 0.6f, P.z), T, 0.3f); T = PushOut(w, T, 0.25f);
-            float want = dist * (aiming && !mon ? 0.8f : 1);
+            float want = dist * (mon ? 1.12f : 1) * (aiming && !mon ? 0.85f : 1); // bản 16: máy quay gần hơn, nhân vật to hơn trên màn hình
             var back = -Dc;
             float hit = CamCast(w, T, back, want + 0.3f, 0.2f);
             float lim = Mathf.Max(0.12f, Mathf.Min(want, hit - 0.3f));
@@ -167,7 +167,7 @@ namespace TDM.Client
             if (shake > 0) { shake = Mathf.Max(0, shake - dt); float s = shake * 0.4f; cpos.x += Rnd() * s; cpos.y += Rnd() * s; cpos.z += Rnd() * s; }
             LookAt(cpos, T + Dc * 6);
             bool fast = MathX.Hyp2(c.vel.x, c.vel.z) > (mon ? 5.4f : 5.6f) * Tuning.SpeedK && c.ground;
-            Fov(70 + (fast ? 7 : 0), dt);
+            Fov(64 + (fast ? 6 : 0), dt);
             // máy quay quá sát thì ẩn chính mình
             if (v != null && cd <= 0.9f) v.SetVisible(false);
         }

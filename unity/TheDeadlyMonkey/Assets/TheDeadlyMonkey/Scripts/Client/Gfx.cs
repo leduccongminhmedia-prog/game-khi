@@ -109,9 +109,10 @@ namespace TDM.Client
         // bản 15: map Kho tối: ánh sáng lạnh, rất tối, sương đen gần hơn
         public static void Warehouse()
         {
-            Color s = Cv.Hex(0x9fb4d0).linear, g = Cv.Hex(0x2a2620).linear;
-            float k = 0.75f / Mathf.PI;
-            SetLook(new Vector4(s.r * k, s.g * k, s.b * k, 1), new Vector4(g.r * k, g.g * k, g.b * k, 1), Cv.Hex(0x0c0d10), 8, 46);
+            // bản 16: sáng hơn (bản 15 gần như đen khi máy để mức hình Thấp vì không có vũng sáng đèn)
+            Color s = Cv.Hex(0xb8c6da).linear, g = Cv.Hex(0x4a4238).linear;
+            float k = 1.55f / Mathf.PI;
+            SetLook(new Vector4(s.r * k, s.g * k, s.b * k, 1), new Vector4(g.r * k, g.g * k, g.b * k, 1), Cv.Hex(0x23262c), 12, 70);
         }
     }
 
@@ -145,11 +146,10 @@ namespace TDM.Client
             Pix p;
             switch (k)
             {
-                case "wallTop": p = new Pix(64, 64, C(0xa8975a)); p.Noise(0.12f, 500); break;
-                case "wallCap":
-                    p = new Pix(128, 128, C(0x5a4428)); p.Noise(0.14f, 2600);
-                    for (int i = 0; i < 128; i += 2) p.Rect(0, i + Mathf.Sin(i * 0.7f) * 1.5f, 128, 1, i % 6 != 0 ? A(30, 20, 8, 0.1f) : A(160, 120, 70, 0.1f));
-                    for (int i = 0; i < 128; i += 32) p.Rect(0, i, 128, 2, A(20, 12, 4, 0.55f)); break;
+                case "wallTop": p = new Pix(64, 64, C(0xb3a46a)); p.Noise(0.06f, 300); break;
+                case "wallCap": // bản 16: mặt trên vách cùng màu giấy tường, bớt sọc tối (trước đây trông như tấm gỗ đỏ sẫm, rối mắt)
+                    p = new Pix(128, 128, C(0xb3a46a)); p.Noise(0.06f, 1200);
+                    p.Rect(0, 0, 128, 3, A(90, 75, 40, 0.35f)); p.Rect(0, 125, 128, 3, A(90, 75, 40, 0.35f)); break;
                 case "partition":
                     p = new Pix(128, 128, C(0xa39a7c)); p.Noise(0.12f, 1500); for (int i = 0; i < 128; i += 4) p.Rect(0, i, 128, 2, A(0, 0, 0, 0.05f));
                     p.Rect(0, 0, 4, 128, C(0x6e6656)); p.Rect(124, 0, 4, 128, C(0x6e6656)); break;
@@ -159,7 +159,7 @@ namespace TDM.Client
                     for (int i = 0; i < 2; i++) { p.Rect(92 + i * 12, 14, 2, 16, A(0, 0, 0, 0.8f)); p.Rect(89 + i * 12, 14, 8, 2, A(0, 0, 0, 0.8f)); }
                     break;
                 case "carpet":
-                    p = new Pix(256, 256, C(0x8d7a45)); p.Noise(0.16f, 6500);
+                    p = new Pix(256, 256, C(0x8d7a45)); p.Noise(0.08f, 3000); // bản 16: thảm bớt lấm tấm
                     p.Radial(128, 128, 5, 160, A(255, 240, 180, 0.28f), A(40, 30, 10, 0.18f));
                     for (int i = 0; i < 3; i++) p.Blob(Rf * 256, Rf * 256, 15 + Rf * 30, 10 + Rf * 20, A(70, 55, 25, 0.22f)); break;
                 // bản 15: vật liệu map Kho tối

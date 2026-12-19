@@ -17,7 +17,7 @@ namespace TDM.Client
         readonly Dictionary<string, RectTransform> scr = new Dictionary<string, RectTransform>();
         readonly Dictionary<RectTransform, RectTransform> scrIn = new Dictionary<RectTransform, RectTransform>();
         public string cur; public string from = "menu";
-        public const string Version = "bản Unity 10";
+        public const string Version = "bản Unity 16";
 
         public static Ui Me;
         public Ui(GameRunner r)
@@ -123,6 +123,7 @@ namespace TDM.Client
             var play = PlankBtn(col, "menu_choi_online", "Choi_icon", "Chơi online", () => { from = "menu"; gateToHub = true; R.OpenOnline(); }, BW, 100);
             { var pt = play.GetComponentInChildren<Text>(); if (pt) { pt.fontSize = Mathf.Max(pt.fontSize, 38); } }
             mPlayNote = Txt(col, "", 18, Theme.Mut, TextAnchor.MiddleLeft, false, "playnote", false); LE(mPlayNote, BW, 26);
+            if (GameRunner.OFFLINE_TEST) PlankBtn(col, "menu_choi_thu", null, L("Chơi thử offline", "Offline test"), OfflineModal, BW, 76, "sec"); // bản 16: tạm thời để thử
             PlankBtn(col, "menu_tu_do", "Tu_do", "Tủ đồ", () => { shTab = "khi"; Show("shop"); }, BW, 76);
             PlankBtn(col, "menu_cach_choi", "Cach_choi", "Cách chơi", () => { from = "menu"; Show("help"); }, BW, 76);
             PlankBtn(col, "menu_cai_dat", "Cai_dat", "Cài đặt", () => { from = "menu"; Show("settings"); }, BW, 76);

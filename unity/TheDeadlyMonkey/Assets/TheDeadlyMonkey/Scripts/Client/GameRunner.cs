@@ -142,9 +142,10 @@ namespace TDM.Client
             {
                 lookNow = want; bool kho = want.StartsWith("kho"); string ev = want.Substring(want.IndexOf(':') + 1);
                 if (kho) Mats.Warehouse(); else Mats.Backrooms();
-                if (ev == "blackout") Mats.SetLook(new Vector4(0.03f, 0.03f, 0.05f, 1), new Vector4(0.01f, 0.01f, 0.012f, 1), Cv.Hex(0x020204), 4, 26);
+                if (ev == "blackout") Mats.SetLook(new Vector4(0.14f, 0.14f, 0.18f, 1), new Vector4(0.06f, 0.055f, 0.05f, 1), Cv.Hex(0x0b0c10), 7, 38); // bản 16: tối nhưng vẫn nhìn được
                 else if (ev == "fog") Mats.SetLook(new Vector4(0.35f, 0.35f, 0.33f, 1), new Vector4(0.15f, 0.15f, 0.14f, 1), Cv.Hex(0x8f8f88), 2, 16);
-                if (camera) camera.backgroundColor = ev == "blackout" ? Cv.Hex(0x020204) : ev == "fog" ? Cv.Hex(0x8f8f88) : kho ? Cv.Hex(0x0c0d10) : Cv.Hex(0xb3a55f);
+                LookFx.lamp = ev == "blackout" ? 1.1f : kho ? 0.4f : 0.18f; // bản 16: mất điện vẫn nhìn rõ nhân vật gần mình
+                if (camera) camera.backgroundColor = ev == "blackout" ? Cv.Hex(0x0b0c10) : ev == "fog" ? Cv.Hex(0x8f8f88) : kho ? Cv.Hex(0x23262c) : Cv.Hex(0xb3a55f);
             }
             int n = G != null && (state == St.Play || state == St.Pause) ? G.traps.Count : 0;
             while (trapViews.Count < n)
@@ -172,17 +173,26 @@ namespace TDM.Client
             if (levelSmall?.root) levelSmall.root.SetActive(small);
             if (levelKho?.root) levelKho.root.SetActive(kho);
             if (kho) Mats.Warehouse(); else Mats.Backrooms();
-            if (camera) camera.backgroundColor = kho ? Cv.Hex(0x0c0d10) : Cv.Hex(0xb3a55f);
+            if (camera) camera.backgroundColor = kho ? Cv.Hex(0x23262c) : Cv.Hex(0xb3a55f);
         }
 
         // ---------------- vào ván
-        public void StartMatch(string mode, List<BotLook> bots)
+        // bản 16: CHƠI THỬ OFFLINE tạm thời (Thắng: "cứ thêm tạm tính năng chơi off vào đi vì bây giờ đang test").
+        // Không cần máy chủ, bot lấp chỗ, chọn vai và bản đồ. Không cộng chuối/điểm, không lưu gì.
+        // Muốn tắt khi phát hành: đặt OFFLINE_TEST = false (nút trong menu tự ẩn).
+        public const bool OFFLINE_TEST = true;
+        public void StartTest(string mode, string map, string role)
+        {
+            if (!OFFLINE_TEST) return;
+            ui.CloseModal(); StartMatch(mode, null, map, role);
+        }
+        public void StartMatch(string mode, List<BotLook> bots, string map = null, string role = null)
         {
             ClearMatch();
-            UseMap(Prefs.map == "nho");
+            UseMap(map ?? (Prefs.map == "nho" ? "nho" : "tam"));
             var opts = new GameOpts
             {
-                mode = mode, diff = Prefs.diff, role = Prefs.role, players = Prefs.PlayersEff,
+                mode = mode, diff = Prefs.diff, role = role ?? Prefs.role, players = map == "nho" ? 5 : map != null ? Prefs.players : Prefs.PlayersEff, events = map != null,
                 fur = Prefs.fur, skin = Prefs.skin, weap = Prefs.weap, fx = Prefs.fx, hat = Prefs.hat, scarf = Prefs.scarf, bots = bots,
             };
             G = new Game(world, opts); demo = false;

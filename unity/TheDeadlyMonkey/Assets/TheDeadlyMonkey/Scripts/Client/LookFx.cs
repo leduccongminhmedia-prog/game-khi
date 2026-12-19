@@ -11,12 +11,12 @@ namespace TDM.Client
     [RequireComponent(typeof(Camera))]
     public class LookFx : MonoBehaviour
     {
-        public static LevelView level; public static float tense; public static bool inGame;
-        Material post; ParticleSystem dust; float sortT; readonly List<int> near = new List<int>();
+        public static LevelView level; public static float tense; public static bool inGame; public static float lamp = 0.18f; // bản 16: độ sáng đèn quanh máy quay
+        Material post; ParticleSystem dust; float sortT; readonly List<int> near = new List<int>(); LevelView nearFor; int nearCount;
         // bản 14: đèn huỳnh quang (mô hình Sketchfab) treo ở các đèn trần gần máy quay, mức Cao / Rất cao
         readonly List<GameObject> fix = new List<GameObject>(); LevelView fixFor; Transform fixRoot;
         readonly Vector4[] arr = new Vector4[16];
-        static readonly int idLights = Shader.PropertyToID("_TDM_Lights"), idN = Shader.PropertyToID("_TDM_LightN"), idPool = Shader.PropertyToID("_TDM_Pool");
+        static readonly int idLamp = Shader.PropertyToID("_TDM_Lamp"), idLights = Shader.PropertyToID("_TDM_Lights"), idN = Shader.PropertyToID("_TDM_LightN"), idPool = Shader.PropertyToID("_TDM_Pool");
 
         void Start()
         {
@@ -30,6 +30,9 @@ namespace TDM.Client
             int q = Platform.CurQ;
             int n = !inGame || level == null || level.lights.Count == 0 ? 0 : q == 0 ? 0 : q == 1 ? 6 : q == 2 ? 10 : 16;
             Shader.SetGlobalFloat(idN, n);
+            { var cp0 = transform.position; Shader.SetGlobalVector(idLamp, new Vector4(cp0.x, cp0.y + 0.3f, cp0.z, inGame ? lamp : 0.12f)); }
+            // bản 16: đổi map (Tầng 0 ↔ Kho tối ↔ map nhỏ) thì bỏ danh sách đèn cũ, tránh chỉ số đèn của map trước (lỗi LookFx.cs:73)
+            if (nearFor != level || (level != null && nearCount != level.lights.Count)) { near.Clear(); sortT = 0; nearFor = level; nearCount = level != null ? level.lights.Count : 0; }
             if (n > 0)
             {
                 var cp = Cv.V(transform.position);
@@ -45,7 +48,7 @@ namespace TDM.Client
                 float t = Time.time;
                 for (int i = 0; i < 16; i++)
                 {
-                    if (i < near.Count && i < n) { var (p, _) = level.lights[near[i]]; arr[i] = new Vector4(p.x, p.y, p.z, level.LightK(near[i], t, tense)); }
+                    if (i < near.Count && i < n && near[i] < level.lights.Count) { var (p, _) = level.lights[near[i]]; arr[i] = new Vector4(p.x, p.y, p.z, level.LightK(near[i], t, tense)); }
                     else arr[i] = Vector4.zero;
                 }
                 Shader.SetGlobalVectorArray(idLights, arr);
@@ -68,7 +71,7 @@ namespace TDM.Client
             float t = Time.time;
             for (int i = 0; i < fix.Count; i++)
             {
-                var f = fix[i]; bool on = i < want && i < near.Count;
+                var f = fix[i]; bool on = i < want && i < near.Count && near[i] < level.lights.Count;
                 if (f.activeSelf != on) f.SetActive(on); if (!on) continue;
                 var (p, _) = level.lights[near[i]]; f.transform.position = p + new Vector3(0, 0.25f, 0);
                 float k = level.LightK(near[i], t, tense); GlbProp.SetEmission(f, new Color(1f, 0.95f, 0.8f) * (0.15f + 0.85f * k));
@@ -79,8 +82,8 @@ namespace TDM.Client
             var g = new GameObject("dust"); g.transform.SetParent(transform, false); g.transform.localPosition = new Vector3(0, 0, 6);
             dust = g.AddComponent<ParticleSystem>(); dust.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var m = dust.main; m.loop = true; m.startLifetime = 7; m.startSpeed = 0.05f; m.startSize = new ParticleSystem.MinMaxCurve(0.02f, 0.05f);
-            m.startColor = new Color(1, 0.95f, 0.75f, 0.35f); m.maxParticles = Platform.CurQ >= 3 ? 160 : 80; m.simulationSpace = ParticleSystemSimulationSpace.World;
-            var e = dust.emission; e.rateOverTime = Platform.CurQ >= 3 ? 22 : 11;
+            m.startColor = new Color(1, 0.95f, 0.75f, 0.18f); m.maxParticles = Platform.CurQ >= 3 ? 160 : 80; m.simulationSpace = ParticleSystemSimulationSpace.World;
+            var e = dust.emission; e.rateOverTime = Platform.CurQ >= 3 ? 10 : 5;
             var s = dust.shape; s.shapeType = ParticleSystemShapeType.Box; s.scale = new Vector3(14, 7, 12);
             var no = dust.noise; no.enabled = true; no.strength = 0.08f; no.frequency = 0.3f;
             var col = dust.colorOverLifetime; col.enabled = true;
@@ -97,10 +100,10 @@ namespace TDM.Client
             int q = Platform.CurQ;
             if (!post || q == 0) { Graphics.Blit(src, dst); return; }
             float k = tense;
-            post.SetVector("_Grade", new Vector4(1.04f, 1.12f, 1.08f, q >= 2 ? 0.035f : 0.02f));
+            post.SetVector("_Grade", new Vector4(1.04f, 1.12f, 1.08f, q >= 2 ? 0.012f : 0.008f));
             post.SetVector("_Tint", new Vector4(0.86f, 0.92f, 1.04f, 1));   // vùng tối hơi lạnh
             post.SetVector("_Gain", new Vector4(1.06f, 1.0f, 0.86f, 1));    // vùng sáng vàng ấm kiểu Backrooms
-            post.SetVector("_Vig", new Vector4(0.42f, 0.95f, k, Time.time));
+            post.SetVector("_Vig", new Vector4(0.30f, 1.05f, k, Time.time));
             RenderTexture bloom = null;
             if (q >= 2)
             {
