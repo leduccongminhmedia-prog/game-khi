@@ -60,6 +60,20 @@ if (db.CountAdmins() == 0)
         Console.WriteLine();
     }
 }
+// bản 32: ADMIN_PASS là mật khẩu admin ở MỌI lần chạy (trước chỉ dùng ở lần chạy đầu, đặt sau thì không có tác dụng nên không đăng nhập được)
+{
+    string au = env("ADMIN_USER", "admin").Trim().ToLowerInvariant(), ap = env("ADMIN_PASS", "");
+    var ad = db.UserByName(au);
+    if (ad != null && ap.Length >= 8)
+    {
+        if (!Auth.CheckPassword(ap, ad.pass)) { db.SetPass(ad.id, Auth.HashPassword(ap)); Log("Mật khẩu admin", au, "đã đặt theo ADMIN_PASS."); }
+        var lf0 = Path.Combine(dataDir, "admin_lan_dau.txt"); if (File.Exists(lf0)) File.Delete(lf0); // mật khẩu tự sinh cũ không còn đúng
+        if (!ad.IsAdmin) db.SetRole(ad.id, "admin");
+    }
+    else if (ap.Length > 0 && ap.Length < 8) Log("ADMIN_PASS quá ngắn (ít nhất 8 ký tự): bỏ qua.");
+    var lf = Path.Combine(dataDir, "admin_lan_dau.txt");
+    Log("Trang quản trị: http://127.0.0.1:" + port + "/admin  (tài khoản " + au + (ad != null && ap.Length >= 8 ? ", mật khẩu = ADMIN_PASS" : File.Exists(lf) ? ", mật khẩu trong " + lf : "") + "). Quên mật khẩu: tắt máy chủ, chạy Doi_mat_khau_admin.bat");
+}
 var hub = new Hub(db);
 Room.WarmWorlds();
 

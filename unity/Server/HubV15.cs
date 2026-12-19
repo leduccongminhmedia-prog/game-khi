@@ -185,7 +185,7 @@ public partial class Hub
     JObj AdInfo(User u)
     {
         var counts = db.AdCounts(u.id); var items = new List<object>();
-        foreach (var kind in Shop.Kinds) foreach (var it in Shop.List(kind)) if (it.ads > 0) items.Add(new JObj { ["kind"] = kind, ["id"] = it.id, ["need"] = it.ads, ["seen"] = counts.GetValueOrDefault(Shop.Key(kind, it.id)), ["owned"] = u.owned.Contains(Shop.Key(kind, it.id)) });
+        foreach (var kind in Shop.Kinds) foreach (var it in Shop.List(kind)) if (it.ads > 0) items.Add(new JObj { ["kind"] = kind, ["id"] = it.id, ["need"] = it.ads, ["seen"] = counts.GetValueOrDefault(Shop.Key(kind, it.id)), ["owned"] = u.Owned.Contains(Shop.Key(kind, it.id)) });
         return new JObj { ["items"] = items, ["today"] = db.AdCount(u.id, "day:" + Today()), ["max"] = Shop.AD_DAY, ["childSafe"] = u.agegrp != "adult" };
     }
 
@@ -221,7 +221,7 @@ public partial class Hub
             var u = NeedTerms(c); if (!c.limSocial.Take()) Fail("Chậm lại một chút.");
             string kind = m.GetValueOrDefault("kind") as string ?? "", id = m.GetValueOrDefault("id") as string ?? ""; var it = Shop.Get(kind, id);
             if (it == null || it.ads <= 0) Fail("Món này không mở bằng quảng cáo.");
-            if (u.owned.Contains(Shop.Key(kind, id))) Fail("Bạn đã có món này rồi.");
+            if (u.Owned.Contains(Shop.Key(kind, id))) Fail("Bạn đã có món này rồi.");
             if (db.AdCount(u.id, "day:" + Today()) >= Shop.AD_DAY) Fail($"Hôm nay bạn đã xem đủ {Shop.AD_DAY} quảng cáo. Mai quay lại nhé.");
             foreach (var k in adTickets.Where(kv => kv.Value.uid == u.id).Select(kv => kv.Key).ToList()) adTickets.Remove(k);
             var t = Auth.NewToken(); adTickets[t] = (u.id, Shop.Key(kind, id), Now);

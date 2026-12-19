@@ -30,7 +30,7 @@ public partial class Hub
         handlers["challenge.info"] = (c, m) =>
         {
             var u = Need(c); var k = ChallengeNow(); var fur = Game.ChallengeFur(k);
-            return new JObj { ["rule"] = k, ["fur"] = fur, ["owned"] = u.owned.Contains(Shop.Key("fur", fur)) };
+            return new JObj { ["rule"] = k, ["fur"] = fur, ["owned"] = u.Owned.Contains(Shop.Key("fur", fur)) };
         };
         handlers["room.challenge"] = (c, m) =>
         {

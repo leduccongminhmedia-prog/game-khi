@@ -156,6 +156,15 @@ Nút cảm ứng chỉ hiện ở bản điện thoại; bản máy tính vẫn 
 - Nhập mã quà và Mời bạn chuyển vào bảng Hồ sơ. Đăng xuất tài khoản khách sẽ hỏi lại vì sẽ mất tài khoản.
 - Chơi thử offline vẫn ở menu chính.
 
+## Bản 32 (sửa đăng nhập trang quản trị, admin có sẵn mọi thứ, bỏ bò trên trần)
+
+- **Trang quản trị /admin không đăng nhập được:** nguyên nhân hay gặp là mật khẩu admin. Trước đây ADMIN_PASS chỉ có tác dụng ở lần chạy máy chủ đầu tiên;
+  chạy lần đầu không đặt thì máy chủ tự sinh mật khẩu (ghi vào data/admin_lan_dau.txt), đặt ADMIN_PASS về sau cũng không đổi được.
+  Giờ ADMIN_PASS luôn là mật khẩu admin mỗi lần chạy. Thêm MayChu_Windows/Doi_mat_khau_admin.bat để đặt lại mật khẩu (tắt máy chủ trước).
+  Cửa sổ máy chủ in địa chỉ trang quản trị và chỗ lấy mật khẩu mỗi lần chạy.
+- **Tài khoản admin mở hết để thử:** có sẵn mọi lông, thân quái, vũ khí, hiệu ứng, biểu cảm, phụ kiện, ná (không ghi vào CSDL), hiện cấp tối đa, ví luôn còn ít nhất 99.999 chuối.
+- **Bỏ quái bò trên trần** (bản 27) theo ý Thắng, kể cả dòng gợi ý "Đang bò trên trần…" và "bám lên trần". Mã vẫn còn, bật lại bằng Game.CEIL_ON = true.
+
 ## Bản 31 (làm lại mô hình, Tầng 0 cũ mở rộng gấp đôi, map 2 Kho Chứa, phụ kiện và ná)
 
 - **Tầng 0 trở về map cũ (bản 28) và mở rộng gấp đôi:** ghép 2 x 2 bản (250 x 192 m), cột phải đảo hướng cho khác cảnh. Hai vách giữa (ngang, dọc) có 14 cửa rộng 9 m tự dò chỗ thoáng, 4 cửa sập, 2 lối ra ở góc bắc-tây và nam-đông.

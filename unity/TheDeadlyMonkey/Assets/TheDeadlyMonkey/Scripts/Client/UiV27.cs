@@ -30,8 +30,8 @@ namespace TDM.Client
             }
             else if (pr == "" && !p.infected)
             {
-                if (p.ceilT > 0) { pr = tch ? L("Đang bò trên trần · Tấn công hoặc Nhảy: rơi xuống tóm khỉ", "On the ceiling · Attack or Jump: drop on a cub") : L("Đang bò trên trần · chuột trái hoặc Space: rơi xuống tóm khỉ", "On the ceiling · left click or Space: drop on a cub"); return; }
-                if (p.climbing && p.holding == null && G.world.RayHit(new V3(p.pos.x, p.pos.y + p.r * 2 + p.h - 0.2f, p.pos.z), V3.Up, 2) < 0.9f)
+                if (Game.CEIL_ON && p.ceilT > 0) { pr = tch ? L("Đang bò trên trần · Tấn công hoặc Nhảy: rơi xuống tóm khỉ", "On the ceiling · Attack or Jump: drop on a cub") : L("Đang bò trên trần · chuột trái hoặc Space: rơi xuống tóm khỉ", "On the ceiling · left click or Space: drop on a cub"); return; }
+                if (Game.CEIL_ON && p.climbing && p.holding == null && G.world.RayHit(new V3(p.pos.x, p.pos.y + p.r * 2 + p.h - 0.2f, p.pos.z), V3.Up, 2) < 0.9f)
                 { pr = tch ? L("Bấm Nhảy: bám lên trần, bò tới chỗ khỉ", "Tap Jump: grip the ceiling") : L("Space: bám lên trần, bò tới chỗ khỉ", "Space: grip the ceiling"); return; }
                 if (p.holding == null)
                     foreach (var o in G.chars)

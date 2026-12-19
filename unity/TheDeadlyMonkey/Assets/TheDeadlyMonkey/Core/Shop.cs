@@ -15,6 +15,8 @@ namespace TDM.Core
         public static Item[] List(string kind) => kind == "fur" ? Catalog.Fur : kind == "skin" ? Catalog.Skin : kind == "weap" ? Catalog.Weap : kind == "fx" ? Catalog.Fx : kind == "emo" ? Catalog.Emote : kind == "acc" ? Catalog.Acc : kind == "sling" ? Catalog.Sling : null;
         public static Item Get(string kind, string id) { var l = List(kind); if (l == null) return null; foreach (var i in l) if (i.id == id) return i; return null; }
         public static string Key(string kind, string id) => kind + ":" + id;
+        // bản 32: mọi món của mọi loại (tài khoản admin có sẵn tất cả để thử)
+        public static HashSet<string> All() { var s = new HashSet<string>(); foreach (var k in Kinds) foreach (var it in List(k)) s.Add(Key(k, it.id)); return s; }
         // owned: "fur:black,skin:hollow,..."
         public static HashSet<string> Parse(string owned)
         {

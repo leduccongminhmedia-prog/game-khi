@@ -11,10 +11,12 @@ public class User
 {
     public long id, coins, games, wins, bal, rescues, catches, escapes, monGames, rp = 1000, rpPeak = 1000; public string username, display, agegrp, role = ""; public int avatarVer; public Proto.SaveData save;
     public HashSet<string> owned = new(); public bool IsAdmin => role == "admin"; public int terms; public bool guest; public string email, title;
-    public void Lock() => Shop.Lock(ref save.fur, ref save.skin, ref save.weap, ref save.fx, ref save.acc, ref save.sling, owned); // đồ chưa mua thì không cho mặc
+    // bản 32: tài khoản admin có sẵn mọi món (không ghi vào CSDL, chỉ tính khi kiểm tra / gửi về game) để thử mọi thứ
+    public HashSet<string> Owned => IsAdmin ? Shop.All() : owned;
+    public void Lock() => Shop.Lock(ref save.fur, ref save.skin, ref save.weap, ref save.fx, ref save.acc, ref save.sling, Owned); // đồ chưa mua thì không cho mặc
     public static User From(UserRow r) => new() { id = r.id, username = r.username, display = r.display, agegrp = r.agegrp, coins = r.coins, avatarVer = r.avatarVer, games = r.games, wins = r.wins, bal = r.bal, rescues = r.rescues, catches = r.catches, escapes = r.escapes, monGames = r.monGames, rp = r.rp, rpPeak = r.rpPeak, role = r.role ?? "", terms = r.terms, guest = r.guest, email = r.email, owned = Shop.Parse(r.owned), save = Proto.CleanSave(Json.TryParse(r.save, out var o) ? o : null) };
     // thông tin gửi cho chính chủ (không có ngày sinh)
-    public JObj MeInfo() => new() { ["id"] = id, ["username"] = username, ["display"] = display, ["group"] = agegrp, ["coins"] = coins, ["lv"] = Progress.Level(coins), ["av"] = avatarVer, ["games"] = games, ["wins"] = wins, ["bal"] = bal, ["resc"] = rescues, ["catch"] = catches, ["esc"] = escapes, ["mg"] = monGames, ["owned"] = Shop.Join(owned), ["admin"] = IsAdmin, ["rp"] = rp, ["tier"] = Ranks.Id(rp), ["peak"] = Ranks.Id(rpPeak), ["terms"] = terms, ["termsVer"] = Proto.TERMS_VER, ["guest"] = guest, ["mail"] = Hub.MaskEmail(email), ["title"] = title };
+    public JObj MeInfo() => new() { ["id"] = id, ["username"] = username, ["display"] = display, ["group"] = agegrp, ["coins"] = IsAdmin ? Math.Max(coins, Progress.Need(Progress.MaxLevel)) : coins, ["lv"] = IsAdmin ? Progress.MaxLevel : Progress.Level(coins), ["av"] = avatarVer, ["games"] = games, ["wins"] = wins, ["bal"] = bal, ["resc"] = rescues, ["catch"] = catches, ["esc"] = escapes, ["mg"] = monGames, ["owned"] = Shop.Join(Owned), ["admin"] = IsAdmin, ["rp"] = rp, ["tier"] = Ranks.Id(rp), ["peak"] = Ranks.Id(rpPeak), ["terms"] = terms, ["termsVer"] = Proto.TERMS_VER, ["guest"] = guest, ["mail"] = Hub.MaskEmail(email), ["title"] = title };
 }
 public record ChatRec(long from, long to, string text, long at);
 public class UserErr : Exception { public UserErr(string m) : base(m) { } }
@@ -98,7 +100,9 @@ public partial class Hub
 
     User Attach(Conn conn, UserRow row)
     {
-        var u = User.From(row); u.Lock(); u.title = db.UStr(u.id, "title"); if (conn.dev != null) db.USet(u.id, "dev", conn.dev);
+        var u = User.From(row);
+        if (u.IsAdmin && u.bal < 99999) { db.AddBal(u.id, 99999 - u.bal); u.bal = 99999; } // bản 32: admin luôn đủ chuối để thử mua
+        u.Lock(); u.title = db.UStr(u.id, "title"); if (conn.dev != null) db.USet(u.id, "dev", conn.dev);
         if (online.TryGetValue(u.id, out var old) && old != conn)
         {
             old.Send(new JObj("kicked") { ["reason"] = "Tài khoản vừa đăng nhập ở nơi khác." }); old.replaced = true; old.Close(4001, "replaced");
