@@ -65,7 +65,7 @@ namespace TDM.Core
             }
             // giàn xà để đu
             var B = Level1Data.BARS;
-            for (int i = 0, k = 0; i + 1 < B.Length; i += 2, k++)
+            for (int i = 0, k = 0; Game.BARS_ON && i + 1 < B.Length; i += 2, k++)
             {
                 float x = B[i], z = B[i + 1], len = 7f, BY = 3.4f; var dir = k % 2 == 0 ? new V3(1, 0, 0) : new V3(0, 0, 1);
                 var a = new V3(x, BY, z) - dir * (len / 2); var b = new V3(x, BY, z) + dir * (len / 2);

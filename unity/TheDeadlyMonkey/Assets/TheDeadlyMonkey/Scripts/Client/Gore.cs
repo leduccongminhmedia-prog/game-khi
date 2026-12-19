@@ -390,7 +390,7 @@ namespace TDM.Client
         }
         // ---- bản 24: xác nguyên vẹn (thay cho việc vỡ vụn thành mảnh) để quái nhặt lên mang đi.
         // off: bit 1 tay trái, bit 2 tay phải đã rời (không vẽ, thêm mỏm cụt). Gốc ở giữa thân, quay về +Z (mặt trước), trục +Y từ chân lên đầu.
-        public class CorpseObj : MonoBehaviour { public float half; }
+        public class CorpseObj : MonoBehaviour { public float half, depth = 0.4f; }
         public GameObject Corpse(CharView cub, int off, float yaw)
         {
             var baked = Bake(cub, SKIP_LIMB, out var box); if (baked.Count == 0) return null;
@@ -433,7 +433,7 @@ namespace TDM.Client
                 // vệt máu sẫm trên thân
                 for (int i = 0; i < 3; i++) { var bl = Add(inner.transform, chunkT, new[] { gutMat }, "wound"); bl.transform.localPosition = new Vector3(rf(-0.1f, 0.1f), rf(-0.15f, 0.2f), rf(-0.1f, 0.1f)); bl.transform.localScale = Vector3.one * rf(0.05f, 0.09f); }
             }
-            g.AddComponent<CorpseObj>().half = Mathf.Max(0.15f, box.size.y * 0.5f);
+            var cob = g.AddComponent<CorpseObj>(); cob.half = Mathf.Max(0.15f, box.size.y * 0.5f); cob.depth = Mathf.Clamp(Mathf.Min(box.size.x, box.size.z), 0.12f, 0.8f);
             return g;
         }
         // máu, thịt vụn và vệt máu của một cú giết, không cắt lưới nhân vật (xác nguyên vẹn do Corpse vẽ)

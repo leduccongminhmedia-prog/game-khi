@@ -202,7 +202,7 @@ public class Room
         {
             if (!byUid.TryGetValue(uid, out var c) || !c.isPlayer) continue;
             var I = c.inp; var s = box.cur;
-            I.x = s.x; I.z = s.z; I.lookYaw = s.lookYaw; I.lookP = s.lookP; I.kf = s.kf; I.ks = s.ks; I.sprint = s.sprint; I.use = s.use; I.fp = s.fp;
+            I.x = s.x; I.z = s.z; I.lookYaw = s.lookYaw; I.lookP = s.lookP; I.kf = s.kf; I.ks = s.ks; I.sprint = s.sprint; I.use = s.use; I.fp = s.fp; I.hold = s.hold;
             // hướng quay mặt do máy chủ tính (máy người chơi không gửi)
             I.face = (c.monster || c.gun != null || s.fp) ? s.lookYaw : null;
             var o = box.one;

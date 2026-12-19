@@ -204,6 +204,7 @@ namespace TDM.Core
         // ---------------- quái bò trên trần: đang bò tường lên sát trần thì bấm Nhảy để bám trần; bấm Đánh / Nhảy để rơi xuống tóm khỉ bên dưới
         // bản 32: Thắng "bỏ tính năng bò trên trần đi": tắt hẳn (CEIL_ON = false), quái không bám trần được nữa
         public const bool CEIL_ON = false;
+        public const bool BARS_ON = false; // bản 33: bỏ giàn xà đu
         void Ceil27(Char c, float dt)
         {
             if (!CEIL_ON) { if (c.ceilT > 0) CeilDrop(c); return; }

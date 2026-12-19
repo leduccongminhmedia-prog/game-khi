@@ -6,7 +6,7 @@ namespace TDM.Core
     // phím bấm của một nhân vật trong một bước mô phỏng (máy chủ nhận từ máy khách rồi kiểm tra lại)
     public class Inp
     {
-        public float x, z; public bool sprint, jump, fire, grab, lunge, roar, use, drop, emote, slash, climb, fp, item, ping, skill; public int emoteId; // bản 15: skill = kỹ năng quái (K), emoteId = biểu cảm 0-4 // bản 11: item = dùng vật phẩm, ping = báo "Quái ở đây"
+        public float x, z; public bool sprint, jump, fire, grab, lunge, roar, use, drop, emote, slash, climb, fp, item, ping, skill, hold; public int emoteId; // bản 33: hold = quái giữ nút giơ xác / tay đang cầm theo hướng nhìn // bản 15: skill = kỹ năng quái (K), emoteId = biểu cảm 0-4 // bản 11: item = dùng vật phẩm, ping = báo "Quái ở đây"
         public int mash;
         public V3? aim;
         public float? face, kf, ks, lookYaw, lookP;

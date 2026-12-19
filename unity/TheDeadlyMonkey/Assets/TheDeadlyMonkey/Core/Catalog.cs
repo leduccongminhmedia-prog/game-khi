@@ -113,12 +113,24 @@ namespace TDM.Core
         }
         public static Item Find(Item[] list, string id) { foreach (var i in list) if (i.id == id) return i; return list[0]; }
         public static bool Has(Item[] list, string id) { foreach (var i in list) if (i.id == id) return true; return false; }
-        public static readonly string[] BotFur = { "cocoa", "black", "honey", "ivory", "lagoon", "cocoa", "honey", "black", "lagoon", "ivory", "cocoa", "gtag" };
+        // bản 33: bot khỉ con mặc cả lông xịn (để người chơi thấy đồ đẹp trong ván)
+        public static readonly string[] BotFur = { "cocoa", "black", "honey", "ivory", "lagoon", "lost", "deadape", "gtag", "gtag_lava", "gtag_sky", "honey", "lagoon" };
         public static readonly string[] BotSkins = { "maw", "maw", "hollow", "hollow", "black", "umber", "sulfur", "ivory", "gaunt", "grinner", "crush", "mako" };
         // bản 31: thân quái tự cầm vũ khí của mô hình, không gắn cưa / dao vào tay
         public static bool OwnWeapon(string skin) => skin == "crush" || skin == "pickaxe" || skin == "robot";
         // bản 31: bot đeo phụ kiện theo số thứ tự (không dùng Rng để ván chạy lại vẫn giống)
-        public static string BotAcc(int i) { uint h = (uint)(i * 2654435761u + 977u); return Acc.Length > 1 && h % 3 == 0 ? Acc[1 + (int)((h >> 8) % (uint)(Acc.Length - 1))].id : "none"; }
+        // bản 33: bot đeo phụ kiện kết hợp nhiều nhánh (đầu, mặt, cổ, lưng): mỗi nhánh khoảng một nửa số bot có đeo
+        public static string BotAcc(int i)
+        {
+            uint h = (uint)(i * 2654435761u + 977u + (uint)Rng.I(1 << 20)); string acc = "none";
+            for (int g = 0; g < 4; g++)
+            {
+                h = h * 1664525u + 1013904223u; if ((h >> 16) % 100 >= (g == 0 ? 60u : g == 1 ? 45u : 35u)) continue;
+                var pool = new System.Collections.Generic.List<string>(); foreach (var it in Acc) if (AccSlots.Group(it.id) == g) pool.Add(it.id);
+                if (pool.Count > 0) { h = h * 1664525u + 1013904223u; acc = AccSlots.With(acc, pool[(int)((h >> 8) % (uint)pool.Count)]); }
+            }
+            return acc;
+        }
         public static readonly string[] BotWeaps = { "saw", "saw", "cleaver", "cleaver", "talons" };
     }
 }

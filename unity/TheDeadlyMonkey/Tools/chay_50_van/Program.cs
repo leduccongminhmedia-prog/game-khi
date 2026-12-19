@@ -2,7 +2,7 @@
 // Cách chạy (cần .NET 8):  dotnet run -c Release            (50 ván)
 //                          dotnet run -c Release -- 10      (số ván khác)
 // Mọi ván trên map gốc Tầng 0 (bản 28); mỗi ván đổi chế độ, độ khó, 1 hoặc 2 quái, có hoặc không khỉ phản bội, có ván ít máu.
-// Kiểm tra: ván có kết thúc, không có toạ độ hỏng (NaN), không ai rơi khỏi bản đồ, ít người kẹt trong tường, bản ghi xem lại nén / giải nén đúng,
+// Kiểm tra: điểm xuất phát (bản 33), khỉ lún sàn / đứng im, ván có kết thúc, không có toạ độ hỏng (NaN), không ai rơi khỏi bản đồ, ít người kẹt trong tường, bản ghi xem lại nén / giải nén đúng,
 // bộ nhớ không tăng mãi, không có lỗi văng ra. Cuối cùng in "ỔN ĐỊNH" hoặc danh sách lỗi; mã thoát 0 = ổn.
 using System;
 using System.Collections.Generic;
@@ -34,7 +34,14 @@ static class P
             try
             {
                 var g = new Game(w, new GameOpts { mode = mode, diff = diff, role = "monkey", players = players, allBots = true, traitor = traitor, monsters = mons, events = true, lowGore = lowGore });
-                var rec = new ReplayRec(g); var sw = Stopwatch.StartNew(); int frame = 0, nan = 0, fell = 0, inWall = 0; float overT = -1;
+                var rec = new ReplayRec(g); var sw = Stopwatch.StartNew(); int frame = 0, nan = 0, fell = 0, inWall = 0, sunk = 0, frozen = 0; float overT = -1;
+                // bản 33: điểm xuất phát của mọi nhân vật: không nằm trong vật cứng, có sàn ngay dưới chân
+                foreach (var c in g.chars)
+                {
+                    if (w.InsideSolid(Game.Center(c))) errs.Add(tag + $": xuất phát trong tường ({c.name} {c.pos.x:F1},{c.pos.z:F1})");
+                    if (!w.RayFirst(new V3(c.pos.x, c.pos.y + 0.5f, c.pos.z), V3.Down, 1.5f, out _)) errs.Add(tag + $": xuất phát không có sàn ({c.name} {c.pos.x:F1},{c.pos.z:F1})");
+                }
+                var still = new Dictionary<int, (V3 p, float t)>();
                 while (frame < 60 * 420)
                 {
                     g.Step(Game.DT); frame++; rec.Step(g); g.ev.Clear();
@@ -44,6 +51,14 @@ static class P
                         if (!c.pos.IsFinite) nan++; else if (c.pos.y < -2) fell++;
                     }
                     if (frame % 60 == 0) foreach (var c in g.chars) if (c.alive && !c.escaped && c.grabbedBy == null && !c.thrown && w.InsideSolid(Game.Center(c))) inWall++;
+                    // bản 33: khỉ lún xuống sàn hoặc đứng im quá 40 giây (không trốn, không bị cầm, không cõng) là kẹt
+                    if (frame % 30 == 0) foreach (var c in g.chars)
+                    {
+                        if (c.monster || !c.alive || c.escaped || c.grabbedBy != null || c.thrown || c.hideIn >= 0 || c.piggyBy != null) { still.Remove(c.id); continue; }
+                        if (c.ground && c.pos.y < -0.15f) sunk++;
+                        if (!still.TryGetValue(c.id, out var l) || V3.Dist(l.p, c.pos) > 0.6f) { still[c.id] = (c.pos, g.t); continue; }
+                        if (g.t - l.t > 40) { frozen++; still[c.id] = (c.pos, g.t); }
+                    }
                     if (g.over) { if (overT < 0) overT = g.t; else if (g.t - overT > 2.6f) break; }
                 }
                 double ms = sw.Elapsed.TotalMilliseconds, perStep = ms / Math.Max(1, frame); simMax = Math.Max(simMax, perStep);
@@ -56,6 +71,8 @@ static class P
                 if (nan > 0) errs.Add(tag + ": toạ độ hỏng (NaN) " + nan + " lần");
                 if (fell > 0) errs.Add(tag + ": rơi khỏi bản đồ " + fell + " lần");
                 if (inWall > 30) errs.Add(tag + ": kẹt trong tường quá nhiều (" + inWall + ")");
+                if (sunk > 0) errs.Add(tag + ": khỉ lún xuống sàn " + sunk + " lần");
+                if (frozen > 2) errs.Add(tag + ": khỉ đứng im quá 40 giây " + frozen + " lần");
                 if (!repOk) errs.Add(tag + ": bản ghi xem lại hỏng");
                 if (perStep > 4) errs.Add(tag + $": mô phỏng chậm ({perStep:F2} ms/bước)");
             }

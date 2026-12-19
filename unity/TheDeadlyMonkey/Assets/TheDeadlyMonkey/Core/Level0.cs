@@ -136,7 +136,7 @@ namespace TDM.Core
                 }
                 piece(s0, half);
                 if (alongX) { box(0, -1, 0, 2 * half, 1, MW, "carpet", collide: false); S.ceilRects.Add(new[] { -half, -MW / 2, half, MW / 2, CEIL }); }
-                else { box(0, -1, 0, MW, 1, 2 * half, "carpet", collide: false); S.ceilRects.Add(new[] { -MW / 2, -half, MW / 2, half, CEIL }); }
+                // bản 33: vách dọc x = 0 nằm đúng chỗ hai bản map giáp nhau (thảm và trần của mô hình đã phủ kín): không đặt thêm tấm thảm / trần trùng mặt (chớp nháy)
                 foreach (var d in doors) solids.Add(alongX ? new[] { d - 0.01f, -MW / 2, d + 0.01f, MW / 2 } : new[] { -MW / 2, d - 0.01f, MW / 2, d + 0.01f });
             }
             var dz = pickDoors(true, HX, new[] { -XC - 38 * K, -XC - 17 * K, -XC + 3 * K, -XC + 30 * K, XC - 30 * K, XC - 3 * K, XC + 17 * K, XC + 38 * K });
@@ -182,7 +182,8 @@ namespace TDM.Core
                     }
                 }
             // bản 14: giàn xà để đu (hai cột 3,6 m, xà cao 3,4 m dài 7 m); thử từng chỗ, chỗ nào thoáng mới dựng
-            foreach (var cp in COPIES) foreach (var (lx, lz, alongX) in BARS)
+            // bản 33: Thắng muốn bỏ giàn xà đu (cả vật lẫn hành động): không dựng nữa
+            if (Game.BARS_ON) foreach (var cp in COPIES) foreach (var (lx, lz, alongX) in BARS)
                 {
                     var (x, z) = ToWorld(cp, lx, lz); float len = 7f, BY = 3.4f;
                     float w = alongX ? len + 0.6f : 1.6f, d = alongX ? 1.6f : len + 0.6f;

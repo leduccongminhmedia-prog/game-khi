@@ -163,7 +163,7 @@ namespace TDM.Client
                 }
                 var fi = Catalog.Find(Catalog.Fur, Prefs.fur); var sk = Catalog.Find(Catalog.Skin, Prefs.skin); var wp = Catalog.Find(Catalog.Weap, Prefs.weap);
                 string Nm(Item it) => it == null ? "" : I18n.En ? it.nameEn ?? it.name : it.name;
-                Wear(Avatars.Shot(false, Prefs.fur, Prefs.hat, Prefs.scarf, null, 128, Prefs.acc), L("KHỈ CON", "MONKEY CUB"), Nm(fi) + (Prefs.hat ? L(" · mũ", " · hat") : "") + (Prefs.scarf ? L(" · khăn", " · scarf") : "") + (Prefs.acc != "none" ? " · " + Nm(Catalog.Find(Catalog.Acc, Prefs.acc)) : ""));
+                Wear(Avatars.Shot(false, Prefs.fur, Prefs.hat, Prefs.scarf, null, 128, Prefs.acc), L("KHỈ CON", "MONKEY CUB"), Nm(fi) + (Prefs.hat ? L(" · mũ", " · hat") : "") + (Prefs.scarf ? L(" · khăn", " · scarf") : "") + (Prefs.acc != "none" ? " · " + string.Join(", ", AccSlots.List(Prefs.acc).ConvertAll(a => Nm(Catalog.Find(Catalog.Acc, a)))) : ""));
                 Wear(Avatars.Shot(true, Prefs.skin, false, false, Prefs.weap, 128), L("QUÁI", "MONSTER"), Nm(sk) + " · " + Nm(wp));
 
                 // ---- tài khoản: thu gọn sẵn

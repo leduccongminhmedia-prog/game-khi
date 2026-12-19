@@ -80,7 +80,48 @@ namespace TDM.Client
                 Shader.SetGlobalVector(lampId, lampOld);
                 if (rt) RenderTexture.ReleaseTemporary(rt); if (cg) Destroy(cg); v?.Destroy();
             }
-            if (tex) { if (shots.Count > 48) { foreach (var t in shots.Values) if (t) Destroy(t); shots.Clear(); } shots[key] = tex; }
+            // bản 33: giữ nhiều ảnh hơn (tủ đồ có hơn 100 ô); xoá hết cache cũ làm ô tủ đồ thành ô đen
+            if (tex) { if (shots.Count > 220) { foreach (var t in shots.Values) if (t) Destroy(t); shots.Clear(); } shots[key] = tex; }
+            return tex;
+        }
+
+        // ---------------- bản 33: ảnh riêng của một món đồ (phụ kiện, ná): dựng mô hình món đó một mình, nhìn chéo từ trước, khung vừa món
+        static readonly Dictionary<string, Texture2D> items = new Dictionary<string, Texture2D>();
+        public static Texture2D ItemShot(string model, int size = 160)
+        {
+            string key = model + ":" + size;
+            if (items.TryGetValue(key, out var have) && have) return have;
+            GameObject go = null, cg = null; RenderTexture rt = null; Texture2D tex = null;
+            var lampId = Shader.PropertyToID("_TDM_Lamp"); var lampOld = Shader.GetGlobalVector(lampId);
+            try
+            {
+                go = GlbProp.Raw(model, null); if (!go) return null;
+                var at = new Vector3(0, -420, 0); go.transform.position = at;
+                var rs = go.GetComponentsInChildren<Renderer>(); if (rs.Length == 0) return null;
+                var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+                float rad = Mathf.Max(0.05f, b.extents.magnitude);
+                cg = new GameObject("itemCam"); var cam = cg.AddComponent<Camera>();
+                cam.enabled = false; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Cv.Hex(0x2a2414);
+                cam.fieldOfView = 30; cam.allowHDR = false; cam.allowMSAA = true;
+                float dist = rad / Mathf.Sin(15 * Mathf.Deg2Rad) * 1.02f;
+                var dir = new Vector3(0.45f, 0.35f, 1f).normalized; // nhìn từ trước, hơi chếch phải và từ trên
+                cam.nearClipPlane = Mathf.Max(0.01f, dist - rad * 2); cam.farClipPlane = dist + rad * 2;
+                cam.transform.position = b.center + dir * dist; cam.transform.LookAt(b.center);
+                Shader.SetGlobalVector(lampId, new Vector4(cam.transform.position.x, cam.transform.position.y + rad, cam.transform.position.z, 1.25f));
+                rt = RenderTexture.GetTemporary(size, size, 24, RenderTextureFormat.ARGB32); rt.antiAliasing = 1;
+                cam.targetTexture = rt; cam.Render();
+                var was = RenderTexture.active; RenderTexture.active = rt;
+                tex = new Texture2D(size, size, TextureFormat.RGB24, false) { name = "item", wrapMode = TextureWrapMode.Clamp };
+                tex.ReadPixels(new Rect(0, 0, size, size), 0, 0); tex.Apply(false, false);
+                RenderTexture.active = was; cam.targetTexture = null;
+            }
+            catch (Exception e) { Debug.LogException(e); tex = null; }
+            finally
+            {
+                Shader.SetGlobalVector(lampId, lampOld);
+                if (rt) RenderTexture.ReleaseTemporary(rt); if (cg) Destroy(cg); if (go) Destroy(go);
+            }
+            if (tex) items[key] = tex;
             return tex;
         }
 

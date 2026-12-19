@@ -22,6 +22,11 @@ namespace TDM.Client
             Cursor.lockState = on ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = !on;
         }
         static bool rmbHeld;
+        // bản 33: giữ / bấm nhanh khi đang cầm xác (chuột phải và nút Tóm cảm ứng)
+        static float carryDownT = -1; const float CARRY_TAP = 0.22f;
+        public static void CarryDown() { carryDownT = Time.unscaledTime; }
+        public static void CarryUp(bool carrying) { if (carryDownT >= 0 && carrying && Time.unscaledTime - carryDownT < CARRY_TAP) slash = true; carryDownT = -1; }
+        public static bool CarryHolding => carryDownT >= 0 && Time.unscaledTime - carryDownT >= CARRY_TAP;
 
         // ---------------- chỗ cắm cho điều khiển cảm ứng (giao diện nút / cần gạt làm sau chỉ cần ghi vào đây)
         // Cũng như phím, đây chỉ là "ý muốn" của người chơi; luật chơi / máy chủ vẫn tự quyết định tốc độ và kết quả.
@@ -44,8 +49,10 @@ namespace TDM.Client
                 if (!Locked && Input.GetMouseButtonDown(0) && !overUi) { Lock(true); return; }
                 // chuột trái: chém hoặc đấm (quái đang cầm khỉ thì giết); chuột phải: khỉ bắn ná, quái tóm khỉ / đổi tay cầm
                 if (Locked && Input.GetMouseButtonDown(0)) Attack(G, cam);
-                if (Input.GetMouseButtonDown(1)) { if (Locked) Primary(G, cam); else rmbHeld = true; }
-                if (Input.GetMouseButtonUp(1)) rmbHeld = false;
+                // bản 33: quái đang cầm xác / cánh tay: giữ chuột phải = giơ món đang cầm theo hướng nhìn, bấm nhanh rồi thả = ném
+                bool carryNow = p.monster && p.limb != 0 && p.alive;
+                if (Input.GetMouseButtonDown(1)) { if (Locked && carryNow) CarryDown(); else if (Locked) Primary(G, cam); else rmbHeld = true; }
+                if (Input.GetMouseButtonUp(1)) { rmbHeld = false; if (carryDownT >= 0) CarryUp(carryNow); }
                 if (Locked || rmbHeld)
                 {
                     float k = 0.0024f * Prefs.sens * 10f; // Input.GetAxis của chuột tính theo "điểm/khung" nhỏ hơn movementX của trình duyệt
@@ -61,7 +68,8 @@ namespace TDM.Client
             if (Input.GetKeyDown(KeyCode.C)) lunge = true;
             if (Input.GetKeyDown(KeyCode.R)) roar = true;
             if (Input.GetKeyDown(KeyCode.G)) drop = true;
-            if (Input.GetKeyDown(KeyCode.Q)) { emote = true; emoteId = 0; }
+            if (Input.GetKeyDown(KeyCode.Q)) { if (p.holding != null || p.limb != 0) drop = true; else Ui.Me?.ToggleEmoWheel(); } // bản 33: Q mở vòng chọn hành động (đang cầm khỉ / xác thì Q vẫn là thả)
+            if (Input.GetKeyDown(KeyCode.Escape) && Ui.Me != null && Ui.Me.EmoWheelOpen) Ui.Me.CloseEmoWheel(false);
             // bản 15: biểu cảm 1-5 (phải có trong tủ đồ), K = kỹ năng quái
             for (int k = 0; k < 5; k++) if (Input.GetKeyDown(KeyCode.Alpha1 + k)) { if (EmoteOwned(k)) { emote = true; emoteId = k; } else Ui.Me?.Toast(I18n.En ? "Buy this emote in the Shop first." : "Mua biểu cảm này trong Cửa hàng trước."); }
             if (Input.GetKeyDown(KeyCode.K)) skill = true;
@@ -132,6 +140,8 @@ namespace TDM.Client
             I.lookYaw = y; I.lookP = cam.pitch; I.kf = fw; I.ks = st;
             I.sprint = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) || sprintHeld; I.use = Input.GetKey(KeyCode.E) || useHeld;
             I.face = (p.monster || p.gun != null || Prefs.fp) ? y : (float?)null; I.fp = Prefs.fp;
+            if (!(p.monster && p.limb != 0)) carryDownT = -1;
+            I.hold = CarryHolding;
             if (jump) I.jump = true; if (lunge) I.lunge = true; if (roar) I.roar = true; if (drop) I.drop = true; if (emote) { I.emote = true; I.emoteId = emoteId; } if (skill) I.skill = true;
             if (grab) I.grab = true; if (slash) I.slash = true; if (item) I.item = true; if (ping) I.ping = true;
             if (mash > 0) I.mash = mash;

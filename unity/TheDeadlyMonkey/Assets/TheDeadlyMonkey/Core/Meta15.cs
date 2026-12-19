@@ -6,7 +6,7 @@ using System.Collections.Generic;
 namespace TDM.Core
 {
     public class TitleDef { public string id, name, nameEn, need, needEn; public Func<long[], bool> ok; }
-    public class QuestDef { public string id, name, nameEn; public int target, reward; }
+    public class QuestDef { public string id, name, nameEn; public int target, reward; public bool off; }
 
     public static class Meta
     {
@@ -35,7 +35,7 @@ namespace TDM.Core
             new QuestDef { id = "fix3", name = "Sửa xong 3 cầu dao", nameEn = "Finish 3 breakers", target = 3, reward = 80 },
             new QuestDef { id = "escape1", name = "Thoát ra ngoài 1 lần", nameEn = "Escape once", target = 1, reward = 100 },
             new QuestDef { id = "catch3", name = "Bắt 3 khỉ khi làm quái", nameEn = "Catch 3 cubs as monster", target = 3, reward = 100 },
-            new QuestDef { id = "swing5", name = "Đu xà 5 lần", nameEn = "Swing on bars 5 times", target = 5, reward = 50 },
+            new QuestDef { id = "swing5", name = "Đu xà 5 lần", nameEn = "Swing on bars 5 times", target = 5, reward = 50, off = true }, // bản 33: bỏ giàn xà, không giao nhiệm vụ này nữa
             new QuestDef { id = "hide2", name = "Trốn vào tủ 2 lần", nameEn = "Hide in lockers twice", target = 2, reward = 50 },
             new QuestDef { id = "nocatch", name = "Thoát mà không bị tóm", nameEn = "Escape without being grabbed", target = 1, reward = 120 },
         };
@@ -44,7 +44,7 @@ namespace TDM.Core
         public static List<QuestDef> DailyQuests(long uid, string day)
         {
             int h = 17; foreach (var ch in day) h = h * 31 + ch; h ^= (int)(uid * 2654435761L);
-            var rnd = new Random(h); var pool = new List<QuestDef>(Quests); var o = new List<QuestDef>();
+            var rnd = new Random(h); var pool = new List<QuestDef>(Quests); pool.RemoveAll(q => q.off); var o = new List<QuestDef>();
             for (int i = 0; i < 3 && pool.Count > 0; i++) { int k = rnd.Next(pool.Count); o.Add(pool[k]); pool.RemoveAt(k); }
             return o;
         }

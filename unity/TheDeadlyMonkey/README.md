@@ -156,6 +156,21 @@ Nút cảm ứng chỉ hiện ở bản điện thoại; bản máy tính vẫn 
 - Nhập mã quà và Mời bạn chuyển vào bảng Hồ sơ. Đăng xuất tài khoản khách sẽ hỏi lại vì sẽ mất tài khoản.
 - Chơi thử offline vẫn ở menu chính.
 
+## Bản 33 (Tủ đồ mới, vòng chọn hành động, sửa map Tầng 0, chân thật cho quái có chân)
+
+- Tủ đồ: mô hình xem trước nhỏ lại, kéo ngang (chuột / ngón tay) hoặc nút < > để xoay 360 độ. Bấm một món chưa có: mặc thử lên mô hình, thanh dưới bảng hiện ảnh, giá và nút Mua ngay (không bật thông báo). Món đã có: bấm là mặc.
+- Phụ kiện chia nhánh Đầu / Mặt / Cổ / Lưng & ngực / Ná, mỗi nhánh một món, các nhánh đeo cùng lúc (lưu trên máy chủ dạng "id1,id2"; Core/AccSlots.cs). Mũ thợ mỏ ở nhánh Đầu, khăn sao ở nhánh Cổ.
+- Ô "Tay không" (vũ khí) và "Không đeo" (mỗi nhánh phụ kiện) có biểu tượng vòng tròn dấu X. Ảnh từng phụ kiện, ná chụp riêng món đó (Avatars.ItemShot).
+- Vòng chọn hành động trong ván: Q (máy tính) hoặc nút Vẫy tay (điện thoại). Phím 1-5 vẫn dùng thẳng. Đang cầm khỉ / xác thì Q vẫn là thả.
+- Quái cầm xác / cánh tay: giữ chuột phải (hoặc giữ nút Tóm) giơ món đang cầm theo hướng nhìn, bấm nhanh mới ném. Tóm khỉ khác khi đang cầm xác: phím F.
+- Tầng 0: bỏ tấm nền gần đen nằm dưới thảm 3 cm (ở xa độ sâu không phân biệt được nên thành mảng đen, chớp nháy) và tấm thảm / trần trùng mặt ở vách giữa x = 0.
+- Góc nhìn thứ nhất của quái đang cầm khỉ: khỉ vẽ xa và thấp hơn.
+- Quái có chân (Cá Mập Khỉ, Thợ Mỏ Cuốc Gilla, Khổng Lồ Máu, Lão Tay Đen): thêm xương đùi, cẳng chân, bàn chân (Tools/khi_lethal build.py); chân bước bằng IK, chéo nhịp với tay. Leo tường: mọi mô hình dựng sống lưng thẳng áp vào tường, đẩy thân ra cho khỏi lún, tay chân bám xen kẽ.
+- Khỉ con hồi sức nhanh hơn (16 → 56 mỗi giây khi không chạy). Khỉ con và quái chạy cùng tốc độ 13,6.
+- Bot khỉ con mặc cả lông xịn và đeo phụ kiện nhiều nhánh.
+- Bỏ giàn xà đu (Game.BARS_ON = false).
+- Xác khỉ nằm hẳn trên sàn. Tools/chay_50_van thêm kiểm tra điểm xuất phát, khỉ lún sàn, khỉ đứng im quá 40 giây.
+
 ## Bản 32 (sửa đăng nhập trang quản trị, admin có sẵn mọi thứ, bỏ bò trên trần)
 
 - **Trang quản trị /admin không đăng nhập được:** nguyên nhân hay gặp là mật khẩu admin. Trước đây ADMIN_PASS chỉ có tác dụng ở lần chạy máy chủ đầu tiên;

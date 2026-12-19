@@ -74,7 +74,7 @@ namespace TDM.Core
         // ---------------- phím bấm: thứ duy nhất máy chủ nhận để điều khiển nhân vật
         public class NetIn
         {
-            public float x, z, lookYaw, lookP, kf, ks; public bool sprint, use, fp;
+            public float x, z, lookYaw, lookP, kf, ks; public bool sprint, use, fp, hold;
             public bool jump, lunge, roar, drop, emote, grab, slash, fire, item, ping, skill; public int mash, emo; public float[] aim;
         }
         static int Sgn(object v) { double d = Json.Num(v); return d > 0.5 ? 1 : d < -0.5 ? -1 : 0; }
@@ -91,7 +91,7 @@ namespace TDM.Core
                 lookYaw = Json.IsNum(ly) ? (float)(((Json.Num(ly) % TAU) + TAU) % TAU) : 0,
                 lookP = Json.IsNum(Json.Get(m, "lp")) ? Math.Clamp(Json.F(Json.Get(m, "lp")), -1.45f, 1.45f) : 0,
                 kf = Sgn(Json.Get(m, "kf")), ks = Sgn(Json.Get(m, "ks")),
-                sprint = Json.B(Json.Get(m, "sp")), use = Json.B(Json.Get(m, "use")), fp = Json.B(Json.Get(m, "fp")),
+                sprint = Json.B(Json.Get(m, "sp")), use = Json.B(Json.Get(m, "use")), fp = Json.B(Json.Get(m, "fp")), hold = Json.B(Json.Get(m, "ho")),
                 jump = Json.B(Json.Get(m, "j")), lunge = Json.B(Json.Get(m, "lu")), roar = Json.B(Json.Get(m, "ro")), drop = Json.B(Json.Get(m, "dr")),
                 emote = Json.B(Json.Get(m, "em")), grab = Json.B(Json.Get(m, "gr")), slash = Json.B(Json.Get(m, "sl")), fire = Json.B(Json.Get(m, "fi")),
                 item = Json.B(Json.Get(m, "it")), ping = Json.B(Json.Get(m, "pg")), skill = Json.B(Json.Get(m, "sk")), emo = Math.Max(0, Math.Min(9, Json.I(Json.Get(m, "eo")))),
@@ -112,7 +112,7 @@ namespace TDM.Core
             var o = new JObj("in");
             o["x"] = R3(I.x); o["z"] = R3(I.z); o["ly"] = R3(I.lookYaw ?? 0); o["lp"] = R3(I.lookP ?? 0);
             if (I.kf.HasValue && I.kf != 0) o["kf"] = (int)I.kf; if (I.ks.HasValue && I.ks != 0) o["ks"] = (int)I.ks;
-            if (I.sprint) o["sp"] = 1; if (I.use) o["use"] = 1; if (fp) o["fp"] = 1;
+            if (I.sprint) o["sp"] = 1; if (I.use) o["use"] = 1; if (fp) o["fp"] = 1; if (I.hold) o["ho"] = 1;
             if (I.jump) o["j"] = 1; if (I.lunge) o["lu"] = 1; if (I.roar) o["ro"] = 1; if (I.drop) o["dr"] = 1; if (I.emote) o["em"] = 1;
             if (I.grab) o["gr"] = 1; if (I.slash) o["sl"] = 1; if (I.mash > 0) o["ma"] = Math.Min(10, I.mash);
             if (I.item) o["it"] = 1; if (I.ping) o["pg"] = 1; if (I.skill) o["sk"] = 1; if (I.emote && I.emoteId > 0) o["eo"] = I.emoteId;
@@ -145,7 +145,7 @@ namespace TDM.Core
             {
                 fur = PickItem(Json.Get(o, "fur"), FUR_IDS, Catalog.Fur, b.fur), skin = PickItem(Json.Get(o, "skin"), SKIN_IDS, Catalog.Skin, b.skin), weap = PickItem(Json.Get(o, "weap"), WEAP_IDS, Catalog.Weap, b.weap), fx = PickItem(Json.Get(o, "fx"), FX_IDS, Catalog.Fx, b.fx),
                 hat = Json.Get(o, "hat") is bool h ? h : b.hat, scarf = Json.Get(o, "scarf") is bool sc ? sc : b.scarf,
-                acc = PickItem(Json.Get(o, "acc"), new string[0], Catalog.Acc, b.acc), sling = PickItem(Json.Get(o, "sling"), new string[0], Catalog.Sling, b.sling),
+                acc = Json.Get(o, "acc") is string accS ? AccSlots.Join(AccSlots.List(accS)) : b.acc, sling = PickItem(Json.Get(o, "sling"), new string[0], Catalog.Sling, b.sling),
                 vol = Clamp(Json.Get(o, "vol"), 0, 1, b.vol), mus = Clamp(Json.Get(o, "mus"), 0, 1, b.mus), sens = Clamp(Json.Get(o, "sens"), 0.2, 3, b.sens),
                 inv = Json.Get(o, "inv") is bool iv ? iv : b.inv,
                 qual = Json.IsInt(Json.Get(o, "qual")) && Json.I(Json.Get(o, "qual"), -1) is int q && q >= -1 && q <= 3 ? q : b.qual,

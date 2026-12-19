@@ -184,7 +184,10 @@ namespace TDM.Client
             // bản 24: lệnh bấm của Tấn công, Chạy và Quái ở đây trước nằm sau dấu // nên ba nút này không làm gì
             tAttack = TBtn("attack", 150, -135, 140); tAttack.down = () => Controls.Press(Controls.Act.Attack);
             tJump = TBtn("jump", 104, -300, 90); tJump.down = () => Controls.Press(Controls.Act.Jump);
-            tPrim = TBtn("grab", 100, -280, 235); tPrim.down = () => Controls.Press(Controls.Act.Primary);
+            tPrim = TBtn("grab", 100, -280, 235);
+            // bản 33: đang cầm xác / cánh tay: giữ nút = giơ theo hướng nhìn, chạm nhanh = ném
+            tPrim.down = () => { var g = Ui.Me != null ? Ui.Me.R.G : null; var pp = g != null ? g.player : null; if (pp != null && pp.monster && pp.limb != 0) Controls.CarryDown(); else Controls.Press(Controls.Act.Primary); };
+            tPrim.up = () => { var g = Ui.Me != null ? Ui.Me.R.G : null; var pp = g != null ? g.player : null; Controls.CarryUp(pp != null && pp.monster && pp.limb != 0); };
             tLunge = TBtn("lunge", 96, -120, 300); tLunge.down = () => Controls.Press(Controls.Act.Lunge);
             tDash = TBtn("dash", 96, -120, 300); tDash.down = () => Controls.Press(Controls.Act.Lunge);
             tRoar = TBtn("roar", 92, -470, 90); tRoar.down = () => Controls.Press(Controls.Act.Roar);
@@ -203,7 +206,7 @@ namespace TDM.Client
             // hàng nút nhỏ trên cùng bên phải
             tPause = TBtn("pause", 72, -50, -48, 1, 1); tPause.down = () => R.PauseGame();
             tView = TBtn("view", 72, -130, -48, 1, 1); tView.down = () => Controls.Press(Controls.Act.ToggleView);
-            tWave = TBtn("wave", 72, -210, -48, 1, 1); tWave.down = () => { Controls.emoteId = Controls.NextEmote(); Controls.Press(Controls.Act.Emote); }; // bản 15: bấm liên tục đổi qua các biểu cảm đã có
+            tWave = TBtn("wave", 72, -210, -48, 1, 1); tWave.down = () => Ui.Me?.ToggleEmoWheel(); // bản 33: nút Vẫy tay mở vòng chọn hành động // bản 15: bấm liên tục đổi qua các biểu cảm đã có
             tChat = TBtn("chat", 72, -290, -48, 1, 1); tChat.down = () => { if (R.online) OpenChat(); };
             tVoice = TBtn("voice", 72, -370, -48, 1, 1); tVoice.down = () => Controls.voiceHeld = true; tVoice.up = () => Controls.voiceHeld = false;
             // bản 23: nhãn tuổi trong ván là một mục dời được như các nút (ảnh 18+ của bạn), luôn hiện

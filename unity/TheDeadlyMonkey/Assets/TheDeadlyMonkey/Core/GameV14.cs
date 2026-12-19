@@ -30,7 +30,7 @@ namespace TDM.Core
             bool spr = wantSprint && !c.tired && c.stamina > 4 && mag > 0.1f;
             if (c.climbing) c.stamina = MathF.Max(0, c.stamina - (spr ? Tuning.ClimbRunDrain : Tuning.ClimbDrain) * dt);
             else if (spr) c.stamina = MathF.Max(0, c.stamina - 22 * dt);
-            else c.stamina = MathF.Min(100, c.stamina + (wantSprint ? 6 : 16) * dt);
+            else c.stamina = MathF.Min(100, c.stamina + (wantSprint ? 21 : 56) * dt); // bản 33: Thắng muốn khỉ con hồi sức nhanh gấp 3–4 lần (6/16 → 21/56 mỗi giây)
             return spr;
         }
 

@@ -8,7 +8,7 @@ namespace TDM.Client
 {
     public class BodiesView
     {
-        class Vis { public GameObject g; public float half, len; public bool placed; public int kind; }
+        class Vis { public GameObject g; public float half, len, depth = 0.4f; public bool placed; public int kind; }
         readonly Dictionary<int, Vis> vis = new Dictionary<int, Vis>();
         readonly List<int> gone = new List<int>(); readonly HashSet<int> seen = new HashSet<int>();
         public int Count => vis.Count;
@@ -39,7 +39,7 @@ namespace TDM.Client
                 if (b.kind == 0)
                 {
                     v.g = gore.Corpse(cv, b.off, cv.vyaw);
-                    var co = v.g ? v.g.GetComponent<Gore.CorpseObj>() : null; v.half = co ? co.half : 0.45f;
+                    var co = v.g ? v.g.GetComponent<Gore.CorpseObj>() : null; v.half = co ? co.half : 0.45f; v.depth = co ? co.depth : 0.4f;
                 }
                 else
                 {
@@ -67,6 +67,8 @@ namespace TDM.Client
             // nằm sấp dưới sàn (trục đầu-chân nằm ngang theo hướng b.yaw)
             rot = yawQ * Quaternion.Euler(90, 0, 0);
             var c = Cv.P(b.p);
+            // bản 33: xác nằm hẳn trên mặt sàn (trước đây tâm xác đặt ở tâm quả cầu va chạm nên nửa thân lún xuống sàn, trông như khỉ sống bị kẹt)
+            if (v.kind == 0 && b.rest) c.y = c.y - Game.BodyR(b) + v.depth * 0.5f + 0.03f;
             pos = v.kind == 0 ? c : c - rot * new Vector3(0, v.len * 0.5f, 0);
             if (!v.placed) { t.SetPositionAndRotation(pos, rot); v.placed = true; return; }
             float k2 = 1 - Mathf.Exp(-dt * 16);

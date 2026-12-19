@@ -18,9 +18,10 @@ namespace TDM.Core
     public static class Tuning
     {
         // vòng 10 -> Unity: walk 5.6->6.6, sprint 8.6->10.2, nhảy 8.8->9.2
-        public static readonly MoveT Move = new MoveT { walk = 6.6f, sprint = 10.2f, accel = 21, turnAccel = 34, brake = 14, airAccel = 10.5f, airCap = 15, jump = 9.2f, coyote = 0.14f, buffer = 0.16f, push = 1.3f };
+        // bản 33: Thắng muốn khỉ con và quái chạy nhanh như nhau và nhanh hơn chút: chạy của cả hai 13,6 (khỉ 10,2, quái 13,2 trước đây)
+        public static readonly MoveT Move = new MoveT { walk = 6.6f, sprint = 13.6f, accel = 21, turnAccel = 34, brake = 14, airAccel = 10.5f, airCap = 15, jump = 9.2f, coyote = 0.14f, buffer = 0.16f, push = 1.3f };
         // quái do người chơi điều khiển: vòng 10 walk 7.4 run 11.2 climb 4.8 climbRun 6.0
-        public static readonly HuntT Hunt = new HuntT { walk = 8.6f, run = 13.2f, climb = 5.6f, climbRun = 7.0f };
+        public static readonly HuntT Hunt = new HuntT { walk = 8.6f, run = 13.6f, climb = 5.6f, climbRun = 7.0f };
         public static readonly DashT Dash = new DashT { v = 17, t = 0.26f, cd = 5, safe = 0.35f };
         public static readonly SlingT Sling = new SlingT { ammo = 3, cd = 1.1f, stun = 1.8f, imm = 9, respawn = 60, max = 3 };
         public static readonly BoostT ClimbBoost = new BoostT { cub = 9.4f, mon = 10.2f, t = 0.34f };
@@ -71,9 +72,9 @@ namespace TDM.Core
         public const float IvoryReach = 0.3f;                     // Thợ Mỏ bạc: tầm tóm xa thêm 0,3 m
 
         // độ khó áp lên phe đối thủ của người chơi (walk/run/climb là tốc độ quái bot)
-        public static readonly Diff De = new Diff { name = "Dễ", walk = 7.8f, run = 11.6f, climb = 4.5f, react = 0.45f, lungeP = 0.25f, atk = 1.5f, vision = 22, hear = 7, mash = 5, aim = 0.13f, flee = 10, think = 0.35f };
-        public static readonly Diff Vua = new Diff { name = "Vừa", walk = 8.4f, run = 12.4f, climb = 5.1f, react = 0.25f, lungeP = 0.5f, atk = 1.15f, vision = 30, hear = 9, mash = 7, aim = 0.07f, flee = 14, think = 0.25f };
-        public static readonly Diff Kho = new Diff { name = "Khó", walk = 9.0f, run = 13.2f, climb = 5.6f, react = 0.1f, lungeP = 0.8f, atk = 0.85f, vision = 38, hear = 11, mash = 9, aim = 0.035f, flee = 18, think = 0.18f };
+        public static readonly Diff De = new Diff { name = "Dễ", walk = 7.8f, run = 13.6f, climb = 4.5f, react = 0.45f, lungeP = 0.25f, atk = 1.5f, vision = 22, hear = 7, mash = 5, aim = 0.13f, flee = 10, think = 0.35f };
+        public static readonly Diff Vua = new Diff { name = "Vừa", walk = 8.4f, run = 13.6f, climb = 5.1f, react = 0.25f, lungeP = 0.5f, atk = 1.15f, vision = 30, hear = 9, mash = 7, aim = 0.07f, flee = 14, think = 0.25f };
+        public static readonly Diff Kho = new Diff { name = "Khó", walk = 9.0f, run = 13.6f, climb = 5.6f, react = 0.1f, lungeP = 0.8f, atk = 0.85f, vision = 38, hear = 11, mash = 9, aim = 0.035f, flee = 18, think = 0.18f };
         public static Diff DiffOf(string id) => id == "de" ? De : id == "kho" ? Kho : Vua;
     }
 }

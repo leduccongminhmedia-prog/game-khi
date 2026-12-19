@@ -33,7 +33,7 @@ namespace TDM.Core
         public static void Lock(ref string fur, ref string skin, ref string weap, ref string fx, HashSet<string> owned) { string a = "none", s = "base"; Lock(ref fur, ref skin, ref weap, ref fx, ref a, ref s, owned); }
         public static void Lock(ref string fur, ref string skin, ref string weap, ref string fx, ref string acc, ref string sling, HashSet<string> owned)
         {
-            if (!CanWear(owned, "acc", Get("acc", acc))) acc = "none";
+            { var l = AccSlots.List(acc); l.RemoveAll(x => !CanWear(owned, "acc", Get("acc", x))); acc = AccSlots.Join(l); } // bản 33: nhiều phụ kiện, mỗi nhóm một món
             if (!CanWear(owned, "sling", Get("sling", sling))) sling = "base";
             if (!CanWear(owned, "fur", Get("fur", fur))) fur = "cocoa";
             if (!CanWear(owned, "skin", Get("skin", skin))) skin = "maw";

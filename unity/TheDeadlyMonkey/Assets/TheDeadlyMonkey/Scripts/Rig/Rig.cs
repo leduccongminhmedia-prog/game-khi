@@ -32,6 +32,11 @@ namespace TDM.Rig
         public float s, H, l1, l2, L, spineY;
         public V3[] shoulder = new V3[2], palm = new V3[2], pole = new V3[2]; public Q[] palmQ = new Q[2];
         public Hand[] hands = { new Hand(), new Hand() };
+        // bản 33: quái có chân (xương Thigh/Shin/Foot): chân bước thật bằng IK, đi bằng cả tay lẫn chân (chéo nhau như thú bốn chân)
+        public bool legs; readonly RNode[] thighB = new RNode[2], shinB = new RNode[2], footB = new RNode[2];
+        V3[] hip0 = new V3[2], ankle0 = new V3[2]; Q[] footQ0 = new Q[2]; float legL; public Hand[] feet = { new Hand(), new Hand() };
+        // bản 33: leo tường: xoay cả thân cho sống lưng dựng đứng, áp bụng vào tường, đẩy thân ra cho khỏi lún vào tường
+        float lean0, climbK, climbPush; V3 pivot0, head0, spine0; Q climbQ = Q.Identity;
         public float bodyY, pitch, roll, twist, headY, headP, turn; float? lastYaw; float liftV = 1; // bản 23: độ nâng thân quái (0 bụng chạm sàn, 1 chống thẳng tay)
         public float roarFx, wallOff; public int tap;
         // bản 9: hoạt ảnh theo sự kiện (chỉ để nhìn). roarFx đếm ngược từ ROAR_D, khớp với tiếng gầm roar2 (đường bao âm lượng ROAR_ENV, mỗi ô 0,1 giây)
@@ -94,7 +99,20 @@ namespace TDM.Rig
                 var dd = (pm - sh).Normalized; var pe = el - sh; pe = pe - dd * V3.Dot(pe, dd); pole[i] = pe.Normalized;
             }
             for (int i = 0; i < 2; i++) hands[i].cur = palm[i];
+            for (int i = 0; i < 2; i++) { thighB[i] = Bone("Thigh" + SIDES[i]); shinB[i] = Bone("Shin" + SIDES[i]); footB[i] = Bone("Foot" + SIDES[i]); }
+            legs = thighB[0] != null && shinB[0] != null && footB[0] != null && thighB[1] != null && shinB[1] != null && footB[1] != null;
+            var wq0 = wrap.WorldQuat();
+            if (legs)
+            {
+                for (int i = 0; i < 2; i++) { hip0[i] = wp(thighB[i]); ankle0[i] = wp(footB[i]); footQ0[i] = (wq0.Inverse * footB[i].WorldQuat()).Normalized; feet[i].cur = ankle0[i]; }
+                legL = V3.Dist(hip0[0], wp(shinB[0])) + V3.Dist(wp(shinB[0]), ankle0[0]);
+            }
+            spine0 = wp(bones["Spine"]); head0 = bones.ContainsKey("Head") ? wp(bones["Head"]) : spine0 + new V3(0, 0.2f * H, 0);
+            pivot0 = legs ? (hip0[0] + hip0[1]) * 0.5f : new V3(0, Math.Min(spine0.y, 0.45f * H), 0);
+            { var v = head0 - pivot0; lean0 = clamp(MathF.Atan2(v.z, MathF.Max(1e-3f, v.y)), 0, 1.65f); if (v.y < 0) lean0 = 1.65f; }
         }
+        V3 ClimbTNoPush(V3 p) => pivot0 + climbQ.Rotate(p - pivot0);
+        V3 ClimbT(V3 p) => climbK <= 0.001f ? p : pivot0 + climbQ.Rotate(p - pivot0) + new V3(0, 0, -climbPush);
 
         public RNode Bone(string n) => bones.TryGetValue(n, out var b) ? b : null;
 
@@ -155,9 +173,9 @@ namespace TDM.Rig
         static void SetWorldQuat(RNode A, Q qW) { var pq = A.parent.WorldQuat(); A.rot = (pq.Inverse * qW).Normalized; }
 
         // IK hai đoạn: vai -> khuỷu -> cổ tay tới điểm tw (thế giới). poleW: hướng khuỷu (thế giới)
-        void SolveArm(int sd, V3 tw, V3 poleW)
+        void SolveArm(int sd, V3 tw, V3 poleW) => SolveTwo(bones[ARM[sd]], bones[FOREARM[sd]], bones[PALM[sd]], tw, poleW);
+        void SolveTwo(RNode A, RNode B, RNode C, V3 tw, V3 poleW)
         {
-            RNode A = bones[ARM[sd]], B = bones[FOREARM[sd]], C = bones[PALM[sd]];
             V3 a = A.WorldPos(), b = B.WorldPos(), c = C.WorldPos();
             float l1 = V3.Dist(a, b), l2 = V3.Dist(b, c);
             var u = (b - a).Normalized; var n = V3.Cross(u, c - b);
@@ -376,7 +394,23 @@ namespace TDM.Rig
             float kb = kexp(12, dt);
             bodyY = lerp(bodyY, bY, kexp(18, dt)); pitch = lerp(pitch, pi, kb); roll = lerp(roll, ro, kb); twist = lerp(twist, tw, kb);
             headY = lerp(headY, hY, kexp(8, dt)); headP = lerp(headP, hP, kexp(8, dt));
-            var rootB = Bone("Root"); if (rootB != null) rootB.pos = rootB.pos + new V3(0, bodyY / s, 0);
+            var rootB = Bone("Root");
+            // bản 33: leo tường: dựng sống lưng thẳng đứng (thân áp vào tường), lùi thân ra khỏi mặt tường
+            climbK = lerp(climbK, c.climbing && c.grabbedBy == null ? 1 : 0, kexp(9, dt));
+            if (climbK > 0.001f && rootB != null && rootB.parent != null && lean0 > 0.15f)
+            {
+                climbQ = Q.AxisX(-lean0 * climbK);
+                float wallZ = c.r + 0.04f, front = MathF.Max(ClimbTNoPush(head0).z, ClimbTNoPush(spine0).z) + 0.17f * H;
+                climbPush = MathF.Max(0, front - wallZ) * climbK;
+                wrap.UpdateWorld();
+                var wq = wrap.WorldQuat();
+                var r0 = wrap.WorldToLocal(rootB.WorldPos());
+                var rW = wrap.LocalToWorld(ClimbT(r0));
+                SetWorldQuat(rootB, (wq * climbQ * wq.Inverse * rootB.WorldQuat()).Normalized);
+                rootB.pos = rootB.parent.WorldToLocal(rW);
+            }
+            else { climbQ = Q.Identity; climbPush = 0; }
+            if (rootB != null) rootB.pos = rootB.pos + new V3(0, bodyY / s, 0);
             var spine = Bone("Spine"); spine.rot = spine.rot * Q.Euler(pitch, twist, roll, "YXZ");
             var head = Bone("Head"); if (head != null) head.rot = head.rot * Q.Euler(headP - pitch * 0.4f, headY - twist, -roll * 0.5f, "YXZ");
             wrap.UpdateWorld();
@@ -402,6 +436,7 @@ namespace TDM.Rig
                 }
                 else if (c.climbing)
                 {
+                    shd = ClimbT(shd);
                     float ph = frac(gait + i * 0.5f), Dc = 0.55f;
                     float top = shd.y + 0.62f * L, bot = shd.y - 0.05f * L, wz = c.r + 0.04f + wallOff;
                     if (ph < Dc) { float k = ph / Dc; ty = lerp(top, bot, k); tz = wz; plant = 1; }
@@ -583,7 +618,62 @@ namespace TDM.Rig
                 if (kn > 0 && hd.plant > 0.01f) { var pb = bones[PALM[i]]; pb.rot = pb.rot * Q.AxisX(KNUCKLE_ROT * kn * hd.plant * (1 - hd.wall)); }
                 CurlFingers(i, hd.curl);
             }
+            if (legs) PoseLegs(c, ground, moving, air, flail, runK, gait, sp, vlx, vlz, time, dt, wrapQ);
             wrap.UpdateWorld();
+        }
+
+        // bản 33: chân của quái có chân. Đi / chạy: chân bước chéo với tay (tay trái cùng nhịp chân phải), bàn chân đứng yên trên sàn lúc chống;
+        // leo: chân đạp lên tường dưới hai tay; trên không: co chân; bị tóm / ném: đạp loạn.
+        void PoseLegs(Char c, bool ground, bool moving, bool air, bool flail, float runK, float gait, float sp, float vlx, float vlz, float time, float dt, Q wrapQ)
+        {
+            wrap.UpdateWorld();
+            for (int i = 0; i < 2; i++)
+            {
+                float sgn = i == 0 ? 1 : -1; var fd = feet[i]; var bs = ankle0[i];
+                float tx = bs.x, ty = bs.y, tz = bs.z; bool locked = false; V3 pole = new V3(sgn * 0.15f, 0.25f, 1);
+                Q fq = wrapQ * footQ0[i];
+                if (!(ground && moving)) fd.locked = false;
+                if (flail)
+                {
+                    float f = time * (12 + i * 3) + i * 2.1f;
+                    ty = bs.y + (0.35f + 0.2f * MathF.Sin(f)) * legL; tz = bs.z + 0.25f * legL * MathF.Cos(f * 1.1f); tx = bs.x * 1.2f;
+                }
+                else if (c.climbing)
+                {
+                    var hp = ClimbT(hip0[i]);
+                    float ph = frac(gait + (1 - i) * 0.5f + 0.25f), Dc = 0.55f, wz = c.r + 0.02f;
+                    float top = hp.y - 0.3f * legL, bot = MathF.Max(0.04f * H, hp.y - 0.85f * legL);
+                    if (ph < Dc) { float k = ph / Dc; ty = lerp(top, bot, k); tz = wz; }
+                    else { float k = smooth((ph - Dc) / (1 - Dc)); ty = lerp(bot, top, k); tz = wz - MathF.Sin(MathF.PI * k) * 0.2f * legL; }
+                    tx = hp.x * 1.35f; pole = new V3(sgn * 0.8f, -0.5f, -0.2f);
+                    fq = wrapQ * qWall * footQ0[i];
+                }
+                else if (air)
+                {
+                    float up = clamp(c.vel.y / 6, -1, 1);
+                    ty = bs.y + lerp(0.15f, 0.4f, (up + 1) / 2) * legL; tz = bs.z + 0.12f * legL; tx = bs.x * 1.1f;
+                }
+                else if (ground && moving)
+                {
+                    float off = lerp(0.5f, 0.12f, runK), ph = frac(gait + (1 - i) * off), D = lerp(0.62f, 0.45f, runK);
+                    float f = 1.2f + sp * 0.3f, A = MathF.Min(0.45f * legL, sp * D / (2 * f)), s1;
+                    if (ph < D) s1 = 1 - 2 * ph / D;
+                    else { float k = smooth((ph - D) / (1 - D)); s1 = -1 + 2 * k; ty += MathF.Sin(MathF.PI * k) * lerp(0.12f, 0.22f, runK) * legL; }
+                    tx = bs.x + vlx * (A * s1); tz = bs.z + vlz * (A * s1);
+                    if (ph < D)
+                    {
+                        if (!fd.locked) { fd.lockP = wrap.LocalToWorld(new V3(tx, ty, tz)); fd.locked = true; }
+                        var t = wrap.WorldToLocal(fd.lockP);
+                        if (MathX.Hyp2(t.x - hip0[i].x, t.z - hip0[i].z) > 0.95f * legL) fd.locked = false; else { tx = t.x; tz = t.z; ty = bs.y; locked = true; }
+                    }
+                    else fd.locked = false;
+                }
+                var tt = new V3(tx, ty, tz);
+                if (!fd.init) { fd.cur = tt; fd.init = true; }
+                if (locked) fd.cur = tt; else fd.cur = V3.Lerp(fd.cur, tt, kexp(flail ? 18 : 22, dt));
+                SolveTwo(thighB[i], shinB[i], footB[i], wrap.LocalToWorld(fd.cur), wrapQ.Rotate(pole.Normalized));
+                SetWorldQuat(footB[i], fq.Normalized); footB[i].UpdateWorld();
+            }
         }
     }
 }

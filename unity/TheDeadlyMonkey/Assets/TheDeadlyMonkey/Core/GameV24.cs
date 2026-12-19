@@ -105,8 +105,16 @@ namespace TDM.Core
                     var h = b.by < chars.Count ? chars[b.by] : null;
                     if (h == null || !h.alive || h.escaped || h.limb != b.id + 1) { b.by = -1; b.rest = false; if (h != null && h.limb == b.id + 1) h.limb = 0; continue; }
                     V3 fw = Fwd(h), ch = new V3(h.pos.x, h.pos.y + h.r + h.h * 0.55f, h.pos.z);
-                    float room = world.RayHit(ch, fw, h.r + 0.6f), off = MathF.Max(0, MathF.Min(h.r + 0.3f, room - R - 0.05f));
-                    b.p = new V3(ch.x + fw.x * off, ch.y, ch.z + fw.z * off); b.yaw = h.yaw; b.v = V3.Zero;
+                    // bản 33: quái giữ nút (chuột phải / nút Tóm) thì giơ xác / cánh tay theo hướng nhìn: lên, xuống, trái, phải (không ném)
+                    float reach = h.r + 0.3f;
+                    if (h.inp.hold && h.isPlayer && h.inp.lookYaw.HasValue)
+                    {
+                        float ly = h.inp.lookYaw.Value, lp = ClampF(h.inp.lookP ?? 0, -0.9f, 1.2f);
+                        fw = new V3(MathF.Sin(ly) * MathF.Cos(lp), MathF.Sin(lp), MathF.Cos(ly) * MathF.Cos(lp)); reach = h.r + 1.05f;
+                        ch = new V3(ch.x, ch.y + 0.25f, ch.z);
+                    }
+                    float room = world.RayHit(ch, fw, reach + R + 0.3f), off = MathF.Max(0, MathF.Min(reach, room - R - 0.05f));
+                    b.p = new V3(ch.x + fw.x * off, ch.y + fw.y * off, ch.z + fw.z * off); b.yaw = h.yaw; b.v = V3.Zero;
                     continue;
                 }
                 if (b.rest) continue;

@@ -17,7 +17,7 @@ namespace TDM.Client
         readonly Dictionary<string, RectTransform> scr = new Dictionary<string, RectTransform>();
         readonly Dictionary<RectTransform, RectTransform> scrIn = new Dictionary<RectTransform, RectTransform>();
         public string cur; public string from = "menu";
-        public const string Version = "Bản Unity 32";
+        public const string Version = "Bản Unity 33";
 
         public static Ui Me;
         public Ui(GameRunner r)
@@ -52,6 +52,7 @@ namespace TDM.Client
         static void Show(Component c, bool on) => UiKit.Show(c, on);
         public void Show(string id)
         {
+            if (id != cur && EmoWheelOpen) CloseEmoWheel(false); // bản 33
             cur = id;
             foreach (var kv in scr) Show(kv.Value, kv.Key == id);
             if (lockHint) lockHint.gameObject.SetActive(false);

@@ -205,7 +205,14 @@ def finalize(prims, imgs, Ws, O, c, models_dir, out_path):
         Mx = ref[n].copy(); Rm = Mx[:3, :3]; Mx[:3, :3] = Rm / np.linalg.norm(Rm, axis=0); Mx[:3, 3] = pos[n]; jw[n] = Mx
     jpar = {n: par.get(n) if par.get(n) in REFJ else None for n in REFJ}
     legs = any(Ws_.sum(0)[BI['thighL']] > 0 for Ws_ in Ws)
-    if legs:
+    # bản 33: quái có chân và có mốc hông / gối / cổ chân: thêm xương đùi, cẳng chân, bàn chân thật (game tự bước bằng IK, đi bằng cả tay lẫn chân);
+    # không có mốc thì vẫn dùng khớp "Feet" đứng yên như bản 30
+    legBones = legs and all(lk + sd in O for lk in ('hip', 'knee', 'ankle') for sd in 'LR')
+    if legBones:
+        for sd in 'LR':
+            for nm, lk, par0 in (('Thigh', 'hip', 'Root'), ('Shin', 'knee', 'Thigh.'), ('Foot', 'ankle', 'Shin.')):
+                Mx = np.eye(4); Mx[:3, 3] = P(O[lk + sd]); n = nm + '.' + sd; jw[n] = Mx; jpar[n] = par0 if par0 == 'Root' else par0 + sd
+    elif legs:
         jw['Feet'] = np.eye(4); jpar['Feet'] = None
     names = list(jw.keys()); gi = {n: i for i, n in enumerate(names)}
     gmap = {'root': 'Root', 'spine': 'Spine', 'head': 'Head'}
@@ -215,7 +222,10 @@ def finalize(prims, imgs, Ws, O, c, models_dir, out_path):
     for p, w in zip(prims, Ws):
         g = np.zeros((len(w), len(names)))
         for b, gname in gmap.items(): g[:, gi[gname]] += w[:, BI[b]]
-        if legs:
+        if legBones:
+            for sd in 'LR':
+                for b, nm in (('thigh', 'Thigh'), ('shin', 'Shin'), ('foot', 'Foot')): g[:, gi[nm + '.' + sd]] += w[:, BI[b + sd]]
+        elif legs:
             lw = sum(w[:, BI[b + sd]] for b in ('thigh', 'shin', 'foot') for sd in 'LR')
             f = np.clip(1 - p['pos'][:, 1] / max(hipY, 1e-3), 0, 1) ** 1.3
             g[:, gi['Feet']] += lw * f; g[:, gi['Root']] += lw * (1 - f)

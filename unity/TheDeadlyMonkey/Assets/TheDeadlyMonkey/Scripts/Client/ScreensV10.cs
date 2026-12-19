@@ -211,7 +211,7 @@ namespace TDM.Client
             var o = "";
             if (a < Tuning.UnlockItems && b >= Tuning.UnlockItems) o += L(" Mở: nhặt vật phẩm và ná (giữ E).", " New: pick up items and slingshots (hold E).");
             if (a < Tuning.UnlockRescue && b >= Tuning.UnlockRescue) o += L(" Mở: đấm quái 3 phát để cứu bạn.", " New: punch the monster 3 times to save a friend.");
-            if (a < Tuning.UnlockSwing && b >= Tuning.UnlockSwing) o += L(" Mở: đu xà và ống trên trần.", " New: swing on bars and pipes.");
+
             return o;
         }
         void EndTitle(bool won)
@@ -402,6 +402,9 @@ namespace TDM.Client
         }
 
         // ---------------- cửa hàng (mua bằng chuối trong game, máy chủ trừ ví) + mặc đồ
+        string shSub = "dau"; RectTransform shSubRow; readonly List<Button> shSubs = new List<Button>();
+        static readonly string[] SUBS = { "dau", "Đầu", "mat", "Mặt", "co", "Cổ", "lung", "Lưng & ngực", "na", "Ná" };
+        static int SubGroup(string sub) => sub == "dau" ? 0 : sub == "mat" ? 1 : sub == "co" ? 2 : sub == "lung" ? 3 : -1;
         string shTab = "khi"; RectTransform shList; Text shLv; Image shBar; readonly List<Button> shTabs = new List<Button>();
         static readonly string[] TABS = { "khi", "Khỉ", "tp", "Phụ kiện", "quai", "Quái Khỉ", "vk", "Vũ khí", "fx", "Vệt lướt", "emo", "Biểu cảm" };
         void BuildShop()
@@ -417,20 +420,87 @@ namespace TDM.Client
             var bar = Img(p.transform, new Color(0, 0, 0, 0.45f), Round, "lvbar"); LE(bar, -1, 10);
             shBar = Img(bar.transform, Theme.Gold, Round, "fill"); Fill(shBar.rectTransform);
             var tabs = New("tabs", p.transform); HList(tabs, 8, 0); LE(tabs, -1, 52); shTabs.Clear();
-            for (int i = 0; i < TABS.Length; i += 2) { string id = TABS[i]; shTabs.Add(Btn(tabs, TABS[i + 1], () => { shTab = id; RenderShop(); }, "opt", 18, 128, 48)); }
+            for (int i = 0; i < TABS.Length; i += 2)
+            {
+                string id = TABS[i]; var tb2 = Btn(tabs, TABS[i + 1], () => { shTab = id; shSelK = null; shMsg = null; R.TryOn(null, null); R.SpinShow(0, true); RenderShop(); }, "opt", 18, 128, 48);
+                // bản 33: ô tab giãn đều theo bề ngang bảng, chữ một dòng (trước đây "Phụ kiện", "Biểu cảm" bị xuống dòng)
+                LE(tb2, -1, 48, 1, -1, 96); var lt2 = Label(tb2); if (lt2) { lt2.horizontalOverflow = HorizontalWrapMode.Overflow; lt2.resizeTextForBestFit = false; }
+                shTabs.Add(tb2);
+            }
+            // bản 33: nhánh con của tab Phụ kiện (Đầu, Mặt, Cổ, Lưng & ngực, Ná): mỗi nhánh đeo một món, các nhánh đeo cùng lúc
+            shSubRow = New("subtabs", p.transform); HList(shSubRow, 8, 0); LE(shSubRow, -1, 44); shSubs.Clear();
+            for (int i = 0; i < SUBS.Length; i += 2)
+            {
+                string sid = SUBS[i]; var sb = Btn(shSubRow, SUBS[i + 1], () => { shSub = sid; shSelK = null; shMsg = null; R.TryOn(null, null); RenderShop(); }, "opt", 17, 120, 42);
+                LE(sb, -1, 42, 1, -1, 80); var lt3 = Label(sb); if (lt3) { lt3.horizontalOverflow = HorizontalWrapMode.Overflow; lt3.resizeTextForBestFit = false; }
+                shSubs.Add(sb);
+            }
             var sv = New("scroll", p.transform); LE(sv, -1, -1, -1, 1);
             shList = Scroll(sv, out _); Fill((RectTransform)shList.parent);
             var g = shList.gameObject.AddComponent<GridLayoutGroup>(); g.cellSize = new Vector2(196, 262); g.spacing = new Vector2(12, 12); g.padding = new RectOffset(4, 4, 4, 4);
             Fit(shList);
-            var row = New("btns", p.transform); HList(row, 10, 0, TextAnchor.MiddleRight); LE(row, -1, 70);
-            var sp = New("sp", row); LE(sp, -1, -1, 1);
-            ImgBtn(row, "Xong", "Xong", () => { R.SetFocus("menu"); Show("menu"); }, 186, 70);
+            // bản 33: thanh chi tiết món đang chọn ở dưới bảng: ảnh, tên, giá hoặc trạng thái và nút Mua ngay tại chỗ (không bật hộp thông báo)
+            var row = New("btns", p.transform); HList(row, 12, 0, TextAnchor.MiddleLeft); LE(row, -1, 112);
+            var det = Img(row, new Color(0.06f, 0.04f, 0.025f, 0.92f), Round, "detail", true); LE(det, -1, 108, 1);
+            var dol = det.gameObject.AddComponent<UnityEngine.UI.Outline>(); dol.effectColor = new Color(1f, 0.78f, 0.3f, 0.45f); dol.effectDistance = new Vector2(2, -2);
+            var dl = det.gameObject.AddComponent<HorizontalLayoutGroup>(); dl.padding = new RectOffset(12, 12, 10, 10); dl.spacing = 14; dl.childAlignment = TextAnchor.MiddleLeft;
+            dl.childControlWidth = true; dl.childControlHeight = true; dl.childForceExpandWidth = false; dl.childForceExpandHeight = false;
+            var pbg = Img(det.transform, new Color(1, 0.9f, 0.6f, 0.08f), Round, "picbg"); LE(pbg, 88, 88);
+            shDetPic = Img(pbg.transform, Color.white, null, "pic"); shDetPic.preserveAspect = true; Fill(shDetPic.rectTransform, 4, 4, 4, 4);
+            var col = New("txt", det.transform); var cl = col.gameObject.AddComponent<VerticalLayoutGroup>(); cl.spacing = 2; cl.childAlignment = TextAnchor.MiddleLeft;
+            cl.childControlWidth = true; cl.childControlHeight = true; cl.childForceExpandWidth = true; cl.childForceExpandHeight = false; LE(col, -1, 88, 1);
+            shDetName = HeadTxt(col, "", 28, Theme.Gold, TextAnchor.MiddleLeft); LE(shDetName, -1, 38); shDetName.horizontalOverflow = HorizontalWrapMode.Overflow;
+            shDetSub = Txt(col, "", 18, Theme.Ink, TextAnchor.UpperLeft, false, "sub", false); LE(shDetSub, -1, 46);
+            shDetB2 = Btn(det.transform, "", null, "sec", 20, 170, 72, false);
+            shDetB1 = Btn(det.transform, "", null, "main", 24, 250, 72, false);
+            ImgBtn(row, "Xong", "Xong", () => { R.TryOn(null, null); R.SetFocus("menu"); Show("menu"); }, 160, 72);
+            // bản 33: nửa phải: kéo ngang để xoay mô hình 360 độ, hai nút xoay cho người không quen kéo
+            var spin = Img(s, new Color(0.05f, 0.035f, 0.02f, 0.72f), Round, "spin", true); At(spin.rectTransform, 0.785f, 0, 420, 64, 0, 36, 0.5f, 0);
+            shSpin = spin.rectTransform; var sl = spin.gameObject.AddComponent<HorizontalLayoutGroup>(); sl.padding = new RectOffset(8, 8, 6, 6); sl.spacing = 10; sl.childAlignment = TextAnchor.MiddleCenter;
+            sl.childControlWidth = true; sl.childControlHeight = true; sl.childForceExpandWidth = false; sl.childForceExpandHeight = false;
+            Btn(spin.transform, "<", () => R.SpinShow(1), "sec", 26, 56, 52, false);
+            var st = Txt(spin.transform, L("Kéo ngang để xoay", "Drag to rotate"), 19, Theme.Ink, TextAnchor.MiddleCenter, false, "hint", false); LE(st, 240, 52);
+            Btn(spin.transform, ">", () => R.SpinShow(-1), "sec", 26, 56, 52, false);
+            shPanel = rt;
+        }
+        // bản 33: chỗ bấm trên màn tủ đồ có phải vùng trống để kéo xoay mô hình không (ngoài bảng đồ và thanh nút xoay)
+        RectTransform shPanel, shSpin;
+        public bool ShopDragOk(Vector2 sp)
+        {
+            if (cur != "shop" || !shPanel) return false;
+            if (RectTransformUtility.RectangleContainsScreenPoint(shPanel, sp, null)) return false;
+            if (shSpin && RectTransformUtility.RectangleContainsScreenPoint(shSpin, sp, null)) return false;
+            return sp.x > Screen.width * 0.5f && sp.y < Screen.height * 0.9f;
+        }
+        string shSelK, shSelId, shMsg; bool shMsgBad; Image shDetPic; Text shDetName, shDetSub; Button shDetB1, shDetB2;
+        static Sprite noneIcon;
+        // bản 33: biểu tượng "không dùng gì": vòng tròn có dấu X bên trong (tay không, không đeo)
+        static Sprite NoneIcon()
+        {
+            if (noneIcon) return noneIcon;
+            const int N = 160; var t = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "none-icon" }; var px = new Color32[N * N];
+            float c = N / 2f, R0 = 62, W = 9, XL = 36;
+            for (int j = 0; j < N; j++) for (int i = 0; i < N; i++)
+                {
+                    float x = i + 0.5f - c, y = j + 0.5f - c, r = Mathf.Sqrt(x * x + y * y);
+                    float ring = Mathf.Abs(r - R0) - W / 2;
+                    float d1 = Mathf.Abs(x - y) / 1.41421f, d2 = Mathf.Abs(x + y) / 1.41421f;
+                    float cross = (Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)) < XL ? Mathf.Min(d1, d2) : 99) - W / 2;
+                    float d = Mathf.Min(ring, cross), a = Mathf.Clamp01(0.5f - d), sh = Mathf.Clamp01(0.5f - (d - 3));
+                    var col = Color.Lerp(new Color(0, 0, 0, sh * 0.55f), new Color(0.96f, 0.88f, 0.66f, 1), a);
+                    px[j * N + i] = col;
+                }
+            t.SetPixels32(px); t.Apply(false, true);
+            return noneIcon = Sprite.Create(t, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f));
         }
         void RenderShop()
         {
             if (!shList) return;
             RefreshWallet();
             for (int i = 0; i < shTabs.Count; i++) SetOn(shTabs[i], TABS[i * 2] == shTab);
+            if (shSubRow) shSubRow.gameObject.SetActive(shTab == "tp");
+            for (int i = 0; i < shSubs.Count; i++) SetOn(shSubs[i], SUBS[i * 2] == shSub);
+            int subG = shTab == "tp" ? SubGroup(shSub) : -1;
             R.SetFocus(shTab == "vk" || shTab == "quai" || shTab == "fx" ? "quai" : "khi"); R.RefreshShow();
             Clear(shList);
             int lv = Prefs.Lv;
@@ -443,17 +513,22 @@ namespace TDM.Client
             shGen++; shPend.Clear();
             // bản 31: mũ thợ mỏ và khăn sao chỉ có trên các bộ lông gốc (có ảnh trong gói giao diện); phụ kiện và ná mới đứng sau
             bool gearFur = Pic("shop/fur_" + Prefs.fur + "_hat.png") != null;
-            var kinds = shTab == "tp" ? new[] { "acc", "sling" } : new[] { shTab == "khi" ? "fur" : shTab == "vk" ? "weap" : shTab == "fx" ? "fx" : shTab == "emo" ? "emo" : "skin" };
-            if (shTab == "tp" && gearFur)
-            {
-                ShopCard(Pic("shop/fur_" + Prefs.fur + "_hat.png"), T("Mũ thợ mỏ"), Prefs.hat ? T("Đang đội · bấm để tháo") : T("Không đội · bấm để đội"), Prefs.hat, Color.gray, () => { Prefs.hat = !Prefs.hat; R.PushSaveSoon(); RenderShop(); });
-                ShopCard(Pic("shop/fur_" + Prefs.fur + "_scarf.png"), T("Khăn quàng sao"), Prefs.scarf ? T("Đang quàng · bấm để tháo") : T("Không quàng · bấm để quàng"), Prefs.scarf, Color.gray, () => { Prefs.scarf = !Prefs.scarf; R.PushSaveSoon(); RenderShop(); });
-            }
+            var kinds = shTab == "tp" ? new[] { shSub == "na" ? "sling" : "acc" } : new[] { shTab == "khi" ? "fur" : shTab == "vk" ? "weap" : shTab == "fx" ? "fx" : shTab == "emo" ? "emo" : "skin" };
+            // mũ thợ mỏ ở nhánh Đầu, khăn sao ở nhánh Cổ (đội / quàng thì tháo phụ kiện cùng nhánh)
+            bool hatOn = Prefs.hat && AccSlots.InGroup(Prefs.acc, 0) == "none", scarfOn = Prefs.scarf && AccSlots.InGroup(Prefs.acc, 2) == "none";
+            if (shTab == "tp" && gearFur && subG == 0)
+                ShopCard(Pic("shop/fur_" + Prefs.fur + "_hat.png"), T("Mũ thợ mỏ"), hatOn ? T("Đang đội · bấm để tháo") : T("Không đội · bấm để đội"), hatOn, Color.gray, () => { Prefs.hat = !hatOn; if (Prefs.hat) Prefs.acc = AccSlots.With(Prefs.acc, "none", 0); R.PushSaveSoon(); R.TryOn(null, null); RenderShop(); });
+            if (shTab == "tp" && gearFur && subG == 2)
+                ShopCard(Pic("shop/fur_" + Prefs.fur + "_scarf.png"), T("Khăn quàng sao"), scarfOn ? T("Đang quàng · bấm để tháo") : T("Không quàng · bấm để quàng"), scarfOn, Color.gray, () => { Prefs.scarf = !scarfOn; if (Prefs.scarf) Prefs.acc = AccSlots.With(Prefs.acc, "none", 2); R.PushSaveSoon(); R.TryOn(null, null); RenderShop(); });
+            // bản 33: món đang chọn (để hiện ở thanh chi tiết dưới bảng); chưa chọn thì là món đang mặc của loại đầu tiên
+            if (shSelK == null || System.Array.IndexOf(kinds, shSelK) < 0) { shSelK = kinds[0]; shSelId = CurOf(kinds[0]) ?? Shop.List(kinds[0])[0].id; }
+            System.Action detail = null;
             foreach (var kind in kinds)
-            foreach (var f in Shop.List(kind))
+            foreach (var f in NoneFirst(Shop.List(kind)))
             {
-                if (f.id == "none" && kind != "acc") continue;
-                string id = f.id; string curId = kind == "fur" ? Prefs.fur : kind == "weap" ? Prefs.weap : kind == "fx" ? Prefs.fx : kind == "emo" ? null : kind == "acc" ? Prefs.acc : kind == "sling" ? Prefs.sling : Prefs.skin; bool on = curId == id;
+                if (f.id == "none" && kind != "acc" && kind != "weap") continue;
+                if (kind == "acc" && f.id != "none" && AccSlots.Group(f.id) != subG) continue;
+                string id = f.id; string curId = kind == "fur" ? Prefs.fur : kind == "weap" ? Prefs.weap : kind == "fx" ? Prefs.fx : kind == "emo" ? null : kind == "acc" ? AccSlots.InGroup(Prefs.acc, subG) : kind == "sling" ? Prefs.sling : Prefs.skin; bool on = curId == id;
                 string pic = kind == "fur" ? "shop/fur_" + id + "_" + Prefs.GearPic + ".png" : kind == "weap" ? "shop/weap_" + id + ".png" : kind == "skin" ? "shop/skin_" + id + ".png" : null;
                 bool have = Prefs.Wear(kind, f); bool lvOk = true;
                 string nm = I18n.En && f.nameEn != null ? f.nameEn : f.name;
@@ -461,31 +536,84 @@ namespace TDM.Client
                 bool adIt = f.ads > 0 && !have && f.award == null; int adSeen = adIt ? AdSeen(kind, id) : 0;
                 string adSub = L("Xem QC " + adSeen + "/" + f.ads, "Ads " + adSeen + "/" + f.ads) + (f.price > 0 ? L(" hoặc " + f.price + " chuối", " or " + f.price + " bananas") : "");
                 string sub = on ? (kind == "acc" && id == "none" ? L("Đang chọn", "Selected") : kind == "acc" ? L("Đang đeo", "Wearing") : kind == "sling" ? L("Đang dùng", "Using") : L("Đang mặc", "Wearing")) : have ? (kind == "emo" ? (Platform.Touch ? L("Đã có", "Owned") : L("Đã có · phím " + (Catalog.EmoteIndex(id) + 1), "Owned · key " + (Catalog.EmoteIndex(id) + 1))) : L("Mặc", "Wear")) : f.gift != null ? L("Quà tặng", "Gift") : f.award != null ? L("Quà mùa: hạng " + TierName(f.award), "Season reward: " + TierName(f.award)) : adIt && AdsHere ? adSub : L(f.price + " chuối", f.price + " bananas");
-                var card = ShopCard(Pic(pic), nm, sub, on, Cv.Hex((int)f.c), () =>
+                if (id == "none") { nm = kind == "weap" ? L("Tay không", "Bare hands") : L("Không đeo", "Nothing"); if (!on) sub = kind == "weap" ? L("Bỏ vũ khí", "No weapon") : L("Tháo phụ kiện", "Take off"); }
+                bool sel = shSelK == kind && shSelId == id;
+                // bản 33: bấm một ô: đồ đã có thì mặc luôn; đồ chưa có thì mặc thử lên mô hình bên phải và hiện nút Mua ở thanh dưới (không bật thông báo)
+                var card = ShopCard(id == "none" ? NoneIcon() : Pic(pic), nm, sub, on, Cv.Hex((int)f.c), () =>
                 {
-                    if (have && kind == "emo") { int ei = Catalog.EmoteIndex(id); Toast(Platform.Touch ? L("Trong ván bấm nút Vẫy tay liên tục để đổi qua các biểu cảm đã có.", "In a round, tap the Wave button repeatedly to cycle your emotes.") : L("Trong ván bấm phím " + (ei + 1) + (ei == 0 ? " hoặc Q" : "") + " để dùng.", "In a round press " + (ei + 1) + (ei == 0 ? " or Q" : "") + ".")); return; }
-                    if (have) { SetWear(kind, id); R.PushSaveSoon(); RenderShop(); return; }
-                    if (f.gift != null) { Toast(Shop.Why(kind, id, Prefs.owned, lv, Prefs.bal, I18n.En)); return; }
-                    if (adIt && AdsHere && Net.LoggedIn)
-                    {
-                        if (f.price <= 0 || Prefs.bal < f.price) { Toast(L("Xem quảng cáo " + (adSeen + 1) + "/" + f.ads + " để mở " + nm + "?", "Watch ad " + (adSeen + 1) + "/" + f.ads + " to unlock " + nm + "?"), 8, L("Xem", "Watch"), () => WatchAd(kind, id, nm)); return; }
-                        Toast(L("Mở " + nm + ": xem quảng cáo " + (adSeen + 1) + "/" + f.ads + ", hoặc mua " + f.price + " chuối.", "Unlock " + nm + ": watch ad " + (adSeen + 1) + "/" + f.ads + ", or buy for " + f.price + " bananas."), 9, L("Xem QC", "Watch ad"), () => WatchAd(kind, id, nm));
-                    }
-                    var why = Shop.Why(kind, id, Prefs.owned, lv, Prefs.bal, I18n.En);
-                    if (why != null) { Toast(why + (why.Contains("chuối") || why.Contains("bananas") ? L(" Chơi online để kiếm thêm.", " Play online to earn more.") : "")); return; }
-                    Toast(L("Mua " + nm + " với " + f.price + " chuối? Ví còn " + (Prefs.bal - f.price) + ".", "Buy " + nm + " for " + f.price + " bananas? Wallet left: " + (Prefs.bal - f.price) + "."), 8, L("Mua", "Buy"),
-                        () => Net.Req("shop.buy", new JObj { ["kind"] = kind, ["id"] = id, ["en"] = I18n.En }, res => { Net.TakeMe(res); Sfx.Play("win"); Toast(L("Đã mua và mặc " + nm + ".", "Bought and equipped " + nm + ".")); }, e => Toast(T(e))));
-                }, !have && (!lvOk || f.award != null || f.gift != null), f.price > 0 && !have ? f.price : 0, kind == "skin" ? SkinPerk(id) : null);
+                    shSelK = kind; shSelId = id; shMsg = null;
+                    if (have && kind != "emo") { SetWear(kind, id); R.PushSaveSoon(); R.TryOn(null, null); }
+                    else if (!have && kind != "emo" && kind != "fx") R.TryOn(kind, id);
+                    else R.TryOn(null, null);
+                    RenderShop();
+                }, !have && (!lvOk || f.award != null || f.gift != null), f.price > 0 && !have ? f.price : 0, kind == "skin" ? SkinPerk(id) : null, sel && !on);
+                if (id == "none" && card) { card.rectTransform.sizeDelta = new Vector2(120, 120); card.rectTransform.anchoredPosition = new Vector2(0, -36); }
+                if (sel)
+                {
+                    string k3 = kind; var f3 = f; string nm3 = nm; bool have3 = have, on3 = on, ad3 = adIt; int seen3 = adSeen; var card3 = card;
+                    detail = () => FillDetail(k3, f3, nm3, have3, on3, ad3, seen3, card3);
+                }
                 // bản 31: món chưa có ảnh trong gói giao diện (lông, da mới, phụ kiện) thì chụp chân dung bằng mô hình thật, từng món một để không giật
-                if (Pic(pic) == null && card && (kind == "fur" || kind == "skin" || kind == "acc"))
+                // bản 33: phụ kiện và ná chụp riêng món đó (trước đây chụp khỉ đội món nên mũ nằm ngoài khung, ô nào cũng giống nhau)
+                bool itemPic = (kind == "acc" && id != "none") || (kind == "sling" && id != "base");
+                if (Pic(pic) == null && card && (kind == "fur" || kind == "skin" || kind == "acc" || itemPic))
                 {
                     string k2 = kind; bool lockedPic = !have && (f.award != null || f.gift != null);
-                    shPend.Add((card, () => k2 == "skin" ? Avatars.Shot(true, id, false, false, Prefs.weap, 128)
+                    shPend.Add((card, () => itemPic ? Avatars.ItemShot((k2 == "acc" ? "acc-" : "sling-") + id, 160)
+                        : k2 == "skin" ? Avatars.Shot(true, id, false, false, Prefs.weap, 128)
                         : k2 == "fur" ? Avatars.Shot(false, id, Prefs.hat, Prefs.scarf, null, 128, Prefs.acc)
-                        : Avatars.Shot(false, Prefs.fur, Prefs.hat && gearFur, Prefs.scarf && gearFur, null, 128, id), lockedPic));
+                        : Avatars.Shot(false, Prefs.fur, Prefs.hat && gearFur, Prefs.scarf && gearFur, null, 128, "none"), lockedPic));
                 }
             }
             if (shPend.Count > 0) R.StartCoroutine(ShopPics(shGen));
+            detail?.Invoke();
+        }
+        static IEnumerable<Item> NoneFirst(Item[] l) { foreach (var i in l) if (i.id == "none") yield return i; foreach (var i in l) if (i.id != "none") yield return i; }
+        string CurOf(string kind) => kind == "fur" ? Prefs.fur : kind == "weap" ? Prefs.weap : kind == "fx" ? Prefs.fx : kind == "emo" ? null : kind == "acc" ? AccSlots.InGroup(Prefs.acc, SubGroup(shSub)) : kind == "sling" ? Prefs.sling : Prefs.skin;
+        static void SetBtn(Button b, string label, System.Action act)
+        {
+            if (!b) return; b.gameObject.SetActive(label != null); if (label == null) return;
+            var t = Label(b); if (t) t.text = label;
+            b.onClick.RemoveAllListeners(); b.interactable = act != null;
+            if (act != null) b.onClick.AddListener(() => { OnClickSfx?.Invoke(); act(); });
+        }
+        // bản 33: thanh chi tiết dưới bảng tủ đồ
+        void FillDetail(string kind, Item f, string nm, bool have, bool on, bool adIt, int adSeen, Image card)
+        {
+            if (!shDetName) return;
+            shDetCard = card; string id = f.id; int lv = Prefs.Lv;
+            shDetName.text = nm;
+            shDetPic.sprite = card ? card.sprite : null; shDetPic.color = shDetPic.sprite ? Color.white : new Color(1, 1, 1, 0);
+            if (card && !card.sprite) shDetPic.color = new Color(1, 1, 1, 0);
+            string sub; Color sc = Theme.Ink; string b1 = null, b2 = null; System.Action a1 = null, a2 = null;
+            string perk = kind == "skin" ? SkinPerk(id) : null;
+            if (on) { sub = (kind == "acc" && id == "none" ? L("Đang không đeo gì.", "Wearing nothing.") : kind == "weap" && id == "none" ? L("Quái đánh bằng tay không.", "Monster fights bare-handed.") : kind == "acc" ? L("Đang đeo.", "Wearing.") : kind == "sling" ? L("Đang dùng.", "In use.") : L("Đang mặc.", "Wearing.")); sc = Theme.Gold; }
+            else if (have && kind == "emo") { int ei = Catalog.EmoteIndex(id); sub = Platform.Touch ? L("Đã có. Trong ván bấm nút Vẫy tay để mở vòng chọn hành động.", "Owned. In a round tap Wave to open the action wheel.") : L("Đã có. Trong ván bấm phím " + (ei + 1) + ", hoặc Q để mở vòng chọn hành động.", "Owned. In a round press " + (ei + 1) + ", or Q for the action wheel."); }
+            else if (have) { sub = L("Đã có.", "Owned."); b1 = L("Mặc", "Wear"); a1 = () => { SetWear(kind, id); R.PushSaveSoon(); R.TryOn(null, null); RenderShop(); }; }
+            else if (!Net.LoggedIn) { sub = L("Đang mặc thử. Đăng nhập để mua bằng chuối kiếm được khi chơi.", "Trying on. Log in to buy with bananas you earn."); sc = Theme.Mut; }
+            else if (f.gift != null || f.award != null) { sub = Shop.Why(kind, id, Prefs.owned, lv, Prefs.bal, I18n.En); sc = Theme.Mut; }
+            else
+            {
+                bool afford = Prefs.bal >= f.price && f.price > 0;
+                sub = (kind == "fx" ? "" : L("Đang mặc thử. ", "Trying on. ")) + (f.price > 0 ? L("Giá " + f.price + " chuối, ví có " + Prefs.bal + ".", "Price " + f.price + " bananas, wallet " + Prefs.bal + ".") : "");
+                if (adIt && AdsHere) { b2 = L("Xem QC " + adSeen + "/" + f.ads, "Ad " + adSeen + "/" + f.ads); a2 = () => WatchAd(kind, id, nm); }
+                if (f.price > 0 && afford)
+                {
+                    b1 = L("Mua · " + f.price, "Buy · " + f.price);
+                    a1 = () =>
+                    {
+                        SetBtn(shDetB1, L("Đang mua…", "Buying…"), null);
+                        Net.Req("shop.buy", new JObj { ["kind"] = kind, ["id"] = id, ["en"] = I18n.En },
+                            res => { Net.TakeMe(res); Sfx.Play("win"); shMsg = L("Đã mua và mặc " + nm + ".", "Bought and equipped " + nm + "."); shMsgBad = false; R.TryOn(null, null); RenderShop(); },
+                            e => { shMsg = T(e); shMsgBad = true; RenderShop(); });
+                    };
+                }
+                else if (f.price > 0) { sub += L(" Còn thiếu " + (f.price - Prefs.bal) + " chuối.", " Need " + (f.price - Prefs.bal) + " more."); b1 = L("Nạp chuối", "Top up"); a1 = () => { from = "shop"; Show("topup"); }; }
+            }
+            if (!string.IsNullOrEmpty(perk)) sub += "  " + perk;
+            if (shMsg != null) { sub = shMsg; sc = shMsgBad ? Theme.Blood2 : Theme.Gold; }
+            shDetSub.text = sub; shDetSub.color = sc;
+            SetBtn(shDetB1, b1, a1); SetBtn(shDetB2, b2, a2);
         }
         int shGen; readonly List<(Image im, System.Func<Texture2D> make, bool dim)> shPend = new List<(Image, System.Func<Texture2D>, bool)>();
         static readonly Dictionary<Texture2D, Sprite> shotSprites = new Dictionary<Texture2D, Sprite>();
@@ -502,20 +630,29 @@ namespace TDM.Client
                     im.sprite = sp; im.preserveAspect = true; im.color = dim ? new Color(0.25f, 0.22f, 0.22f, 1) : Color.white;
                     var sh = im.GetComponent<Shadow>(); if (sh) sh.enabled = false;
                     var rt = im.rectTransform; rt.sizeDelta = new Vector2(170, 170); rt.anchoredPosition = new Vector2(0, -16);
+                    if (shDetPic && shDetCard == im) { shDetPic.sprite = sp; shDetPic.color = dim ? im.color : Color.white; }
                 }
                 yield return null;
             }
         }
         // bản 15: dải dưới ảnh mặt quái: kỹ năng bị động + kỹ năng bấm K
         static string SkinPerk(string id) { var c = new Char { monster = true, skin = id }; var k = Game.SkillOf(c); return Catalog.Perk(id, I18n.En) + (k != null ? " · K: " + Game.SkillName(k, I18n.En) : ""); }
-        static void SetWear(string kind, string id) { if (kind == "fur") Prefs.fur = id; else if (kind == "weap") Prefs.weap = id; else if (kind == "fx") Prefs.fx = id; else if (kind == "acc") Prefs.acc = id; else if (kind == "sling") Prefs.sling = id; else Prefs.skin = id; }
+        void SetWear(string kind, string id)
+        {
+            if (kind == "fur") Prefs.fur = id; else if (kind == "weap") Prefs.weap = id; else if (kind == "fx") Prefs.fx = id; else if (kind == "sling") Prefs.sling = id;
+            else if (kind == "acc") Prefs.acc = AccSlots.With(Prefs.acc, id, SubGroup(shSub)); // bản 33: thay món cùng nhánh, giữ món nhánh khác
+            else Prefs.skin = id;
+        }
         static Sprite Pic(string rel) => rel == null ? null : UiArt.Get(rel);
-        Image ShopCard(Sprite pic, string name, string sub, bool on, Color c, System.Action click, bool locked = false, int price = 0, string perk = null)
+        Image shDetCard;
+        Image ShopCard(Sprite pic, string name, string sub, bool on, Color c, System.Action click, bool locked = false, int price = 0, string perk = null, bool sel = false)
         {
             var d = HasKit ? ArtPanel(shList, "item", on ? new Color(0.62f, 0.22f, 0.2f, 1) : (Color?)null) : Img(shList, on ? new Color(0.35f, 0.06f, 0.07f, 0.95f) : Theme.Card2, Round, "item", true);
             var b = d.gameObject.AddComponent<Button>(); b.targetGraphic = d; b.onClick.AddListener(() => { OnClickSfx(); click(); });
             d.gameObject.AddComponent<PressPop>();
             if (on) { var o = d.gameObject.AddComponent<UnityEngine.UI.Outline>(); o.effectColor = Theme.Gold; o.effectDistance = new Vector2(3, -3); }
+            // bản 33: ô đang chọn để xem / mặc thử: viền sáng trắng ngà, dày hơn
+            else if (sel) { var o = d.gameObject.AddComponent<UnityEngine.UI.Outline>(); o.effectColor = new Color(1f, 0.95f, 0.8f, 0.95f); o.effectDistance = new Vector2(4, -4); d.color = Color.Lerp(d.color, Color.white, 0.12f); }
             var im = Img(d.transform, pic ? Color.white : c, pic ? pic : Circle, "pic"); im.preserveAspect = pic; At(im.rectTransform, 0.5f, 1, pic ? 170 : 110, pic ? 170 : 110, 0, pic ? -16 : -44);
             if (!pic) { var gl = im.gameObject.AddComponent<Shadow>(); gl.effectColor = new Color(c.r, c.g, c.b, 0.5f); gl.effectDistance = new Vector2(0, -6); }
             var t = HeadTxt(d.transform, name, 24, Theme.Ink); At(t.rectTransform, 0.5f, 0, 200, 32, 0, 50);

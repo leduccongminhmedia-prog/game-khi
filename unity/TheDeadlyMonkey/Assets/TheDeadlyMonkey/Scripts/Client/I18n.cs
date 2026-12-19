@@ -534,8 +534,7 @@ namespace TDM.Client
             "PC|[V] đổi góc nhìn thứ nhất và thứ ba. [M] bật tắt nhạc. [Esc] tạm dừng. [F3] hiện số khung hình. Bị loại thì bấm chuột để đổi người xem.",
             "TOUCH|[nút góc nhìn] đổi góc nhìn thứ nhất và thứ ba, nút tạm dừng ở góc trên. Có thể kéo đổi chỗ, đổi cỡ các nút trong Cài đặt. Bị loại thì chạm màn hình để đổi người xem.",
             "Online: đứng yên 30 giây sẽ bị nhắc, 45 giây thì máy chơi thay và bạn về phòng chờ (không nhận chuối ván đó). Mất mạng thì game tự nối lại vào đúng ván. Hồ sơ ghi số ván, tỉ lệ thắng, số lần cứu bạn, thoát, làm quái và bắt khỉ. Cài đặt có nút Giảm máu me (tài khoản dưới 18 tuổi luôn bật).",
-            "Đu xà (mở từ cấp 5): giàn xà sắt có hai đầu quấn băng vàng. Nhảy lên gần xà là tự bám, [W]/[S] để lấy đà, [Space] để buông và phóng theo đà. Bám lâu tốn sức.",
-            "Thể lực (thanh Sức): chạy, leo, lướt và bám xà đều tốn. Lướt cần 25 sức. Hết sạch thì Mệt: đi chậm, không chạy được tới khi hồi lại 30; đang leo mà hết sức thì tuột dần xuống.",
+            "Thể lực (thanh Sức): chạy, leo và lướt đều tốn. Lướt cần 25 sức. Hết sạch thì Mệt: đi chậm, không chạy được tới khi hồi lại 30; đang leo mà hết sức thì tuột dần xuống.",
             "Tiếng động: chạy trên sàn, tiếp đất mạnh, lướt và đóng sập cửa đều gây tiếng. Quái nghe được trong tầm và thấy chấm vàng trên bản đồ. Đi bộ chậm thì im lặng.",
             "Cửa sập: hai lối giữa map có khung cửa. Khỉ đứng cạnh bấm [E] để đóng sập hoặc mở lại. Quái phải đẩy hoặc chém 3 giây mới phá được; cửa đóng tự mở sau 25 giây, cửa vỡ 30 giây sau mới lắp lại.",
             "60 giây cuối: đèn chập chờn, có khu mất điện từng lúc, màu nhạt đi và Quái Khỉ nhanh dần thêm tới 6%.",
@@ -671,6 +670,6 @@ namespace TDM.Client
             R.Add((new Regex("^Còn ít khỉ: chỉ cần sửa (\\d+) trạm điện\\.$"), "Few monkeys left: only {1} stations needed."));
             R.Add((new Regex("^CỬ ĐỘNG ĐI! Còn (\\d+) giây là bị coi như treo máy$"), "MOVE! {1} s until you count as AFK"));
         }
-        public static readonly string KeysEn = "[Shift] run · [Space] jump; on a wall: look at it to scramble up, look away to rocket off · [E] pick up, fix · [C] dash · [Q] wave · [V] view · [Esc] pause";
+        public static readonly string KeysEn = "[Shift] run · [Space] jump; on a wall: look at it to scramble up, look away to rocket off · [E] pick up, fix · [C] dash · [Q] action wheel · [V] view · [Esc] pause";
     }
 }

@@ -245,6 +245,9 @@ namespace TDM.Client
                     foreach (var p in glb.meshes[glb.nodes[o.index].mesh].prims)
                     {
                         string mname = p.mat >= 0 && p.mat < glb.mats.Count ? glb.mats[p.mat].name : "";
+                        // bản 33: bỏ tấm nền "Slab"/"Border" (gần như đen) nằm ngay dưới thảm 3 cm và mặt đáy chân tường. Ở xa (nhất là góc nhìn thứ nhất,
+                        // mặt phẳng cắt gần 0,02 m) độ sâu không đủ phân biệt 3 cm nên tấm đen đè lên thảm: cả mảng sàn xa / chéo màn hình thành đen, chớp nháy
+                        if (mname == "Slab" || mname == "Border") continue;
                         string key = mname == "Diffuser_Failing" ? "fail" + (((light % 3) + 3) % 3) : "m" + p.mat;
                         if (!buckets.TryGetValue(key, out var bk)) { buckets[key] = bk = new Bucket { mat = p.mat, fail = key.StartsWith("fail") }; order.Add(key); }
                         bk.list.Add((p, o.world));

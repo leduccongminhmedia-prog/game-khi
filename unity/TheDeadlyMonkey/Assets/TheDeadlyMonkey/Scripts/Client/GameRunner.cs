@@ -305,7 +305,13 @@ namespace TDM.Client
         {
             public Char cc, mc; public CharView cub, mon; public V3 p, d = new V3(0, 0, 1); public float back = 5;
             public string key = "", focus = "menu"; public Vector3 camP, camT; public bool init, on; public float roarT = 8;
+            public string tryK, tryId; public float yaw0, spin, spinV, lastX; public bool drag; // bản 33: mặc thử trong tủ đồ, kéo xoay 360 độ
         }
+        // bản 33: mặc thử một món chưa có (chỉ trên mô hình xem trước, không lưu)
+        public void TryOn(string kind, string id) { if (show.tryK == kind && show.tryId == id) return; show.tryK = kind; show.tryId = id; BuildShow(); }
+        // bản 33: nút xoay trong tủ đồ (dir ±1 quay khoảng 60 độ); reset = về hướng nhìn thẳng
+        public void SpinShow(int dir, bool reset = false) { if (reset) { show.spin = 0; show.spinV = 0; show.drag = false; return; } show.spinV = dir * 4.2f; }
+        string ShowW(string kind, string cur) => show.tryK == kind && show.tryId != null ? (kind == "acc" ? AccSlots.With(cur, show.tryId) : show.tryId) : cur;
         readonly Show show = new Show();
         static Char Fake(bool monster, int id) => new Char { id = id, monster = monster, ground = true, r = monster ? 0.48f : 0.38f, h = monster ? 1.35f : 0.45f, isPlayer = false };
         void ShowSpot()
@@ -324,15 +330,15 @@ namespace TDM.Client
         void BuildShow()
         {
             if (src == null) return;
-            string key = Prefs.fur + "|" + Prefs.hat + Prefs.scarf + "|" + Prefs.acc + "|" + Prefs.skin + "|" + Prefs.weap;
+            string key = ShowW("fur", Prefs.fur) + "|" + Prefs.hat + Prefs.scarf + "|" + ShowW("acc", Prefs.acc) + "|" + ShowW("sling", Prefs.sling) + "|" + ShowW("skin", Prefs.skin) + "|" + ShowW("weap", Prefs.weap);
             if (key == show.key && show.cub != null) { SetShowVisible(true); return; }
             show.key = key;
             show.cub?.Destroy(); show.mon?.Destroy();
-            float yaw = Mathf.Atan2(show.d.x, show.d.z);
-            show.cc = Fake(false, 3); show.cc.fur = Prefs.fur; show.cc.hat = Prefs.hat; show.cc.scarf = Prefs.scarf; show.cc.acc = Prefs.acc; show.cc.sling = Prefs.sling;
-            show.cc.pos = show.cc.prev = show.p; show.cc.yaw = show.cc.pyaw = yaw;
-            show.mc = Fake(true, 7); show.mc.skin = Prefs.skin; show.mc.weap = Prefs.weap;
-            show.mc.pos = show.mc.prev = show.p - show.d * show.back; show.mc.yaw = show.mc.pyaw = yaw;
+            float yaw = Mathf.Atan2(show.d.x, show.d.z); show.yaw0 = yaw;
+            show.cc = Fake(false, 3); show.cc.fur = ShowW("fur", Prefs.fur); show.cc.hat = Prefs.hat; show.cc.scarf = Prefs.scarf; show.cc.acc = ShowW("acc", Prefs.acc); show.cc.sling = ShowW("sling", Prefs.sling);
+            show.cc.pos = show.cc.prev = show.p; show.cc.yaw = show.cc.pyaw = yaw + show.spin;
+            show.mc = Fake(true, 7); show.mc.skin = ShowW("skin", Prefs.skin); show.mc.weap = ShowW("weap", Prefs.weap);
+            show.mc.pos = show.mc.prev = show.p - show.d * show.back; show.mc.yaw = show.mc.pyaw = yaw + show.spin;
             show.cub = CharView.Make(show.cc); show.mon = CharView.Make(show.mc);
             SetShowVisible(true);
         }
@@ -351,6 +357,25 @@ namespace TDM.Client
         {
             if (!show.on || show.cub == null) return;
             var cc = show.cc; var mc = show.mc;
+            // bản 33: rời tủ đồ thì bỏ đồ mặc thử, mô hình quay dần về hướng cũ; trong tủ đồ kéo ngang (chuột / ngón tay) để xoay 360 độ, thả tay còn trôi nhẹ
+            bool inShop = ui.cur == "shop";
+            if (!inShop)
+            {
+                if (show.tryK != null) { show.tryK = show.tryId = null; BuildShow(); return; }
+                show.drag = false; show.spinV = 0; show.spin = Mathf.DeltaAngle(0, show.spin * Mathf.Rad2Deg) * Mathf.Deg2Rad * Mathf.Exp(-dt * 3f);
+            }
+            else
+            {
+                if (Input.GetMouseButtonDown(0) && ui.ShopDragOk(Input.mousePosition)) { show.drag = true; show.lastX = Input.mousePosition.x; show.spinV = 0; }
+                if (!Input.GetMouseButton(0)) show.drag = false;
+                if (show.drag)
+                {
+                    float dx = Input.mousePosition.x - show.lastX; show.lastX = Input.mousePosition.x;
+                    float ds = dx / Mathf.Max(1, Screen.width) * Mathf.PI * 2.4f; show.spin += ds; show.spinV = dt > 0 ? Mathf.Lerp(show.spinV, ds / dt, 0.5f) : 0;
+                }
+                else { show.spin += show.spinV * dt; show.spinV *= Mathf.Exp(-dt * 3.2f); }
+            }
+            cc.yaw = cc.pyaw = show.yaw0 + show.spin; mc.yaw = mc.pyaw = show.yaw0 + show.spin;
             cc.emoteT -= dt; if (cc.emoteT < -6 - Random.value * 4) cc.emoteT = 2.4f;
             show.roarT -= dt; if (show.roarT <= 0) { show.roarT = 9 + Random.value * 6; if (show.mon.rig != null) show.mon.rig.roarFx = Rigged.ROAR_D; }
             var cp = camera.transform.position; var cubP = Cv.P(cc.pos);
@@ -364,10 +389,17 @@ namespace TDM.Client
             // máy quay
             V3 d = show.d, sd = new V3(d.z, 0, -d.x), P = show.p; V3 T, C;
             V3 mp = mc.pos;
-            if (show.focus == "khi") { T = new V3(P.x, P.y + 0.62f, P.z); C = P + d * 2.3f + sd * 0.9f; C.y = P.y + 0.95f; }
-            else if (show.focus == "quai") { T = new V3(mp.x, mp.y + 1.35f, mp.z); C = mp + d * 4.4f + sd * 1.1f; C.y = mp.y + 1.7f; }
+            // bản 33: tủ đồ nhìn xa hơn (mô hình nhỏ lại, thấy trọn người khi xoay); máy quay không lùi xuyên tường: gặp tường thì đứng trước tường và mở góc rộng hơn
+            float want = 0, fovK = 1;
+            if (show.focus == "khi") { T = new V3(P.x, P.y + 0.85f, P.z); want = 4.1f; C = P + d * want + sd * (want * 0.26f); C.y = P.y + 1.45f; }
+            else if (show.focus == "quai") { T = new V3(mp.x, mp.y + 1.55f, mp.z); want = 6.6f; C = mp + d * want + sd * (want * 0.22f); C.y = mp.y + 2.35f; }
             else { T = P - d * (show.back * 0.35f); T.y = P.y + 0.9f; C = P + d * 3.5f + sd * (-1.4f + Mathf.Sin(time * 0.17f) * 0.9f); C.y = P.y + 1.25f + Mathf.Sin(time * 0.23f) * 0.15f; }
             if (src.ceil > 0) C.y = Mathf.Min(C.y, src.ceil - 0.3f);
+            if (want > 0)
+            {
+                var v = C - T; float len = v.Length;
+                if (len > 0.01f) { var dir = v * (1 / len); float hit = world.RayHit(T, dir, len); if (hit < len) { float nl = Mathf.Max(1.4f, hit - 0.35f); C = T + dir * nl; fovK = Mathf.Min(1.6f, len / nl); } }
+            }
             Vector3 Cu = Cv.P(C), Tu = Cv.P(T);
             // bản 13: ở cửa hàng, đẩy nhân vật sang nửa phải màn hình (bảng đồ nằm nửa trái)
             if (ui.cur == "shop" || ui.cur == "topup")
@@ -378,7 +410,7 @@ namespace TDM.Client
             float k = 1 - Mathf.Exp(-dt * 2.6f);
             show.camP = Vector3.Lerp(show.camP, Cu, k); show.camT = Vector3.Lerp(show.camT, Tu, k);
             camera.transform.position = show.camP; camera.transform.LookAt(show.camT);
-            camera.fieldOfView = 70;
+            camera.fieldOfView = Mathf.Min(100, 2 * Mathf.Atan(Mathf.Tan(35 * Mathf.Deg2Rad) * fovK) * Mathf.Rad2Deg);
         }
 
         // ---------------- mỗi khung hình

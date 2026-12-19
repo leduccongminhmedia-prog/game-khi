@@ -87,11 +87,15 @@ namespace TDM.Client
                 string mn = mt.name.ToLowerInvariant();
                 if (darkFur && (mn.StartsWith("tufts") || mn.StartsWith("fur") || mn.StartsWith("leather"))) { var col = mt.GetVector("_Color"); mt.SetVector("_Color", new Vector4(col.x * 2.6f, col.y * 2.1f, col.z * 1.7f, col.w)); }
             }
-            v.Dress(big, c.infected, big ? (bool?)null : c.hat, big ? (bool?)null : c.scarf);
+            // bản 33: đeo phụ kiện trên đỉnh đầu thì cất mũ thợ mỏ, phụ kiện ở cổ thì cất khăn sao (không đè lên nhau)
+            // bản 33: đeo nhiều phụ kiện (mỗi nhóm một món)
+            var accL = big ? new List<string>() : AccSlots.List(c.acc);
+            bool accHead = accL.Exists(a => AccFit.ACC.TryGetValue(a, out var aa) && aa.slot == 0), accNeck = accL.Exists(a => AccFit.ACC.TryGetValue(a, out var aa) && aa.slot == 2);
+            v.Dress(big, c.infected, big ? (bool?)null : c.hat && !accHead, big ? (bool?)null : c.scarf && !accNeck);
             if (!big && !c.infected && ModelLib.userMonkey == null) { var fi2 = Catalog.Find(Catalog.Fur, c.fur ?? "cocoa"); if (ModelLib.Get("cub-" + fi2.id) == null && ModelLib.Get("cub-ivory") != null) v.TintFur(fi2); }
             foreach (var r in v.view.renderers) v.body.Add(r);
             if (!c.monster || c.infected) v.MakeSling(c.sling);
-            if (!big && ModelLib.userMonkey == null) v.WearAcc(c.acc, m);
+            if (!big && ModelLib.userMonkey == null) foreach (var a in accL) v.WearAcc(a, m);
             v.MakeStars(big ? 3.8f : c.infected ? 2.25f : 1.9f);
             v.MakeXray();
             v.MakeBlob(c.monster ? 2.2f : 1.4f);
@@ -204,7 +208,7 @@ namespace TDM.Client
             }
             sling = Part("slingshot", root.transform, SlingMesh(), VcolMat); sling.SetActive(false);
         }
-        public GameObject acc;
+        public readonly List<GameObject> accs = new List<GameObject>(); bool accShown = true;
         // bản 31: phụ kiện trên khỉ con. Mô hình phụ kiện đã chuẩn hoá (gốc = điểm gắn, bề ngang = 1);
         // điểm gắn và cỡ tính từ số đo đầu / thân của bộ lông ở tư thế nghỉ (AccFit, giống hệt Tools/phu_kien/build_acc.py),
         // rồi gắn vào xương Head hoặc Spine để đi theo dáng.
@@ -233,7 +237,7 @@ namespace TDM.Client
             var lq = (bn.WorldQuat().Inverse * rig.scene.WorldQuat()).Normalized;
             float Sc(M4 m) => Mathf.Sqrt(m.e[0] * m.e[0] + m.e[1] * m.e[1] + m.e[2] * m.e[2]);
             float ls = size * Sc(rig.scene.world) / Mathf.Max(1e-6f, Sc(bn.world));
-            acc = GlbProp.Raw("acc-" + id, tf); if (!acc) return;
+            var acc = GlbProp.Raw("acc-" + id, tf); if (!acc) return; accs.Add(acc);
             acc.transform.localPosition = Cv.P(lp); acc.transform.localRotation = Cv.R(lq); acc.transform.localScale = Vector3.one * ls;
             foreach (var r in acc.GetComponentsInChildren<Renderer>()) body.Add(r);
         }
@@ -407,6 +411,12 @@ namespace TDM.Client
             wallOff += (offW - wallOff) * Mathf.Min(1, dt * 14);
             if (hasWn) { wallNx = wn.x; wallNz = wn.z; hasWallN = true; }
             if (wallOff > 0.002f && hasWallN) { pos.x += wallNx * wallOff; pos.z += wallNz * wallOff; }
+            // bản 33: góc nhìn thứ nhất của quái đang cầm khỉ: vẽ khỉ xa hơn và thấp hơn (trước đây sát máy quay, che nửa màn hình). Chỉ là hình, vị trí thật không đổi
+            if (x.fp && c.grabbedBy != null && c.grabbedBy == x.player)
+            {
+                float hy = c.grabbedBy.yaw, fk = c.grabbedBy.hand2 ? 0.75f : 0.6f;
+                pos.x += Mathf.Sin(hy) * fk; pos.z += Mathf.Cos(hy) * fk; pos.y -= c.grabbedBy.hand2 ? 0.62f : 0.5f;
+            }
             Q rot = Q.AxisY(vyaw);
             // lộn nhào qua đầu quái
             if (c.flipT > 0)
@@ -447,7 +457,7 @@ namespace TDM.Client
             StumpArms();
             // góc nhìn thứ nhất: thu nhỏ đầu của chính mình
             var hb = rig.Bone("Head"); if (hb != null) { if (headS < 0) headS = hb.scale.x; float hs = me && x.fp ? 0.001f : headS; hb.scale = new V3(hs, hs, hs); }
-            if (acc) { bool fpMe = me && x.fp; if (acc.activeSelf == fpMe) acc.SetActive(!fpMe); } // bản 31: góc nhìn thứ nhất thì giấu phụ kiện của mình
+            { bool fpMe = me && x.fp; if (accShown == fpMe) { accShown = !fpMe; foreach (var a in accs) if (a) a.SetActive(!fpMe); } } // bản 31: góc nhìn thứ nhất thì giấu phụ kiện của mình
             if (c.holding != null && c.weap == "saw" && c.monster && !c.infected) { sawT -= dt; if (sawT <= 0) { sawT = 0.9f + Random.value * 0.6f; Sfx.Play("saw", c.pos + new V3(0, 1.5f, 0)); } }
             if (rig.roarFx > 0) rig.roarFx -= dt;
             DashTick(dt, c.dashT > 0 || c.lungeT > 0);
