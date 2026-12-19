@@ -156,6 +156,12 @@ Nút cảm ứng chỉ hiện ở bản điện thoại; bản máy tính vẫn 
 - Nhập mã quà và Mời bạn chuyển vào bảng Hồ sơ. Đăng xuất tài khoản khách sẽ hỏi lại vì sẽ mất tài khoản.
 - Chơi thử offline vẫn ở menu chính.
 
+## Bản 22 (quái mới "Ma Đói")
+- Mặt quái mới "Ma Đói" (Hungry Ghost), dựng từ model Mõm Quỷ: tay dài hơn (cẳng tay +20%, ngón tay dài gần gấp rưỡi), thân gầy và bụng hóp, đầu chúi về trước, răng dài hơn, lông bết có mảng lở và vết máu, ngực nhạt có vệt sườn, da tay và mặt xám tái, mắt xanh bệnh. Màu lông không để đen tuyệt đối nên phòng tối vẫn thấy rõ dáng.
+- Giữ nguyên khung xương 25 xương và số tam giác như Mõm Quỷ (khoảng 40 nghìn) nên tóm, leo, gầm, chém dùng chung. Đã nạp thử bằng trình đọc glb và khung xương của game (dotnet): đọc được, tạo khung, tạo dáng 120 khung không lỗi.
+- Cửa hàng: cấp 7, 900 chuối, có hình biểu tượng riêng; chỉ khác ngoại hình. Bot cũng có thể mang mặt này.
+- Tệp: StreamingAssets/models/monster-gaunt.glb, ui/shop/skin_gaunt.png. Công cụ dựng lại: Tools/ma_doi/make.py (Python + numpy, đọc monster-maw.glb, ghi monster-gaunt.glb).
+
 ## Bản 21 (sửa theo lần thử bản 20)
 - Quái đang cầm khỉ vẫn leo tường: cầm 1 tay leo bằng 80% tốc độ, cầm 2 tay 60%. Đang ra đòn kết liễu thì không leo; đang leo mà cầm khỉ thì không gầm.
 - Quái hết đen thui: lông của Mõm Quỷ và quái đen trong model gần như màu đen tuyệt đối (khoảng 1,5%), nên dưới đèn vẫn đen. Lông Tufts/Fur/Leather của hai mặt quái này được nâng lên nâu sẫm, viền sáng không còn phụ thuộc màu lông. Các mặt quái khác giữ nguyên.

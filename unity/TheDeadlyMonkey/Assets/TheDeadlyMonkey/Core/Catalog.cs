@@ -36,6 +36,7 @@ namespace TDM.Core
             new Item { id = "hollow", name = "Quỷ Rỗng", nameEn = "Hollow", c = 0x1c1a1e, lv = 3, price = 400 },
             new Item { id = "black", name = "Thợ Mỏ đen", nameEn = "Black Miner", c = 0x2b2725, lv = 2, price = 200 }, new Item { id = "umber", name = "Thợ Mỏ nâu", nameEn = "Umber Miner", c = 0x6b3f22, lv = 4, price = 400 },
             new Item { id = "sulfur", name = "Thợ Mỏ lưu huỳnh", nameEn = "Sulfur Miner", c = 0xc9b03a, lv = 6, price = 700 }, new Item { id = "ivory", name = "Thợ Mỏ bạc", nameEn = "Silver Miner", c = 0xddd4c0, lv = 8, price = 1000 },
+            new Item { id = "gaunt", name = "Ma Đói", nameEn = "Hungry Ghost", c = 0x4a3f2c, lv = 7, price = 900 }, // bản 22: dựng từ Mõm Quỷ, tay dài, thân gầy, kinh dị hơn
         };
         public static Item[] Weap =
         {
@@ -78,13 +79,14 @@ namespace TDM.Core
                 case "umber": return en ? "Climbs walls 15% faster" : "Leo tường nhanh hơn 15%";
                 case "sulfur": return en ? "Slingshot stun 35% shorter" : "Bị ná choáng ngắn hơn 35%";
                 case "ivory": return en ? "Grabs from a little further" : "Tóm xa hơn một chút";
+                case "gaunt": return en ? "Looks only: long arms, starved body" : "Chỉ khác ngoại hình: tay dài, thân đói khát";
             }
             return "";
         }
         public static Item Find(Item[] list, string id) { foreach (var i in list) if (i.id == id) return i; return list[0]; }
         public static bool Has(Item[] list, string id) { foreach (var i in list) if (i.id == id) return true; return false; }
         public static readonly string[] BotFur = { "cocoa", "black", "honey", "ivory", "lagoon", "cocoa", "honey", "black", "lagoon", "ivory", "cocoa" };
-        public static readonly string[] BotSkins = { "maw", "maw", "hollow", "hollow", "black", "umber", "sulfur", "ivory" };
+        public static readonly string[] BotSkins = { "maw", "maw", "hollow", "hollow", "black", "umber", "sulfur", "ivory", "gaunt" };
         public static readonly string[] BotWeaps = { "saw", "saw", "cleaver", "cleaver", "talons" };
     }
 }
