@@ -323,10 +323,10 @@ namespace TDM.Client
                 if (v != null) { votes.TryGetValue(v, out int n); votes[v] = n + 1; } if (id == Net.MyId) myVote = v;
                 var r = Img(rPlayers, id == Net.MyId ? new Color(0.7f, 0.08f, 0.1f, 0.3f) : Theme.Card2, RoundS, "p"); HList(r, 6, 6); LE(r, -1, 48);
                 string ttl = Json.S(p.GetValueOrDefault("title"));
-                string tag = (id == host ? "★ " : "") + name + (ttl != null ? "  <size=14><color=#e8b84a>« " + ttl + " »</color></size>" : "") + (VoiceSpeaking(id) ? "  🔊" : "") + (mutes.Contains(id) ? (I18n.En ? "  (muted)" : "  (đã tắt tiếng)") : "");
+                string tag = (id == host ? "<color=#ffd23a>" + L("[Chủ] ", "[Host] ") + "</color>" : "") + name + (ttl != null ? "  <size=14><color=#e8b84a>« " + ttl + " »</color></size>" : "") + (VoiceSpeaking(id) ? "  " + L("(đang nói)", "(talking)") : "") + (mutes.Contains(id) ? (I18n.En ? "  (muted)" : "  (đã tắt tiếng)") : "");
                 var t = Txt(r.transform, tag, 18, id == Net.MyId ? Theme.Gold : Theme.Ink, TextAnchor.MiddleLeft, true, "n", false); LE(t, -1, 38, 1);
                 if (v != null) { var vt = Txt(r.transform, T(Catalog.Mode(v).name), 14, Theme.Mut, TextAnchor.MiddleRight, false, "v", false); LE(vt, 90, 38); }
-                if (id != Net.MyId) Btn(r.transform, "⋯", () => PersonMenu(id, name), "sec", 18, 44, 36, false);
+                if (id != Net.MyId) Btn(r.transform, "...", () => PersonMenu(id, name), "sec", 18, 44, 36, false);
             }
             foreach (var m in Catalog.Modes)
             {
@@ -441,7 +441,7 @@ namespace TDM.Client
             if (Json.IsInt(m.GetValueOrDefault("qi"))) { int qi = Json.I(m["qi"]); if (qi >= 0 && qi < Proto.QUICK.Length) text = I18n.En ? Proto.QUICK_EN[qi] : Proto.QUICK[qi]; }
             if (Json.B(m.GetValueOrDefault("sys"))) return "<color=#a59a86><i>" + Esc(T(text)) + "</i></color>";
             string who = Esc(Json.S(m.GetValueOrDefault("name")));
-            return (Json.B(m.GetValueOrDefault("ghost")) ? "<color=#8a8a8a>👻 " : "<color=#ffd23a>") + who + ":</color> " + Esc(text);
+            return (Json.B(m.GetValueOrDefault("ghost")) ? "<color=#8a8a8a>" : "<color=#ffd23a>") + who + ":</color> " + Esc(text);
         }
         void RenderChat()
         {
@@ -504,9 +504,9 @@ namespace TDM.Client
             {
                 voiceT = 0.15f; // ai đang nói: 6–7 lần mỗi giây là đủ, không dựng chuỗi mỗi khung
                 var sb = voiceSb; sb.Clear();
-                if (Voice.Talking) sb.Append(T("🎙 Bạn đang nói").Replace("🎙 ", "● ")).Append('\n');
+                if (Voice.Talking) sb.Append(L("• Bạn đang nói", "• You are talking")).Append('\n');
                 var players = room != null ? Json.A(room.GetValueOrDefault("players")) : null;
-                if (players != null) foreach (var o in players) { var p = o as JObj; if (p != null && Voice.Speaking(Id(p))) sb.Append("♪ ").Append(Json.S(p.GetValueOrDefault("name"))).Append('\n'); }
+                if (players != null) foreach (var o in players) { var p = o as JObj; if (p != null && Voice.Speaking(Id(p))) sb.Append("• ").Append(Json.S(p.GetValueOrDefault("name"))).Append('\n'); }
                 if (sb.Length != 0 || gVoice.text.Length != 0) Set(gVoice, sb.ToString());
             }
             TickToasts(dt);

@@ -67,7 +67,7 @@ namespace TDM.Core
             if (best == null) return false;
             best.by = c.id; best.rest = false; best.v = V3.Zero; c.limb = best.id + 1; c.grabCd = 0.4f;
             Sfx("grab", best.p); Push(new Ev("bodyPick") { id = c.id, s = best.id });
-            if (c.isPlayer) Banner(c.id, best.kind == 0 ? "ĐANG CẦM XÁC: THẢ ĐỂ ĐẶT XUỐNG, TẤN CÔNG ĐỂ NÉM" : "ĐANG CẦM CÁNH TAY: THẢ ĐỂ ĐẶT XUỐNG, TẤN CÔNG ĐỂ NÉM");
+            if (c.isPlayer) Banner(c.id, best.kind == 0 ? "ĐANG CẦM XÁC" : "ĐANG CẦM CÁNH TAY");
             return true;
         }
         // thả (throwIt = false: đặt xuống trước mặt) hoặc ném theo hướng nhìn

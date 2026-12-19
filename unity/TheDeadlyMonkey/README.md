@@ -156,6 +156,17 @@ Nút cảm ứng chỉ hiện ở bản điện thoại; bản máy tính vẫn 
 - Nhập mã quà và Mời bạn chuyển vào bảng Hồ sơ. Đăng xuất tài khoản khách sẽ hỏi lại vì sẽ mất tài khoản.
 - Chơi thử offline vẫn ở menu chính.
 
+## Bản 25 (kiểm tra lại toàn bộ, không thêm tính năng)
+
+Đã sửa:
+- Ký hiệu không có trong font chữ (▲ ✓ ★ ☀ ☁ ✚) hiện thành ô vuông: dùng font DejaVu cho ký hiệu; emoji (🔊 👻 ⚠ ⚡ ♪ ⋯) trong phòng chờ, danh sách người chơi, biển trạm điện được thay bằng chữ; tên người chơi lọc hết emoji.
+- Chữ còn nói "phím" trên điện thoại: hướng dẫn nhặt xác, nhãn điệu bộ trong cửa hàng, thông báo điệu bộ.
+- Bản tiếng Anh thiếu 12 dòng thông báo trong ván (cầm xác, băng bó, thả khỉ…), sót câu cũ về "dứt tay".
+- Cài đặt iOS: khai chạy toàn màn hình (iPad chỉ màn ngang mà không khai thì App Store từ chối), ẩn thanh trạng thái; số bản 0.25 / mã 25. Các mục cài đặt chỉ có ở Unity 6 được đặt an toàn để Unity khác bản không báo lỗi cả thư mục Editor.
+
+Đã chạy: quét code bị chú thích che (0), lõi luật (ALL OK), thử 33 nút chạm (33/33), kiểm tra 18 nút đi tới lệnh, bố cục nút 16:9–21:9 (0 chồng), máy chủ: admin, khách, quên mật khẩu, xoá tài khoản, chống spam, nhiệm vụ, quà ngày, mã quà, giới thiệu bạn, cửa hàng, gói khởi đầu (giữ chỗ), web admin, bảo trì, chọn vai, phòng riêng, xếp hạng (0 lỗi trong nhật ký máy chủ).
+Chưa kiểm được nếu không có Unity hay điện thoại: hình hiển thị thật, cảm giác chạm, FPS thật, build APK/iOS thật.
+
 ## Bản 24 (bỏ dứt tay, nhặt xác, sửa nút chạm, tối ưu điện thoại, màn Nạp chuối mới)
 - Bỏ hẳn dứt tay: không còn nút Nhổ tay / XÉ, phím G, đổi cầm 1 tay / 2 tay; khỉ không bao giờ mất tay. Băng gạc giờ hồi một nửa thể lực. Thoát khỏi tay quái thì hụt hơi và choáng 3,5 giây.
 - Khỉ bị giết để lại xác nguyên vẹn (và 1–2 cánh tay văng ra nếu không bật Giảm máu me). Quái bấm Tóm để nhặt xác / cánh tay, Thả để đặt xuống, Tấn công để ném. Máy chủ giữ vị trí, vật lý (rơi, nảy, trượt, nằm yên), tối đa 14 vật trên map. Bóp nát trên tay thì quái cầm luôn xác. Chơi online gửi trong gói "bd"; xác quái đang cầm sau tường không gửi cho khỉ (không lộ vị trí). PROTO lên 16.

@@ -17,7 +17,7 @@ namespace TDM.Client
         readonly Dictionary<string, RectTransform> scr = new Dictionary<string, RectTransform>();
         readonly Dictionary<RectTransform, RectTransform> scrIn = new Dictionary<RectTransform, RectTransform>();
         public string cur; public string from = "menu";
-        public const string Version = "Bản Unity 24";
+        public const string Version = "Bản Unity 25";
 
         public static Ui Me;
         public Ui(GameRunner r)
@@ -376,7 +376,9 @@ namespace TDM.Client
         public static string Short(string s, int n) => string.IsNullOrEmpty(s) || s.Length <= n ? s : s.Substring(0, n - 1).TrimEnd() + "…";
         public static string Mmss(float s) { int t = Mathf.Max(0, Mathf.FloorToInt(s)); return (t / 60) + ":" + (t % 60).ToString("00"); }
         // phông DejaVu không có hình emoji: đổi 🍌 thành chữ
-        public static string StripEmoji(string s) => s == null ? s : s.Replace("🍌", I18n.En ? "bananas" : "chuối").Replace("🎯", "").Replace("🤚", "").Replace("💨", "").Replace("📢", "");
+        public static string StripEmoji(string s) => s == null ? s : NoAstral(s.Replace("🍌", I18n.En ? "bananas" : "chuối"));
+        // bản 25: bỏ mọi biểu tượng emoji (ký tự ngoài mặt phẳng cơ bản): không phông nào trong game có, máy hiện ô vuông
+        static string NoAstral(string s) { bool any = false; foreach (var ch in s) if (char.IsSurrogate(ch)) { any = true; break; } if (!any) return s; var sb = new System.Text.StringBuilder(s.Length); for (int i = 0; i < s.Length; i++) { if (char.IsHighSurrogate(s[i])) { i++; if (i + 1 < s.Length && s[i + 1] == ' ') i++; continue; } if (char.IsSurrogate(s[i])) continue; sb.Append(s[i]); } return sb.ToString().Trim(); }
         // ---------------- màn chờ tải
         Text loadT;
         void BuildLoad()

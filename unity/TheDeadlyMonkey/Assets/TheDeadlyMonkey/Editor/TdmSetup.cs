@@ -53,12 +53,16 @@ namespace TDM.EditorTools
         const string AppId = "com.thang.thedeadlymonkey";
         static void Mobile()
         {
-            PlayerSettings.bundleVersion = "0.24";
-            PlayerSettings.Android.bundleVersionCode = 24;
-            PlayerSettings.iOS.buildNumber = "24";
+            PlayerSettings.bundleVersion = "0.25";
+            PlayerSettings.Android.bundleVersionCode = 25;
+            PlayerSettings.iOS.buildNumber = "25";
             // bản 24: ảnh trong gói Android nén ASTC (máy Android 8+ đời mới đều đọc được), khung hình đều hơn
-            EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
-            PlayerSettings.Android.optimizedFramePacing = true;
+            // bản 25: đặt qua tên thuộc tính để bản Unity nào thiếu một mục cũng không làm hỏng biên dịch cả thư mục Editor
+            SetProp(typeof(EditorUserBuildSettings), "androidBuildSubtarget", "ASTC");
+            SetProp(typeof(PlayerSettings.Android), "optimizedFramePacing", true);
+            // iPad chỉ màn ngang thì phải khai "chạy toàn màn hình" (không chia đôi màn hình), không thì App Store từ chối; ẩn thanh trạng thái
+            SetProp(typeof(PlayerSettings.iOS), "requiresFullScreen", true);
+            SetProp(typeof(PlayerSettings), "statusBarHidden", true);
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AppId);
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, AppId);
             // chỉ màn ngang
@@ -76,6 +80,13 @@ namespace TDM.EditorTools
             // biểu tượng app từ logo của bạn
             var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/TheDeadlyMonkey/Icons/app_icon.png");
             if (icon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
+        }
+
+        static void SetProp(System.Type t, string name, object v)
+        {
+            var p = t.GetProperty(name, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+            if (p == null || !p.CanWrite) { Debug.Log("The Deadly Monkey: bản Unity này không có " + t.Name + "." + name + ", bỏ qua."); return; }
+            try { p.SetValue(null, v is string s && p.PropertyType.IsEnum ? System.Enum.Parse(p.PropertyType, s) : v); } catch (System.Exception e) { Debug.LogWarning(name + ": " + e.Message); }
         }
 
         [MenuItem("The Deadly Monkey/Build bản Android (APK)")]

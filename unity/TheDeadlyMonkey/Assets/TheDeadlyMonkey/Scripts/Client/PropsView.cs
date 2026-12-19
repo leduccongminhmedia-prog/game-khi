@@ -175,7 +175,7 @@ namespace TDM.Client
                 var bar = Part("bar", g.transform, barM2, barMat, Cv.P(0, 1.0f, 0.31f)); bar.transform.localScale = new Vector3(0.001f, 1, 1);
                 bool brk = G.mode == "song"; // chế độ Sống sót: cầu dao (bật để cửa thoát mở sớm hơn)
                 if (brk) { var lv = Part("lever", g.transform, BoxM(0.12f, 0.5f, 0.12f, Color.white), stripe, Cv.P(0.3f, 1.2f, 0.35f)); lv.transform.localRotation = Quaternion.Euler(-30, 0, 0); }
-                var ic = Label(brk ? UiKit.L("CẦU DAO", "BREAKER") : UiKit.L("⚡ TRẠM ĐIỆN", "⚡ POWER"), Cv.Hex(brk ? 0x58c8ff : 0xffd23a), g.transform, new Vector3(0, 2.2f, 0), 1.6f, 0.4f);
+                var ic = Label(brk ? UiKit.L("CẦU DAO", "BREAKER") : UiKit.L("TRẠM ĐIỆN", "POWER"), Cv.Hex(brk ? 0x58c8ff : 0xffd23a), g.transform, new Vector3(0, 2.2f, 0), 1.6f, 0.4f);
                 ic.AddComponent<Billboard>();
                 stations.Add(new Station { bar = bar.transform, light = li.GetComponent<Renderer>(), icon = ic });
             }

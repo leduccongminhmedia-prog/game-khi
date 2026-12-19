@@ -454,10 +454,10 @@ namespace TDM.Client
                 // bản 15: món mở bằng quảng cáo có thưởng (bản điện thoại): hiện số lượt đã xem
                 bool adIt = f.ads > 0 && !have && f.award == null; int adSeen = adIt ? AdSeen(kind, id) : 0;
                 string adSub = L("Xem QC " + adSeen + "/" + f.ads, "Ads " + adSeen + "/" + f.ads) + (f.price > 0 ? L(" hoặc " + f.price + " chuối", " or " + f.price + " bananas") : "");
-                string sub = on ? L("Đang mặc", "Wearing") : have ? (kind == "emo" ? L("Đã có · phím " + (Catalog.EmoteIndex(id) + 1), "Owned · key " + (Catalog.EmoteIndex(id) + 1)) : L("Mặc", "Wear")) : f.gift != null ? L("Quà tặng", "Gift") : f.award != null ? L("Quà mùa: hạng " + TierName(f.award), "Season reward: " + TierName(f.award)) : adIt && AdsHere ? adSub : L(f.price + " chuối", f.price + " bananas");
+                string sub = on ? L("Đang mặc", "Wearing") : have ? (kind == "emo" ? (Platform.Touch ? L("Đã có", "Owned") : L("Đã có · phím " + (Catalog.EmoteIndex(id) + 1), "Owned · key " + (Catalog.EmoteIndex(id) + 1))) : L("Mặc", "Wear")) : f.gift != null ? L("Quà tặng", "Gift") : f.award != null ? L("Quà mùa: hạng " + TierName(f.award), "Season reward: " + TierName(f.award)) : adIt && AdsHere ? adSub : L(f.price + " chuối", f.price + " bananas");
                 ShopCard(Pic(pic), nm, sub, on, Cv.Hex((int)f.c), () =>
                 {
-                    if (have && kind == "emo") { int ei = Catalog.EmoteIndex(id); Toast(L("Trong ván bấm phím " + (ei + 1) + (ei == 0 ? " hoặc Q" : "") + " để dùng. Điện thoại: bấm nút Vẫy tay liên tục để đổi biểu cảm.", "In a round press " + (ei + 1) + (ei == 0 ? " or Q" : "") + ". On phones, tap the Wave button repeatedly to cycle emotes.")); return; }
+                    if (have && kind == "emo") { int ei = Catalog.EmoteIndex(id); Toast(Platform.Touch ? L("Trong ván bấm nút Vẫy tay liên tục để đổi qua các biểu cảm đã có.", "In a round, tap the Wave button repeatedly to cycle your emotes.") : L("Trong ván bấm phím " + (ei + 1) + (ei == 0 ? " hoặc Q" : "") + " để dùng.", "In a round press " + (ei + 1) + (ei == 0 ? " or Q" : "") + ".")); return; }
                     if (have) { SetWear(kind, id); R.PushSaveSoon(); RenderShop(); return; }
                     if (f.gift != null) { Toast(Shop.Why(kind, id, Prefs.owned, lv, Prefs.bal, I18n.En)); return; }
                     if (adIt && AdsHere && Net.LoggedIn)
@@ -490,7 +490,7 @@ namespace TDM.Client
             if (!string.IsNullOrEmpty(perk))
             {
                 var pb = Img(d.transform, new Color(0.05f, 0.03f, 0.02f, 0.82f), Round, "perk"); At(pb.rectTransform, 0.5f, 0, 214, 30, 0, 84); pb.raycastTarget = false;
-                var pt = HeadTxt(pb.transform, "★ " + perk, 15, Cv.Hex(0xffb35a)); Fill(pt.rectTransform, 4, 0, 4, 0);
+                var pt = HeadTxt(pb.transform, "• " + perk, 15, Cv.Hex(0xffb35a)); Fill(pt.rectTransform, 4, 0, 4, 0);
             }
             if (locked)
             {

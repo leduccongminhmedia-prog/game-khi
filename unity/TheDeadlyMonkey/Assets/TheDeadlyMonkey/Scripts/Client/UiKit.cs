@@ -90,6 +90,7 @@ namespace TDM.Client
         static Font Load(params string[] names) { foreach (var n in names) { var x = Resources.Load<Font>("fonts/" + n); if (x) return x; } return null; }
         public static Font F => f ? f : (f = Load("Barlow-Medium", "DejaVuSans") ?? Font.CreateDynamicFontFromOSFont("Arial", 16));
         public static Font FB => fb ? fb : (fb = Load("Barlow-Bold", "DejaVuSans-Bold") ?? F);
+        static Font fs; public static Font FSym => fs ? fs : (fs = Load("DejaVuSans-Bold", "DejaVuSans") ?? FB); // bản 25: ▲ ▼ ► ★ ✓: Barlow / Saira / Anton không có các ký hiệu này
         public static Font FDisp => fd ? fd : (fd = Load("SairaStencilOne-Regular") ?? FB);
         public static string T(string s) => I18n.T(s);
         public static string L(string vi, string en) => I18n.En ? en : vi; // chữ có số ghép vào, không qua từ điển

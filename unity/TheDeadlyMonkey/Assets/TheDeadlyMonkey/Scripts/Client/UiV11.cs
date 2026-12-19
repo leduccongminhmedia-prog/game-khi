@@ -33,7 +33,7 @@ namespace TDM.Client
         void BuildHud11(RectTransform hc)
         {
             pings.Clear();
-            cItem = MkChip("", L("vật phẩm", "item"), Platform.Touch ? null : "Z", 130);
+            cItem = MkChip("", L("vật phẩm", "item"), Platform.Touch ? null : "Z", 130); cItem.main.font = FSym; // bản 25: ☀ ☁ ✚ chỉ phông DejaVu có
             // bản 19: loá mắt kiểu ánh đèn chiếu thẳng: giữa trắng loá, mép tối dần, vệt sáng ngang, mờ đi êm (không còn tấm trắng phẳng)
             hWhite = Img(hud, new Color(1, 0.98f, 0.92f, 0), GlareSprite(), "white"); Fill(hWhite.rectTransform, -300, -300, -300, -300); hWhite.raycastTarget = false;
             hStreak = Img(hud, new Color(1, 0.97f, 0.88f, 0), FadeC, "streak"); At(hStreak.rectTransform, 0.5f, 0.5f, 2600, 46); hStreak.raycastTarget = false;
@@ -75,7 +75,7 @@ namespace TDM.Client
                 var rt = (RectTransform)tagsRoot; RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, sp, null, out var lp);
                 k.t.rectTransform.anchorMin = k.t.rectTransform.anchorMax = new Vector2(0.5f, 0.5f); k.t.rectTransform.anchoredPosition = lp;
                 float d = Vector3.Distance(cm.transform.position, wp), left = k.until - now;
-                k.t.text = (k.seen ? "⚠ " : "? ") + L("Quái", "Monster") + " " + Mathf.RoundToInt(d) + " m";
+                k.t.text = (k.seen ? "! " : "? ") + L("Quái", "Monster") + " " + Mathf.RoundToInt(d) + " m";
                 var col = k.t.color; col.a = Mathf.Clamp01(left / 1.2f) * (0.75f + 0.25f * Mathf.Sin(now * 9)); k.t.color = col;
             }
             // mất mạng giữa ván online: máy tự nối lại, ván vẫn chạy trên máy chủ (bot giữ chỗ)

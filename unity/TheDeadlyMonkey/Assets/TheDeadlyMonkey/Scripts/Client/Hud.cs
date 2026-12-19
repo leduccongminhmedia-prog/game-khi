@@ -69,7 +69,7 @@ namespace TDM.Client
             hObj = Txt(hc, "", 21, Cv.Hex(0xE6E1D3), TextAnchor.MiddleCenter, false, "obj", false); At(hObj.rectTransform, 0.5f, 1, touch ? 476 : 960, touch ? 44 : 52, 0, touch ? -84 : -114); hObj.resizeTextForBestFit = true; hObj.resizeTextMinSize = 16; hObj.resizeTextMaxSize = 24; Outline(hObj, 1.5f); hObj.font = FHead; hObj.fontSize = 24;
             // mũi tên cửa thoát
             hArrow = New("arrow", hc); At(hArrow, 0.5f, 1, 300, 90, 0, touch ? -136 : -170);
-            var arT = Txt(hArrow, "▲", 48, Theme.Green, TextAnchor.MiddleCenter, true, "i", false); At(arT.rectTransform, 0.5f, 1, 60, 60, 0, 0, 0.5f, 0.5f); arT.rectTransform.anchoredPosition = new Vector2(0, -30); Outline(arT, 2); arrowTxt = arT;
+            var arT = Txt(hArrow, "▲", 48, Theme.Green, TextAnchor.MiddleCenter, true, "i", false); arT.font = FSym; At(arT.rectTransform, 0.5f, 1, 60, 60, 0, 0, 0.5f, 0.5f); arT.rectTransform.anchoredPosition = new Vector2(0, -30); Outline(arT, 2); arrowTxt = arT;
             hArrowT = Txt(hArrow, "", 20, Theme.Green, TextAnchor.MiddleCenter, true, "t", false); At(hArrowT.rectTransform, 0.5f, 0, 300, 28, 0, 0); Outline(hArrowT, 2);
             // danh sách người chơi
             // bản 16: điện thoại đặt bảng người chơi bên trái dưới bản đồ nhỏ và thu gọn sẵn (chạm tiêu đề để mở),
@@ -83,7 +83,7 @@ namespace TDM.Client
             hList = New("rows", lw.transform); VList(hList, 2); LE(hList, -1, -1);
             if (touch)
             {
-                listArrow = Txt(lh, "▼", 16, Theme.Gold, TextAnchor.MiddleRight, true, "ar", false); LE(listArrow, 24, 24);
+                listArrow = Txt(lh, "▼", 16, Theme.Gold, TextAnchor.MiddleRight, true, "ar", false); listArrow.font = FSym; LE(listArrow, 24, 24);
                 lw.raycastTarget = true; var lb = lw.gameObject.AddComponent<Button>(); lb.transition = Selectable.Transition.None;
                 lb.onClick.AddListener(() => { listOpen = !listOpen; Show(hList, listOpen); listArrow.text = listOpen ? "▲" : "▼"; });
                 listOpen = false; Show(hList, false);
@@ -96,7 +96,7 @@ namespace TDM.Client
             hCross = Img(hc, new Color(1, 1, 1, 0.85f), Circle, "cross"); At(hCross.rectTransform, 0.5f, 0.5f, 7, 7);
             var ol = hCross.gameObject.AddComponent<Outline>(); ol.effectColor = new Color(0, 0, 0, 0.7f);
             // dấu nhỏ dưới tâm khi đang cầm khỉ: ▼ đập sàn, ▲ bóp nát, ► ném (không có bảng chữ)
-            hKillIc = Txt(hc, "", 26, Theme.Ink, TextAnchor.MiddleCenter, true, "killic", false); At(hKillIc.rectTransform, 0.5f, 0.5f, 60, 34, 0, -34); Outline(hKillIc, 2);
+            hKillIc = Txt(hc, "", 26, Theme.Ink, TextAnchor.MiddleCenter, true, "killic", false); hKillIc.font = FSym; At(hKillIc.rectTransform, 0.5f, 0.5f, 60, 34, 0, -34); Outline(hKillIc, 2);
             hBanner = Txt(hc, "", 46, Theme.Gold, TextAnchor.MiddleCenter, true, "banner", false); At(hBanner.rectTransform, 0.5f, 0.5f, touch ? 680 : 1500, 64, 0, touch ? 90 : 190); Outline(hBanner, 3);
             hBanner.resizeTextForBestFit = true; hBanner.resizeTextMinSize = 22; hBanner.resizeTextMaxSize = touch ? 40 : 46; // bản 20: chữ dài tự nhỏ lại, không tràn
             hPrompt = Txt(hc, "", 22, Theme.Ink, TextAnchor.MiddleCenter, true, "prompt", false); At(hPrompt.rectTransform, 0.5f, 0, touch ? 380 : 1300, 40, 0, touch ? 130 : 170); hPrompt.resizeTextForBestFit = true; hPrompt.resizeTextMinSize = 16; hPrompt.resizeTextMaxSize = 22; Outline(hPrompt, 2);

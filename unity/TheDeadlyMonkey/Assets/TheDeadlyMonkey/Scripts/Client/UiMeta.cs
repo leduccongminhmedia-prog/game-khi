@@ -88,8 +88,8 @@ namespace TDM.Client
                     bool done = claimed ? d <= streak : d < next, today = !claimed && d == next;
                     var cell = Img(g, today ? new Color(0.6f, 0.15f, 0.1f, 0.95f) : done ? new Color(0.15f, 0.35f, 0.15f, 0.9f) : Theme.Card2, RoundS, "d"); LE(cell, 70, 100); VList(cell, 0, 4, TextAnchor.MiddleCenter);
                     var dl = Txt(cell.transform, L("Ngày ", "Day ") + d, 14, Theme.Mut, TextAnchor.MiddleCenter, false, "l", false); LE(dl, -1, 22);
-                    var v = Txt(cell.transform, d == 7 ? "★" : (rw != null && d - 1 < rw.Count ? Json.I(rw[d - 1]).ToString() : ""), d == 7 ? 32 : 24, Theme.Gold, TextAnchor.MiddleCenter, true, "v", false); LE(v, -1, 40);
-                    var s = Txt(cell.transform, done ? "✓" : "", 18, Theme.Green, TextAnchor.MiddleCenter, true, "s", false); LE(s, -1, 24);
+                    var v = Txt(cell.transform, d == 7 ? "★" : (rw != null && d - 1 < rw.Count ? Json.I(rw[d - 1]).ToString() : ""), d == 7 ? 32 : 24, Theme.Gold, TextAnchor.MiddleCenter, true, "v", false); if (d == 7) v.font = FSym; LE(v, -1, 40);
+                    var s = Txt(cell.transform, done ? "✓" : "", 18, Theme.Green, TextAnchor.MiddleCenter, true, "s", false); s.font = FSym; LE(s, -1, 24);
                 }
                 var br = Row(p, 56); var sp = New("sp", br); LE(sp, -1, -1, 1);
                 Btn(br, "Đóng", CloseModal, "sec", 20, 140, 52);
