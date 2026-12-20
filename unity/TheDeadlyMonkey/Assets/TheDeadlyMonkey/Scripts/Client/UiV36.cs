@@ -52,7 +52,7 @@ namespace TDM.Client
             for (int i = 0; i < 3; i++) { var sc = Img(nameBox, new Color(0.78f, 0.1f, 0.08f, 0.85f), null, "scratch"); var r = sc.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f); r.sizeDelta = new Vector2(420 - i * 60, 5); r.anchoredPosition = new Vector2(30 + i * 14, -6 + i * 13); r.localRotation = Quaternion.Euler(0, 0, 14); }
             offHeroName = Txt(nameBox, "", 92, KInk, TextAnchor.MiddleCenter, true, "name", false); offHeroName.font = FHead; Fill(offHeroName.rectTransform);
             var ns = offHeroName.gameObject.AddComponent<Shadow>(); ns.effectColor = new Color(0, 0, 0, 0.85f); ns.effectDistance = new Vector2(3, -4);
-            offHeroDesc = Txt(side, "", 24, KInk, TextAnchor.UpperCenter, false, "desc", false); LE(offHeroDesc, 600, 70); Outline(offHeroDesc, 2, 0.9f);
+            offHeroDesc = Txt(side, "", 24, KInk, TextAnchor.UpperCenter, false, "desc", false); LE(offHeroDesc, 600, 96); offHeroDesc.resizeTextForBestFit = true; offHeroDesc.resizeTextMinSize = 17; offHeroDesc.resizeTextMaxSize = 24; offHeroDesc.verticalOverflow = VerticalWrapMode.Truncate; Outline(offHeroDesc, 2, 0.9f);
             var gap = New("gap", side); LE(gap, 10, 18);
             var act = UiArt.Get("offline/action.png");
             var go = Img(side, act ? Color.white : Theme.Gold, act ? act : RoundS, "start", true); if (act) { go.type = Image.Type.Sliced; go.pixelsPerUnitMultiplier = act.rect.height / 104f; } LE(go, 600, 104);

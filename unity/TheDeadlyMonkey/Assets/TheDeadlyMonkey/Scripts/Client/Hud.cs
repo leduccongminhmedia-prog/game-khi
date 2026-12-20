@@ -75,7 +75,7 @@ namespace TDM.Client
             // bản 16: điện thoại đặt bảng người chơi bên trái dưới bản đồ nhỏ và thu gọn sẵn (chạm tiêu đề để mở),
             // không còn đè lên các nút Nói / Chat / Vẫy tay / Góc nhìn / Tạm dừng / Lướt ở góc phải.
             var lw = Glass(hc, "list");
-            if (touch) At(lw.rectTransform, 0, 1, 260, 10, 18, -236); // bản 38: thấp hơn, hẹp hơn để không đè dòng nhiệm vụ else At(lw.rectTransform, 1, 1, 300, 10, -18, -18);
+            if (touch) At(lw.rectTransform, 0, 1, 260, 10, 18, -236); else At(lw.rectTransform, 1, 1, 300, 10, -18, -18); // bản 38: điện thoại thấp hơn, hẹp hơn để không đè dòng nhiệm vụ
             VList(lw, 3, 12); Fit(lw);
             var lh = New("lh", lw.transform); HList(lh, 6); LE(lh, -1, 26);
             var lt = Txt(lh, "NGƯỜI CHƠI", 16, Theme.Gold, TextAnchor.MiddleLeft, true); LE(lt, -1, 24, 1);
@@ -90,7 +90,7 @@ namespace TDM.Client
             }
             // bản đồ nhỏ góc trái trên, tin tức ngay dưới
             BuildMinimap(hc);
-            hFeed = New("feed", hc); At(hFeed, 0, 1, touch ? 360 : 560, 300, 18, touch ? -290 : -18 - MAP - 14); VList(hFeed, 4, 0, TextAnchor.UpperLeft);
+            hFeed = New("feed", hc); At(hFeed, 0, 1, touch ? 360 : 560, 300, 18, touch ? -312 : -18 - MAP - 14); VList(hFeed, 8, 0, TextAnchor.UpperLeft); // bản 38: dòng cách xa hơn, điện thoại thấp hơn bảng người chơi
             if (touch) lw.transform.SetAsLastSibling();
             // giữa màn hình
             hCross = Img(hc, new Color(1, 1, 1, 0.85f), Circle, "cross"); At(hCross.rectTransform, 0.5f, 0.5f, 7, 7);
@@ -134,7 +134,7 @@ namespace TDM.Client
         public void Feed(string text, string cls)
         {
             var c = cls == "bad" ? Cv.Hex(0xff6a5a) : cls == "good" ? Cv.Hex(0x7be08c) : cls == "kill" ? Cv.Hex(0xff4a32) : Theme.Ink;
-            var t = Txt(hFeed, StripEmoji(T(text)), 18, c, TextAnchor.MiddleLeft, true, "f", false); Outline(t, 1.5f); LE(t, Platform.Touch ? 360 : 620, -1); t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            var t = Txt(hFeed, StripEmoji(T(text)), 18, c, TextAnchor.MiddleLeft, true, "f", false); Outline(t, 1.5f); LE(t, Platform.Touch ? 360 : 560, -1); t.horizontalOverflow = HorizontalWrapMode.Wrap; t.lineSpacing = 1.15f;
             feed.Add((t, now + 5f));
             while (feed.Count > (Platform.Touch ? 2 : 3)) // bản 16: tối đa 3 dòng cho đỡ rối (bản 23: điện thoại 2 dòng)
                  { if (feed[0].t) Object.Destroy(feed[0].t.gameObject); feed.RemoveAt(0); }
@@ -331,7 +331,7 @@ namespace TDM.Client
             for (int i = 0; i < tags.Count; i++)
             {
                 var t = tags[i]; Char c = i < G.chars.Count ? G.chars[i] : null;
-                bool ok = show && c != null && c.alive && !c.escaped && c != me && (Cv.P(c.pos) - camP).sqrMagnitude < 32 * 32;
+                bool ok = show && c != null && c.alive && !c.escaped && c != me && (Cv.P(c.pos) - camP).sqrMagnitude < (c.monster && !c.infected ? 18 * 18 : 32 * 32); // bản 38: tên quái chỉ hiện khi ở gần (xa đã có chỉ báo khoảng cách)
                 if (ok)
                 {
                     float top = c.monster && !c.infected ? 2.75f : c.infected ? 1.75f : 1.62f;

@@ -448,7 +448,7 @@ namespace TDM.Client
             }
             var sv = New("scroll", p.transform); LE(sv, -1, -1, -1, 1);
             shList = Scroll(sv, out _); Fill((RectTransform)shList.parent);
-            var g = shList.gameObject.AddComponent<GridLayoutGroup>(); g.cellSize = new Vector2(196, 214); // bản 38: ô thấp hơn, thấy trọn 2 hàng không phải cuộn g.spacing = new Vector2(12, 12); g.padding = new RectOffset(4, 4, 4, 4);
+            var g = shList.gameObject.AddComponent<GridLayoutGroup>(); g.cellSize = new Vector2(196, 214); g.spacing = new Vector2(12, 12); g.padding = new RectOffset(4, 4, 4, 4); g.childAlignment = TextAnchor.UpperCenter; // bản 38: ô thấp hơn; lưới căn giữa, không để trống một bên
             Fit(shList);
             // bản 33: thanh chi tiết món đang chọn ở dưới bảng: ảnh, tên, giá hoặc trạng thái và nút Mua ngay tại chỗ (không bật hộp thông báo)
             var row = New("btns", p.transform); HList(row, 12, 0, TextAnchor.MiddleLeft); LE(row, -1, 116);
@@ -688,9 +688,9 @@ namespace TDM.Client
             else if (on) { var o = d.gameObject.AddComponent<UnityEngine.UI.Outline>(); o.effectColor = Theme.Gold; o.effectDistance = new Vector2(3, -3); }
             // bản 33: ô đang chọn để xem / mặc thử: viền sáng trắng ngà, dày hơn
             else if (sel) { var o = d.gameObject.AddComponent<UnityEngine.UI.Outline>(); o.effectColor = new Color(1f, 0.95f, 0.8f, 0.95f); o.effectDistance = new Vector2(4, -4); d.color = Color.Lerp(d.color, Color.white, 0.12f); }
-            var im = Img(d.transform, pic ? Color.white : c, pic ? pic : Circle, "pic"); im.preserveAspect = pic; At(im.rectTransform, 0.5f, 1, pic ? 128 : 90, pic ? 128 : 90, 0, pic ? -10 : -30);
+            var im = Img(d.transform, pic ? Color.white : c, pic ? pic : Circle, "pic"); im.preserveAspect = pic; At(im.rectTransform, 0.5f, 1, pic ? 118 : 90, pic ? 118 : 90, 0, pic ? -8 : -30); // bản 38: ảnh nhỏ lại, không chạm dòng tên
             if (!pic) { var gl = im.gameObject.AddComponent<Shadow>(); gl.effectColor = new Color(c.r, c.g, c.b, 0.5f); gl.effectDistance = new Vector2(0, -6); }
-            var t = HeadTxt(d.transform, name, 22, Theme.Ink); At(t.rectTransform, 0.5f, 0, 186, 30, 0, 42);
+            var t = HeadTxt(d.transform, name, 22, Theme.Ink); At(t.rectTransform, 0.5f, 0, 186, 30, 0, 44); var tbg = Img(d.transform, new Color(0.05f, 0.03f, 0.02f, 0.7f), RoundS, "namebg"); tbg.raycastTarget = false; At(tbg.rectTransform, 0.5f, 0, 186, 70, 0, 6); tbg.transform.SetSiblingIndex(t.transform.GetSiblingIndex()); // bản 38: nền tối sau tên và giá cho dễ đọc
             var s = HeadTxt(d.transform, sub, 16, on ? Theme.Gold : price > 0 ? Theme.Gold : Theme.Mut); At(s.rectTransform, 0.5f, 0, 186, 36, 0, 6);
             // bản 12: kỹ năng riêng của mặt quái (dải nhỏ đè lên chân ảnh)
             if (!string.IsNullOrEmpty(perk))
