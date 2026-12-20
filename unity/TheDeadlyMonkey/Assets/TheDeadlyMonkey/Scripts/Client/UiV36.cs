@@ -28,6 +28,8 @@ namespace TDM.Client
         string offBack = "menu";
         readonly List<(string id, Image pic, Outline ring, GameObject tick)> offCards = new List<(string, Image, Outline, GameObject)>();
         readonly List<(string v, bool role, Image bg, Image ic, Text t)> offOpts = new List<(string, bool, Image, Image, Text)>();
+        RawImage offHero3d; public static string OffRoleNow => offRole; public static void ShotOffRole(string r) => offRole = r;
+        public void SetOffPortrait(Texture t) { if (!offHero3d || offHero3d.texture == t) return; offHero3d.texture = t; offHero3d.color = t ? Color.white : new Color(1, 1, 1, 0); }
         Image offHero; Text offHeroName, offHeroDesc, offSum; Image offMuteIc; Image offMapBg; string offMapBgId;
 
         // mở màn Chơi offline (từ menu chính hoặc màn đăng nhập)
@@ -53,13 +55,17 @@ namespace TDM.Client
             // bản 39b: bỏ lớp hạt nhiễu (bạn muốn thay nền đen hạt bằng ảnh map; lớp hạt phủ lên ảnh trông như ảnh vỡ ô vuông)
 
             // ---- phải: ảnh vai (cao hết màn, rộng theo tỉ lệ 4:5), tên vai, mô tả, nút BẮT ĐẦU
-            offHero = Img(s, Color.white, UiArt.Get("offline/hunter.jpg"), "hero"); var hr = offHero.rectTransform;
+            // bản 40: bỏ ảnh poster, thay bằng mô hình 3D con bạn đang mặc (GameRunner40 chụp vào ảnh trong suốt), không còn dải tối hai bên
+            offHero = Img(s, new Color(0, 0, 0, 0), null, "hero"); offHero.raycastTarget = false; var hr = offHero.rectTransform;
             hr.anchorMin = new Vector2(1, 0); hr.anchorMax = new Vector2(1, 1); hr.pivot = new Vector2(1, 0.5f); hr.sizeDelta = new Vector2(860, 0);
             var asp = offHero.gameObject.AddComponent<AspectRatioFitter>(); asp.aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth; asp.aspectRatio = 0.8f;
-            if (!offHero.sprite) offHero.color = new Color(0, 0, 0, 0);
-            // mép trái ảnh tan vào nền (không thấy đường cắt), thêm lớp tối ở chân ảnh cho chữ dễ đọc
-            var fog = Img(offHero.transform, KBg, FadeR, "fog"); var fr = fog.rectTransform; fr.anchorMin = new Vector2(0, 0); fr.anchorMax = new Vector2(0.45f, 1); fr.offsetMin = new Vector2(-2, 0); fr.offsetMax = Vector2.zero;
-            var foot = Img(offHero.transform, new Color(KBg.r, KBg.g, KBg.b, 0.85f), FadeUp, "foot"); var ftr = foot.rectTransform; ftr.anchorMin = Vector2.zero; ftr.anchorMax = new Vector2(1, 0.42f); ftr.offsetMin = ftr.offsetMax = Vector2.zero;
+            // mô hình đứng phía trên khối chữ (tên vai, mô tả, BẮT ĐẦU) ở chân màn; giữ đúng tỉ lệ 4:5 của ảnh chụp
+            var hb = New("hero3dBox", offHero.transform); Fill(hb); hb.offsetMin = new Vector2(0, 300); hb.offsetMax = new Vector2(0, -30);
+            var h3 = New("hero3d", hb); offHero3d = h3.gameObject.AddComponent<RawImage>(); offHero3d.raycastTarget = false; offHero3d.color = new Color(1, 1, 1, 0);
+            var h3f = h3.gameObject.AddComponent<AspectRatioFitter>(); h3f.aspectMode = AspectRatioFitter.AspectMode.FitInParent; h3f.aspectRatio = 0.8f;
+            // vũng sáng mờ dưới chân cho mô hình không lơ lửng
+            var pool = Img(offHero.transform, new Color(0, 0, 0, 0.5f), Circle, "shadow"); var pr = pool.rectTransform; pr.anchorMin = pr.anchorMax = new Vector2(0.5f, 0); pr.sizeDelta = new Vector2(380, 56); pr.anchoredPosition = new Vector2(0, 352); pool.raycastTarget = false; pool.transform.SetSiblingIndex(0);
+            var foot = Img(offHero.transform, new Color(KBg.r, KBg.g, KBg.b, 0.6f), FadeUp, "foot"); var ftr = foot.rectTransform; ftr.anchorMin = Vector2.zero; ftr.anchorMax = new Vector2(1, 0.3f); ftr.offsetMin = ftr.offsetMax = Vector2.zero; foot.raycastTarget = false;
             var side = New("side", s); At(side, 1, 0, 640, 360, -70, 56, 1, 0); VList(side, 6, 0, TextAnchor.LowerCenter);
             var nameBox = New("nameBox", side); LE(nameBox, 640, 110);
             // ba vết cào đỏ chéo sau tên vai (như mẫu)
@@ -206,11 +212,6 @@ namespace TDM.Client
                 bool on = role ? v == offRole : v == offMode;
                 if (a && b) bg.sprite = on ? a : b; else bg.color = on ? new Color(0.3f, 0.24f, 0.1f, 1) : Theme.Card2;
                 t.color = on ? KGold : KInk; if (ic) ic.color = on ? KGold : KInk;
-            }
-            if (offHero)
-            {
-                var hs = UiArt.Get(offRole == "mon" ? "offline/hunter.jpg" : offRole == "cub" ? "offline/survivor.jpg" : "offline/random.jpg");
-                offHero.sprite = hs; offHero.color = hs ? Color.white : new Color(0, 0, 0, 0);
             }
             if (offHeroName) offHeroName.text = offRole == "mon" ? L("QUÁI KHỈ", "THE MONSTER") : offRole == "cub" ? L("KHỈ CON", "MONKEY CUB") : L("NGẪU NHIÊN", "RANDOM");
             if (offHeroDesc)

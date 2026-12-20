@@ -153,6 +153,8 @@ namespace TDM.Client
             lobFriendN = Txt(bd.transform, "0", 20, Bone, TextAnchor.MiddleCenter, true, "n", false); Fill(lobFriendN.rectTransform);
             PaintDaily17(); Show(lobFriendBadge, false);
 
+            // bản 40: trên PC sảnh nhìn nhỏ so với màn to: phóng cột trái, hai thanh trên và thanh ô dưới (neo theo góc nên không đè nhau)
+            if (!Platform.Mobile) { col.localScale = new Vector3(1.22f, 1.22f, 1); tl.localScale = tr.localScale = new Vector3(1.1f, 1.1f, 1); dock.localScale = new Vector3(1.05f, 1.05f, 1); }
             // thông báo ngắn (lỗi, đã đổi tên...) ngay trên thanh dưới
             oMsg = Txt(s, "", 24, Theme.Green, TextAnchor.MiddleCenter, true, "msg", false); At(oMsg.rectTransform, 1, 0, 1008, 36, -40, 190, 1, 0); Outline(oMsg, 2);
         }

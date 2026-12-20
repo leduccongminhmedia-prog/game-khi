@@ -452,6 +452,7 @@ namespace TDM.Client
             show.camP = Vector3.Lerp(show.camP, Cu, k); show.camT = Vector3.Lerp(show.camT, Tu, k);
             camera.transform.position = show.camP; camera.transform.LookAt(show.camT);
             camera.fieldOfView = Mathf.Min(100, 2 * Mathf.Atan(Mathf.Tan(35 * Mathf.Deg2Rad) * fovK) * Mathf.Rad2Deg);
+            TickPortrait(dt); // bản 40
         }
 
         // ---------------- mỗi khung hình

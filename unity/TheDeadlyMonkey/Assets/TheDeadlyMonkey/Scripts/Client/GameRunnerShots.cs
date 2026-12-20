@@ -68,6 +68,10 @@ namespace TDM.Client
             ui.CloseModal(); show.focus = "menu"; ui.Show("menu"); yield return Shot("02_menu");
             ui.OfflineModal(); yield return Shot("03_choi_offline");
             { var pm = Prefs.map; Prefs.map = "noel"; ui.OfflineModal(); yield return Shot("03b_choi_offline_noel"); Prefs.map = "loop"; ui.OfflineModal(); yield return Shot("03c_choi_offline_loop"); Prefs.map = pm; ui.OfflineModal(); }
+            // bản 40: mô hình con đang mặc thay cho ảnh poster
+            Ui.ShotOffRole("mon"); ui.OfflineModal(); yield return new WaitForSecondsRealtime(1.0f); yield return Shot("03d_offline_quai");
+            Ui.ShotOffRole("cub"); ui.OfflineModal(); yield return new WaitForSecondsRealtime(1.0f); yield return Shot("03e_offline_khi_con");
+            Ui.ShotOffRole("mon"); ui.OfflineModal();
             ui.ShotOffMore(); yield return Shot("04_tuy_chon_them"); ui.CloseModal();
             ui.Show("shop"); yield return Shot("05_tu_do_khi");
             ui.ShotShopTab("vk"); yield return new WaitForSecondsRealtime(2.5f); yield return Shot("06_tu_do_vu_khi"); // bản 39b: chờ máy quay lướt xong sang quái
@@ -77,6 +81,7 @@ namespace TDM.Client
             ui.Show("settings"); yield return Shot("07_cai_dat");
             ui.from = "menu"; ui.Show("help"); yield return Shot("08_cach_choi");
             ui.Show("topup"); yield return Shot("09_nap_chuoi");
+            ui.Show("onl"); yield return Shot("09b_sanh_online"); // bản 40: xem cỡ sảnh trên PC (chưa đăng nhập nên thiếu tên, chuối)
             int n = 0;
             foreach (var d in MapData.All)
             {
