@@ -410,9 +410,13 @@ namespace TDM.Client
             float look = Mathf.Atan2(-(cp.x - cubP.x), cp.z - cubP.z); // về toạ độ three
             ctx.dt = dt; ctx.time = time; ctx.al = 1; ctx.fogFar = 1e9f; ctx.camPos = cp; ctx.world = world; ctx.G = null; ctx.revealT = 0; ctx.fp = false;
             ctx.player = cc; ctx.demo = false; ctx.camYaw = look; ctx.camPitch = 0;
-            show.cub.Draw(ctx, showAll);
+            // bản 38: trong tủ đồ chỉ hiện con đang xem (xem đồ khỉ con thì ẩn quái đứng sau, và ngược lại)
+            bool hideMon = inShop && show.focus == "khi", hideCub = inShop && show.focus == "quai";
+            if (show.mon.root && show.mon.root.activeSelf == hideMon) show.mon.root.SetActive(!hideMon);
+            if (show.cub.root && show.cub.root.activeSelf == hideCub) show.cub.root.SetActive(!hideCub);
+            if (!hideCub) show.cub.Draw(ctx, showAll);
             ctx.player = null; ctx.demo = true;
-            show.mon.Draw(ctx, showAll);
+            if (!hideMon) show.mon.Draw(ctx, showAll);
             show.cub.SetVisible(show.focus != "quai");
             // máy quay
             V3 d = show.d, sd = new V3(d.z, 0, -d.x), P = show.p; V3 T, C;

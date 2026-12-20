@@ -97,7 +97,7 @@ out("lobby/sl_knob.png", k.resize((96, 96), Image.LANCZOS))
 # ---------- màn Chơi offline: thẻ map, nhân vật, nền hạt
 def card_img(path, crop_y=0.5):
     im = Image.open(path).convert("RGB"); return cover(im, 548, 250)
-packs = {"relay": "Relay-Pack/Relay.jpg", "loop": "V2-Pack/Loop-V2.jpg", "xmas": "V2-Pack/Views/XMASHall.jpg", "noel": "Pack/Noel.jpg", "vault": "Closing/Vault-Hall.jpg"}
+packs = {"relay": "Relay-Pack/Relay.jpg", "loop": "V2-Pack/Views/LOOPHall.jpg", "xmas": "V2-Pack/Views/XMASHall.jpg", "noel": "Pack/Noel.jpg", "vault": "Closing/Vault-Hall.jpg"}
 cards = {}
 for mid, rel in packs.items():
     c = card_img(os.path.join(SRC, rel)); cards[mid] = c; out("maps/" + mid + ".jpg", c)

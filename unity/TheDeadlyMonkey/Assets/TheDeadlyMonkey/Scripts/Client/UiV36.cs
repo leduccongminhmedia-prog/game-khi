@@ -247,8 +247,8 @@ namespace TDM.Client
             var kick = Txt(col, "BACKROOMS / THE DEADLY MONKEY", 20, KGold, TextAnchor.MiddleCenter, true, "k", false); kick.font = FB; LE(kick, 1100, 30);
             loadMap = Txt(col, "", 84, KInk, TextAnchor.MiddleCenter, true, "map", false); loadMap.font = FHead; LE(loadMap, 1100, 100); Outline(loadMap, 3, 0.9f);
             var sp = New("spinRow", col); LE(sp, 1100, 70);
-            var ring = Img(sp, KGold, Circle, "spin"); At(ring.rectTransform, 0.5f, 0.5f, 46, 46);
-            var hole = Img(ring.transform, KBg, Circle, "hole"); Fill(hole.rectTransform, 6, 6, 6, 6);
+            var ring = Img(sp, KGold, Circle, "spin"); At(ring.rectTransform, 0.5f, 0.5f, 64, 64);
+            var hole = Img(ring.transform, KBg, Circle, "hole"); Fill(hole.rectTransform, 8, 8, 8, 8);
             var gapW = Img(ring.transform, KBg, null, "gap"); var gr = gapW.rectTransform; gr.anchorMin = new Vector2(0.5f, 0.5f); gr.anchorMax = new Vector2(1.05f, 1.05f); gr.offsetMin = gr.offsetMax = Vector2.zero;
             ring.gameObject.AddComponent<Spin>().speed = -300; loadSpin = ring.rectTransform;
             loadT = Txt(col, "Đang tải…", 28, KInk, TextAnchor.MiddleCenter, true, "t"); LE(loadT, 1100, 44);

@@ -103,8 +103,8 @@ namespace TDM.Client
             if (!xs) { var xt = Txt(xb.transform, "×", 50, Bone, TextAnchor.MiddleCenter, true, "x", false); Fill(xt.rectTransform); }
             var rule = Img(p.transform, new Color(0.55f, 0.45f, 0.26f, 0.7f), FadeC, "rule"); var rr = rule.rectTransform; rr.anchorMin = new Vector2(0, 1); rr.anchorMax = new Vector2(1, 1); rr.pivot = new Vector2(0.5f, 1); rr.offsetMin = new Vector2(30, -126); rr.offsetMax = new Vector2(-30, -123);
             // thân: cuộn được (phần Khác ở dưới cùng)
-            var body = New("body", p.transform); body.anchorMin = Vector2.zero; body.anchorMax = Vector2.one; body.offsetMin = new Vector2(44, 120); body.offsetMax = new Vector2(-40, -140);
-            var c = Scroll(body, out _); Fill((RectTransform)c.parent); VList(c, 16, 0); Fit(c);
+            var body = New("body", p.transform); body.anchorMin = Vector2.zero; body.anchorMax = Vector2.one; body.offsetMin = new Vector2(44, 124); body.offsetMax = new Vector2(-40, -140);
+            var c = Scroll(body, out _); Fill((RectTransform)c.parent); VList(c, 16, 0).padding = new RectOffset(0, 0, 0, 40); Fit(c); // bản 38: chừa dưới cùng để cuộn hết mục cuối lên trên nút XONG
             bool tch = Platform.Touch; const float CW = 540;
             var cols = New("cols", c); HList(cols, 60, 0, TextAnchor.UpperLeft); LE(cols, -1, -1);
             var L1 = New("l", cols); VList(L1, 10, 0, TextAnchor.UpperLeft); LE(L1, CW, -1); Fit(L1);
@@ -123,7 +123,7 @@ namespace TDM.Client
             SLabel(L1, T("Khung hình (FPS)"), CW);
             var fr = New("fps", L1); HList(fr, 6, 0, TextAnchor.MiddleLeft); LE(fr, CW, 54); oFps.Clear();
             foreach (var fv in FPSV) { int v = fv; oFps.Add(OptArt(fr, v == 0 ? T("Tự động") : v < 0 ? T("Tối đa") : v.ToString(), 19, v == 0 ? 118 : v < 0 ? 100 : 70, 52, () => { Prefs.fps = v; R.ApplyQuality(); RefreshSettings(); })); }
-            oQualNote = Txt(L1, "", 17, Ash, TextAnchor.UpperLeft); LE(oQualNote, CW, 62);
+            oQualNote = Txt(L1, "", 17, Ash, TextAnchor.UpperLeft); LE(oQualNote, CW, 86); oQualNote.resizeTextForBestFit = true; oQualNote.resizeTextMinSize = 13; oQualNote.resizeTextMaxSize = 17; // bản 38: mô tả dài không bị cắt
             oShowFps = AToggle(SRow(L1, Platform.Mobile ? L("Hiện FPS và thời gian khung hình", "Show FPS and frame time") : L("Hiện FPS và thời gian khung hình (F3)", "Show FPS and frame time (F3)"), CW), Prefs.showFps, v => Prefs.showFps = v); // bản 24
             if (!Platform.Mobile) oFull = AToggle(SRow(L1, T("Toàn màn hình (F11)"), CW), Prefs.full, v => { Prefs.full = v; R.ApplyFull(); });
             // cột phải: điều khiển
@@ -204,7 +204,7 @@ namespace TDM.Client
             // bảng
             var pan = UiArt.Get("lobby/panel.png");
             var p = Img(s, pan ? Color.white : Theme.Card, pan ? pan : Round, "panel", true); if (pan) p.type = Image.Type.Sliced;
-            At(p.rectTransform, 0, 0.5f, 620, 10, 70, -30, 0, 0.5f); VList(p, 10, 28, TextAnchor.UpperCenter); Fit(p);
+            At(p.rectTransform, 0, 0.5f, 620, 10, 70, -30, 0, 0.5f); VList(p, 10, 28, TextAnchor.UpperCenter); Fit(p); if (Platform.Touch) { p.rectTransform.localScale = new Vector3(0.86f, 0.86f, 1); p.rectTransform.anchoredPosition = new Vector2(70, -52); } // bản 38: điện thoại bảng nhỏ lại, không chạm nút MENU
             var tt = UiArt.Get("lobby/title_tdm.png");
             if (tt) { var ti = Img(p.transform, Color.white, tt, "title"); ti.preserveAspect = true; LE(ti, 520, 520f * tt.rect.height / tt.rect.width); }
             else { Kicker(p.transform, L("TÀI KHOẢN / BACKROOMS", "ACCOUNT / BACKROOMS"), 552); var t0 = Txt(p.transform, "THE DEADLY MONKEY", 52, Bone, TextAnchor.MiddleLeft, true, "title", false); t0.font = FHead; LE(t0, 552, 62); var rl = Img(p.transform, new Color(0.55f, 0.45f, 0.26f, 0.7f), null, "rule"); LE(rl, 552, 2); } // bản 37: đầu bảng theo bộ UI Only
@@ -287,12 +287,13 @@ namespace TDM.Client
             // cột trái
             var col = New("col", s); At(col, 0, 0.5f, 620, 10, 70, -36, 0, 0.5f); VList(col, 12, 0, TextAnchor.UpperLeft); Fit(col);
             // bản 36: đầu cột theo bộ Main UI: dòng nhỏ có vạch vàng, tên game chữ đậm hai dòng, câu giới thiệu
-            Kicker(col, "BACKROOMS / LEVEL 0", 600);
-            var t1 = Txt(col, "THE DEADLY", 70, Bone, TextAnchor.LowerLeft, true, "logo1", false); t1.font = FHead; LE(t1, 600, 74);
-            var t2 = Txt(col, "MONKEY", 112, Bone, TextAnchor.UpperLeft, true, "logo2", false); t2.font = FHead; LE(t2, 600, 112);
-            foreach (var tt in new[] { t1, t2 }) { var sh = tt.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0, 0, 0, 0.7f); sh.effectDistance = new Vector2(3, -4); }
-            var tag = Txt(col, L("Đu bằng hai tay, trốn khỏi Quái Khỉ, tìm cửa thoát.", "Swing with both hands, hide from the Monster, find the exit."), 24, Cv.Hex(0xCFC6B4), TextAnchor.MiddleLeft, false, "tag", false); LE(tag, 600, 40);
-            var g = New("g", col); LE(g, 10, 6);
+            // bản 38: bỏ "LEVEL 0" (map Tầng 0 đã bỏ) và câu giới thiệu cũ; hai dòng tên game sát nhau
+            Kicker(col, L("BACKROOMS / TRỐN THOÁT", "BACKROOMS / ESCAPE"), 600);
+            var th = New("title", col); VList(th, 0, 0, TextAnchor.UpperLeft); LE(th, 600, 158);
+            var t1 = Txt(th, "THE DEADLY", 66, Bone, TextAnchor.LowerLeft, true, "logo1", false); t1.font = FHead; LE(t1, 600, 62);
+            var t2 = Txt(th, "MONKEY", 108, Bone, TextAnchor.UpperLeft, true, "logo2", false); t2.font = FHead; LE(t2, 600, 96);
+            foreach (var tt in new[] { t1, t2 }) { tt.verticalOverflow = VerticalWrapMode.Overflow; var sh = tt.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0, 0, 0, 0.7f); sh.effectDistance = new Vector2(3, -4); }
+            var g = New("g", col); LE(g, 10, 4);
             System.Action onl = () => { from = "menu"; gateToHub = true; R.OpenOnline(); };
             ArtOrBtn(col, "m_online", "btn_red", L("CHƠI ONLINE", "PLAY ONLINE"), 40, 600, 108, onl, "ic_online");
             mPlayNote = Txt(col, "", 21, Ash, TextAnchor.MiddleCenter, false, "playnote", false); LE(mPlayNote, 600, 30);

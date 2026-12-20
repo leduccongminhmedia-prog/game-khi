@@ -389,7 +389,7 @@ namespace TDM.Client
         readonly List<Text> walletTexts = new List<Text>();
         RectTransform TopBar(Transform p, bool shopBtn)
         {
-            var bar = Img(p, new Color(0, 0, 0, 0.62f), RoundS, "topbar"); HList(bar, 14, 8, TextAnchor.MiddleRight);
+            var bar = Img(p, new Color(0, 0, 0, HasKit2 ? 0 : 0.62f), RoundS, "topbar"); HList(bar, 14, 8, TextAnchor.MiddleRight); // bản 38: kiểu mới không có khung đen
             var lv = HeadTxt(bar.transform, "", 26, Theme.Ink, TextAnchor.MiddleRight); LE(lv, 0, 52, 1); walletTexts.Add(lv);
             if (UiArt.Get("nap/bar.png")) BananaBar(bar.transform, 200); // bản 24: thanh đếm chuối của bạn, "+" mở Nạp chuối
             else
@@ -448,7 +448,7 @@ namespace TDM.Client
             }
             var sv = New("scroll", p.transform); LE(sv, -1, -1, -1, 1);
             shList = Scroll(sv, out _); Fill((RectTransform)shList.parent);
-            var g = shList.gameObject.AddComponent<GridLayoutGroup>(); g.cellSize = new Vector2(216, 284); g.spacing = new Vector2(12, 12); g.padding = new RectOffset(4, 4, 4, 4);
+            var g = shList.gameObject.AddComponent<GridLayoutGroup>(); g.cellSize = new Vector2(196, 214); // bản 38: ô thấp hơn, thấy trọn 2 hàng không phải cuộn g.spacing = new Vector2(12, 12); g.padding = new RectOffset(4, 4, 4, 4);
             Fit(shList);
             // bản 33: thanh chi tiết món đang chọn ở dưới bảng: ảnh, tên, giá hoặc trạng thái và nút Mua ngay tại chỗ (không bật hộp thông báo)
             var row = New("btns", p.transform); HList(row, 12, 0, TextAnchor.MiddleLeft); LE(row, -1, 116);
@@ -469,10 +469,17 @@ namespace TDM.Client
             var spin = Img(s, new Color(0.05f, 0.035f, 0.02f, 0.72f), Round, "spin", true); At(spin.rectTransform, 0.785f, 0, 420, 64, 0, 36, 0.5f, 0);
             shSpin = spin.rectTransform; var sl = spin.gameObject.AddComponent<HorizontalLayoutGroup>(); sl.padding = new RectOffset(8, 8, 6, 6); sl.spacing = 10; sl.childAlignment = TextAnchor.MiddleCenter;
             sl.childControlWidth = true; sl.childControlHeight = true; sl.childForceExpandWidth = false; sl.childForceExpandHeight = false;
-            Btn(spin.transform, "<", () => R.SpinShow(1), "sec", 30, 70, 58, false);
+            SpinBtn(spin.transform, "offline/ic_back.png", "<", () => R.SpinShow(1));
             var st = Txt(spin.transform, L("Kéo ngang để xoay", "Drag to rotate"), 19, Theme.Ink, TextAnchor.MiddleCenter, false, "hint", false); LE(st, 240, 52);
-            Btn(spin.transform, ">", () => R.SpinShow(-1), "sec", 30, 70, 58, false);
+            SpinBtn(spin.transform, "offline/ic_next.png", ">", () => R.SpinShow(-1));
             shPanel = rt;
+        }
+        // bản 38: nút xoay mô hình: biểu tượng mũi tên nằm giữa nút (chữ "<" ">" bị lệch xuống đáy nút)
+        void SpinBtn(Transform p, string icon, string fallback, System.Action a)
+        {
+            var sp = UiArt.Get(icon); var b = Btn(p, sp ? "" : fallback, () => a(), "sec", 30, 70, 58, false);
+            if (!sp) return;
+            var ic = Img(b.transform, Cv.Hex(0xF5EFE1), sp, "ic"); ic.preserveAspect = true; ic.raycastTarget = false; At(ic.rectTransform, 0.5f, 0.5f, 30, 30);
         }
         // bản 33: chỗ bấm trên màn tủ đồ có phải vùng trống để kéo xoay mô hình không (ngoài bảng đồ và thanh nút xoay)
         RectTransform shPanel, shSpin;
@@ -681,20 +688,20 @@ namespace TDM.Client
             else if (on) { var o = d.gameObject.AddComponent<UnityEngine.UI.Outline>(); o.effectColor = Theme.Gold; o.effectDistance = new Vector2(3, -3); }
             // bản 33: ô đang chọn để xem / mặc thử: viền sáng trắng ngà, dày hơn
             else if (sel) { var o = d.gameObject.AddComponent<UnityEngine.UI.Outline>(); o.effectColor = new Color(1f, 0.95f, 0.8f, 0.95f); o.effectDistance = new Vector2(4, -4); d.color = Color.Lerp(d.color, Color.white, 0.12f); }
-            var im = Img(d.transform, pic ? Color.white : c, pic ? pic : Circle, "pic"); im.preserveAspect = pic; At(im.rectTransform, 0.5f, 1, pic ? 170 : 110, pic ? 170 : 110, 0, pic ? -16 : -44);
+            var im = Img(d.transform, pic ? Color.white : c, pic ? pic : Circle, "pic"); im.preserveAspect = pic; At(im.rectTransform, 0.5f, 1, pic ? 128 : 90, pic ? 128 : 90, 0, pic ? -10 : -30);
             if (!pic) { var gl = im.gameObject.AddComponent<Shadow>(); gl.effectColor = new Color(c.r, c.g, c.b, 0.5f); gl.effectDistance = new Vector2(0, -6); }
-            var t = HeadTxt(d.transform, name, 24, Theme.Ink); At(t.rectTransform, 0.5f, 0, 200, 32, 0, 50);
-            var s = HeadTxt(d.transform, sub, 17, on ? Theme.Gold : price > 0 ? Theme.Gold : Theme.Mut); At(s.rectTransform, 0.5f, 0, 200, 40, 0, 12);
+            var t = HeadTxt(d.transform, name, 22, Theme.Ink); At(t.rectTransform, 0.5f, 0, 186, 30, 0, 42);
+            var s = HeadTxt(d.transform, sub, 16, on ? Theme.Gold : price > 0 ? Theme.Gold : Theme.Mut); At(s.rectTransform, 0.5f, 0, 186, 36, 0, 6);
             // bản 12: kỹ năng riêng của mặt quái (dải nhỏ đè lên chân ảnh)
             if (!string.IsNullOrEmpty(perk))
             {
-                var pb = Img(d.transform, new Color(0.05f, 0.03f, 0.02f, 0.82f), Round, "perk"); At(pb.rectTransform, 0.5f, 0, 214, 30, 0, 84); pb.raycastTarget = false;
+                var pb = Img(d.transform, new Color(0.05f, 0.03f, 0.02f, 0.82f), Round, "perk"); At(pb.rectTransform, 0.5f, 0, 192, 28, 0, 74); pb.raycastTarget = false;
                 var pt = HeadTxt(pb.transform, "• " + perk, 15, Cv.Hex(0xffb35a)); Fill(pt.rectTransform, 4, 0, 4, 0);
             }
             if (locked)
             {
                 im.color = new Color(0.25f, 0.22f, 0.22f, 1);
-                var lk = Img(d.transform, new Color(0, 0, 0, 0.6f), Round, "lock"); At(lk.rectTransform, 0.5f, 1, 130, 44, 0, -80);
+                var lk = Img(d.transform, new Color(0, 0, 0, 0.6f), Round, "lock"); At(lk.rectTransform, 0.5f, 1, 120, 40, 0, -54);
                 var lt = HeadTxt(lk.transform, L("KHOÁ", "LOCKED"), 24, Theme.Gold); Fill(lt.rectTransform);
             }
             return im;
@@ -738,10 +745,10 @@ namespace TDM.Client
             StyleTitle(tt, Cv.Hex(0xffe68a), Cv.Hex(0xd99a1e), 0.04f);
             // nút X góc phải trên (đè lên góc khung như ảnh mẫu)
             var xsp = UiArt.Get("nap/close.png") ?? UiArt.Get("lobby/close.png");
-            var xb = Img(pr, xsp ? Color.white : Theme.Red, xsp ? xsp : Circle, "close", true); xb.preserveAspect = true; At(xb.rectTransform, 1, 1, 96, 96, 18, 22, 1, 1);
+            var xb = Img(pr, xsp ? Color.white : Theme.Red, xsp ? xsp : Circle, "close", true); xb.preserveAspect = true; At(xb.rectTransform, 1, 1, 84, 84, -16, -16, 1, 1); // bản 38: nút X nằm trong khung, không lòi ra ngoài
             var xbt = xb.gameObject.AddComponent<Button>(); xbt.targetGraphic = xb; xbt.onClick.AddListener(() => { OnClickSfx?.Invoke(); TopupBack(); }); xb.gameObject.AddComponent<PressPop>();
             // thanh đếm chuối dưới nút X
-            var bar = BananaBar(pr, 230, false); var lb = bar.gameObject.AddComponent<LayoutElement>(); lb.ignoreLayout = true; At(bar, 1, 1, 230, 72, -84, -100, 1, 1);
+            var bar = BananaBar(pr, 230, false); var lb = bar.gameObject.AddComponent<LayoutElement>(); lb.ignoreLayout = true; At(bar, 1, 1, 230, 72, -110, -112, 1, 1);
             // hàng 5 thẻ gói
             tpList = New("packs", pr); At(tpList, 0.5f, 0.5f, 1360, 470, 0, -14); HList(tpList, 22, 0, TextAnchor.MiddleCenter);
             tpNote = Txt(pr, "", 18, Theme.Mut, TextAnchor.MiddleCenter, false, "note", false); tpNote.raycastTarget = false;

@@ -418,8 +418,8 @@ namespace TDM.Client
             var rule = Img(col, new Color(0.55f, 0.45f, 0.26f, 0.7f), null, "rule"); LE(rule, 508, 2);
             var gap = New("gap", col); LE(gap, 10, 8);
             LBtn(col, "btn_gold", L("CHƠI TIẾP  »", "RESUME  »"), 34, 508, 88, () => R.Resume());
-            LBtn(col, "btn_steel", T("Cài đặt"), 28, 508, 78, () => { from = "pause"; Show("settings"); }, "ic_cai_dat");
-            LBtn(col, "btn_steel", T("Cách chơi"), 28, 508, 78, () => { from = "pause"; Show("help"); }, "ic_cach_choi");
+            LBtn(col, "btn_steel", T("Cài đặt"), 28, 508, 78, () => { from = "pause"; Show("settings"); }); // bản 38: bỏ biểu tượng (nút Cài đặt bị rộng, lệch)
+            LBtn(col, "btn_steel", T("Cách chơi"), 28, 508, 78, () => { from = "pause"; Show("help"); });
             LBtn(col, "btn_red", T("Về menu"), 28, 508, 78, () => R.ToMenu());
         }
 

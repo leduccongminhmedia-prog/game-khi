@@ -34,6 +34,8 @@ namespace TDM.Client
                 // bản 24: lệnh ẩn / hiện trước nằm sau dấu // nên nhãn nhỏ này luôn hiện (trùng với nhãn của menu, đè lên nhãn trong ván)
                 bool show = cur != "menu" && cur != "onl" && !(cur == "hud" && tAge); // menu và sảnh có nhãn 18+ to riêng; trong ván điện thoại có nhãn riêng dời được
                 var bx = ageTag.transform.parent.gameObject; if (bx.activeSelf != show) bx.SetActive(show);
+                // bản 38: trên điện thoại, các màn có khung lớn (Nạp chuối, Cách chơi, Cửa hàng, Cài đặt) thì nhãn dời ra sát góc màn hình, ngoài khung
+                if (show) { bool edge = Platform.Mobile && (cur == "topup" || cur == "help" || cur == "shop" || cur == "settings"); var brt = (RectTransform)bx.transform; var want = edge ? new Vector2(-10, -10) : new Vector2(-330, -18); if (brt.anchoredPosition != want) { brt.anchoredPosition = want; brt.sizeDelta = edge ? new Vector2(38, 35) : new Vector2(44, 41); } }
                 if (mAge && mAge.text != l) mAge.text = l;
             }
         }

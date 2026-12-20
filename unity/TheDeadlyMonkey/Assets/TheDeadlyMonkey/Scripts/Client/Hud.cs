@@ -65,8 +65,8 @@ namespace TDM.Client
             var tc = New("tc", top.transform); VList(tc, 0, 0, TextAnchor.MiddleLeft); LE(tc, 320, 66);
             hMode = Txt(tc, "", 20, Cv.Hex(0xE6C27A), TextAnchor.MiddleLeft, true, "mode", false); LE(hMode, -1, 24); hMode.font = FHead;
             hTime = Txt(tc, "", 38, Cv.Hex(0xF2EDE0), TextAnchor.MiddleLeft, true, "time", false); LE(hTime, -1, 40); hTime.font = FNum; Outline(hTime, 1.5f);
-            hObjBg = Glass(hc, "objbg"); At(hObjBg.rectTransform, 0.5f, 1, touch ? 500 : 1000, touch ? 44 : 52, 0, touch ? -84 : -114); hObjBg.raycastTarget = false;
-            hObj = Txt(hc, "", 21, Cv.Hex(0xE6E1D3), TextAnchor.MiddleCenter, false, "obj", false); At(hObj.rectTransform, 0.5f, 1, touch ? 476 : 960, touch ? 44 : 52, 0, touch ? -84 : -114); hObj.resizeTextForBestFit = true; hObj.resizeTextMinSize = 16; hObj.resizeTextMaxSize = 24; Outline(hObj, 1.5f); hObj.font = FHead; hObj.fontSize = 24;
+            hObjBg = Glass(hc, "objbg"); At(hObjBg.rectTransform, 0.5f, 1, touch ? 430 : 1000, touch ? 44 : 52, 0, touch ? -84 : -114); hObjBg.raycastTarget = false;
+            hObj = Txt(hc, "", 21, Cv.Hex(0xE6E1D3), TextAnchor.MiddleCenter, false, "obj", false); At(hObj.rectTransform, 0.5f, 1, touch ? 410 : 960, touch ? 44 : 52, 0, touch ? -84 : -114); hObj.resizeTextForBestFit = true; hObj.resizeTextMinSize = 16; hObj.resizeTextMaxSize = 24; Outline(hObj, 1.5f); hObj.font = FHead; hObj.fontSize = 24;
             // mũi tên cửa thoát
             hArrow = New("arrow", hc); At(hArrow, 0.5f, 1, 300, 90, 0, touch ? -136 : -170);
             var arT = Txt(hArrow, "▲", 48, Theme.Green, TextAnchor.MiddleCenter, true, "i", false); arT.font = FSym; At(arT.rectTransform, 0.5f, 1, 60, 60, 0, 0, 0.5f, 0.5f); arT.rectTransform.anchoredPosition = new Vector2(0, -30); Outline(arT, 2); arrowTxt = arT;
@@ -75,7 +75,7 @@ namespace TDM.Client
             // bản 16: điện thoại đặt bảng người chơi bên trái dưới bản đồ nhỏ và thu gọn sẵn (chạm tiêu đề để mở),
             // không còn đè lên các nút Nói / Chat / Vẫy tay / Góc nhìn / Tạm dừng / Lướt ở góc phải.
             var lw = Glass(hc, "list");
-            if (touch) At(lw.rectTransform, 0, 1, 300, 10, 18, -208); else At(lw.rectTransform, 1, 1, 300, 10, -18, -18);
+            if (touch) At(lw.rectTransform, 0, 1, 260, 10, 18, -236); // bản 38: thấp hơn, hẹp hơn để không đè dòng nhiệm vụ else At(lw.rectTransform, 1, 1, 300, 10, -18, -18);
             VList(lw, 3, 12); Fit(lw);
             var lh = New("lh", lw.transform); HList(lh, 6); LE(lh, -1, 26);
             var lt = Txt(lh, "NGƯỜI CHƠI", 16, Theme.Gold, TextAnchor.MiddleLeft, true); LE(lt, -1, 24, 1);
@@ -90,7 +90,7 @@ namespace TDM.Client
             }
             // bản đồ nhỏ góc trái trên, tin tức ngay dưới
             BuildMinimap(hc);
-            hFeed = New("feed", hc); At(hFeed, 0, 1, touch ? 360 : 560, 300, 18, touch ? -266 : -18 - MAP - 14); VList(hFeed, 4, 0, TextAnchor.UpperLeft);
+            hFeed = New("feed", hc); At(hFeed, 0, 1, touch ? 360 : 560, 300, 18, touch ? -290 : -18 - MAP - 14); VList(hFeed, 4, 0, TextAnchor.UpperLeft);
             if (touch) lw.transform.SetAsLastSibling();
             // giữa màn hình
             hCross = Img(hc, new Color(1, 1, 1, 0.85f), Circle, "cross"); At(hCross.rectTransform, 0.5f, 0.5f, 7, 7);
@@ -350,6 +350,32 @@ namespace TDM.Client
                     }
                 }
                 if (t.gameObject.activeSelf != ok) t.gameObject.SetActive(ok);
+            }
+            Declutter(camP, G);
+        }
+        // bản 38: tên trên đầu không chồng lên nhau khi nhiều người đứng sát (đẩy tên ở xa hơn lên trên)
+        readonly List<(float d, Text t)> tagOn = new List<(float, Text)>();
+        void Declutter(Vector3 camP, Game G)
+        {
+            tagOn.Clear();
+            for (int i = 0; i < tags.Count && i < G.chars.Count; i++)
+                if (tags[i].gameObject.activeSelf) tagOn.Add(((Cv.P(G.chars[i].pos) - camP).sqrMagnitude, tags[i]));
+            if (tagOn.Count < 2) return;
+            tagOn.Sort((a, b) => a.d.CompareTo(b.d));
+            for (int i = 1; i < tagOn.Count; i++)
+            {
+                var rt = tagOn[i].t.rectTransform; var p = (Vector2)rt.localPosition;
+                for (int guard = 0; guard < 8; guard++)
+                {
+                    bool hit = false;
+                    for (int j = 0; j < i; j++)
+                    {
+                        var q = (Vector2)tagOn[j].t.rectTransform.localPosition; float w = (tagOn[i].t.preferredWidth + tagOn[j].t.preferredWidth) * 0.5f + 6;
+                        if (Mathf.Abs(p.x - q.x) < w && Mathf.Abs(p.y - q.y) < 24) { p.y = q.y + 24; hit = true; }
+                    }
+                    if (!hit) break;
+                }
+                rt.localPosition = p;
             }
         }
     }

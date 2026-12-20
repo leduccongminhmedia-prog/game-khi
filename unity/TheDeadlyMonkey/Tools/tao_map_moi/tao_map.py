@@ -234,6 +234,13 @@ def build(m):
                 if sg > 0: lo2[A] = far + 0.02
                 else: hi2[A] = far - 0.02
                 if DEBUG: print('    thử', depth, width, shift, [[round(v, 2) for v in b] for b in boxes if hits(b, lo2, hi2)][:4])
+                # phòng phải nằm trên trần kín của phòng dưới (không lơ lửng giữa đại sảnh trần cao); bỏ 1,2 m sát tường ban công
+                ilo, ihi = list(lo2), list(hi2)
+                if sg > 0: ilo[A] = far + 1.2
+                else: ihi[A] = far - 1.2
+                ia0, ia1 = int(np.floor(ilo[0] + 0.3 + W / 2)), int(np.ceil(ihi[0] - 0.3 + W / 2)); ib0, ib1 = int(np.floor(ilo[1] + 0.3 + D / 2)), int(np.ceil(ihi[1] - 0.3 + D / 2))
+                if DEBUG: print('    trần dưới phòng', np.unique(hm[max(0, ia0):ia1, max(0, ib0):ib1]))
+                if ia0 < 0 or ib0 < 0 or ia1 > hm.shape[0] or ib1 > hm.shape[1] or hm[ia0:ia1, ib0:ib1].max() > HN + 0.6: continue
                 if any(hits(b, lo2, hi2) and b[5] > hd - 0.2 for b in boxes) or lo[0] < -W / 2 + 1 or hi[0] > W / 2 - 1 or lo[1] < -D / 2 + 1 or hi[1] > D / 2 - 1: continue
                 # khoét cửa qua tường ban công
                 if A == 0: dlo, dhi = (min(near, far) - 0.05, c - DOOR_W / 2, hd - 0.05), (max(near, far) + 0.05, c + DOOR_W / 2, hd + DOOR_H)

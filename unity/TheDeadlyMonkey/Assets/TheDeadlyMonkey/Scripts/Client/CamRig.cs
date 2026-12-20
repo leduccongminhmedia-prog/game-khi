@@ -156,7 +156,7 @@ namespace TDM.Client
             bool aiming = c == G.player && (c.gun != null || mon);
             if (aiming) T = T + new V3(-Mathf.Cos(yaw), 0, Mathf.Sin(yaw)) * (mon ? 0.7f : 0.55f);
             T = ClampFrom(w, new V3(P.x, by + h * 0.6f, P.z), T, 0.3f); T = PushOut(w, T, 0.25f);
-            float want = dist * (mon ? 1.12f : 1) * (aiming && !mon ? 0.85f : 1); // bản 16: máy quay gần hơn, nhân vật to hơn trên màn hình
+            float want = dist * (mon ? 1.12f : 1) * (aiming && !mon ? 0.85f : 1) * (Platform.Touch ? 1.18f : 1); // bản 38: điện thoại máy quay lùi xa hơn một chút // bản 16: máy quay gần hơn, nhân vật to hơn trên màn hình
             var back = -Dc;
             float hit = CamCast(w, T, back, want + 0.5f, 0.34f); // bản 20: dò rộng hơn, dừng cách tường xa hơn (đi sát góc tường không chui ra sau tường)
             float lim = Mathf.Max(0.12f, Mathf.Min(want, hit - 0.45f));
