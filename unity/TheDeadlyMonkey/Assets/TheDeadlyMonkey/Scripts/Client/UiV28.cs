@@ -58,7 +58,7 @@ namespace TDM.Client
 
         // ---------------- Hồ sơ: ảnh, tên, cấp, hạng, danh hiệu, thống kê, đồ đang mặc; các việc tài khoản để cuối, thu gọn
         static bool profAcct;
-        void ProfileModal()
+        void ProfileModal28() // bản 41: thay bằng ProfileModal ở UiV41.cs
         {
             if (!Net.LoggedIn) return;
             var u = Net.user;

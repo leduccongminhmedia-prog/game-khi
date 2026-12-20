@@ -39,7 +39,8 @@ namespace TDM.Client
             foreach (var d in TDM.Core.MapData.All) yield return "maps/" + d.id + ".jpg"; yield return "maps/rnd.jpg"; foreach (var d in TDM.Core.MapData.All) yield return "maps/" + d.id + "_big.jpg"; yield return "maps/rnd_big.jpg"; // bản 39: ảnh nền lớn
             // bản 40: bộ hình Phòng chờ + Tuỳ chọn thêm (Tools/giao_dien_moi/tao_phong_cho.py)
             foreach (var e in new[] { "panel", "btn", "btn_hot", "btn_gold", "btn_red", "chip", "input", "tag", "member", "avatar", "mode", "mode_on", "slot", "dot", "dot_on", "mode_shade", "stripes", "titlebar",
-                "ic_add", "ic_bolt", "ic_chat", "ic_check", "ic_claw", "ic_clock", "ic_copy", "ic_crown", "ic_door", "ic_key", "ic_leave", "ic_paw", "ic_pin", "ic_plus", "ic_send", "ic_shuffle", "ic_up", "ic_users", "ic_vote" }) yield return "room/" + e + ".png";
+                "ic_add", "ic_bolt", "ic_chat", "ic_check", "ic_claw", "ic_clock", "ic_copy", "ic_crown", "ic_door", "ic_key", "ic_leave", "ic_paw", "ic_pin", "ic_plus", "ic_send", "ic_shuffle", "ic_up", "ic_users", "ic_vote",
+                "btn_bigred", "tile", "ic_back", "ic_book", "ic_box", "ic_calendar", "ic_camera", "ic_code", "ic_cross", "ic_cup", "ic_duel", "ic_event", "ic_gift", "ic_go", "ic_heart", "ic_lock", "ic_medal", "ic_pen", "ic_play", "ic_rank", "ic_refresh", "ic_star", "ic_task" }) yield return "room/" + e + ".png"; // bản 41: màn Chơi online + Hồ sơ
             foreach (var e in new[] { "bg", "mode_song", "mode_nhiem", "mode_thoat" }) yield return "room/" + e + ".jpg";
             // bản 24: bộ hình Nạp chuối của bạn (khung, thẻ gói, thanh đếm chuối, hình chuối, nút X, nút Xong)
             foreach (var e in new[] { "bar", "ic_starter", "ic_small", "ic_medium", "ic_bunch", "ic_crate" }) yield return "nap/" + e + ".png";
@@ -87,7 +88,7 @@ namespace TDM.Client
                 case "offline/more.png": return new Vector4(60, 40, 120, 40);
                 case "offline/action.png": return new Vector4(90, 40, 90, 40);
                 case "room/panel.png": return new Vector4(16, 16, 16, 16);
-                case "room/btn.png": case "room/btn_hot.png": case "room/btn_gold.png": case "room/btn_red.png": case "room/chip.png": case "room/input.png": case "room/avatar.png": return new Vector4(10, 10, 10, 10);
+                case "room/btn_bigred.png": case "room/tile.png": case "room/btn.png": case "room/btn_hot.png": case "room/btn_gold.png": case "room/btn_red.png": case "room/chip.png": case "room/input.png": case "room/avatar.png": return new Vector4(10, 10, 10, 10);
                 case "room/member.png": return new Vector4(12, 10, 10, 10);
                 case "room/tag.png": return new Vector4(8, 8, 8, 8);
                 case "room/mode.png": case "room/mode_on.png": return new Vector4(8, 8, 8, 8);

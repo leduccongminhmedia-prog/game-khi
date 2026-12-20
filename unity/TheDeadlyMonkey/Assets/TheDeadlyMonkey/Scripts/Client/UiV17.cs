@@ -178,13 +178,14 @@ namespace TDM.Client
             string news = NewsLine() + PlayLine();
             if (Net.Guest) news += (news.Length > 0 ? "  ·  " : "") + L("Tài khoản khách: bấm Nâng cấp để giữ tiến trình", "Guest account: tap Upgrade to keep progress");
             else if (grp != null && grp != "adult") news += (news.Length > 0 ? "  ·  " : "") + L("Dưới 18 tuổi: không voice, chỉ chat nhanh trong phòng", "Under 18: no voice, quick chat only in rooms");
-            lobNews.text = news;
+            lobNews.text = news; if (lobNewsBar) Show(lobNewsBar, news.Length > 0);
             PaintRole(); FriendBadge17(); PaintDaily17();
         }
         void PaintRole17()
         {
             if (!lobRoleT) return;
             int i = System.Array.FindIndex(RoleOpts, o => o.id == role); if (i < 0) i = 0;
+            if (lob41) { lobRoleT.text = I18n.En ? RoleOpts[i].en : RoleOpts[i].vi; lobRoleT.color = role == "" ? RInk : RY; return; }
             lobRoleT.text = L("VAI: ", "ROLE: ") + (I18n.En ? RoleOpts[i].en : RoleOpts[i].vi).ToUpperInvariant() + "  ›";
             lobRoleT.color = role == "" ? Bone : Amber; var ht = lobRoleT.GetComponentInParent<HoverTint>(); if (ht) ht.normal = lobRoleT.color;
         }

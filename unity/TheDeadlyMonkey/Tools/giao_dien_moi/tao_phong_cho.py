@@ -51,6 +51,9 @@ box('input', 64, 64, hexc('#100f0c'), hexc('#77684e'), 1, 5)
 box('tag', 32, 32, hexc('#120f09ce'), None, 0, 3)
 box('member', 96, 64, hgrad(96, 64, hexc('#67481899'), hexc('#45331a66')), hexc('#a78242'), 1, 4, left=(hexc('#ffca50'), 3))
 box('avatar', 64, 64, hexc('#221c11'), hexc('#a78242'), 1, 5)
+# bản 41: nút đỏ lớn (Vào phòng công khai) của màn Chơi online, thẻ ô dưới
+box('btn_bigred', 64, 64, vgrad(64, 64, [(0, hexc('#a3342a')), (1, hexc('#6e1a15'))]), hexc('#e0684d'), 1.5, 6, inner=(hexc('#3a0d0a88'), 3))
+box('tile', 64, 64, vgrad(64, 64, [(0, hexc('#2c2924ee')), (1, hexc('#191714f2'))]), hexc('#77684e'), 1.5, 6, inner=(hexc('#0c0b0999'), 3))
 # khung thẻ chế độ (rỗng giữa): thường viền 2 px, đang chọn viền vàng 3 px
 box('mode', 64, 64, (0, 0, 0, 0), hexc('#736346'), 2, 2)
 box('mode_on', 64, 64, (0, 0, 0, 0), hexc('#ffca50'), 3, 2)

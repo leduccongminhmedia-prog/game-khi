@@ -361,14 +361,16 @@ namespace TDM.Client
             }, 860);
         }
         // bảng nổi kiểu mới: khung tối viền nâu vàng, tiêu đề hẹp có biểu tượng vàng
-        void RModal(string title, string icon, Action<RectTransform> build, float w = 720)
+        void RModal(string title, string icon, Action<RectTransform> build, float w = 720, bool closeX = false)
         {
             Modal(p =>
             {
                 var im = p.GetComponent<Image>(); var ps = RS("panel"); if (im && ps) { im.sprite = ps; im.type = Image.Type.Sliced; im.color = Color.white; }
                 var v = p.GetComponent<VerticalLayoutGroup>(); if (v) { v.padding = new RectOffset(30, 30, 18, 28); v.spacing = 10; }
                 var head = New("head", p); LE(head, -1, 60); var hl = HList(head, 12, 0, TextAnchor.MiddleLeft); hl.childForceExpandWidth = false;
-                RIcon(head, icon, 30, RY); var t = RHead(head, title, 32, RInk); LE(t, -1, 56, 1); RStripes(head);
+                if (icon != null) RIcon(head, icon, 30, RY); else { var tb = RS("titlebar"); if (tb) { var ti = Img(head, RY, tb, "bar"); ti.preserveAspect = true; LE(ti, 56, 26); } }
+                var t = RHead(head, title, icon != null ? 32 : 44, RInk); LE(t, -1, 56, 1);
+                if (closeX) RBtn(head, null, "cross", CloseModal, "btn", 18, 58, 58); else RStripes(head);
                 var ln = Img(p, RLine, null, "rule"); LE(ln, -1, 1);
                 var g = New("gap", p); LE(g, -1, 4);
                 build(p);

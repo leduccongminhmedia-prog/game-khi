@@ -96,7 +96,8 @@ namespace TDM.Client
             ui.Show("settings"); yield return Shot("07_cai_dat");
             ui.from = "menu"; ui.Show("help"); yield return Shot("08_cach_choi");
             ui.Show("topup"); yield return Shot("09_nap_chuoi");
-            ui.Show("onl"); yield return Shot("09b_sanh_online"); // bản 40: xem cỡ sảnh trên PC (chưa đăng nhập nên thiếu tên, chuối)
+            ui.ShotLobby(); yield return Shot("09b_sanh_online"); // bản 41: sảnh mới với tài khoản giả
+            ui.ShotProfile(); yield return Shot("09f_ho_so"); ui.CloseModal();
             // bản 40: màn Phòng chờ mới với phòng giả (không cần máy chủ), bảng Luật phòng, hỏi Rời phòng
             ui.ShotRoom(); yield return new WaitForSecondsRealtime(0.5f); yield return Shot("09c_phong_cho");
             ui.ShotRoomRules(); yield return Shot("09d_luat_phong"); ui.CloseModal();

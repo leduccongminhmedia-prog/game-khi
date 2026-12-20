@@ -83,7 +83,7 @@ namespace TDM.Client
         {
             // bản 17: sảnh theo mẫu của bạn (bộ hình the_deadly_monkey_online_ui_pack), PC và điện thoại cùng một bố cục
             var s = Scr("onl", false, 1760, 860);
-            BuildLobby17(s);
+            BuildLobby41(s); // bản 41: theo bộ Online-Ho-So (UiV41.cs); bản 17 giữ ở UiV17.cs
             oStat = null;
 
             var right = Panel(s, "right"); At(right.rectTransform, 1, 0.5f, 600, 780, -40, -20, 1, 0.5f); VList(right, 10, 24); lobFriends = right.rectTransform;
