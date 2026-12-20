@@ -19,6 +19,8 @@ namespace TDM.Core
             // bản 39: stairs: x0, z0, x1, z1, đỉnh (chưa nâng), hướng đi lên theo z - trong khối cầu thang nâng theo tỉ lệ để bậc đều;
             // walls: vách trong các khu mới sau cửa cầu thang x0, z0, x1, z1, y0, y1 (va chạm đã nằm trong boxes)
             public float[] stairs = new float[0], walls = new float[0];
+            // bản 41: cao độ sàn khu chơi chính (map hội trường: hội trường ở 0 m, khu chính +7,2 m); cửa thoát nằm ở sàn này
+            public float floor;
             public float Lift(float y)
             {
                 if (liftD <= 0 || y <= liftA) return y;
@@ -67,7 +69,7 @@ namespace TDM.Core
             for (int i = 0; i + 4 < d.exits.Length; i += 5)
             {
                 var o = new V3(d.exits[i + 2], 0, d.exits[i + 3]);
-                S.markers.exit.Add(new ExitMarker { p = new V3(d.exits[i], 0, d.exits[i + 1]), outDir = o, w = d.exits[i + 4] });
+                S.markers.exit.Add(new ExitMarker { p = new V3(d.exits[i], d.floor, d.exits[i + 1]), outDir = o, w = d.exits[i + 4] });
                 S.deco.Add(new Deco { type = "exitLight", p = new V3(d.exits[i], d.ceil - 0.05f, d.exits[i + 1]), q = new V3(0, 0, MathF.Abs(o.x) > 0.5f ? 1 : 0) });
             }
             for (int i = 0; i + ROOM - 1 < d.rooms.Length; i += ROOM)
