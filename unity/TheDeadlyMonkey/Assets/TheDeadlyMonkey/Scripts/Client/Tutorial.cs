@@ -38,11 +38,13 @@ namespace TDM.Client
             tutOn = false; tutBox.gameObject.SetActive(false);
             if (Prefs.tut || G.player == null) return;
             var p = G.player; bool m = p.monster;
-            string obj = G.mode == "thoat" ? "Sửa 4 trạm điện (giữ E), rồi mang chìa khoá tới cổng để thoát."
+            string obj = G.mode == "vuot" ? "Nhảy qua đá về đích. Rơi xuống nước thì leo lên ngay, chậm 0,75 giây là quái lao tới."
+                : G.mode == "thoat" ? "Sửa 4 trạm điện (giữ E), rồi mang chìa khoá tới cổng để thoát."
                 : G.mode == "song" ? "Sống tới hết giờ. Giữ E ở cầu dao để cổng mở sớm hơn."
                 : G.mode == "nhiem" ? "Đừng để bị bắt: khỉ bị bắt sẽ thành quái."
                 : "Nhặt chuối, mang tới thùng xanh lá để giữ.";
-            string objEn = G.mode == "thoat" ? "Fix 4 power stations (hold E), then bring the key to a gate to escape."
+            string objEn = G.mode == "vuot" ? "Jump across the stones to the finish. Fall in and climb out fast: after 0.75 s the monster rushes in."
+                : G.mode == "thoat" ? "Fix 4 power stations (hold E), then bring the key to a gate to escape."
                 : G.mode == "song" ? "Survive until time runs out. Hold E at breakers to open the gates sooner."
                 : G.mode == "nhiem" ? "Don’t get caught: caught monkeys turn into monsters."
                 : "Grab bananas and bring them to the green bin to keep them.";

@@ -747,6 +747,7 @@ namespace TDM.Client
                 }
             }
         }
+        static string DotsL(long n) => I18n.En ? n.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture) : n.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", ".");
         static string Dots(int n) => I18n.En ? n.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture) : n.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", ".");
         void RenderTopup()
         {

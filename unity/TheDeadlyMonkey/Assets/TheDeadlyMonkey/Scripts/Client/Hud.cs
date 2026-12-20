@@ -74,6 +74,7 @@ namespace TDM.Client
             // danh sách người chơi
             // bản 16: điện thoại đặt bảng người chơi bên trái dưới bản đồ nhỏ và thu gọn sẵn (chạm tiêu đề để mở),
             // không còn đè lên các nút Nói / Chat / Vẫy tay / Góc nhìn / Tạm dừng / Lướt ở góc phải.
+            BuildWater42(hc, touch);
             BuildList42(hc, touch); // bản 42: bảng Người chơi kiểu mới (thu gọn / mở rộng)
             // bản đồ nhỏ góc trái trên, tin tức ngay dưới
             BuildMinimap(hc);
@@ -190,7 +191,7 @@ namespace TDM.Client
             TickMinimap(G, cam, dt);
             TickTouch(G);
             TickTut(G, cam, dt);
-            TickHud11(G, cam, p, dt, alive, meMon, tc); TickHud14(G, p, dt, alive);
+            TickHud11(G, cam, p, dt, alive, meMon, tc); TickHud14(G, p, dt, alive); TickWater42(G, p, dt, alive);
             if (alive) Show(hSpec, false);
         }
         float hudTxtT, vibT;
@@ -212,6 +213,12 @@ namespace TDM.Client
                 else if (G.keyBy == p) obj = L("Bạn đang cầm chìa khoá! Mang tới cổng theo mũi tên vàng.", "You have the key! Bring it to a gate, follow the yellow arrow.");
                 else if (G.keyBy != null) obj = L(G.keyBy.name + " đang cầm chìa khoá. Che chở bạn ấy tới cổng.", G.keyBy.name + " has the key. Cover them on the way to a gate.");
                 else obj = L("Cổng đã có điện! Tìm chìa khoá (chấm vàng trên bản đồ) rồi mang tới cổng.", "The gates have power! Find the key (yellow dot on the map) and bring it to a gate.");
+            }
+            else if (G.mode == "vuot")
+            {
+                var ex = G.world.markers.exit; int left = ex.Count > 0 ? Mathf.Max(0, Mathf.CeilToInt(p.pos.z - ex[0].p.z)) : 0;
+                obj = meMon ? L("Đuổi theo đàn khỉ. Khỉ nào rơi nước quá lâu, bạn lao tới giết. Còn " + live + " khỉ.", "Chase the troop. Any cub that stays in the water too long, you rush in for the kill. " + live + " cubs left.")
+                    : L("Nhảy qua đá về đích. Còn " + left + " m. Đừng ở dưới nước.", "Jump across the stones to the finish. " + left + " m to go. Stay out of the water.");
             }
             else if (G.mode == "nhiem") obj = meMon ? "Bắt khỉ để lây nhiễm. Còn " + live + " khỉ." : "Đừng để bị bắt. " + live + " khỉ, " + hunters + " quái.";
             else if (meMon) obj = G.exitsOpen ? "Cửa thoát đã mở! Chặn khỉ ở cửa. Còn " + live + " khỉ." : L("Bắt khỉ trước khi cửa thoát mở. Canh cầu dao. Còn " + live + " khỉ.", "Catch cubs before the exit opens. Guard the breakers. " + live + " cubs left.");

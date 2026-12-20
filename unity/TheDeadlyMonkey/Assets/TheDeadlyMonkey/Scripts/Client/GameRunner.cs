@@ -188,9 +188,9 @@ namespace TDM.Client
             var (m, g) = ModelLib.Map(id);
             level = LevelView.Build(src, m, g, null); ModelLib.DropMapModel(); mapNow = id;
             if (gore != null) gore.world = world;
-            AudioMgr.I?.SetAmbient(id == "relay" ? "relay_hum" : "level0_loop"); // bản 36: tiếng nền của gói map
-            Mats.Backrooms();
-            if (camera) camera.backgroundColor = Cv.Hex(0xd6c98e);
+            AudioMgr.I?.SetAmbient(id == "relay" ? "relay_hum" : id == "undertow" ? "tide" : "level0_loop"); // bản 36: tiếng nền của gói map
+            if (id == "undertow") Mats.Undertow(); else Mats.Backrooms();
+            if (camera) camera.backgroundColor = id == "undertow" ? Cv.Hex(0x13292c) : Cv.Hex(0xd6c98e);
             ShowSpot(); show.init = false;
         }
 
@@ -207,7 +207,7 @@ namespace TDM.Client
             if (!OfflineOk) return;
             ui.CloseModal();
             // bản 37: dựng map mất một lúc: hiện màn "Đang vào trận" (ảnh map, vòng quay) trước, đợi màn vẽ xong rồi mới dựng
-            string id = PickMap(map ?? Prefs.map);
+            string id = PickMap(MapData.ForMode(mode, map ?? Prefs.map));
             ui.ShowLoading(id); StartCoroutine(StartSoon(mode, id, role));
         }
         IEnumerator StartSoon(string mode, string id, string role)
@@ -218,7 +218,7 @@ namespace TDM.Client
         public void StartMatch(string mode, List<BotLook> bots, string map = null, string role = null)
         {
             ClearMatch();
-            UseMap(PickMap(map ?? Prefs.map));
+            UseMap(PickMap(MapData.ForMode(mode, map ?? Prefs.map)));
             var opts = new GameOpts
             {
                 mode = mode, diff = Prefs.diff, role = role ?? Prefs.role, players = map != null ? Prefs.players : Prefs.PlayersEff, events = map != null,

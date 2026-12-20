@@ -108,7 +108,7 @@ namespace TDM.Client
 
             SecHead(col, L("CHẾ ĐỘ", "MODE"));
             var mr = New("modes", col); HList(mr, 14, 0, TextAnchor.MiddleLeft); LE(mr, 1060, 78);
-            foreach (var m in Catalog.Modes) OffOpt(mr, m.id, false, m.id == "nhiem" ? "infect" : m.id == "thoat" ? "escape" : "survive", L(m.name, m.nameEn));
+            foreach (var m in Catalog.Modes) OffOpt(mr, m.id, false, m.id == "nhiem" ? "infect" : m.id == "thoat" ? "escape" : m.id == "vuot" ? "water" : "survive", L(m.name, m.nameEn));
 
             var g2 = New("gap", col); LE(g2, 10, 6);
             var ms = UiArt.Get("offline/more.png");
@@ -220,6 +220,7 @@ namespace TDM.Client
                 offHeroDesc.text = offRole == "mon"
                     ? (offMode == "nhiem" ? L("Bắt khỉ con để biến chúng thành quái, đi săn cùng bạn.", "Catch cubs to turn them into monsters that hunt with you.")
                         : offMode == "thoat" ? L("Canh trạm điện và cổng, đừng để khỉ con chạy thoát.", "Guard the stations and gates, don't let the cubs escape.")
+                        : offMode == "vuot" ? L("Đuổi theo khỉ con qua hồ. Khỉ nào rơi xuống nước quá lâu, bạn lao tới giết ngay.", "Chase the cubs across the lake. Any cub that stays in the water too long, you rush in for the kill.")
                         : L("Truy tìm và bắt hết khỉ con.", "Hunt down and catch every cub."))
                     : offRole == "cub" ? L(md.desc, md.descEn)
                     : L("Game chọn vai cho bạn khi vào trận.", "The game picks your role when the match starts.");

@@ -108,6 +108,13 @@ namespace TDM.Client
             float k = 2.9f / Mathf.PI, ka = 0.95f / Mathf.PI;
             SetLook(new Vector4(s.r * k + a.r * ka, s.g * k + a.g * ka, s.b * k + a.b * ka, 1), new Vector4(g.r * k + a.r * ka, g.g * k + a.g * ka, g.b * k + a.b * ka, 1), Cv.Hex(0xd6c98e), 26, 140);
         }
+        // bản 42: hồ Undertow là đường hầm ngập nước, ánh đèn tuýp lạnh, sương xanh đậm (như ảnh MAX-Water của bản thiết kế)
+        public static void Undertow()
+        {
+            Color s = Cv.Hex(0xdff4ff).linear, g = Cv.Hex(0x3a5a5e).linear, a = Cv.Hex(0xcfe8ea).linear;
+            float k = 2.6f / Mathf.PI, ka = 0.8f / Mathf.PI;
+            SetLook(new Vector4(s.r * k + a.r * ka, s.g * k + a.g * ka, s.b * k + a.b * ka, 1), new Vector4(g.r * k + a.r * ka, g.g * k + a.g * ka, g.b * k + a.b * ka, 1), Cv.Hex(0x13292c), 30, 120);
+        }
     }
 
     // ảnh vẽ bằng code (thay cho canvas của bản web)

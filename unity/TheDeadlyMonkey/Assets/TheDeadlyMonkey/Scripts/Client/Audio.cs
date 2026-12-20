@@ -188,6 +188,13 @@ namespace TDM.Client
                 if (!snd.ContainsKey(n)) { var wc = Resources.Load<AudioClip>("snd/weap/" + n.Substring(2)); if (!wc) return false; snd[n] = wc; }
                 return Sample(n, Mathf.Max(v, 0.3f));
             }
+            // bản 42: tiếng nước của gói Undertow MAX (Resources/snd/uw, 3 biến thể)
+            if (n == "splash" || n == "wade" || n == "finish")
+            {
+                string f = n == "finish" ? "finish" : n + Random.Range(1, 4), key = "uw_" + f;
+                if (!snd.ContainsKey(key)) { var uc = Resources.Load<AudioClip>("snd/uw/" + f); if (!uc) return false; snd[key] = uc; }
+                return Sample(key, Mathf.Max(v, n == "wade" ? 0.2f : 0.35f));
+            }
             switch (n)
             {
                 case "roar": return snd.ContainsKey("roar2") ? Sample("roar2", Mathf.Max(v, 0.3f)) : Sample("roar", Mathf.Max(v, 0.25f));

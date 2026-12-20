@@ -72,8 +72,9 @@ namespace TDM.Client
                 var k = pings[i];
                 if (now > k.until || !k.t) { if (k.t) Object.Destroy(k.t.gameObject); pings.RemoveAt(i); continue; }
                 var cm = cam.cam; var wp = Cv.P(k.p.x, k.p.y + 2.2f, k.p.z); var sp = cm.WorldToScreenPoint(wp);
-                bool behind = sp.z < 0; if (behind) { sp.x = Screen.width - sp.x; sp.y = 0; }
-                sp.x = Mathf.Clamp(sp.x, 60, Screen.width - 60); sp.y = Mathf.Clamp(sp.y, 60, Screen.height - 80);
+                bool behind = sp.z < 0; if (behind) { sp.x = Screen.width - sp.x; sp.y = Screen.height * 0.4f; }
+                // bản 42: không xuống sát đáy (đè lên ô kỹ năng / nút Đấm), sau lưng thì nằm ngang giữa mép trái / phải
+                sp.x = Mathf.Clamp(sp.x, Screen.width * 0.08f, Screen.width * 0.92f); sp.y = Mathf.Clamp(sp.y, Screen.height * 0.26f, Screen.height - 80);
                 var rt = (RectTransform)tagsRoot; RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, sp, null, out var lp);
                 k.t.rectTransform.anchorMin = k.t.rectTransform.anchorMax = new Vector2(0.5f, 0.5f); k.t.rectTransform.anchoredPosition = lp;
                 float d = Vector3.Distance(cm.transform.position, wp), left = k.until - now;

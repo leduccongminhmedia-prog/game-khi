@@ -17,7 +17,7 @@ namespace TDM.Core
         public static readonly string[] SKIN_IDS = { "maw", "hollow", "black", "umber", "sulfur", "ivory", "gaunt", "ogdus", "olddus", "crush", "grinner", "robot", "pickaxe", "mako" }; // bản 23: thêm Ma Đói (bản 22 quên, mặc vào bị trả về Mõm Quỷ)
         public static readonly string[] WEAP_IDS = { "saw", "cleaver", "axe", "hammer", "crescent", "thornbat", "auger", "wrench", "valve", "spade", "cutters", "tripbox", "none" };
         public static readonly string[] FX_IDS = { "base", "ember", "frost", "toxic", "void", "gold" };
-        public static readonly string[] MODE_IDS = { "song", "nhiem", "thoat" };
+        public static readonly string[] MODE_IDS = { "song", "nhiem", "thoat", "vuot" };
         // câu chat nhanh: ai cũng dùng được, kể cả tài khoản dưới 18 tuổi
         public static readonly string[] QUICK = { "Chạy đi!", "Quái ở đây!", "Theo tôi!", "Cứu với!", "Cảm ơn!", "Hay lắm!", "GG", "Sửa trạm này đi!", "Cửa mở rồi!", "Xin lỗi!" };
         public static readonly string[] QUICK_EN = { "Run!", "Monster here!", "Follow me!", "Help!", "Thanks!", "Nice!", "GG", "Fix this station!", "Exit is open!", "Sorry!" };

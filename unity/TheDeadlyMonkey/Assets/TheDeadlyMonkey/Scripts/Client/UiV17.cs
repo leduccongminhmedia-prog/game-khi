@@ -168,10 +168,10 @@ namespace TDM.Client
             if (lobLv) lobLv.text = L("Cấp ", "Level ") + Progress.Level((long)Json.Num(u.GetValueOrDefault("coins"))) + L("  ·  Hồ sơ", "  ·  Profile");
             string avKey = Json.Num(u.GetValueOrDefault("id")) + ":" + Json.I(u.GetValueOrDefault("av")) + ":" + Prefs.fur + Prefs.hat + Prefs.scarf + Prefs.acc;
             if (avKey != lobAvKey) { lobAvKey = avKey; PaintAvatar(lobAv, u); }
-            lobBan.text = (u.ContainsKey("bal") ? (long)Json.Num(u["bal"]) : Prefs.bal).ToString(); // bản 24: thanh chuối hiện ví tiêu được (giống màn Nạp, cửa hàng)
+            lobBan.text = DotsL(u.ContainsKey("bal") ? (long)Json.Num(u["bal"]) : Prefs.bal); // bản 24: thanh chuối hiện ví tiêu được (giống màn Nạp, cửa hàng)
             string tier = Json.S(u.GetValueOrDefault("tier"));
             bool hasRp = u.ContainsKey("rp");
-            lobRank.text = hasRp ? TierName(tier) + " " + (long)Json.Num(u["rp"]) : "";
+            lobRank.text = hasRp ? TierName(tier) + "\n<size=15><color=#c9b98f>" + DotsL((long)Json.Num(u["rp"])) + L(" điểm", " pts") + "</color></size>" : ""; // bản 42: tên hạng + điểm hai dòng, không bị nút Nạp che
             Show(lobRankDot, hasRp); if (hasRp && ColorUtility.TryParseHtmlString(TierColor(tier), out var tc)) lobRankDot.color = tc;
             lobUpgT.text = Net.Guest ? L("Nâng cấp", "Upgrade") : L("Nạp", "Top up");
             string grp = Net.Group;

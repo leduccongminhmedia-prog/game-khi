@@ -153,14 +153,18 @@ namespace TDM.Client
                 RBtn(br, L("Rời phòng", "Leave room"), "leave", () => { CloseModal(); LeaveRoomNow(); OpenHub(); }, "btn_red", 20, -1, 56);
             }, 600);
         }
-        static readonly (string id, string vi, string en)[] ModeSub = { ("song", "Bật cầu dao", "Flip the breakers"), ("nhiem", "Tránh bị bắt", "Don't get caught"), ("thoat", "Tìm chìa khóa", "Find the key") };
+        static readonly (string id, string vi, string en)[] ModeSub = { ("song", "Bật cầu dao", "Flip the breakers"), ("nhiem", "Tránh bị bắt", "Don't get caught"), ("thoat", "Tìm chìa khóa", "Find the key"), ("vuot", "Đừng chạm nước", "Stay out of the water") };
+        // bản 42: máy chủ gửi danh hiệu bằng tên tiếng Việt: đổi sang tên tiếng Anh khi đang chọn tiếng Anh
+        static string TitleL(string t) { if (!I18n.En || t == null) return t; foreach (var d in Meta.Titles) if (d.name == t) return d.nameEn; return t; }
         static string GoalText(string mode, bool mon)
         {
             if (mon) return mode == "nhiem" ? L("Bắt khỉ để chúng biến thành đồng đội. Lây nhiễm cả đàn trước khi hết giờ.", "Catch cubs to turn them into teammates. Infect the whole troop before time runs out.")
                 : mode == "thoat" ? L("Canh các trạm điện và hai cổng. Tóm khỉ cầm chìa khóa để chúng đánh rơi chìa.", "Guard the power stations and both gates. Grab the cub carrying the key to make it drop the key.")
+                : mode == "vuot" ? L("Đuổi theo đàn khỉ qua hồ. Khỉ nào rơi nước quá 0,75 giây, bạn lao tới giết ngay.", "Chase the troop across the lake. Any cub in the water for over 0.75 s, you rush in for the kill.")
                 : L("Canh cửa và cầu dao. Bắt hết khỉ trước khi chúng trốn thoát.", "Guard the doors and breakers. Catch every cub before they escape.");
             return mode == "nhiem" ? L("Bị bắt sẽ biến bạn thành quái. Chỉ cần một khỉ sống sót đến hết giờ để đội khỉ thắng.", "If you get caught, you turn into a monster. The cubs win if just one of them survives until time runs out.")
                 : mode == "thoat" ? L("Sửa trạm điện, nhặt chìa khóa rồi mang tới một trong hai cổng để mở lối thoát.", "Fix the power stations, pick up the key and bring it to one of the two gates to open the way out.")
+                : mode == "vuot" ? L("Nhảy qua đá tới đích. Rơi xuống nước chỉ có 0,75 giây để leo lên, chậm là quái lao tới giết.", "Jump across the stones to the finish. Fall in and you have 0.75 s to climb out, or the monster rushes in for the kill.")
                 : L("Bật 3 cầu dao để mở cửa sớm. Thoát ra hoặc sống sót đến hết giờ.", "Flip 3 breakers to open the exit early. Get out, or survive until time runs out.");
         }
         void BuildRoomModes(Transform mid)
@@ -184,9 +188,9 @@ namespace TDM.Client
                 var fitT = tag.gameObject.AddComponent<HorizontalLayoutGroup>(); fitT.padding = new RectOffset(9, 9, 2, 2); fitT.childControlWidth = fitT.childControlHeight = true; var cf = tag.gameObject.AddComponent<ContentSizeFitter>(); cf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
                 var dot = RImg(card.transform, "dot", "dot"); dot.preserveAspect = true; At(dot.rectTransform, 1, 1, 34, 34, -12, -12);
                 var tick = Img(dot.transform, RDark, RS("ic_check"), "tick"); tick.preserveAspect = true; Fill(tick.rectTransform, 7, 7, 7, 7);
-                var nm = RHead(card.transform, (I18n.En ? m.nameEn : m.name).ToUpperInvariant(), 30, RInk, TextAnchor.LowerLeft); At(nm.rectTransform, 0, 0, -32, 40, 16, 38, 0, 0); nm.rectTransform.anchorMax = new Vector2(1, 0);
+                var nm = RHead(card.transform, (I18n.En ? m.nameEn : m.name).ToUpperInvariant(), 30, RInk, TextAnchor.LowerLeft); At(nm.rectTransform, 0, 0, -32, 40, 16, 38, 0, 0); nm.rectTransform.anchorMax = new Vector2(1, 0); nm.resizeTextForBestFit = true; nm.resizeTextMinSize = 18; nm.resizeTextMaxSize = 30; nm.horizontalOverflow = HorizontalWrapMode.Wrap;
                 var sb = Array.Find(ModeSub, x => x.id == id);
-                var st = Txt(card.transform, L(sb.vi, sb.en), 17, RSoft, TextAnchor.LowerLeft, false, "sub", false); At(st.rectTransform, 0, 0, -32, 26, 16, 12, 0, 0); st.rectTransform.anchorMax = new Vector2(1, 0);
+                var st = Txt(card.transform, L(sb.vi, sb.en), 17, RSoft, TextAnchor.LowerLeft, false, "sub", false); At(st.rectTransform, 0, 0, -32, 26, 16, 12, 0, 0); st.rectTransform.anchorMax = new Vector2(1, 0); st.resizeTextForBestFit = true; st.resizeTextMinSize = 13; st.resizeTextMaxSize = 17;
                 var b = card.gameObject.AddComponent<Button>(); b.targetGraphic = card; b.transition = Selectable.Transition.None; card.gameObject.AddComponent<PressPop>();
                 b.onClick.AddListener(() => { OnClickSfx?.Invoke(); Net.Req("room.vote", new JObj { ["mode"] = id }, null, e => Msg(rMsg, e, true)); });
                 rModeCard[id] = (b, fr, tt, dot, tick, nm, cg);
@@ -274,7 +278,7 @@ namespace TDM.Client
                 var col = New("col", r.transform); LE(col, -1, 64, 1); var cv = VList(col, 0, 0, TextAnchor.MiddleLeft); cv.childForceExpandHeight = false;
                 var nt = Txt(col, Esc(name), 22, me ? RY : RInk, TextAnchor.MiddleLeft, true, "n", false); LE(nt, -1, 32); nt.horizontalOverflow = HorizontalWrapMode.Overflow;
                 string ttl = Json.S(p.GetValueOrDefault("title"));
-                var sub = new List<string>(); if (isH) sub.Add(L("Chủ phòng", "Host")); if (me) sub.Add(L("Bạn", "You")); if (ttl != null) sub.Add("« " + Esc(ttl) + " »");
+                var sub = new List<string>(); if (isH) sub.Add(L("Chủ phòng", "Host")); if (me) sub.Add(L("Bạn", "You")); if (ttl != null) sub.Add("« " + Esc(TitleL(ttl)) + " »");
                 if (VoiceSpeaking(id)) sub.Add(L("đang nói", "talking")); if (mutes.Contains(id)) sub.Add(L("đã tắt tiếng", "muted"));
                 if (v != null && priv) sub.Add(L("chọn ", "picked ") + (I18n.En ? Catalog.Mode(v).nameEn : Catalog.Mode(v).name));
                 var stt = Txt(col, string.Join(" · ", sub), 17, isH ? RY : RSoft, TextAnchor.MiddleLeft, false, "s", false); LE(stt, -1, 24);
@@ -409,11 +413,11 @@ namespace TDM.Client
         {
             var pl = new List<object>();
             string[] nm = { "Admin", "Mít", "Ổi", "Sấu", "Bưởi" };
-            for (int i = 0; i < nm.Length; i++) pl.Add(new JObj { ["id"] = (double)(i == 0 ? Net.MyId : 9000 + i), ["name"] = nm[i], ["vote"] = i < 3 ? (i == 2 ? "nhiem" : "song") : null, ["title"] = i == 1 ? "Vua trốn tìm" : null });
+            for (int i = 0; i < nm.Length; i++) pl.Add(new JObj { ["id"] = (double)(i == 0 ? Net.MyId : 9000 + i), ["name"] = nm[i], ["vote"] = i < 3 ? (i == 2 ? "nhiem" : "song") : null, ["title"] = i == 1 ? "Kẻ đào tẩu" : null });
             room = new JObj { ["code"] = "8TJTA", ["priv"] = true, ["host"] = (double)Net.MyId, ["state"] = "lobby", ["count"] = 6.0, ["players"] = pl, ["rules"] = new JObj { ["time"] = 0.0, ["map"] = "", ["monsters"] = 1.0, ["traitor"] = false } };
             chatLog.Clear();
             chatLog.Add(new JObj { ["sys"] = true, ["text"] = "Admin đã vào phòng." });
-            chatLog.Add(new JObj { ["name"] = "Mít", ["qi"] = 7.0 }); chatLog.Add(new JObj { ["name"] = "Ổi", ["qi"] = 3.0 }); chatLog.Add(new JObj { ["name"] = "Admin", ["text"] = "Vào nhanh nào!" });
+            chatLog.Add(new JObj { ["name"] = "Mít", ["qi"] = 7.0 }); chatLog.Add(new JObj { ["name"] = "Ổi", ["qi"] = 3.0 }); chatLog.Add(new JObj { ["name"] = "Admin", ["text"] = L("Vào nhanh nào!", "Let's go, quick!") });
             ShowRoom(); RenderRoom(); RenderChat();
         }
         public void ShotRoomRules() => RulesModal();

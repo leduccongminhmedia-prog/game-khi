@@ -59,6 +59,7 @@ namespace TDM.Client
             ["Thoát"] = "Quit",
             // bản 42: các chữ còn sót khi chọn tiếng Anh (lượt chụp -tdmen)
             ["Đang kết nối máy chủ…"] = "Connecting to the server…",
+            ["Không kết nối được máy chủ"] = "Can't reach the server",
             ["Chơi bằng tài khoản khách"] = "Play as a guest",
             ["Quên mật khẩu?"] = "Forgot password?",
             ["Biểu cảm"] = "Emotes",

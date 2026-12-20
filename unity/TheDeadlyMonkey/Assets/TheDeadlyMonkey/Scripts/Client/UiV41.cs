@@ -107,14 +107,14 @@ namespace TDM.Client
             }
             {
                 var wc = RImg(TR(st, 74, 27, 423, 70), "chip", "wallet", false); Fill(wc.rectTransform);
-                var hl = HList(wc, 14, 0, TextAnchor.MiddleLeft); hl.padding = new RectOffset(18, 10, 6, 6); hl.childForceExpandWidth = false;
-                var col = New("col", wc.transform); VList(col, 0, 0, TextAnchor.MiddleLeft); LE(col, 150, 58);
-                lobBan = RHead(col, "0", 30, RY); LE(lobBan, -1, 34);
+                var hl = HList(wc, 10, 0, TextAnchor.MiddleLeft); hl.padding = new RectOffset(16, 8, 6, 6); hl.childForceExpandWidth = false;
+                var col = New("col", wc.transform); VList(col, 0, 0, TextAnchor.MiddleLeft); LE(col, 132, 58);
+                lobBan = RHead(col, "0", 30, RY); LE(lobBan, -1, 34); lobBan.resizeTextForBestFit = true; lobBan.resizeTextMinSize = 20; lobBan.resizeTextMaxSize = 30; lobBan.horizontalOverflow = HorizontalWrapMode.Wrap;
                 RLabel(col, L("CHUỐI", "BANANAS"), 14, RSoft);
                 var dv = Img(wc.transform, RLine, null, "div"); LE(dv, 1, 40);
                 lobRankDot = Img(wc.transform, RY, RS("ic_rank"), "rk"); lobRankDot.preserveAspect = true; LE(lobRankDot, 28, 28);
-                lobRank = RLabel(wc.transform, "", 19, RInk); LE(lobRank, -1, 40, 1);
-                lobUpg = RBtn(wc.transform, L("Nạp", "Top up"), null, () => { if (Net.Guest) UpgradeModal(); else { from = "onl"; Show("topup"); } }, "btn_gold", 21, 96, 50);
+                lobRank = RLabel(wc.transform, "", 19, RInk); LE(lobRank, -1, 50, 1); lobRank.supportRichText = true; lobRank.horizontalOverflow = HorizontalWrapMode.Wrap; lobRank.verticalOverflow = VerticalWrapMode.Overflow; lobRank.lineSpacing = 0.9f;
+                lobUpg = RBtn(wc.transform, L("Nạp", "Top up"), null, () => { if (Net.Guest) UpgradeModal(); else { from = "onl"; Show("topup"); } }, "btn_gold", 20, 84, 50);
                 lobUpgT = Label(lobUpg);
             }
 

@@ -121,6 +121,27 @@ namespace TDM.Client
                 Pause(); yield return Shot(tag + "d_tam_dung");
                 ToMenu(); yield return new WaitForSecondsRealtime(0.5f);
             }
+            // bản 42: chế độ Vượt nước trên map Undertow: màn Nhận vai, trong ván, rơi xuống nước (cảnh báo), quái lao tới
+            {
+                string tag = "40_undertow";
+                ui.Show("menu"); yield return null;
+                StartTest("vuot", "undertow", "monkey");
+                yield return Grab(tag + "a_man_cho");
+                float t = 0; while (state != St.Reveal && state != St.Play && t < 30) { t += Time.unscaledDeltaTime; yield return null; }
+                yield return new WaitForSecondsRealtime(1.7f);
+                yield return Shot(tag + "b_gioi_thieu_vai");
+                t = 0; while (state != St.Play && t < 15) { t += Time.unscaledDeltaTime; yield return null; }
+                yield return new WaitForSecondsRealtime(3f);
+                yield return Shot(tag + "c_trong_van");
+                var p = G?.player;
+                if (p != null && !online)
+                {
+                    p.pos = new V3(6.5f, -0.5f, -3.5f); p.vel = V3.Zero; cam.yaw = Mathf.PI; cam.pitch = -0.2f;
+                    yield return new WaitForSecondsRealtime(0.35f); yield return Shot(tag + "d_duoi_nuoc");
+                    yield return new WaitForSecondsRealtime(0.9f); yield return Shot(tag + "e_quai_lao_toi");
+                }
+                ToMenu(); yield return new WaitForSecondsRealtime(0.5f);
+            }
             yield return new WaitForSecondsRealtime(1f);
             Application.Quit();
         }

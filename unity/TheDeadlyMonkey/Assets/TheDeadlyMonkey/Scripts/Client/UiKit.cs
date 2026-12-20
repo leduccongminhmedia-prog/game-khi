@@ -34,14 +34,15 @@ namespace TDM.Client
             // bản 36: 4 bộ giao diện mới (Main UI, Offline UI Kit, UI Only, Settings UI). Tools/giao_dien_moi/tao_giao_dien.py tạo các ảnh này
             foreach (var e in new[] { "btn_gold", "btn_amber", "tile_tu_do", "tile_cach_choi", "tile_cai_dat", "ic_online", "ic_offline" }) yield return "lobby/" + e + ".png";
             yield return "kit2/card.png"; yield return "kit2/card_on.png";
-            foreach (var e in new[] { "more", "action", "back", "grain", "ic_hunter", "ic_monkey", "ic_random", "ic_survive", "ic_infect", "ic_escape", "ic_adjust", "ic_play", "ic_next", "ic_back", "ic_check", "ic_sound", "ic_mute" }) yield return "offline/" + e + ".png";
+            foreach (var e in new[] { "more", "action", "back", "grain", "ic_hunter", "ic_monkey", "ic_random", "ic_survive", "ic_infect", "ic_escape", "ic_water", "ic_adjust", "ic_play", "ic_next", "ic_back", "ic_check", "ic_sound", "ic_mute" }) yield return "offline/" + e + ".png";
             foreach (var e in new[] { "hunter", "survivor", "random" }) yield return "offline/" + e + ".jpg";
             foreach (var d in TDM.Core.MapData.All) yield return "maps/" + d.id + ".jpg"; yield return "maps/rnd.jpg"; foreach (var d in TDM.Core.MapData.All) yield return "maps/" + d.id + "_big.jpg"; yield return "maps/rnd_big.jpg"; // bản 39: ảnh nền lớn
             // bản 40: bộ hình Phòng chờ + Tuỳ chọn thêm (Tools/giao_dien_moi/tao_phong_cho.py)
             foreach (var e in new[] { "panel", "btn", "btn_hot", "btn_gold", "btn_red", "chip", "input", "tag", "member", "avatar", "mode", "mode_on", "slot", "dot", "dot_on", "mode_shade", "stripes", "titlebar",
                 "ic_add", "ic_bolt", "ic_chat", "ic_check", "ic_claw", "ic_clock", "ic_copy", "ic_crown", "ic_door", "ic_key", "ic_leave", "ic_paw", "ic_pin", "ic_plus", "ic_send", "ic_shuffle", "ic_up", "ic_users", "ic_vote",
                 "btn_bigred", "tile", "ic_back", "ic_book", "ic_box", "ic_calendar", "ic_camera", "ic_code", "ic_cross", "ic_cup", "ic_duel", "ic_event", "ic_gift", "ic_go", "ic_heart", "ic_lock", "ic_medal", "ic_pen", "ic_play", "ic_rank", "ic_refresh", "ic_star", "ic_task" }) yield return "room/" + e + ".png"; // bản 41: màn Chơi online + Hồ sơ
-            foreach (var e in new[] { "bg", "mode_song", "mode_nhiem", "mode_thoat" }) yield return "room/" + e + ".jpg";
+            foreach (var e in new[] { "bg", "mode_song", "mode_nhiem", "mode_thoat", "mode_vuot" }) yield return "room/" + e + ".jpg";
+            foreach (var d in TDM.Core.MapData.Extra) { yield return "maps/" + d.id + ".jpg"; yield return "maps/" + d.id + "_big.jpg"; }
             // bản 42: màn Nhận vai + bảng Người chơi (Tools/giao_dien_moi/tao_nhan_vai.js)
             foreach (var e in new[] { "band_cub", "band_mon", "frame_cub", "frame_mon", "fade", "ic_tram", "ic_key", "ic_gate", "ic_hunt", "ic_guard", "ic_pounce",
                 "list_chip", "list_panel", "ic_pulse", "ic_chev", "oct", "oct_ring", "row_me", "row", "ic_users", "ic_claw", "ic_lock", "ic_door" }) yield return "r42/" + e + ".png";

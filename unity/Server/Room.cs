@@ -137,7 +137,7 @@ public class Room
         // bản 13: bot giỏi theo trình người chơi: cấp trung bình 1–4 = Dễ, 5–11 = Vừa, từ 12 = Khó
         double avgLv = ms.Average(m => Progress.Level(m.user.coins));
         string diff = avgLv < 5 ? "de" : avgLv < 12 ? DIFF : "kho";
-        string mapId = duel ? MapData.Duel : MapData.Pick(priv ? rMap : "", Random.Shared.Next);
+        string mapId = duel ? MapData.Duel : MapData.Pick(MapData.ForMode(mode, priv ? rMap : ""), Random.Shared.Next);
         World world = TakeWorld(mapId);
         int players = duel ? 2 : Math.Min(12, Math.Max(PLAYERS, humans.Count + mons));
         var g = new Game(world, new GameOpts { mode = mode, diff = diff, players = players, humans = humans, monsterIdx = mi, monsterIdx2 = mi2, monsters = mons, time = duel ? 180 : priv ? rTime : 0, lowGore = Hub.Region.lowGore, events = !duel, duel = duel, traitor = !duel && priv && rTraitor && mode != "nhiem", challenge = duel ? null : chal });

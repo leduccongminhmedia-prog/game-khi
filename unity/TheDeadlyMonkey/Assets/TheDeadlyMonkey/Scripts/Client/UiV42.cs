@@ -100,7 +100,7 @@ namespace TDM.Client
             switch (m)
             {
                 case "song":
-                    hint = L("Càng ít khỉ còn lại, cửa thoát càng mở sớm.", "Fewer monkeys left opens the exit sooner.");
+                    hint = L("Càng ít khỉ còn lại, cửa thoát càng mở sớm.", "The fewer cubs left, the sooner the exit opens.");
                     return new[] { SD("room:box", "01", L("Trốn thật kỹ", "Stay hidden"), L("Chui tủ khi bị đuổi", "Hide in a locker")),
                                    SD("r42:tram", "02", L("Bật cầu dao", "Flip breakers"), useK),
                                    SD("r42:gate", "03", L("Chạy ra cửa", "Run for the exit"), L("Khi cửa thoát mở", "Once the exit opens")) };
@@ -115,7 +115,7 @@ namespace TDM.Client
                                    SD("r42:hunt", "02", L("Đừng chạm nước", "Stay out of the water"), L("Chỉ có 0,75 giây lên bờ", "0.75 s to climb out")),
                                    SD("r42:gate", "03", L("Về đích", "Reach the finish"), L("Bờ cuối hồ", "The far shore")) };
                 default:
-                    hint = L("Càng ít khỉ còn lại, càng ít trạm cần sửa.", "Fewer monkeys left means fewer stations to fix.");
+                    hint = L("Càng ít khỉ còn lại, càng ít trạm cần sửa.", "The fewer cubs left, the fewer stations to fix.");
                     return new[] { SD("r42:tram", "01", L("Sửa trạm điện", "Fix power stations"), useK),
                                    SD("r42:key", "02", L("Nhặt chìa khóa", "Grab the key"), L("Khi có điện", "Once the power is on")),
                                    SD("r42:gate", "03", L("Mở cổng", "Open the gate"), L("Mang chìa tới cổng", "Bring the key to the gate")) };
@@ -169,7 +169,7 @@ namespace TDM.Client
             if (mon) VAt(vBand.rectTransform, 96, 102, 1408, 326); else VAt(vBand.rectTransform, 156, 111, 1288, 318);
             vMode.text = ModeLabel(m);
             string acc = mon ? "#ff6250" : "#ffcc55";
-            string who = mon ? (p.infected ? L("QUÁI NHIỄM", "INFECTED") : I18n.En ? "THE MONSTER" : Catalog.MonsterName.ToUpperInvariant()) : p.traitor ? L("KẺ PHẢN BỘI", "THE TRAITOR") : L("KHỈ", "THE MONKEY");
+            string who = mon ? (p.infected ? L("QUÁI NHIỄM", "INFECTED") : I18n.En ? "THE MONSTER" : Catalog.MonsterName.ToUpperInvariant()) : p.traitor ? L("KẺ PHẢN BỘI", "THE TRAITOR") : L("KHỈ", "A MONKEY CUB");
             vTitle.text = L("BẠN LÀ ", "YOU ARE ") + "<color=" + (p.traitor && !mon ? "#ff6250" : acc) + ">" + who + "</color>";
             vFrame.sprite = V(mon ? "frame_mon" : "frame_cub"); vFrame.color = vFrame.sprite ? Color.white : Color.clear;
             if (mon) VAt(vFrame.rectTransform, 206, 488, 1188, 168); else VAt(vFrame.rectTransform, 212, 492, 1176, 164);
@@ -248,6 +248,8 @@ namespace TDM.Client
         {
             listOpen = on; Show(lChip, !on); Show(lPanel, on);
             l42.sizeDelta = new Vector2(352, on ? lPanel.sizeDelta.y : 66);
+            // điện thoại: bảng mở nằm bên trái, đẩy dòng thông báo sang phải bảng cho khỏi bị che
+            if (hFeed && Platform.Touch) hFeed.anchoredPosition = new Vector2(on ? 18 + 352 * 0.86f + 14 : 18, hFeed.anchoredPosition.y);
         }
         void Row42(float y, float h, Char c, bool alt)
         {
@@ -260,7 +262,7 @@ namespace TDM.Client
             var dr = VImg(lRows, V("oct_ring"), Color.white, "ring"); At(dr.rectTransform, 0, 1, 20, 21, 35.5f, -my, 0.5f, 0.5f);
             bool gone = !c.alive && !c.escaped && !c.monster;
             var n = VTxt(lRows, FInter, 20, c.isPlayer ? VGold : gone ? VSoft : VCream); At(n.rectTransform, 0, 1, 200, 30, 60, -my, 0, 0.5f);
-            n.text = c.isPlayer ? L("Bạn", "You") : c.name;
+            n.text = c.isPlayer ? L("Bạn", "You") : I18n.En && c.name == Catalog.MonsterName ? "The Monster" : c.name;
             string st = null; Color sc = VSalmon; string ic = null;
             if (c.monster) { st = c.infected ? L("Nhiễm", "Infected") : L("Quái", "Monster"); sc = c.infected ? VInf : VSalmon; ic = "ic_claw"; if (!c.alive) { st = L("Bị hạ", "Down"); } }
             else if (c.escaped) { st = L("Đã thoát", "Escaped"); sc = VBlue; ic = "ic_door"; }
@@ -278,7 +280,7 @@ namespace TDM.Client
             int live = 0, hunters = 0; foreach (var c in G.chars) { if (c.alive && !c.escaped && !c.monster) live++; if (c.alive && c.monster) hunters++; }
             lChipK.text = L("Khỉ ", "Cubs ") + live; lChipQ.text = L("Quái ", "Mon ") + hunters; l42N.text = G.chars.Count.ToString();
             float rh = l42Cubs.Count + l42Mons.Count > 11 ? 31 : 39, y = 66;
-            var h1 = VTxt(lRows, FHead, 22, VGold); VAt(h1.rectTransform, 25, y, 190, 34); h1.text = L("KHỈ CON", "MONKEYS");
+            var h1 = VTxt(lRows, FHead, 22, VGold); VAt(h1.rectTransform, 25, y, 190, 34); h1.text = L("KHỈ CON", "CUBS");
             var c1 = VTxt(lRows, FInter, 17, VTeal, TextAnchor.MiddleRight); VAt(c1.rectTransform, 162, y, 160, 34); c1.text = live + L(" đang sống", " alive");
             y = 102;
             for (int i = 0; i < l42Cubs.Count; i++) { Row42(y, rh, l42Cubs[i], i % 2 == 0); y += rh; }
@@ -289,6 +291,39 @@ namespace TDM.Client
             for (int i = 0; i < l42Mons.Count; i++) { Row42(y, rh + 1, l42Mons[i], false); y += rh + 2; }
             lPanel.sizeDelta = new Vector2(352, y + 16);
             if (listOpen) l42.sizeDelta = new Vector2(352, lPanel.sizeDelta.y);
+        }
+
+        // ---------------- bản 42: cảnh báo dưới nước (Vượt nước): chữ đỏ lớn + vạch thời gian còn lại để leo lên đá
+        Text w42T; Image w42Bar, w42Fill; float w42Wet, w42A;
+        void BuildWater42(Transform hc, bool touch)
+        {
+            w42T = VTxt(hc, FHead, touch ? 40 : 48, VRed, TextAnchor.MiddleCenter); w42T.name = "water42";
+            At(w42T.rectTransform, 0.5f, 0.5f, touch ? 700 : 1000, 64, 0, touch ? 150 : 250); Outline(w42T, 3);
+            w42Bar = Img(hc, new Color(0, 0, 0, 0.55f), RoundS, "w42bar"); At(w42Bar.rectTransform, 0.5f, 0.5f, 360, 12, 0, touch ? 108 : 206);
+            w42Fill = Img(w42Bar.transform, VRed, RoundS, "fill"); var fr = w42Fill.rectTransform; fr.anchorMin = Vector2.zero; fr.anchorMax = Vector2.one; fr.pivot = new Vector2(0, 0.5f); fr.offsetMin = fr.offsetMax = Vector2.zero;
+            w42T.raycastTarget = w42Bar.raycastTarget = w42Fill.raycastTarget = false;
+            SetA(w42T, 0); w42Bar.gameObject.SetActive(false);
+        }
+        void TickWater42(Game G, Char p, float dt, bool alive)
+        {
+            if (!w42T) return;
+            bool on = false; float lim = Game.VuotGrace;
+            if (G.mode == "vuot" && alive && p != null && !p.monster && !p.escaped && p.grabbedBy == null)
+            {
+                // tự đếm phía máy khách (chơi online chỉ nhận vị trí): giống luật trong Core.Game.StepVuot
+                if (G.InWater(p)) w42Wet += dt; else if (p.ground) w42Wet = 0;
+                if (p.vWetT > 0) w42Wet = p.vWetT; // chơi offline: lấy số thật
+                lim = G.WetLimit(p); on = w42Wet > 0;
+            }
+            else w42Wet = 0;
+            w42A = Mathf.MoveTowards(w42A, on ? 1 : 0, dt * (on ? 12 : 4));
+            SetA(w42T, w42A); w42Bar.gameObject.SetActive(w42A > 0.01f);
+            if (!on) return;
+            float left = Mathf.Max(0, lim - w42Wet);
+            string txt = left <= 0 ? L("QUÁI ĐANG LAO TỚI!", "THE MONSTER IS COMING!") : lim > Game.VuotGrace + 0.01f ? L("LỘI QUA NHANH! ", "WADE ACROSS! ") + left.ToString("0.0") + " s" : L("LEO LÊN ĐÁ! ", "CLIMB OUT! ") + left.ToString("0.0") + " s";
+            if (w42T.text != txt) w42T.text = txt;
+            var fr = w42Fill.rectTransform; fr.anchorMax = new Vector2(Mathf.Clamp01(left / lim), 1);
+            float pulse = 1 + 0.06f * Mathf.Sin(now * 18); w42T.rectTransform.localScale = new Vector3(pulse, pulse, 1);
         }
     }
 }

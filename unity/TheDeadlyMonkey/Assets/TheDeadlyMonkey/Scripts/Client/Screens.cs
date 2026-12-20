@@ -136,7 +136,7 @@ namespace TDM.Client
         readonly List<LBot> lbBots = new List<LBot>(); string lbMe; float lbT; bool lbDone = true, lbOpen; float lbWin = -1; string lbWinMode;
         Text lTimer, lCount; RectTransform lPlayers, lCards; readonly Dictionary<string, List<Button>> optRows = new Dictionary<string, List<Button>>();
         // bản 37: biểu tượng chế độ lấy từ bộ Offline UI Kit (nét trắng, tô màu theo chỗ dùng)
-        public static Sprite ModeIcon(string m) => UiArt.Get("offline/ic_" + (m == "nhiem" ? "infect" : m == "thoat" ? "escape" : "survive") + ".png");
+        public static Sprite ModeIcon(string m) => UiArt.Get("offline/ic_" + (m == "nhiem" ? "infect" : m == "thoat" ? "escape" : m == "vuot" ? "water" : "survive") + ".png");
         static Color FurCol(string id) => Cv.Hex((int)Catalog.Find(Catalog.Fur, id).c);
         void BuildLobby()
         {

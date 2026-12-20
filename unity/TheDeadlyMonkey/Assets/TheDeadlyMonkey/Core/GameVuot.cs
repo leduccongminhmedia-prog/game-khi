@@ -52,7 +52,7 @@ namespace TDM.Core
                 }
                 else if (c.ground) c.vWetT = 0;
                 // về đích: đứng trên bến cuối
-                var ex = world.markers.exit; if (!c.vDoom && ex.Count > 0 && c.ground && c.pos.z < ex[0].p.z + 0.2f && c.pos.y > Water + 0.2f) { Escape26(c, " đã về đích!"); continue; }
+                var ex = world.markers.exit; if (!c.vDoom && ex.Count > 0 && c.ground && c.pos.z < ex[0].p.z + 0.2f && c.pos.y > Water + 0.2f) { Escape26(c, " đã về đích!"); Sfx("finish", c.pos); continue; }
             }
             // quái rảnh nhận khỉ đang chờ chết gần nhất
             foreach (var c in chars)
