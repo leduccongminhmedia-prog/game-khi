@@ -129,6 +129,20 @@ namespace TDM.Rig
         {
             f = m.Normalized; a = i - o; a = (a - f * V3.Dot(a, f)).Normalized; n = V3.Cross(f, a);
         }
+        // bản 39c: đổi điểm / hướng đo trong hệ bàn tay Mõm Quỷ sang hệ bàn tay của model đang dùng (xoay + to nhỏ theo độ dài bàn tay)
+        struct HandMap { public V3 fm, am, nm, f, a, n; public float k; public V3 Map(V3 v) => f * V3.Dot(v, fm) + a * V3.Dot(v, am) + n * V3.Dot(v, nm); }
+        HandMap MapHand(string sd)
+        {
+            // tay trái của Mõm Quỷ là ảnh gương tay phải theo trục x (đo trên model): lấy mốc soi gương cho tay trái
+            V3 Mx(V3 v) => sd == "L" ? new V3(-v.x, v.y, v.z) : v;
+            var h = new HandMap(); HandBasis(Mx(MAW_I), Mx(MAW_M), Mx(MAW_O), out h.fm, out h.am, out h.nm); h.f = h.fm; h.a = h.am; h.n = h.nm; h.k = 1;
+            RNode pb = Bone("Palm" + sd), bi = Bone("Index" + sd), bm = Bone("Middle" + sd), bo = Bone("Outer" + sd);
+            if (pb == null || bi == null || bm == null || bo == null || OldGrip) return h;
+            wrap.UpdateWorld();
+            V3 li = pb.WorldToLocal(bi.WorldPos()), lm = pb.WorldToLocal(bm.WorldPos()), lo = pb.WorldToLocal(bo.WorldPos());
+            if (lm.Length > 1e-5f && (li - lo).Length > 1e-5f) { HandBasis(li, lm, lo, out h.f, out h.a, out h.n); h.k = lm.Length / MAW_M.Length; }
+            return h;
+        }
         // bản 39b: chạy với -tdmgripold để so với thế cầm cũ (bản 38) khi chụp ảnh kiểm tra
         public static readonly bool OldGrip = System.Environment.CommandLine.Contains("-tdmgripold");
         public RNode GripStatic(GltfModel w, float scale = 1)
@@ -176,9 +190,11 @@ namespace TDM.Rig
             weapons.Add(grp);
             return grp;
         }
-        public RNode GripWeapon(GltfModel w, V3? pivot = null, V3? off = null, float[] rot = null, bool main = false, float fist = 1, float knuckle = 1, Func<string, bool> drop = null)
+        public RNode GripWeapon(GltfModel w, V3? pivot = null, V3? off = null, float[] rot = null, bool main = false, float fist = 1, float knuckle = 1, Func<string, bool> drop = null, bool remap = false)
         {
             var wroot = w.Instantiate(out var wmap); wroot.UpdateWorld();
+            // bản 39c: vũ khí cầm (cưa, dao phay...): xoay quanh điểm nắm rồi đổi sang hệ bàn tay của model (như vũ khí tĩnh); găng vuốt giữ như cũ
+            HandMap hm = default; bool useMap = remap && !OldGrip; Q rq = rot != null ? Q.Euler(rot[0], rot[1], rot[2], "XYZ") : default;
             var parts = new List<WeaponPart>(); int side = -1;
             for (int ni = 0; ni < w.nodes.Count; ni++)
             {
@@ -191,7 +207,7 @@ namespace TDM.Rig
                     for (int i = 0; i < p.VCount; i += 7) for (int k = 0; k < 4; k++) { float wt = p.weights[i * 4 + k]; if (wt > 0.01f) { int j = p.joints[i * 4 + k]; cnt[j] = (cnt.TryGetValue(j, out var c0) ? c0 : 0) + wt; } }
                     int bi = 0; float best = -1; foreach (var kv in cnt) if (kv.Value > best) { best = kv.Value; bi = kv.Key; }
                     if (bi >= sk.joints.Length) continue;
-                    string bn = w.nodes[sk.joints[bi]].name; int sd = bn.EndsWith("L") ? 0 : 1; if (side < 0) side = sd;
+                    string bn = w.nodes[sk.joints[bi]].name; int sd = bn.EndsWith("L") ? 0 : 1; if (side < 0) { side = sd; if (useMap) hm = MapHand(SIDES[sd]); }
                     string mname = p.mat >= 0 ? w.mats[p.mat].name : "";
                     if (drop != null && drop(mname)) continue;
                     // bind = ma trận thế giới của lưới lúc nạp
@@ -202,11 +218,13 @@ namespace TDM.Rig
                     for (int v = 0; v < n; v++)
                     {
                         var x = M.Point(new V3(p.pos[v * 3], p.pos[v * 3 + 1], p.pos[v * 3 + 2])) - c;
+                        if (useMap) { if (rot != null) x = rq.Rotate(x); x = hm.Map(x) * hm.k; }
                         pos[v * 3] = x.x; pos[v * 3 + 1] = x.y; pos[v * 3 + 2] = x.z;
                         if (nrm != null)
                         {
                             float a = p.nrm[v * 3], b = p.nrm[v * 3 + 1], cc = p.nrm[v * 3 + 2]; var e = nm.e;
                             var r = new V3(e[0] * a + e[1] * b + e[2] * cc, e[4] * a + e[5] * b + e[6] * cc, e[8] * a + e[9] * b + e[10] * cc).Normalized;
+                            if (useMap) { if (rot != null) r = rq.Rotate(r); r = hm.Map(r).Normalized; }
                             nrm[v * 3] = r.x; nrm[v * 3 + 1] = r.y; nrm[v * 3 + 2] = r.z;
                         }
                     }
@@ -217,8 +235,8 @@ namespace TDM.Rig
             var grp = new RNode("weapon"); var piv = new RNode("pivot"); grp.Add(piv);
             var c1 = pivot ?? new V3(0.01f, 0.205f, 0.077f);
             foreach (var p in parts) { var mn = new RNode(p.name) { tag = p }; piv.Add(mn); }
-            piv.pos = c1 + (off ?? V3.Zero);
-            if (rot != null) piv.rot = Q.Euler(rot[0], rot[1], rot[2], "XYZ");
+            if (useMap) piv.pos = hm.Map(c1) * hm.k + (off ?? V3.Zero);
+            else { piv.pos = c1 + (off ?? V3.Zero); if (rot != null) piv.rot = rq; }
             Bone("Palm" + SIDES[side]).Add(grp);
             if (main) weapSide = side;
             grip[side] = fist; gripKnuckle[side] = knuckle;

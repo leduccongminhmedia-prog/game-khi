@@ -77,7 +77,8 @@ namespace TDM.Client
                     var wm = ModelLib.Get("weap-" + part); if (wm == null) continue;
                     if (part == "talons") v.rig.GripWeapon(wm, fist: 0, knuckle: 0, main: only);
                     else if (wm.skins.Count == 0) v.rig.GripStatic(wm); // bản 36: vũ khí tĩnh (10 món mới)
-                    else v.rig.GripWeapon(wm, rot: new[] { Mathf.PI, 0, 0 }, main: true);
+                    else if (Rigged.OldGrip) v.rig.GripWeapon(wm, rot: new[] { Mathf.PI, 0, 0 }, main: true);
+                    else v.rig.GripWeapon(wm, rot: new[] { 0, 0, Mathf.PI }, main: true, remap: true); // bản 39c: đầu vũ khí ló ra phía ngón cái (trước ló phía ngón út, cán như cắm vào cổ tay)
                 }
             }
             v.view = new RigView(v.rig, ModelLib.Gfx(m), ModelLib.WeaponGfx());
