@@ -13,8 +13,8 @@ cards = {}
 for mid, f in VIEW.items():
     im = Image.open(os.path.join(SRC, f)).convert('RGB')
     if mid != 'rnd': cards[mid] = fit(im, 548, 250); cards[mid].save(os.path.join(OUT, mid + '.jpg'), quality=86)
-    big = fit(im, im.width, round(im.width * 9 / 16))  # bản 39b: không thu nhỏ (trước 1280x720 bị phóng to lại trên màn 1920 nên mờ, vỡ hạt)
-    big = big.filter(ImageFilter.UnsharpMask(radius=1.4, percent=70, threshold=2))
+    # bản 39b: phóng sẵn lên 1920x1080 bằng Lanczos rồi làm nét (trước 1280x720, máy phóng song tuyến lên màn 1920 nên mờ, vỡ hạt)
+    big = fit(im, 1920, 1080).filter(ImageFilter.UnsharpMask(radius=1.8, percent=80, threshold=2))
     if mid == 'rnd': big = ImageEnhance.Color(big).enhance(0.75)
     big.save(os.path.join(OUT, mid + '_big.jpg'), quality=93, subsampling=0)
     print(mid, 'xong')

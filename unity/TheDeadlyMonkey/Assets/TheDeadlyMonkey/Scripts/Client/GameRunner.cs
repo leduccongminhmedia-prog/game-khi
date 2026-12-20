@@ -353,6 +353,15 @@ namespace TDM.Client
                 if (sc > best) { best = sc; show.d = d; show.back = Mathf.Clamp(f2 - 1.8f, 2.6f, 6.5f); }
             }
             show.p = p0;
+            // bản 39b: chỗ quái đứng phải là sàn phẳng cùng độ cao, trống người (trước có map quái đứng lọt dưới cầu thang / sau quầy: chỉ thấy nửa thân trên)
+            bool Free(float bk)
+            {
+                var q = p0 - show.d * bk; float hit = world.RayHit(new V3(q.x, p0.y + 2.6f, q.z), new V3(0, -1, 0), 3.2f);
+                if (Mathf.Abs(p0.y + 2.6f - hit - p0.y) > 0.12f) return false;
+                for (float y = 0.4f; y < 2.6f; y += 0.55f) if (world.InsideSolid(new V3(q.x, p0.y + y, q.z))) return false;
+                return world.Los(new V3(p0.x, p0.y + 1.0f, p0.z), new V3(q.x, p0.y + 1.0f, q.z));
+            }
+            if (!Free(show.back)) { for (float bk = show.back - 0.3f; bk >= 2.0f; bk -= 0.3f) if (Free(bk)) { show.back = bk; break; } }
         }
         void BuildShow()
         {

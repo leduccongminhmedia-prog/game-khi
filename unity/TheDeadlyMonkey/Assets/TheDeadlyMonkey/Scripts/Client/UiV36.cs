@@ -13,7 +13,7 @@ namespace TDM.Client
     // vòng quay của màn chờ
     public class Spin : MonoBehaviour { public float speed = -300; void Update() { transform.Rotate(0, 0, speed * Time.unscaledDeltaTime); } }
     // bản 39: ảnh nền phóng to chậm (màn chờ, màn Chơi offline)
-    public class SlowZoom : MonoBehaviour { public float t; void OnEnable() { t = 0; } void Update() { t += Time.unscaledDeltaTime; float k = 1.015f + 0.015f * Mathf.Sin(t * 0.12f); /* bản 39b: phóng nhẹ hơn cho ảnh nét */ transform.localScale = new Vector3(k, k, 1); } }
+    public class SlowZoom : MonoBehaviour { public float t; void OnEnable() { t = 0; } void Update() { t += Time.unscaledDeltaTime; float k = 1.01f + 0.01f * Mathf.Sin(t * 0.12f); /* bản 39b: phóng nhẹ hơn cho ảnh nét */ transform.localScale = new Vector3(k, k, 1); } }
     // bản 39: thanh chờ chạy qua lại (không biết trước bao lâu)
     public class LoadBar : MonoBehaviour
     {

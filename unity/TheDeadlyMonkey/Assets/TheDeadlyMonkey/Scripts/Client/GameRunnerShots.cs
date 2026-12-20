@@ -44,7 +44,8 @@ namespace TDM.Client
             { var pm = Prefs.map; Prefs.map = "noel"; ui.OfflineModal(); yield return Shot("03b_choi_offline_noel"); Prefs.map = "loop"; ui.OfflineModal(); yield return Shot("03c_choi_offline_loop"); Prefs.map = pm; ui.OfflineModal(); }
             ui.ShotOffMore(); yield return Shot("04_tuy_chon_them"); ui.CloseModal();
             ui.Show("shop"); yield return Shot("05_tu_do_khi");
-            ui.ShotShopTab("vk"); yield return Shot("06_tu_do_vu_khi");
+            ui.ShotShopTab("vk"); yield return new WaitForSecondsRealtime(2.5f); yield return Shot("06_tu_do_vu_khi"); // bản 39b: chờ máy quay lướt xong sang quái
+            ui.ShotShopTab("quai"); yield return new WaitForSecondsRealtime(2.5f); yield return Shot("06b_tu_do_quai");
             ui.Show("settings"); yield return Shot("07_cai_dat");
             ui.from = "menu"; ui.Show("help"); yield return Shot("08_cach_choi");
             ui.Show("topup"); yield return Shot("09_nap_chuoi");
@@ -87,6 +88,8 @@ namespace TDM.Client
         IEnumerator ExtraShots(string tag, MapData.Def d)
         {
             var p = G?.player; if (p == null || online) yield break;
+            if (G.releaseT > 0.05f) G.releaseT = 0.05f; // bản 39b: quái bị nhốt 12 giây đầu ván (đứng yên, tay bám song sắt): thả ra để thử đi / va đồ
+            yield return new WaitForSecondsRealtime(0.2f);
             void Put(float x, float y, float z, float dx, float dz) { p.pos = new V3(x, y, z); p.vel = V3.Zero; p.climbing = false; cam.yaw = Mathf.Atan2(dx, dz); cam.pitch = -0.12f; }
             if (d.rooms.Length >= MapData.ROOM)
             {
@@ -107,7 +110,7 @@ namespace TDM.Client
                 Mover best = null; float bd = 1e9f, bdx = 0, bdz = 1; var W = G.world;
                 foreach (var m in G.movers)
                 {
-                    if (!m.Tall || m.kind == 2 || m.p.y > 0.5f) continue;
+                    if (!m.Tall || m.kind == 2 || m.p.y > 0.5f || W.InsideSolid(m.p + new V3(0, 0.3f, 0))) continue; // bỏ ghế nằm lọt gầm bàn
                     float dd = V3.Dist(m.p, p.pos); if (dd >= bd) continue;
                     for (int k = 0; k < 4; k++)
                     {
@@ -129,9 +132,11 @@ namespace TDM.Client
             // bản 39b: cận cảnh tay cầm vũ khí của quái (nhìn chéo phía trước bên phải)
             if (p.monster)
             {
-                float d0 = cam.dist, p0 = cam.pitch; cam.dist = 2.0f; cam.pitch = -0.08f; cam.yaw = p.yaw + Mathf.PI * 0.75f;
-                yield return new WaitForSecondsRealtime(0.9f); yield return Grab(tag + "j_vu_khi_tay");
-                cam.dist = d0; cam.pitch = p0;
+                float d0 = cam.dist, p0 = cam.pitch, y0 = p.yaw; Controls.stick = Vector2.zero;
+                // giữ hướng quái cố định mỗi khung (bình thường quái quay theo máy quay), máy quay đứng chéo phía trước bên phải
+                for (float t = 0; t < 1.2f; t += Time.unscaledDeltaTime) { p.yaw = p.pyaw = y0; p.inp.face = p.inp.lookYaw = y0; cam.dist = 2.2f; cam.pitch = -0.1f; cam.yaw = y0 + Mathf.PI * 0.8f; yield return null; }
+                p.yaw = p.pyaw = y0; yield return Grab(tag + "j_vu_khi_tay");
+                cam.dist = d0; cam.pitch = p0; cam.yaw = y0;
             }
         }
     }
