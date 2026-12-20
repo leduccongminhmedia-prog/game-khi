@@ -42,6 +42,9 @@ namespace TDM.Client
                 "ic_add", "ic_bolt", "ic_chat", "ic_check", "ic_claw", "ic_clock", "ic_copy", "ic_crown", "ic_door", "ic_key", "ic_leave", "ic_paw", "ic_pin", "ic_plus", "ic_send", "ic_shuffle", "ic_up", "ic_users", "ic_vote",
                 "btn_bigred", "tile", "ic_back", "ic_book", "ic_box", "ic_calendar", "ic_camera", "ic_code", "ic_cross", "ic_cup", "ic_duel", "ic_event", "ic_gift", "ic_go", "ic_heart", "ic_lock", "ic_medal", "ic_pen", "ic_play", "ic_rank", "ic_refresh", "ic_star", "ic_task" }) yield return "room/" + e + ".png"; // bản 41: màn Chơi online + Hồ sơ
             foreach (var e in new[] { "bg", "mode_song", "mode_nhiem", "mode_thoat" }) yield return "room/" + e + ".jpg";
+            // bản 42: màn Nhận vai + bảng Người chơi (Tools/giao_dien_moi/tao_nhan_vai.js)
+            foreach (var e in new[] { "band_cub", "band_mon", "frame_cub", "frame_mon", "fade", "ic_tram", "ic_key", "ic_gate", "ic_hunt", "ic_guard", "ic_pounce",
+                "list_chip", "list_panel", "ic_pulse", "ic_chev", "oct", "oct_ring", "row_me", "row", "ic_users", "ic_claw", "ic_lock", "ic_door" }) yield return "r42/" + e + ".png";
             // bản 24: bộ hình Nạp chuối của bạn (khung, thẻ gói, thanh đếm chuối, hình chuối, nút X, nút Xong)
             foreach (var e in new[] { "bar", "ic_starter", "ic_small", "ic_medium", "ic_bunch", "ic_crate" }) yield return "nap/" + e + ".png";
             if (Platform.Touch) // nút cảm ứng: chỉ bản điện thoại mới tải
@@ -93,6 +96,8 @@ namespace TDM.Client
                 case "room/tag.png": return new Vector4(8, 8, 8, 8);
                 case "room/mode.png": case "room/mode_on.png": return new Vector4(8, 8, 8, 8);
                 case "room/slot.png": return new Vector4(7, 7, 7, 7);
+                case "r42/list_panel.png": return new Vector4(110, 26, 26, 84); // 2x: góc cắt + vạch vàng trên trái, góc cắt dưới phải
+                case "r42/row_me.png": case "r42/row.png": return new Vector4(8, 8, 8, 8);
             }
             return rel.StartsWith("nap/card_") ? new Vector4(40, 40, 40, 40) : Vector4.zero;
         }

@@ -111,10 +111,12 @@ namespace TDM.Client
                 StartTest(n % 2 == 0 ? "song" : n % 3 == 0 ? "thoat" : "song", d.id, n % 2 == 0 ? "monster" : "monkey");
                 yield return Grab(tag + "a_man_cho");
                 float t = 0; while (state != St.Reveal && state != St.Play && t < 30) { t += Time.unscaledDeltaTime; yield return null; }
+                yield return new WaitForSecondsRealtime(1.7f); // bản 42: chờ các phần màn Nhận vai hiện hết
                 yield return Shot(tag + "b_gioi_thieu_vai"); DumpUi(tag + "b_ui.txt");
                 t = 0; while (state != St.Play && t < 15) { t += Time.unscaledDeltaTime; yield return null; }
                 yield return new WaitForSecondsRealtime(2.5f);
                 yield return Shot(tag + "c_trong_van");
+                if (n <= 2) { ui.ListOpen(!ui.ListIsOpen); yield return null; yield return Shot(tag + "c2_bang_nguoi_choi"); ui.ListOpen(!ui.ListIsOpen); } // bản 42: bảng Người chơi trạng thái còn lại
                 yield return ExtraShots(tag, d);
                 Pause(); yield return Shot(tag + "d_tam_dung");
                 ToMenu(); yield return new WaitForSecondsRealtime(0.5f);

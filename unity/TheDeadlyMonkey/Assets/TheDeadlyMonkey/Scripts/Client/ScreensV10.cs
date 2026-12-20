@@ -318,66 +318,7 @@ namespace TDM.Client
             var sp = UiArt.Get("lobby/panel.png");
             var im = Img(p, sp ? Color.white : new Color(0, 0, 0, 0.6f), sp ? sp : Round, name, false); im.type = Image.Type.Sliced; LE(im, w, h); return im;
         }
-        // ================= màn giới thiệu vai
-        Image rvIc, rvArrow, rvBanner, rvTagIm; Text rvRole, rvSub, rvTag; Image rvTitleIm; float rvT; RectTransform rvCol;
-        void BuildReveal()
-        {
-            var s = Scr("reveal", false, 1500, 900); // bản 23: chừa rộng hơn để tiêu đề không chạm mép phải trên điện thoại
-            rvCol = New("col", s); At(rvCol, 0.5f, 0.5f, 1100, 760); VList(rvCol, 12, 0, TextAnchor.MiddleCenter, false, true);
-            rvArrow = ArtImg(rvCol, UiArt.Get("role/arrow.png"), "arrow", 150, 104); rvArrow.color = rvArrow.sprite ? Color.white : Color.clear; rvArrow.enabled = rvArrow.sprite != null; // bản 39: không có ảnh mũi tên thì tắt hẳn (trước hiện thành ô đen góc trái khi bắt đầu ván)
-            var bs = UiArt.Get("role/banner.png");
-            rvBanner = bs != null ? ArtImg(rvCol, bs, "banner", 880, 880 * bs.rect.height / bs.rect.width) : KPanelImg(rvCol, "banner", 880, 176);
-            rvTitleIm = Img(rvBanner.transform, Color.white, UiArt.Get("role/title_monster.png"), "tim"); rvTitleIm.preserveAspect = true;
-            var tr = rvTitleIm.rectTransform; tr.anchorMin = new Vector2(0.07f, 0.2f); tr.anchorMax = new Vector2(0.93f, 0.8f); tr.offsetMin = tr.offsetMax = Vector2.zero;
-            rvRole = BoxTxt(rvBanner.transform, "", FNum, 96, Theme.Gold, 0.06f, 0.16f, 0.94f, 0.84f);
-            rvRole.resizeTextMaxSize = 96; StyleTitle(rvRole, Cv.Hex(0xf2d27a), Cv.Hex(0x9e6b24));
-            var tg = UiArt.Get("role/banner.png");
-            var tgS = UiArt.Get("role/tag_survival.png") ?? tg; rvTagIm = tgS ? ArtImg(rvCol, tgS, "tag", 560, 88) : KCard(rvCol, "tag", 560, 88, true);
-            rvTag = BoxTxt(rvTagIm.transform, "", FHead, 44, Cv.Hex(0xd8d2c5), 0.06f, 0.14f, 0.94f, 0.86f); StyleTag(rvTag);
-            var srow = New("srow", rvCol); HList(srow, 18, 0, TextAnchor.MiddleCenter); LE(srow, 1050, 150);
-            rvIc = ArtImg(srow, null, "ic", 140, 140);
-            rvSub = HeadTxt(srow, "", 32, Theme.Ink, TextAnchor.MiddleLeft); LE(rvSub, 0, 140, 1); StyleBody(rvSub);
-        }
-        public void ShowReveal(Game G, string monName)
-        {
-            var p = G.player; bool mon = p.monster; string m = G.mode;
-            // tiêu đề: ảnh "BẠN LÀ QUÁI KHỈ" / "BẠN LÀ KHỈ" của bạn (tiếng Việt); tiếng Anh vẽ bằng chữ cùng kiểu (vàng đồng / đỏ)
-            var tArt = I18n.En ? null : UiArt.Get(mon ? "role/title_monster.png" : "role/title_cub.png");
-            rvTitleIm.sprite = tArt; bool art = tArt != null;
-            rvTitleIm.enabled = art; rvRole.enabled = !art;
-            rvRole.text = mon ? L("BẠN LÀ " + Catalog.MonsterName.ToUpperInvariant(), "YOU ARE THE MONSTER") : L("BẠN LÀ KHỈ", "YOU ARE THE MONKEY");
-            var gr = rvRole.GetComponent<VGrad>(); gr.top = mon ? Cv.Hex(0xff6a5a) : Cv.Hex(0xf2d27a); gr.bottom = mon ? Cv.Hex(0x7a1012) : Cv.Hex(0x9e6b24); rvRole.SetVerticesDirty();
-            // nhãn chế độ: ảnh "CHẾ ĐỘ SỐNG SÓT" của bạn; chế độ khác / tiếng Anh dùng tấm trơn + chữ
-            var tagArt = UiArt.Get("role/tag_survival.png"); bool tagIsArt = m == "song" && !I18n.En && tagArt != null;
-            var tagS = tagIsArt ? tagArt : UiArt.Get("role/banner.png") ?? tagArt; if (tagS) rvTagIm.sprite = tagS; rvTag.enabled = !tagIsArt;
-            rvTag.text = Up(L("CHẾ ĐỘ " + Catalog.Mode(m).name.ToUpperInvariant(), (m == "song" ? "SURVIVAL" : m == "nhiem" ? "INFECTION" : "ESCAPE") + " MODE"));
-            // biểu tượng: khỉ con thấy cửa thoát hiểm của bạn (mục tiêu); quái thấy biểu tượng chế độ
-            var door = UiArt.Get("role/door.png");
-            rvIc.sprite = !mon && m != "nhiem" && door != null ? door : ModeIcon(m); rvIc.color = rvIc.sprite ? (door != null && !mon && m != "nhiem" ? Color.white : Cv.Hex(0xFFCB43)) : Color.clear; rvIc.enabled = rvIc.sprite != null;
-            string sub = mon
-                ? (m == "song" ? "Bắt hết khỉ trước khi chúng chạy ra. Canh cửa thoát và cầu dao." : m == "nhiem" ? "Bắt khỉ để biến chúng thành quái đi săn cùng bạn." : "Canh trạm điện và chìa khoá. Đừng để khỉ mang chìa tới cổng.")
-                : (m == "song" ? "Trốn đi, chui vào tủ khi bị đuổi. Bật cầu dao (giữ E) để cửa thoát mở sớm hơn; khỉ càng ít cửa càng mở sớm." : m == "nhiem" ? "Đừng để bị bắt, khỉ bị bắt sẽ hoá quái." : "Sửa trạm điện (giữ E; còn ít khỉ thì cần ít trạm hơn), rồi mang chìa khoá tới cổng.");
-            string sb = T(sub); if (Platform.Touch) sb = sb.Replace("(giữ E)", "(giữ nút Sửa)").Replace("(hold E)", "(hold Repair)");
-            if (mon && !p.infected) { var pk = Catalog.Perk(p.skin, I18n.En); if (pk != "") sb += " " + L("Kỹ năng mặt quái: ", "Skin perk: ") + pk + "."; }
-            rvSub.text = (monName != null ? T(monName + " được chọn làm " + Catalog.MonsterName + ". ") : "") + sb;
-            hModeIc.sprite = ModeIcon(m);
-            rvT = 0; Show("reveal");
-        }
-        public void TickReveal(float dt)
-        {
-            if (cur != "reveal") return;
-            rvT += dt;
-            float a(float t0) => Mathf.Clamp01((rvT - t0) / 0.35f);
-            float k = a(0.15f);
-            rvBanner.transform.localScale = new Vector3(Mathf.Lerp(0.2f, 1, k), 1, 1); SetA(rvBanner, k);
-            var big = a(0.45f); var tt = rvTitleIm.enabled ? (Graphic)rvTitleIm : rvRole;
-            tt.transform.localScale = Vector3.one * Mathf.Lerp(1.25f, 1, big); SetA(tt, big); // bản 23: phóng nhỏ hơn lúc hiện (trước 1,6 lần tràn mép)
-            SetA(rvArrow, a(0.7f)); rvArrow.rectTransform.anchoredPosition = new Vector2(0, Mathf.Sin(rvT * 5) * 8);
-            SetA(rvTagIm, a(0.8f)); SetA(rvTag, a(0.8f)); SetA(rvIc, a(1.05f)); SetA(rvSub, a(1.1f));
-            rvIc.transform.localScale = Vector3.one * Mathf.Lerp(0.6f, 1, a(1.05f));
-        }
-        static string Up(string x) => x.ToUpperInvariant();
-        static void SetA(Graphic g, float a) { if (!g) return; var c = g.color; c.a = a; g.color = c; }
+        // bản 42: màn giới thiệu vai làm lại ở UiV42.cs (bộ Nhận Vai + Quái Khỉ)
 
         // ================= ví + cửa hàng
         public static void TakeWallet(JObj u)

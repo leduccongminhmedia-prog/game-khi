@@ -13,9 +13,9 @@ namespace TDM.Client
     {
         public float blood, flash;
         UiZoom hcZoom; // bản 23
-        RectTransform hud, hFeed, hList, hArrow, hBot, tagsRoot; Text listArrow; bool listOpen = true;
+        RectTransform hud, hFeed, hArrow, hBot, tagsRoot; bool listOpen = true;
         Image hBlood, hVig, hModeIc, hStam, hCross, hObjBg; Text hKillIc;
-        Text hMode, hTime, hObj, hListN, hBanner, hPrompt, hEscW, hSpec, hArrowT;
+        Text hMode, hTime, hObj, hBanner, hPrompt, hEscW, hSpec, hArrowT;
         Chip cArms, cStam, cAmmo, cLunge, cRoar, cDash, cCoins;
         float banT; float listT;
         readonly List<(Text t, float until)> feed = new List<(Text, float)>();
@@ -74,24 +74,11 @@ namespace TDM.Client
             // danh sách người chơi
             // bản 16: điện thoại đặt bảng người chơi bên trái dưới bản đồ nhỏ và thu gọn sẵn (chạm tiêu đề để mở),
             // không còn đè lên các nút Nói / Chat / Vẫy tay / Góc nhìn / Tạm dừng / Lướt ở góc phải.
-            var lw = Glass(hc, "list");
-            if (touch) At(lw.rectTransform, 0, 1, 260, 10, 18, -236); else At(lw.rectTransform, 1, 1, 300, 10, -18, -18); // bản 38: điện thoại thấp hơn, hẹp hơn để không đè dòng nhiệm vụ
-            VList(lw, 3, 12); Fit(lw);
-            var lh = New("lh", lw.transform); HList(lh, 6); LE(lh, -1, 26);
-            var lt = Txt(lh, "NGƯỜI CHƠI", 16, Theme.Gold, TextAnchor.MiddleLeft, true); LE(lt, -1, 24, 1);
-            hListN = Txt(lh, "", 16, Theme.Ink, TextAnchor.MiddleRight, true, "n", false); LE(hListN, 120, 24);
-            hList = New("rows", lw.transform); VList(hList, 2); LE(hList, -1, -1);
-            if (touch)
-            {
-                listArrow = Txt(lh, "▼", 16, Theme.Gold, TextAnchor.MiddleRight, true, "ar", false); listArrow.font = FSym; LE(listArrow, 24, 24);
-                lw.raycastTarget = true; var lb = lw.gameObject.AddComponent<Button>(); lb.transition = Selectable.Transition.None;
-                lb.onClick.AddListener(() => { listOpen = !listOpen; Show(hList, listOpen); listArrow.text = listOpen ? "▲" : "▼"; });
-                listOpen = false; Show(hList, false);
-            }
+            BuildList42(hc, touch); // bản 42: bảng Người chơi kiểu mới (thu gọn / mở rộng)
             // bản đồ nhỏ góc trái trên, tin tức ngay dưới
             BuildMinimap(hc);
             hFeed = New("feed", hc); At(hFeed, 0, 1, touch ? 360 : 470, 300, 18, touch ? -312 : -18 - MAP - 14); VList(hFeed, 8, 0, TextAnchor.UpperLeft); // bản 38: dòng cách xa hơn, điện thoại thấp hơn bảng người chơi
-            if (touch) lw.transform.SetAsLastSibling();
+            if (touch) l42.SetAsLastSibling();
             // giữa màn hình
             hCross = Img(hc, new Color(1, 1, 1, 0.85f), Circle, "cross"); At(hCross.rectTransform, 0.5f, 0.5f, 7, 7);
             var ol = hCross.gameObject.AddComponent<Outline>(); ol.effectColor = new Color(0, 0, 0, 0.7f);
@@ -141,15 +128,6 @@ namespace TDM.Client
         }
         public void Banner(string text, float sec = 2.4f) { hBanner.text = StripEmoji(T(text)); banT = sec; SetA(hBanner, 1); }
 
-        static string Status(Char c, out Color col)
-        {
-            col = Theme.Ink;
-            if (c.escaped) { col = Theme.Green; return "đã thoát"; }
-            if (!c.alive) { col = new Color(1, 1, 1, 0.4f); return "bị bắt"; }
-            if (c.monster) { col = Theme.Red; return c.infected ? "nhiễm" : "quái"; }
-            if (c.grabbedBy != null) { col = Theme.Red; return "bị tóm!"; }
-            return c.arms == 2 ? "sống" : c.arms == 1 ? "một tay" : "hết tay";
-        }
         // dấu vân của bảng người chơi: chỉ dựng lại khi có ai đổi trạng thái (trước đây xoá và dựng lại mỗi 0,5 giây)
         int listSig;
         static int ListSig(Game G)
@@ -166,17 +144,9 @@ namespace TDM.Client
         {
             if (!force && now - listT < 0.25f) return; listT = now;
             int sig = ListSig(G); if (!force && sig == listSig) return; listSig = sig;
-            Clear(hList);
             order.Clear(); order.AddRange(G.chars);
             order.Sort(byK);
-            foreach (var c in order)
-            {
-                string s = Status(c, out var col);
-                var r = New("r", hList); HList(r, 6); LE(r, -1, 24);
-                Dot(r, c.monster ? (c.infected ? Cv.Hex(0x8fd05a) : Cv.Hex(0xe5533d)) : FurCol(c.fur), c.isPlayer, 12);
-                var n = Txt(r, c.name, 16, c.isPlayer ? Theme.Gold : (c.alive && !c.escaped ? Theme.Ink : new Color(1, 1, 1, 0.45f)), TextAnchor.MiddleLeft, c.isPlayer, "n", false); LE(n, -1, 22, 1);
-                var t = Txt(r, s, 15, col, TextAnchor.MiddleRight); LE(t, 90, 22);
-            }
+            RenderList42(G);
         }
         public void ForceList(Game G) => UpdateList(G, true);
         static bool Near(Char c, V3 p, float r, float dy = 1.5f) => MathX.Hyp2(c.pos.x - p.x, c.pos.z - p.z) < r && Mathf.Abs(c.pos.y - p.y) < dy;
@@ -229,7 +199,6 @@ namespace TDM.Client
         {
             int live = 0, hunters = 0; foreach (var c in G.chars) { if (c.alive && !c.escaped && !c.monster) live++; if (c.alive && c.monster) hunters++; }
             Set(hMode, T(Catalog.Mode(G.mode).name + " · " + Tuning.DiffOf(G.diff).name));
-            Set(hListN, (I18n.En ? "Cubs " : "Khỉ ") + live + "   " + (I18n.En ? "Mon " : "Quái ") + hunters);
             Set(hTime, G.releaseT > 0 ? T(Catalog.MonsterName + " ra sau " + Mathf.CeilToInt(G.releaseT)) : Mmss(G.left));
             string obj;
             if (!p.alive) obj = "Bạn đã bị bắt. Đang xem người khác chơi.";
