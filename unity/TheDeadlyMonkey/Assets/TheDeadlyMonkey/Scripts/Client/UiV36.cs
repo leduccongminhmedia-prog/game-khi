@@ -13,7 +13,7 @@ namespace TDM.Client
     // vòng quay của màn chờ
     public class Spin : MonoBehaviour { public float speed = -300; void Update() { transform.Rotate(0, 0, speed * Time.unscaledDeltaTime); } }
     // bản 39: ảnh nền phóng to chậm (màn chờ, màn Chơi offline)
-    public class SlowZoom : MonoBehaviour { public float t; void OnEnable() { t = 0; } void Update() { t += Time.unscaledDeltaTime; float k = 1.02f + 0.05f * Mathf.Sin(t * 0.12f); transform.localScale = new Vector3(k, k, 1); } }
+    public class SlowZoom : MonoBehaviour { public float t; void OnEnable() { t = 0; } void Update() { t += Time.unscaledDeltaTime; float k = 1.015f + 0.015f * Mathf.Sin(t * 0.12f); /* bản 39b: phóng nhẹ hơn cho ảnh nét */ transform.localScale = new Vector3(k, k, 1); } }
     // bản 39: thanh chờ chạy qua lại (không biết trước bao lâu)
     public class LoadBar : MonoBehaviour
     {
@@ -48,8 +48,8 @@ namespace TDM.Client
             var mh = New("mapBgHold", s); Fill(mh, -700, -700, -700, -700); mh.gameObject.AddComponent<RectMask2D>();
             offMapBg = Img(mh, Color.white, null, "mapBg"); offMapBg.color = new Color(1, 1, 1, 0);
             var mf = offMapBg.gameObject.AddComponent<AspectRatioFitter>(); mf.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; mf.aspectRatio = 16f / 9f; offMapBg.gameObject.AddComponent<SlowZoom>();
-            var md = Img(s, new Color(KBg.r, KBg.g, KBg.b, 0.62f), null, "mapDim"); Fill(md.rectTransform, -700, -700, -700, -700); md.raycastTarget = false;
-            var ml = Img(s, new Color(KBg.r, KBg.g, KBg.b, 0.55f), FadeR, "mapDimL"); var mlr = ml.rectTransform; mlr.anchorMin = Vector2.zero; mlr.anchorMax = new Vector2(0.55f, 1); mlr.offsetMin = new Vector2(-700, -700); mlr.offsetMax = new Vector2(0, 700); ml.raycastTarget = false;
+            var md = Img(s, new Color(KBg.r, KBg.g, KBg.b, 0.42f), null, "mapDim"); Fill(md.rectTransform, -700, -700, -700, -700); md.raycastTarget = false;
+            var ml = Img(s, new Color(KBg.r, KBg.g, KBg.b, 0.45f), FadeR, "mapDimL"); var mlr = ml.rectTransform; mlr.anchorMin = Vector2.zero; mlr.anchorMax = new Vector2(0.55f, 1); mlr.offsetMin = new Vector2(-700, -700); mlr.offsetMax = new Vector2(0, 700); ml.raycastTarget = false;
             var gr = UiArt.Get("offline/grain.png");
             if (gr) { var g = Img(s, new Color(1, 1, 1, 0.06f), gr, "grain"); g.type = Image.Type.Tiled; Fill(g.rectTransform, -700, -700, -700, -700); g.raycastTarget = false; }
 

@@ -26,7 +26,8 @@ def lift(y, H):
     return np.where(y <= LIFT_A, y, np.where(y <= B, LIFT_A + (y - LIFT_A) * k, y + LIFT_D))
 def lift_lin(y, top, H):  # trong khối cầu thang: nâng theo tỉ lệ để bậc đều
     y = np.asarray(y, dtype=float); T = float(lift(top, H)); return np.where(y <= top, y * T / max(top, 1e-3), y + T - top)
-ROOM_H, DOOR_W, DOOR_H = 4.0, 2.4, 3.0
+ROOM_H, DOOR_W, DOOR_H = 6.0, 3.4, 4.2   # bản 39b: khu cao như trần map (6 m), cửa to 3,4 x 4,2 m
+DOOR_CLEAR = 6.0   # khoảng trống sau cửa (không dựng vách chắn ngay trước mặt)
 DEBUG = os.environ.get('TAO_MAP_DEBUG') == '1'
 
 def build(m):
@@ -285,8 +286,8 @@ def build(m):
                         if hi_ - lo_ < 6.5: continue
                         for _ in range(12):
                             t = float(rng.uniform(lo_ + 3, hi_ - 3))
-                            if ax == 'u' and t < 3.6: continue
-                            if ax == 'v' and u0 < 3.6 and abs(t - c) < DOOR_W / 2 + 1.4: continue
+                            if ax == 'u' and t < DOOR_CLEAR: continue
+                            if ax == 'v' and u0 < DOOR_CLEAR and abs(t - c) < DOOR_W / 2 + 1.4: continue
                             break
                         else: continue
                         L_ = (v1 - v0) if ax == 'u' else (u1 - u0); nop = 2 if L_ > 11 else 1

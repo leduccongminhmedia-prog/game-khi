@@ -1,4 +1,4 @@
-# Bản 39: ảnh map cho thẻ chọn map (548x250) và ảnh nền lớn (1280x720) của màn Chơi offline / màn vào trận.
+# Bản 39: ảnh map cho thẻ chọn map (548x250) và ảnh nền lớn (giữ độ phân giải gốc 1440-1600 px, làm nét nhẹ) của màn Chơi offline / màn vào trận.
 # Chạy: python3 tao_anh_map.py <thư mục đã giải nén các gói map> <thư mục project TheDeadlyMonkey>
 import os, sys
 from PIL import Image, ImageEnhance, ImageFilter
@@ -13,9 +13,10 @@ cards = {}
 for mid, f in VIEW.items():
     im = Image.open(os.path.join(SRC, f)).convert('RGB')
     if mid != 'rnd': cards[mid] = fit(im, 548, 250); cards[mid].save(os.path.join(OUT, mid + '.jpg'), quality=86)
-    big = fit(im, 1280, 720)
-    if mid == 'rnd': big = ImageEnhance.Color(big).enhance(0.6)
-    big.save(os.path.join(OUT, mid + '_big.jpg'), quality=82)
+    big = fit(im, im.width, round(im.width * 9 / 16))  # bản 39b: không thu nhỏ (trước 1280x720 bị phóng to lại trên màn 1920 nên mờ, vỡ hạt)
+    big = big.filter(ImageFilter.UnsharpMask(radius=1.4, percent=70, threshold=2))
+    if mid == 'rnd': big = ImageEnhance.Color(big).enhance(0.75)
+    big.save(os.path.join(OUT, mid + '_big.jpg'), quality=93, subsampling=0)
     print(mid, 'xong')
 # thẻ Ngẫu nhiên: ghép 5 ảnh thành dải, tối và mờ đi (như tao_giao_dien.py)
 r = Image.new('RGB', (548, 250)); ids = [k for k in VIEW if k != 'rnd']

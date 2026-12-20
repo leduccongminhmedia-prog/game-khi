@@ -41,6 +41,7 @@ namespace TDM.Client
             yield return Shot("01_dang_nhap");
             ui.CloseModal(); show.focus = "menu"; ui.Show("menu"); yield return Shot("02_menu");
             ui.OfflineModal(); yield return Shot("03_choi_offline");
+            { var pm = Prefs.map; Prefs.map = "noel"; ui.OfflineModal(); yield return Shot("03b_choi_offline_noel"); Prefs.map = "loop"; ui.OfflineModal(); yield return Shot("03c_choi_offline_loop"); Prefs.map = pm; ui.OfflineModal(); }
             ui.ShotOffMore(); yield return Shot("04_tuy_chon_them"); ui.CloseModal();
             ui.Show("shop"); yield return Shot("05_tu_do_khi");
             ui.ShotShopTab("vk"); yield return Shot("06_tu_do_vu_khi");
@@ -102,15 +103,35 @@ namespace TDM.Client
             }
             if (G.movers.Count > 0)
             {
-                Mover best = null; float bd = 1e9f;
-                foreach (var m in G.movers) { if (m.Tall && m.kind != 2 && m.p.y < 0.5f) { float dd = V3.Dist(m.p, p.pos); if (dd < bd) { bd = dd; best = m; } } }
+                // bản 39b: chọn món có lối đi thẳng tới (không bị tường / bàn chắn giữa), đứng cách 3 m rồi đi vào
+                Mover best = null; float bd = 1e9f, bdx = 0, bdz = 1; var W = G.world;
+                foreach (var m in G.movers)
+                {
+                    if (!m.Tall || m.kind == 2 || m.p.y > 0.5f) continue;
+                    float dd = V3.Dist(m.p, p.pos); if (dd >= bd) continue;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        float ddx = k == 0 ? 0 : k == 1 ? 0 : k == 2 ? 1 : -1, ddz = k == 0 ? 1 : k == 1 ? -1 : 0;
+                        var st0 = new V3(m.p.x - ddx * 3f, m.p.y + 0.05f, m.p.z - ddz * 3f); bool ok = !W.InsideSolid(st0 + new V3(0, 0.5f, 0));
+                        for (float side = -0.5f; ok && side <= 0.51f; side += 0.5f)
+                        { var o = new V3(ddz * side, 0.5f, -ddx * side); ok = W.Los(st0 + o, m.p + o + new V3(-ddx * 0.4f, 0, -ddz * 0.4f)); }
+                        if (ok) { bd = dd; best = m; bdx = ddx; bdz = ddz; break; }
+                    }
+                }
                 if (best != null)
                 {
-                    Put(best.p.x, best.p.y + 0.05f, best.p.z - 3f, 0, 1); yield return new WaitForSecondsRealtime(0.8f); yield return Grab(tag + "h_do_vat_truoc");
+                    Put(best.p.x - bdx * 3f, best.p.y + 0.05f, best.p.z - bdz * 3f, bdx, bdz); yield return new WaitForSecondsRealtime(0.8f); yield return Grab(tag + "h_do_vat_truoc");
                     Controls.stick = new Vector2(0, 0.7f); yield return new WaitForSecondsRealtime(1.4f); Controls.stick = Vector2.zero;
                     yield return new WaitForSecondsRealtime(0.8f); yield return Grab(tag + "i_do_vat_sau");
                     System.IO.File.AppendAllText(Path.Combine(shotDir, "do_vat.txt"), $"{d.id}: kind {best.kind} fallen {best.fallen} st {best.st} moved {V3.Dist(best.p, best.home):0.00}\n");
                 }
+            }
+            // bản 39b: cận cảnh tay cầm vũ khí của quái (nhìn chéo phía trước bên phải)
+            if (p.monster)
+            {
+                float d0 = cam.dist, p0 = cam.pitch; cam.dist = 2.0f; cam.pitch = -0.08f; cam.yaw = p.yaw + Mathf.PI * 0.75f;
+                yield return new WaitForSecondsRealtime(0.9f); yield return Grab(tag + "j_vu_khi_tay");
+                cam.dist = d0; cam.pitch = p0;
             }
         }
     }

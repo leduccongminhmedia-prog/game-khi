@@ -206,6 +206,12 @@ namespace TDM.Client
             return o;
         }
 
+        // bản 39b: màu ánh sáng trung bình của vài map (Noel) rất tối, khu mới nhìn như không có đèn: nâng độ sáng tối thiểu, giữ sắc màu
+        static Color Lum(Color c, float min)
+        {
+            float l = 0.3f * c.r + 0.59f * c.g + 0.11f * c.b; if (l >= min || l < 1e-4f) return l < 1e-4f ? new Color(min, min, min, 1) : c;
+            float k = min / l; return new Color(Mathf.Min(1, c.r * k), Mathf.Min(1, c.g * k), Mathf.Min(1, c.b * k), 1);
+        }
         // ---------------- phòng mới: sàn, trần, 4 tường (tường phía ban công có lỗ cửa), ô cửa, đèn trần
         class RoomB { public readonly List<Vector3> pos = new List<Vector3>(), nrm = new List<Vector3>(); public readonly List<Vector2> uv = new List<Vector2>(); public readonly List<Color> col = new List<Color>(); public readonly List<int> tris = new List<int>(); }
         void BuildRooms(ModelGfx gfx)
@@ -215,7 +221,7 @@ namespace TDM.Client
             if (mWall < 0) return; if (mFloor < 0) mFloor = mWall; if (mCeil < 0) mCeil = mWall;
             Color Avg(Color c, float n) => n > 0 ? new Color(c.r / n, c.g / n, c.b / n, 1) : Color.white;
             var sF = St(mFloor); var sC = St(mCeil); var sW = St(mWall);
-            Color cF = Avg(sF.floorC, sF.floorN), cC = Avg(sC.ceilC, sC.ceilN), cW = Avg(sW.wallC, sW.wallN);
+            Color cF = Lum(Avg(sF.floorC, sF.floorN), 0.4f), cC = Lum(Avg(sC.ceilC, sC.ceilN), 0.5f), cW = Lum(Avg(sW.wallC, sW.wallN), 0.55f);
             float Dn(MatStat s) => s.densN > 10 ? s.dens / s.densN : 0.5f;
             float dF = Dn(sF), dC = Dn(sC), dW = Dn(sW);
             var bF = new RoomB(); var bC = new RoomB(); var bW = new RoomB(); var bL = new RoomB();
@@ -289,8 +295,8 @@ namespace TDM.Client
             int mCeil = Best(s => s.ceilN), mWall = Best(s => s.wallN); if (mWall < 0) return; if (mCeil < 0) mCeil = mWall;
             Color Avg(Color c, float n) => n > 0 ? new Color(c.r / n, c.g / n, c.b / n, 1) : Color.white;
             var sC = St(mCeil); var sW = St(mWall);
-            Color cC = Avg(sC.ceilC, sC.ceilN), cW = Avg(sW.wallC, sW.wallN);
-            Color dark = new Color(cW.r * 0.22f, cW.g * 0.2f, cW.b * 0.17f, 1), trim = Color.Lerp(cC, Color.white, 0.25f), shade = new Color(cC.r * 0.5f, cC.g * 0.5f, cC.b * 0.48f, 1);
+            Color cC = Lum(Avg(sC.ceilC, sC.ceilN), 0.45f), cW = Lum(Avg(sW.wallC, sW.wallN), 0.45f);
+            Color dark = new Color(cW.r * 0.16f, cW.g * 0.15f, cW.b * 0.13f, 1), trim = Color.Lerp(cC, Color.white, 0.45f), shade = new Color(cC.r * 0.42f, cC.g * 0.42f, cC.b * 0.4f, 1);
             var boxes = src.coll; const float G = 4;
             // lưới 4 m để tìm nhanh khối che
             var grid = new Dictionary<long, List<int>>();
@@ -325,18 +331,20 @@ namespace TDM.Client
                         float s0 = t0 + k * step, s1 = s0 + step, sm = (s0 + s1) * 0.5f;
                         float ox = alongZ ? plane + n.x * 0.25f : sm, oz = alongZ ? sm : plane + n.z * 0.25f;
                         float C = src.CeilAt(ox, b.min.y + 1.0f, oz);
-                        if (C > 40 || b.max.y < C - 0.05f || b.min.y > C - 2.0f) continue;
+                        // bản 39b: lưới trần cao hơn mặt tường 0,1 m (6,9 so với 6,8) làm gần hết tường bị bỏ: chấp nhận lệch 0,3 m, rãnh đặt ở đỉnh tường
+                        if (C > 40 || b.max.y < C - 0.3f || b.min.y > C - 2.0f) continue;
+                        C = Mathf.Min(C, b.max.y);
                         if (Solid(ox, C - 0.1f, oz, i) || Solid(ox, C - 1.0f, oz, i)) continue;
                         V3 P(float t, float y, float o) => alongZ ? new V3(plane + n.x * o, y, t) : new V3(t, y, plane + n.z * o);
-                        float yA = C - 0.17f, yB = C - 0.005f, yL = C - 0.24f;
+                        float yA = C - 0.26f, yB = C - 0.005f, yL = C - 0.36f; // dải lõm 0,26 m, nẹp 0,1 m nhô 0,06 m: nhìn rõ từ máy quay ở xa
                         // dải lõm tối
                         Quad(bG, P(s0, yA, 0.006f), P(s1, yA, 0.006f), P(s1, yB, 0.006f), P(s0, yB, 0.006f), n, 0.02f, dark, 1);
                         // nẹp: mặt trước, mặt trên, mặt dưới
-                        Quad(bT, P(s0, yL, 0.04f), P(s1, yL, 0.04f), P(s1, yA, 0.04f), P(s0, yA, 0.04f), n, 0.02f, trim, 1);
-                        Quad(bT, P(s0, yA, 0.006f), P(s1, yA, 0.006f), P(s1, yA, 0.04f), P(s0, yA, 0.04f), new V3(0, 1, 0), 0.02f, trim, 0);
-                        Quad(bT, P(s0, yL, 0.006f), P(s1, yL, 0.006f), P(s1, yL, 0.04f), P(s0, yL, 0.04f), new V3(0, -1, 0), 0.02f, Color.Lerp(trim, dark, 0.45f), 0);
+                        Quad(bT, P(s0, yL, 0.06f), P(s1, yL, 0.06f), P(s1, yA, 0.06f), P(s0, yA, 0.06f), n, 0.02f, trim, 1);
+                        Quad(bT, P(s0, yA, 0.006f), P(s1, yA, 0.006f), P(s1, yA, 0.06f), P(s0, yA, 0.06f), new V3(0, 1, 0), 0.02f, trim, 0);
+                        Quad(bT, P(s0, yL, 0.006f), P(s1, yL, 0.006f), P(s1, yL, 0.06f), P(s0, yL, 0.06f), new V3(0, -1, 0), 0.02f, Color.Lerp(trim, dark, 0.45f), 0);
                         // vệt tối trên trần sát tường
-                        Quad(bS, P(s0, C - 0.004f, 0.006f), P(s1, C - 0.004f, 0.006f), P(s1, C - 0.004f, 0.09f), P(s0, C - 0.004f, 0.09f), new V3(0, -1, 0), 0.02f, shade, 0);
+                        Quad(bS, P(s0, C - 0.004f, 0.006f), P(s1, C - 0.004f, 0.006f), P(s1, C - 0.004f, 0.16f), P(s0, C - 0.004f, 0.16f), new V3(0, -1, 0), 0.02f, shade, 0);
                         pieces++;
                     }
                 }

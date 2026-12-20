@@ -22,7 +22,8 @@ static void Main(){
     while (g.releaseT > 0) { g.Step(Game.DT); g.ev.Clear(); }
     var cub = g.chars.First(c => c.isPlayer && !c.monster); foreach (var mo in g.chars.Where(c => c.monster)) { mo.stunT = 1e6f; mo.pos = w.markers.monster[0]; }
     // 1. chạy va vào ghế (hoặc đồ cao) -> đổ, trượt đi
-    var tall = g.movers.FirstOrDefault(m => m.kind == 0 && m.p.y < 0.2f) ?? g.movers.FirstOrDefault(m => m.Tall && m.p.y < 0.2f) ?? g.movers[0];
+    Func<Mover, bool> free = m => !w.InsideSolid(m.p + new V3(0, 0.3f, 0)) && w.Los(new V3(m.p.x - 1.2f, m.p.y + 0.5f, m.p.z), m.p + new V3(0, 0.4f, 0)); // bản 39b: món đứng trống (không lọt trong gầm bàn)
+    var tall = g.movers.FirstOrDefault(m => m.kind == 0 && m.p.y < 0.2f && free(m)) ?? g.movers.FirstOrDefault(m => m.Tall && m.p.y < 0.2f && free(m)) ?? g.movers.First(m => free(m));
     var home = tall.p; cub.pos = new V3(home.x - 1.2f, home.y + 0.02f, home.z); cub.vel = V3.Zero; cub.yaw = MathF.PI / 2; cub.bot = false;
     for (int fr = 0; fr < 60; fr++) { cub.inp.x = 1; cub.inp.z = 0; cub.inp.sprint = true; cub.inp.lookYaw = cub.yaw; cub.inp.face = cub.yaw; g.Step(Game.DT); g.ev.Clear(); if (fr % 10 == 0 && Environment.GetEnvironmentVariable("DBG") == "1") Console.WriteLine("   cub " + cub.pos + " v " + cub.vel + " chair " + tall.p + " st " + tall.st); }
     for (int fr = 0; fr < 240; fr++) { cub.inp.x = 0; cub.inp.z = 0; cub.inp.sprint = false; g.Step(Game.DT); g.ev.Clear(); }

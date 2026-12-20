@@ -115,6 +115,7 @@ namespace TDM.Core
                     float dx = m.p.x - c.pos.x, dz = m.p.z - c.pos.z, d = Hyp2(dx, dz), lim = c.r + MathF.Max(m.Rad, (m.hx + m.hz) * 0.5f) + 0.08f;
                     if (d > lim || d < 1e-4f) continue;
                     if (dx * c.vel.x + dz * c.vel.z <= 0) continue; // chỉ khi đang đi về phía đồ
+                    if (!world.Los(c.pos + new V3(0, 0.5f, 0), m.p + new V3(0, MathF.Min(0.4f, m.h * 0.5f), 0))) continue; // bản 39b: không đẩy đồ xuyên qua tường / gầm bàn
                     float k = c.monster ? 1.35f : (m.kind == 2 ? 0.5f : 0.95f);
                     var push = new V3(c.vel.x * k + dx / d * 1.2f, 0, c.vel.z * k + dz / d * 1.2f);
                     Knock(m, push, m.kind != 2 || c.monster || sp > 2.4f);

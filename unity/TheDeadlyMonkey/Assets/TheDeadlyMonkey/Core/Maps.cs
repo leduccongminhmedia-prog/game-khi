@@ -37,7 +37,7 @@ namespace TDM.Core
         }
         public const int ROOM = 11, MOVER = 8;
         public const int STAIR = 6;
-        public const float DOOR_W = 2.4f, DOOR_H = 3.0f; // bản 39: cửa ở đầu cầu thang to hơn (trước 1,8 x 2,6)
+        public const float DOOR_W = 3.4f, DOOR_H = 4.2f; // bản 39: cửa ở đầu cầu thang to (trước 1,8 x 2,6); phải khớp tao_map.py
         public static string Default => All[0].id;
         public const string Duel = "vault"; // đấu tay đôi: map nhỏ
         public static Def Find(string id) { foreach (var d in All) if (d.id == id) return d; return null; }
