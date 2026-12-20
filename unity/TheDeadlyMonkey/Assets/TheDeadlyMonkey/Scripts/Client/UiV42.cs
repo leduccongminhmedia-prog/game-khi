@@ -214,7 +214,7 @@ namespace TDM.Client
         // ================= bảng Người chơi trong ván
         // Thu gọn: chip "Khỉ 9 | Quái 1 ▾". Mở rộng: KHỈ CON (n đang sống) + QUÁI KHỈ, mỗi dòng chấm màu lông, tên, trạng thái
         // (nhịp tim xanh = đang sống, Đã bị bắt + ổ khoá, Đã thoát + cửa). Máy tính mở sẵn, điện thoại thu gọn sẵn; chạm để đổi.
-        RectTransform l42, lChip, lPanel, lRows; Text lChipK, lChipQ, lCount; Image lPanelBg;
+        RectTransform l42, lChip, lPanel, lRows; Text lChipK, lChipQ, l42N; Image lPanelBg;
         void BuildList42(RectTransform hc, bool touch)
         {
             l42 = New("list42", hc);
@@ -235,7 +235,7 @@ namespace TDM.Client
             if (lPanelBg.sprite) { lPanelBg.type = Image.Type.Sliced; lPanelBg.pixelsPerUnitMultiplier = 2; } else { lPanelBg.sprite = RoundS; lPanelBg.type = Image.Type.Sliced; lPanelBg.color = new Color(0.1f, 0.09f, 0.07f, 0.92f); }
             var hu = VImg(lPanel, V("ic_users"), VGold); VAt(hu.rectTransform, 22, 17, 28, 28);
             var ht = VTxt(lPanel, FHead, 27, VCream); VAt(ht.rectTransform, 60, 14, 200, 36); ht.text = L("NGƯỜI CHƠI", "PLAYERS");
-            lCount = VTxt(lPanel, FInter, 21, VSoft, TextAnchor.MiddleRight); VAt(lCount.rectTransform, 200, 15, 70, 32);
+            l42N = VTxt(lPanel, FInter, 21, VSoft, TextAnchor.MiddleRight); VAt(l42N.rectTransform, 200, 15, 70, 32);
             var hv = VImg(lPanel, V("ic_chev"), VCream); VAt(hv.rectTransform, 299, 25, 20, 13); hv.rectTransform.localEulerAngles = new Vector3(0, 0, 180);
             var ln = Img(lPanel, VLine, null, "line"); ln.raycastTarget = false; VAt(ln.rectTransform, 17, 59, 318, 1);
             lRows = New("rows", lPanel); Fill(lRows);
@@ -276,7 +276,7 @@ namespace TDM.Client
             Clear(lRows); l42Cubs.Clear(); l42Mons.Clear();
             foreach (var c in order) (c.monster ? l42Mons : l42Cubs).Add(c);
             int live = 0, hunters = 0; foreach (var c in G.chars) { if (c.alive && !c.escaped && !c.monster) live++; if (c.alive && c.monster) hunters++; }
-            lChipK.text = L("Khỉ ", "Cubs ") + live; lChipQ.text = L("Quái ", "Mon ") + hunters; lCount.text = G.chars.Count.ToString();
+            lChipK.text = L("Khỉ ", "Cubs ") + live; lChipQ.text = L("Quái ", "Mon ") + hunters; l42N.text = G.chars.Count.ToString();
             float rh = l42Cubs.Count + l42Mons.Count > 11 ? 31 : 39, y = 66;
             var h1 = VTxt(lRows, FHead, 22, VGold); VAt(h1.rectTransform, 25, y, 190, 34); h1.text = L("KHỈ CON", "MONKEYS");
             var c1 = VTxt(lRows, FInter, 17, VTeal, TextAnchor.MiddleRight); VAt(c1.rectTransform, 162, y, 160, 34); c1.text = live + L(" đang sống", " alive");
