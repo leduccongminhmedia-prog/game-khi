@@ -46,7 +46,9 @@ namespace TDM.Core
                 if (c.monster || !IsPrey(c) || c.grabbedBy != null) continue;
                 if (InWater(c))
                 {
-                    float was = c.vWetT; c.vWetT += dt; float lim = WetLimit(c);
+                    float was = c.vWetT; float lim = WetLimit(c);
+                    // quái còn bị nhốt đầu ván: rơi nước chưa tính giờ (quái chưa được lao ra)
+                    if (releaseT <= 0) c.vWetT += dt; else if (was == 0) c.vWetT = 1e-4f;
                     if (was == 0) { Sfx("splash", c.pos); Push(new Ev("splash") { id = c.id, p = c.pos }); }
                     if (!c.vDoom && c.vWetT > lim) Doom(c);
                 }

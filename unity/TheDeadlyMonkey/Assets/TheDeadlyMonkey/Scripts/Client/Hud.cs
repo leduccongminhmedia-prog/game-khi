@@ -295,7 +295,7 @@ namespace TDM.Client
         string TagText(Char c)
         {
             bool g = c.grabbedBy != null;
-            if (!tagName.TryGetValue(c.id, out var e) || e.grab != g || (object)e.s == null) { e = (g, g ? c.name + " !!" : c.name); tagName[c.id] = e; }
+            if (!tagName.TryGetValue(c.id, out var e) || e.grab != g || (object)e.s == null) { string nm0 = I18n.En && c.name == Catalog.MonsterName ? "The Monster" : c.name; e = (g, g ? nm0 + " !!" : nm0); tagName[c.id] = e; }
             return e.s;
         }
         // tên trên đầu: chỉ hiện khi nhìn thấy nhân vật (không hiện xuyên tường), trong vòng 32 m

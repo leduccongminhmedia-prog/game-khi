@@ -33,7 +33,7 @@ namespace TDM.Client
             return im;
         }
         // biểu tượng bước: "r42:tram" lấy ảnh cắt từ bộ Nhận vai; "room:box" lấy biểu tượng bộ Phòng chờ
-        static Sprite VIc(string k) => k.StartsWith("room:") ? RS("ic_" + k.Substring(5)) : V("ic_" + k.Substring(4));
+        static Sprite VIc(string k) => k.StartsWith("room:") ? RS("ic_" + k.Substring(5)) : k.StartsWith("off:") ? UiArt.Get("offline/ic_" + k.Substring(4) + ".png") : V("ic_" + k.Substring(4));
 
         static Texture2D vShadeTex;
         static Sprite VShade()
@@ -110,9 +110,9 @@ namespace TDM.Client
                                    SD("room:claw", "02", L("Coi chừng bạn cũ", "Watch your friends"), L("Khỉ bị bắt hoá quái", "The caught turn")),
                                    SD("room:clock", "03", L("Sống tới cuối", "Survive"), L("Còn một con là thắng", "One left alive wins")) };
                 case "vuot":
-                    hint = L("Đoạn có biển WATER phải lội qua: chạy thật nhanh.", "WATER signs mean you must wade: be quick.");
+                    hint = L("Riêng đoạn có biển WATER được lội 4,5 giây: lội thật nhanh qua.", "Only at WATER signs you get 4.5 s to wade across, so be quick.");
                     return new[] { SD("room:up", "01", L("Nhảy qua đá", "Hop the stones"), jumpK),
-                                   SD("r42:hunt", "02", L("Đừng chạm nước", "Stay out of the water"), L("Chỉ có 0,75 giây lên bờ", "0.75 s to climb out")),
+                                   SD("off:water", "02", L("Đừng chạm nước", "Stay out of the water"), L("Chỉ có 0,75 giây lên bờ", "0.75 s to climb out")),
                                    SD("r42:gate", "03", L("Về đích", "Reach the finish"), L("Bờ cuối hồ", "The far shore")) };
                 default:
                     hint = L("Càng ít khỉ còn lại, càng ít trạm cần sửa.", "The fewer cubs left, the fewer stations to fix.");
@@ -134,7 +134,7 @@ namespace TDM.Client
                     a = SD("r42:hunt", goal, L("Bắt hết khỉ", "Catch every monkey"), L("Trước khi chúng thoát", "Before they escape"), VRed, VPeach);
                     b = SD("r42:guard", guard, L("Trạm điện và chìa khóa", "Stations and the key"), L("Đừng để khỉ tới cổng", "Keep them from the gate")); break;
                 case "vuot":
-                    a = SD("r42:hunt", goal, L("Bắt khỉ rơi nước", "Catch them in the water"), L("Chạm nước là lao tới", "Water means you strike"), VRed, VPeach);
+                    a = SD("off:water", goal, L("Bắt khỉ rơi nước", "Catch them in the water"), L("Chạm nước là lao tới", "Water means you strike"), VRed, VPeach);
                     b = SD("r42:guard", guard, L("Bám theo bờ", "Shadow the shore"), L("Chặn khỉ trước đích", "Cut them off")); break;
                 default:
                     a = SD("r42:hunt", goal, L("Bắt hết khỉ", "Catch every monkey"), L("Trước khi chúng thoát", "Before they escape"), VRed, VPeach);
@@ -311,7 +311,7 @@ namespace TDM.Client
             if (G.mode == "vuot" && alive && p != null && !p.monster && !p.escaped && p.grabbedBy == null)
             {
                 // tự đếm phía máy khách (chơi online chỉ nhận vị trí): giống luật trong Core.Game.StepVuot
-                if (G.InWater(p)) w42Wet += dt; else if (p.ground) w42Wet = 0;
+                if (G.InWater(p)) { if (G.releaseT <= 0) w42Wet += dt; else w42Wet = Mathf.Max(w42Wet, 1e-4f); } else if (p.ground) w42Wet = 0;
                 if (p.vWetT > 0) w42Wet = p.vWetT; // chơi offline: lấy số thật
                 lim = G.WetLimit(p); on = w42Wet > 0;
             }

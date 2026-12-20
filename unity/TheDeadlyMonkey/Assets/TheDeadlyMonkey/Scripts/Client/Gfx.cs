@@ -68,6 +68,15 @@ namespace TDM.Client
     {
         static Shader lit, xray;
         public static Shader LitShader => lit ? lit : (lit = Resources.Load<Shader>("shaders/TDMLit") ?? Shader.Find("TDM/Lit"));
+        static Shader water; static Material waterM;
+        // bản 42: vật liệu mặt nước (TDM/Water); không nạp được shader thì trả null (dùng vật liệu gốc)
+        public static Material Water()
+        {
+            if (waterM) return waterM;
+            if (!water) water = Resources.Load<Shader>("shaders/TDMWater") ?? Shader.Find("TDM/Water");
+            if (!water || !water.isSupported) return null;
+            waterM = new Material(water) { name = "water42" }; return waterM;
+        }
         public static Shader XRayShader => xray ? xray : (xray = Resources.Load<Shader>("shaders/TDMXRay") ?? Shader.Find("TDM/XRay"));
         // màu c là sRGB (như số hex của bản web)
         public static Material Lit(Color c, Texture tex = null, bool vcol = false, bool lit = true, bool tone = true, bool fog = true, bool doubleSided = false)

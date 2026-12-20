@@ -124,6 +124,8 @@ namespace TDM.Client
             ["Sống sót"] = "Survival",
             ["Lây nhiễm"] = "Infection",
             ["Chạy trốn"] = "Escape",
+            ["Vượt nước"] = "Undertow",
+            ["QUÁI ĐANG LAO TỚI!"] = "THE MONSTER IS COMING!",
             ["Trốn Quái Khỉ cho tới khi cửa thoát mở, rồi chạy ra cửa. Bị bắt là bị loại."] = "Hide from the Deadly Monkey until the exit opens, then run out. Get caught and you are out.",
             ["Khỉ bị bắt hoá thành quái và đi săn cùng. Còn một con sống đến hết giờ là thắng."] = "Caught monkeys turn into monsters and join the hunt. Monkeys win if one survives until time runs out.",
             ["Cùng nhau sửa 4 trạm điện để mở 2 cổng, rồi chạy ra ngoài."] = "Work together to fix 4 power stations, open the 2 gates, then run out.",
@@ -427,6 +429,8 @@ namespace TDM.Client
         {
             (new Regex("^Bật một cầu dao: cửa thoát mở sớm hơn (\\d+) giây\\. Còn (\\d+) cầu dao\\.$"), "A breaker is on: the exit opens {1} seconds sooner. {2} breakers left."),
             (new Regex("^(.+) đánh rơi chìa khoá!$"), "{1} dropped the key!"),
+            (new Regex("^(.+) rơi xuống nước quá lâu! Quái Khỉ lao tới…$"), "{1} stayed in the water too long! The Monster rushes in…"),
+            (new Regex("^(.+) đã về đích!$"), "{1} reached the finish!"),
             (new Regex("^(.+) nhặt được chìa khoá cổng!$"), "{1} picked up the gate key!"),
             (new Regex("^(.+) tra chìa khoá, mở cổng!$"), "{1} used the key and opened the gates!"),
             (new Regex("^ĐẤM TIẾP! (\\d+)\\/(\\d+)$"), "KEEP PUNCHING! {1}/{2}"),

@@ -414,7 +414,7 @@ namespace TDM.Client
             bool spinMon = show.focus == "quai";
             cc.yaw = cc.pyaw = show.yaw0 + (spinMon ? 0 : show.spin); mc.yaw = mc.pyaw = show.yaw0 + (spinMon ? show.spin : 0);
             cc.emoteT -= dt; if (cc.emoteT < -6 - Random.value * 4) cc.emoteT = 2.4f;
-            show.roarT -= dt; if (show.roarT <= 0) { show.roarT = 9 + Random.value * 6; if (show.mon.rig != null) show.mon.rig.roarFx = Rigged.ROAR_D; }
+            show.roarT -= dt; if (show.roarT <= 0) { show.roarT = 9 + Random.value * 6; if (show.mon.rig != null && ui.cur != "onl" && ui.cur != "room") show.mon.rig.roarFx = Rigged.ROAR_D; } // bản 42: sảnh online không gầm (đứng thẳng lên trông như lơ lửng)
             var cp = camera.transform.position; var cubP = Cv.P(cc.pos);
             float look = Mathf.Atan2(-(cp.x - cubP.x), cp.z - cubP.z); // về toạ độ three
             ctx.dt = dt; ctx.time = time; ctx.al = 1; ctx.fogFar = 1e9f; ctx.camPos = cp; ctx.world = world; ctx.G = null; ctx.revealT = 0; ctx.fp = false;

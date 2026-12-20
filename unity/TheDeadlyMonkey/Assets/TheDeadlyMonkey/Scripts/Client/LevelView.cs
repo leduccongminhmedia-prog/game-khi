@@ -16,7 +16,7 @@ namespace TDM.Client
         // vị trí các đèn trần, f = -1 đèn thường, -2 đèn hỏng chập chờn
         public readonly List<(Vector3 p, int f)> lights = new List<(Vector3, int)>();
         readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
-        static readonly HashSet<string> LIGHT_MATS = new HashSet<string> { "light", "Fluorescent" };
+        static readonly HashSet<string> LIGHT_MATS = new HashSet<string> { "light", "Fluorescent", "Ice" }; // bản 42: "Ice" = đèn tuýp xanh của Undertow
 
         Material Mat(string k)
         {
@@ -79,7 +79,7 @@ namespace TDM.Client
             }
             Walk(sceneRoot);
             PrepMovers(); PrepDoors();
-            const int MAXV = 1000000;
+            const int MAXV = 1000000; bool uw = src != null && src.id == "undertow";
             foreach (var mi in order)
             {
                 string mname = mi >= 0 && mi < glb.mats.Count ? glb.mats[mi].name : "";
@@ -92,7 +92,9 @@ namespace TDM.Client
                     if (isLight) GatherLights(pos, tris);
                     var me = new Mesh { name = "map-" + mi + "-" + part }; if (pos.Count > 65000) me.indexFormat = IndexFormat.UInt32;
                     me.SetVertices(pos); me.SetNormals(nrm); me.SetUVs(0, uv); me.SetColors(col); me.SetTriangles(tris, 0); me.RecalculateBounds();
-                    var mat = gfx.Mat(mi, true); mat.SetFloat("_Lit", 0); // ánh sáng đã nằm sẵn trong màu đỉnh / ảnh
+                    var mat = gfx.Mat(mi, true); mat.SetFloat("_Lit", uw ? 1 : 0); // ánh sáng đã nằm sẵn trong màu đỉnh / ảnh (Undertow chưa nướng sáng: dùng ánh sáng bán cầu)
+                    if (uw && mname == "Water") mat = Mats.Water() ?? mat; // bản 42: mặt nước gợn + phản chiếu thay cho màu gần đen
+                    if (uw && mname == "buoy") mat.SetColor("_EmissionColor", Color.black); // phao không tự phát sáng trắng
                     Add(me.name, me, mat);
                     pos.Clear(); nrm.Clear(); uv.Clear(); col.Clear(); tris.Clear(); part++;
                 }

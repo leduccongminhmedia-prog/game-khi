@@ -42,7 +42,7 @@ namespace TDM.Client
                 SetLayerDeep(portLayerCub, mon ? 0 : PORTRAIT_LAYER); SetLayerDeep(portLayerMon, mon ? PORTRAIT_LAYER : 0);
             }
             if (!v.root || !v.root.activeInHierarchy) return;
-            float H = mon ? 3.35f : 1.8f;
+            float H = mon ? 3.8f : 1.8f; // bản 42: quái giơ cưa dựng đứng cao hơn đầu: chừa thêm khoảng trên
             var fw = new V3(Mathf.Sin(c.yaw), 0, Mathf.Cos(c.yaw)); var rt = new V3(fw.z, 0, -fw.x);
             var T = new V3(c.pos.x, c.pos.y + H * 0.5f, c.pos.z);
             float dist = H * 0.6f / Mathf.Tan(13 * Mathf.Deg2Rad);

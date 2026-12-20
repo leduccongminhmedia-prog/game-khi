@@ -74,7 +74,7 @@ namespace TDM.Client
                 var cm = cam.cam; var wp = Cv.P(k.p.x, k.p.y + 2.2f, k.p.z); var sp = cm.WorldToScreenPoint(wp);
                 bool behind = sp.z < 0; if (behind) { sp.x = Screen.width - sp.x; sp.y = Screen.height * 0.4f; }
                 // bản 42: không xuống sát đáy (đè lên ô kỹ năng / nút Đấm), sau lưng thì nằm ngang giữa mép trái / phải
-                sp.x = Mathf.Clamp(sp.x, Screen.width * 0.08f, Screen.width * 0.92f); sp.y = Mathf.Clamp(sp.y, Screen.height * 0.26f, Screen.height - 80);
+                sp.x = Mathf.Clamp(sp.x, Screen.width * 0.08f, Screen.width * 0.92f); sp.y = Mathf.Clamp(sp.y, Screen.height * (Platform.Touch ? 0.52f : 0.26f), Screen.height - 80); // điện thoại: nửa dưới là nút bấm
                 var rt = (RectTransform)tagsRoot; RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, sp, null, out var lp);
                 k.t.rectTransform.anchorMin = k.t.rectTransform.anchorMax = new Vector2(0.5f, 0.5f); k.t.rectTransform.anchoredPosition = lp;
                 float d = Vector3.Distance(cm.transform.position, wp), left = k.until - now;
