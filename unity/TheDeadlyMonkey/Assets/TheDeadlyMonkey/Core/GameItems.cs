@@ -324,7 +324,7 @@ namespace TDM.Core
             if (live.Count == 0) { if (escaped > 0) { win = "monkey"; why = escaped + " khỉ đã thoát ra ngoài"; } else { win = "monster"; why = "Tất cả khỉ đã bị bắt"; } }
             else if (win == null && left <= 0)
             {
-                if (mode == "thoat") { win = escaped > 0 ? "monkey" : "monster"; why = escaped > 0 ? "Hết giờ, " + escaped + " khỉ đã thoát" : "Hết giờ mà chưa con khỉ nào thoát được"; }
+                if (mode == "thoat" || mode == "vuot") { win = escaped > 0 ? "monkey" : "monster"; why = escaped > 0 ? "Hết giờ, " + escaped + " khỉ đã thoát" : "Hết giờ mà chưa con khỉ nào thoát được"; }
                 else { win = "monkey"; why = "Hết giờ, còn " + live.Count + " khỉ sống sót" + (escaped > 0 ? ", " + escaped + " khỉ đã thoát" : ""); }
             }
             if (win != null)

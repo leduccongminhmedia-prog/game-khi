@@ -47,6 +47,7 @@ namespace TDM.Core
         public Box play, bounds;
         public float wallH;
         public string id = "";
+        public float water = float.NaN; public float[] wet = new float[0], route = new float[0]; // bản 42: Vượt nước
         // bản 36: độ cao trần theo ô 1 m (đại sảnh cao hơn trần thường); ô ngoài lưới dùng ceil
         public float[] roof; public float roofX, roofZ; public int roofW, roofD;
         // bản 38: phòng mới ở đầu cầu thang (nằm trên trần phòng dưới) và đồ dời được của map

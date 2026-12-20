@@ -61,6 +61,8 @@ namespace TDM.Core
         public bool traitor, card; public int crate = -1, mover = -1; public float stuckT, wetT, slipK = 1, holdT, betrayCd, scentT, splashT, bumpT; public V3 stuckP; public int holdWhat = -1;
         // bản 27: cõng bạn (piggy = đang cõng ai, piggyBy = đang được ai cõng; carried / carrying là cờ cho máy khách), bộ đàm, sổ tay, bò trần, giả giọng
         public Char piggy, piggyBy; public bool carried, carrying, radio; public float piggyT, ceilT, ceilY, dropT, lureCd; public readonly System.Collections.Generic.List<int> pages = new System.Collections.Generic.List<int>();
+        // bản 42: Vượt nước: đã ở dưới nước bao lâu, đã quá giờ (quái sắp tới), quái đang lao tới khỉ nào, tuyến đá của bot và điểm đang đứng
+        public float vWetT, vWait; public bool vDoom, vMiss; public Char vRush; public int vRoute = -1, vIdx;
         public Inp inp = new Inp(); public AiState ai = new AiState(); public Stats st = new Stats();
     }
 

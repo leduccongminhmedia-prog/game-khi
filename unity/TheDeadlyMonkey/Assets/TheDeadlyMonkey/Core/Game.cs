@@ -152,7 +152,9 @@ namespace TDM.Core
             }
             player = H != null ? null : chars.FirstOrDefault(c => c.isPlayer);
             if (opts.allBots) foreach (var c in chars) c.bot = true;
+            bool vu = mode == "vuot"; // bản 42: Vượt nước không có ná, thùng chuối, chuối, đồ nhặt, tủ, thùng gỗ, thang máy
             // súng
+            if (!vu) {
             var guns = (M.gun.Count > 0 ? M.gun : Spread(nav, monkeyReach, Tuning.Sling.max, 22)).Take(Tuning.Sling.max);
             foreach (var p in guns) pickups.Add(new Pickup { p = p, on = true, ammo = Tuning.Sling.ammo });
             // thùng gom chuối: dưới sàn, cách xa nhau
@@ -162,6 +164,7 @@ namespace TDM.Core
             int nCoin = Clamp((int)MathF.Round(area / 95), 46, 120);
             var coinPs = M.coin.Count >= 15 ? M.coin : M.coin.Concat(Spread(nav, monkeyReach, nCoin - M.coin.Count, 3.2f)).ToList();
             foreach (var p in coinPs) coins.Add(new Coin { p = p.WithY(p.y + 0.6f), on = true });
+            }
             if (mode == "thoat")
             {
                 var mReach = nav.ReachSet(nav.Nearest(mSpawn.WithY(0.5f), 8), Agent.Monster);
@@ -180,8 +183,8 @@ namespace TDM.Core
                 var mReach = nav.ReachSet(nav.Nearest(mSpawn.WithY(0.5f), 8), Agent.Monster);
                 foreach (var p in Spread(nav, mReach, Tuning.Breakers, 22, k => monkeyReach[k] != 0 && nav.Y[k] < 0.5f)) tasks.Add(new TaskStation { p = p });
             }
-            Init11(nav, monkeyReach);
-            Init26(nav, monkeyReach); Init27(nav, monkeyReach); Init38();
+            if (vu) { InitVuot(); Init38(); foreach (var c in chars) if (!c.monster) c.yaw = MathF.PI; }
+            else { Init11(nav, monkeyReach); Init26(nav, monkeyReach); Init27(nav, monkeyReach); Init38(); }
             foreach (var c in chars) { int k = nav.Nearest(c.pos.WithY(c.pos.y + 0.5f), 6); if (k >= 0) c.pos.y = MathF.Max(c.pos.y, nav.Y[k] + 0.02f); }
             var md = Catalog.Mode(mode);
             Feed(md.name + ": " + md.desc, "sys");
@@ -242,17 +245,18 @@ namespace TDM.Core
             reachT -= dt; if (reachT <= 0) { reachT = 1; UpdateReach(); }
             if (revealT > 0) revealT -= dt;
             bellT -= dt;
+            if (bellT <= 0 && Vuot) bellT = Tuning.BellEvery; // bản 42: Vượt nước không có chuông
             if (bellT <= 0)
             {
                 bellT = Tuning.BellEvery; revealT = Tuning.BellShow;
                 Sfx("bell", null); Push(new Ev("bell"));
                 foreach (var p in chars) if (p.isPlayer && p.alive && !p.escaped) Banner(p.id, p.monster ? "CHUÔNG! THẤY KHỈ XUYÊN TƯỜNG" : "CHUÔNG! QUÁI ĐANG THẤY BẠN");
             }
-            IdleRule(dt);
+            IdleRule(dt); StepVuot(dt);
             foreach (var c in chars)
             {
                 if (!c.alive || c.escaped || c.thrown || c.hideIn >= 0) continue;
-                if (c.bot) { if (c.monster) AiHunter(c, dt); else AiMonkey(c, dt); }
+                if (c.bot) { if (Vuot) { if (c.monster) AiVuotHunter(c, dt); else AiVuotMonkey(c, dt); } else if (c.monster) AiHunter(c, dt); else AiMonkey(c, dt); }
             }
             Step11(dt); Step14(dt); Step15(dt); Step26(dt); Step38(dt); Step27(dt);
             foreach (var c in chars)
@@ -264,8 +268,10 @@ namespace TDM.Core
                 Tick(ref c.emoteT, dt); Tick(ref c.ripT, dt); Tick(ref c.slashT, dt); Tick(ref c.slashCd, dt); Tick(ref c.wallJumpT, dt); Tick(ref c.vaultT, dt);
                 Tick(ref c.dashT, dt); Tick(ref c.dashCd, dt); Tick(ref c.flipT, dt); Tick(ref c.tauntCd, dt); Tick(ref c.climbBoostT, dt); Tick(ref c.glideT, dt); Tick(ref c.ripCd, dt); Tick(ref c.rescueT, dt); Tick(ref c.grabT, dt);
                 if (c.grabbedBy != null || c.thrown || c.hideIn >= 0 || c.piggyBy != null) continue;
+                if (c.vRush != null && RushStep(c, dt)) continue; // bản 42: quái đang lao tới khỉ rơi nước
                 if (c.isPlayer) Buffer(c, dt);
-                if (!c.monster) CtlMonkey(c, dt); else CtlHunter(c, dt);
+                if (Vuot) { if (!c.monster) CtlVuot(c, dt); else CtlVuotHunter(c, dt); }
+                else if (!c.monster) CtlMonkey(c, dt); else CtlHunter(c, dt);
                 // chuột trái: quái chém (trúng khỉ là nát xác), khỉ đấm vào không khí
                 if (c.inp.slash && c.slashCd <= 0 && c.holding == null && c.stunT <= 0 && !(c.ripT > 0) && !(c.monster && !c.infected && releaseT > 0)) Swing(c);
                 if (c.slashPend > 0) { c.slashPend -= dt; if (c.slashPend <= 0) SlashHit(c); }
@@ -277,7 +283,7 @@ namespace TDM.Core
             // vật lý: di chuyển, tách nhau, rồi va chạm tường
             foreach (var c in chars)
             {
-                if (!c.alive || c.escaped || c.grabbedBy != null || c.thrown || c.hideIn >= 0 || c.piggyBy != null) continue;
+                if (!c.alive || c.escaped || c.grabbedBy != null || c.thrown || c.hideIn >= 0 || c.piggyBy != null || c.vRush != null) continue;
                 if (!c.climbing && c.swing < 0) c.vel.y -= Tuning.Gravity * dt * (c.glideT > 0 ? 0.35f : 1);
                 if (c.vel.y < -20) c.vel.y = -20;
                 int sub = Math.Min(4, (int)MathF.Ceiling(c.vel.Length * dt / (c.r * 0.7f)));
@@ -287,7 +293,7 @@ namespace TDM.Core
             Separate();
             foreach (var c in chars)
             {
-                if (!c.alive || c.escaped || c.grabbedBy != null || c.thrown || c.hideIn >= 0 || c.piggyBy != null) continue;
+                if (!c.alive || c.escaped || c.grabbedBy != null || c.thrown || c.hideIn >= 0 || c.piggyBy != null || c.vRush != null) continue;
                 bool wasG = c.ground; float vy = c.vel.y;
                 world.Collide(c);
                 if (!wasG && c.ground && vy < -3) { c.landT = 0.22f; c.landV = MathF.Min(1, -vy / 14); if (c.monster && vy < -7) Sfx("thud", c.pos); else if (vy < -6) Sfx("land", c.pos); }

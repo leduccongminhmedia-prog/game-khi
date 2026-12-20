@@ -18,7 +18,8 @@ static class P
         var errs = new List<string>(); var total = Stopwatch.StartNew();
         var worlds = new Dictionary<string, World>();
         World W(string key, Func<MapSource> mk) { if (!worlds.TryGetValue(key, out var w)) worlds[key] = w = Game.SetupWorld(mk()); return w; }
-        string[] modes = { "song", "song", "thoat", "nhiem" }; string[] diffs = { "de", "vua", "kho" };
+        bool onlyVuot = a.Contains("vuot"); // bản 42: "dotnet run -c Release -- 10 vuot" chạy riêng chế độ Vượt nước (map Undertow)
+        string[] modes = onlyVuot ? new[] { "vuot" } : new[] { "song", "song", "thoat", "nhiem", "song", "vuot" }; string[] diffs = { "de", "vua", "kho" };
         long mem0 = 0; var memAt = new List<long>(); double simMax = 0; int unstuck = 0, inWallAll = 0, esc = 0, monWins = 0, cubWins = 0;
         Console.WriteLine($"Chạy {n} ván toàn bot…");
         for (int i = 0; i < n; i++)
@@ -26,8 +27,8 @@ static class P
             Rng.Seed(1000 + i * 7919);
             string mapKey; World w;
             // bản 36: lần lượt 5 map mới
-            var md = MapData.All[i % MapData.All.Length]; mapKey = md.name; w = W(md.id, () => MapData.Build(md.id));
-            string mode = modes[i % modes.Length], diff = diffs[i % 3]; bool small = false; bool lowGore = i % 7 == 3;
+            string mode = modes[i % modes.Length], diff = diffs[i % 3];
+            var md = mode == "vuot" ? MapData.Find(MapData.ForMode(mode, "")) : MapData.All[i % MapData.All.Length]; mapKey = md.name; w = W(md.id, () => MapData.Build(md.id)); bool small = false; bool lowGore = i % 7 == 3;
             int mons = !small && mode == "song" && i % 3 == 0 ? 2 : 1; bool traitor = mode != "nhiem" && i % 4 == 1;
             int players = small ? 5 : mons == 2 ? 11 : 10;
             string tag = $"#{i + 1,2} {mapKey} · {mode}/{diff} · {mons} quái{(traitor ? " · phản bội" : "")}{(lowGore ? " · ít máu" : "")}";
@@ -55,7 +56,7 @@ static class P
                     if (frame % 30 == 0) foreach (var c in g.chars)
                     {
                         if (c.monster || !c.alive || c.escaped || c.grabbedBy != null || c.thrown || c.hideIn >= 0 || c.piggyBy != null || c.ai.mode == "idle") { still.Remove(c.id); continue; } // bản 36: bot chủ ý nấp yên ở chỗ an toàn (idle) không tính là kẹt
-                        if (c.ground && c.pos.y < -0.15f) sunk++;
+                        if (c.ground && c.pos.y < (mode == "vuot" ? -0.75f : -0.15f)) sunk++; // Vượt nước: đáy hồ −0,58 m
                         if (!still.TryGetValue(c.id, out var l) || V3.Dist(l.p, c.pos) > 0.6f) { still[c.id] = (c.pos, g.t); continue; }
                         if (g.t - l.t > 40) { frozen++; still[c.id] = (c.pos, g.t); }
                     }
@@ -66,6 +67,7 @@ static class P
                 var txt = rec.Text(); var gz = ReplayRec.Gzip(txt); bool repOk = ReplayRec.Gunzip(gz) == txt && rec.frames.Count > 10;
                 unstuck += g.Unstuck; inWallAll += inWall; esc += g.escaped; if (g.overWin == "monster") monWins++; else if (g.overWin == "monkey") cubWins++;
                 string res = g.over ? (g.overWin == "monster" ? "quái thắng" : g.overWin == "monkey" ? "khỉ thắng" : g.overWin) : "CHƯA XONG";
+                if (mode == "vuot") Console.WriteLine($"   vượt nước: về đích {g.escaped}/{g.chars.Count(c => !c.monster)}, chết {g.chars.Count(c => !c.monster && !c.alive)}");
                 Console.WriteLine($"{tag}: {res} sau {g.t:F0}s · thoát {g.escaped} · cứu kẹt {g.Unstuck} · trong tường {inWall} · bản ghi {rec.frames.Count} khung {gz.Length / 1024} KB · {perStep:F3} ms/bước");
                 if (!g.over) errs.Add(tag + ": ván không kết thúc sau 7 phút");
                 if (nan > 0) errs.Add(tag + ": toạ độ hỏng (NaN) " + nan + " lần");
