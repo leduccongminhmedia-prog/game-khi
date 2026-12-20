@@ -25,7 +25,7 @@ namespace TDM.Client
             int fs = Mathf.Clamp(Mathf.RoundToInt(h * 0.4f), 18, 26);
             var t = Txt(bg.transform, "", fs, Theme.Ink, TextAnchor.MiddleLeft, false, "text", false); Fill(t.rectTransform, 14, 4, 14, 4); t.supportRichText = false; t.horizontalOverflow = HorizontalWrapMode.Overflow;
             var phT = Txt(bg.transform, ph, fs, new Color(1, 1, 1, 0.34f), TextAnchor.MiddleLeft, false, "ph"); Fill(phT.rectTransform, 14, 4, 14, 4); phT.fontStyle = FontStyle.Italic;
-            var f = bg.gameObject.AddComponent<SafeInputField>(); // bản 40: không lỗi khi Backspace lúc con trỏ vượt quá chữ f.textComponent = t; f.placeholder = phT; f.targetGraphic = bg; f.characterLimit = max;
+            var f = bg.gameObject.AddComponent<SafeInputField>(); f.textComponent = t; f.placeholder = phT; f.targetGraphic = bg; f.characterLimit = max; // bản 40: không lỗi khi Backspace lúc con trỏ vượt quá chữ (bản 42: sửa lời chú thích nuốt mất các lệnh gán, làm sảnh online dựng hỏng)
             if (pass) { f.contentType = InputField.ContentType.Password; f.asteriskChar = '•'; }
             return f;
         }

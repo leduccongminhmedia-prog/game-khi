@@ -20,6 +20,7 @@ namespace TDM.Client
             int a = 0, b = s.Length; while (a < b && char.IsWhiteSpace(s[a])) a++; while (b > a && char.IsWhiteSpace(s[b - 1])) b--;
             string core = s.Substring(a, b - a), outS = null;
             if (D.TryGetValue(core, out var dv)) outS = dv;
+            if (outS == null) foreach (var md in TDM.Core.Catalog.Modes) if (core == md.desc) { outS = md.descEn; break; } else if (core == md.name + ": " + md.desc) { outS = md.nameEn + ": " + md.descEn; break; } // bản 42: lời giới thiệu chế độ lúc vào ván
             if (outS == null) foreach (var (re, tpl) in R) { var m = re.Match(core); if (m.Success) { outS = Fill(tpl, m); break; } }
             if (outS == null && core.EndsWith(".")) { var c = core.Substring(0, core.Length - 1); var t = T(c); if (t != c) outS = t + "."; }
             if (outS == null) foreach (var kv in D) if (kv.Key.ToUpperInvariant() == core) { outS = kv.Value.ToUpperInvariant(); break; }
@@ -56,6 +57,23 @@ namespace TDM.Client
             ["Cách chơi"] = "How to Play",
             ["Cài đặt"] = "Settings",
             ["Thoát"] = "Quit",
+            // bản 42: các chữ còn sót khi chọn tiếng Anh (lượt chụp -tdmen)
+            ["Đang kết nối máy chủ…"] = "Connecting to the server…",
+            ["Chơi bằng tài khoản khách"] = "Play as a guest",
+            ["Quên mật khẩu?"] = "Forgot password?",
+            ["Biểu cảm"] = "Emotes",
+            ["Găng tay"] = "Gloves",
+            ["Tối đa"] = "Max",
+            ["Tự động"] = "Auto",
+            ["Rất cao"] = "Ultra",
+            ["Giấy phép mô hình"] = "Model licenses",
+            ["Gửi báo lỗi tự động"] = "Send crash reports",
+            ["Âm thanh & hình ảnh"] = "Sound & graphics",
+            ["Điều khiển"] = "Controls",
+            ["Khác"] = "Other",
+            ["Khung hình (FPS)"] = "Frame rate (FPS)",
+            ["Xoá tài khoản"] = "Delete account",
+            ["Khi game gặp lỗi, gửi câu báo lỗi, bản game và loại máy về máy chủ để sửa. Không gửi gì khác."] = "When the game hits an error, send the error, game version and device type to the server so we can fix it. Nothing else is sent.",
             ["Chơi một mình với máy, không cần mạng."] = "Play alone against bots, no internet needed.",
             ["Chơi một mình với máy, không cần mạng. Bấm M để bật hoặc tắt nhạc. Bỏ model của bạn vào thư mục models để thay hình."] = "Play alone against bots, no internet needed. Press M to turn music on or off. Put your own models in the models folder to change the look.",
             ["bản 9"] = "version 9",
@@ -439,9 +457,9 @@ namespace TDM.Client
             (new Regex("^(.+) · (.+)$"), "{1} · {2}"),
             (new Regex("^HÃY DI CHUYỂN, KHÔNG VÁN SẼ KẾT THÚC! (\\d+)$"), "MOVE, OR THE ROUND ENDS! {1}"),
             (new Regex("^Quái Khỉ đứng yên quá lâu… (\\d+)$"), "The Deadly Monkey has stood still too long… {1}"),
-            (new Regex("^Quái Khỉ ra sau (\\d+)$"), "Deadly Monkey in {1}"),
-            (new Regex("^Canh trạm điện, bắt khỉ trước khi cổng mở\\. Đã sửa (\\d+)\\/4\\.$"), "Guard the stations, catch monkeys before the gates open. Fixed {1}/4."),
-            (new Regex("^Sửa trạm điện: (\\d+)\\/4 xong\\. Còn (\\d+) khỉ\\.$"), "Power stations: {1}/4 fixed. {2} monkeys left."),
+            (new Regex("^Quái Khỉ ra sau (\\d+)$"), "Monster out in {1}"),
+            (new Regex("^Canh trạm điện, bắt khỉ trước khi cổng mở\\. Đã sửa (\\d+)\\/(\\d+)\\.$"), "Guard the stations, catch monkeys before the gates open. Fixed {1}/{2}."),
+            (new Regex("^Sửa trạm điện: (\\d+)\\/(\\d+) xong\\. Còn (\\d+) khỉ\\.$"), "Power stations: {1}/{2} fixed. {3} monkeys left."),
             (new Regex("^Bắt khỉ để lây nhiễm\\. Còn (\\d+) khỉ\\.$"), "Catch monkeys to infect them. {1} monkeys left."),
             (new Regex("^Đừng để bị bắt\\. (\\d+) khỉ, (\\d+) quái\\.$"), "Don’t get caught. {1} monkeys, {2} monsters."),
             (new Regex("^Cửa thoát đã mở! Chặn khỉ ở cửa\\. Còn (\\d+) khỉ\\.$"), "The exit is open! Guard it. {1} monkeys left."),
@@ -589,7 +607,6 @@ namespace TDM.Client
             ["Ván"] = "Rounds",
             ["Tỉ lệ thắng"] = "Win rate",
             ["Cứu bạn"] = "Rescues",
-            ["Thoát"] = "Escapes",
             ["Làm quái"] = "As monster",
             ["Bắt khỉ"] = "Catches",
             ["Đang kết nối"] = "Connecting",

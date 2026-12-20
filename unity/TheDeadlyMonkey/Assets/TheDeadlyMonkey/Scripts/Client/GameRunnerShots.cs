@@ -78,7 +78,7 @@ namespace TDM.Client
         IEnumerator ShotTour()
         {
             yield return new WaitForSecondsRealtime(2f);
-            if (shotEn) { SetLang("en"); yield return new WaitForSecondsRealtime(0.5f); }
+            SetLang(shotEn ? "en" : "vi"); yield return new WaitForSecondsRealtime(0.5f); // bản 42: lượt thường luôn chụp tiếng Việt (trước giữ tiếng Anh từ lượt -tdmen)
             yield return Shot("01_dang_nhap");
             ui.CloseModal(); show.focus = "menu"; ui.Show("menu"); yield return Shot("02_menu");
             ui.OfflineModal(); yield return Shot("03_choi_offline");

@@ -191,20 +191,20 @@ namespace TDM.Client
                 SubHead(right, L("THỐNG KÊ TRẬN ĐẤU", "MATCH STATS"));
                 int g = Json.I(u.GetValueOrDefault("games")), w = Json.I(u.GetValueOrDefault("wins"));
                 (string ic, Color c, string v, string vi, string en)[] stt = {
-                    ("play", RInk, g.ToString(), "Ván đã chơi", "Matches played"), ("cup", RY, (g > 0 ? Mathf.RoundToInt(100f * w / g) : 0) + "%", "Tỉ lệ thắng", "Win rate"),
+                    ("play", RInk, g.ToString(), "Ván đã chơi", "Matches"), ("cup", RY, (g > 0 ? Mathf.RoundToInt(100f * w / g) : 0) + "%", "Tỉ lệ thắng", "Win rate"),
                     ("heart", RTeal, Json.I(u.GetValueOrDefault("resc")).ToString(), "Cứu bạn", "Rescues"), ("door", RTeal, Json.I(u.GetValueOrDefault("esc")).ToString(), "Thoát ra", "Escapes"),
-                    ("claw", RRed, Json.I(u.GetValueOrDefault("mg")).ToString(), "Ván làm quái", "Games as monster"), ("duel", RRed, Json.I(u.GetValueOrDefault("catch")).ToString(), "Khỉ đã bắt", "Cubs caught") };
+                    ("claw", RRed, Json.I(u.GetValueOrDefault("mg")).ToString(), "Ván làm quái", "As monster"), ("duel", RRed, Json.I(u.GetValueOrDefault("catch")).ToString(), "Khỉ đã bắt", "Cubs caught") };
                 for (int r = 0; r < 2; r++)
                 {
                     var row = New("row", right); LE(row, -1, 92); HList(row, 14, 0, TextAnchor.MiddleLeft, true).childForceExpandHeight = true;
                     for (int i = r * 3; i < r * 3 + 3; i++)
                     {
-                        var cell = RImg(row, "btn", "st", false); LE(cell, -1, 92, 1); var chl = HList(cell, 14, 0, TextAnchor.MiddleLeft); chl.padding = new RectOffset(16, 10, 8, 8); chl.childForceExpandWidth = false;
-                        var icb = Img(cell.transform, new Color(0, 0, 0, 0.42f), Circle, "icb"); LE(icb, 54, 54);
+                        var cell = RImg(row, "btn", "st", false); LE(cell, -1, 92, 1); var chl = HList(cell, 10, 0, TextAnchor.MiddleLeft); chl.padding = new RectOffset(12, 8, 8, 8); chl.childForceExpandWidth = false; // bản 42: hẹp hơn để chữ tiếng Anh không bị cắt
+                        var icb = Img(cell.transform, new Color(0, 0, 0, 0.42f), Circle, "icb"); LE(icb, 48, 48);
                         var ic = Img(icb.transform, stt[i].c, RS("ic_" + stt[i].ic), "i"); ic.preserveAspect = true; Fill(ic.rectTransform, 13, 13, 13, 13);
                         var col = New("col", cell.transform); VList(col, 0, 0, TextAnchor.MiddleLeft); LE(col, -1, 70, 1);
                         var n = RHead(col, stt[i].v, 36, stt[i].c); LE(n, -1, 40);
-                        var lb = Txt(col, L(stt[i].vi, stt[i].en), 17, RSoft, TextAnchor.MiddleLeft, false, "l", false); LE(lb, -1, 24); lb.horizontalOverflow = HorizontalWrapMode.Overflow;
+                        var lb = Txt(col, L(stt[i].vi, stt[i].en), 17, RSoft, TextAnchor.MiddleLeft, false, "l", false); LE(lb, -1, 24); lb.resizeTextForBestFit = true; lb.resizeTextMinSize = 13; lb.resizeTextMaxSize = 17;
                     }
                 }
                 var g2 = New("g", right); LE(g2, -1, 4);

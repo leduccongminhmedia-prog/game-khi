@@ -338,8 +338,14 @@ namespace TDM.Client
                 void RuleRow(string vi, string en, string key, (string vi, string en, object v)[] opts)
                 {
                     var lb = Txt(p, L(vi, en), 18, RSoft, TextAnchor.MiddleLeft, true, "l", false); LE(lb, -1, 26);
-                    var row = New("row", p); LE(row, -1, 50); HList(row, 8, 0, TextAnchor.MiddleLeft, true).childForceExpandHeight = true;
-                    foreach (var o in opts) { var ov = o.v; rRuleBtn.Add((RBtn(row, L(o.vi, o.en), null, () => SetRule(key, ov), "btn", 18, -1, 50), key, ov)); }
+                    // bản 42: tối đa 4 nút một hàng (hàng Bản đồ 6–7 nút trước bị cắt chữ "Vòng Lặp Giáng Sinh", "Sau Giờ Đóng Cửa")
+                    RectTransform row = null; int per = opts.Length > 4 ? Mathf.CeilToInt(opts.Length / 2f) : 4;
+                    for (int i = 0; i < opts.Length; i++)
+                    {
+                        if (i % per == 0) { row = New("row", p); LE(row, -1, 50); HList(row, 8, 0, TextAnchor.MiddleLeft, true).childForceExpandHeight = true; }
+                        var ov = opts[i].v; var rb = RBtn(row, L(opts[i].vi, opts[i].en), null, () => SetRule(key, ov), "btn", 18, -1, 50); rRuleBtn.Add((rb, key, ov));
+                        var rt = rb.GetComponentInChildren<Text>(); if (rt) { rt.resizeTextForBestFit = true; rt.resizeTextMinSize = 13; rt.resizeTextMaxSize = 18; rt.horizontalOverflow = HorizontalWrapMode.Wrap; }
+                    }
                 }
                 RuleRow("Thời gian", "Time", "time", new (string, string, object)[] { ("Mặc định", "Default", 0), ("3 phút", "3 min", 180), ("5 phút", "5 min", 300), ("7 phút", "7 min", 420) });
                 { var mo = new List<(string, string, object)> { ("Ngẫu nhiên", "Random", "") }; foreach (var d in MapData.All) mo.Add((d.name, d.nameEn, d.id)); RuleRow("Bản đồ", "Map", "map", mo.ToArray()); }
