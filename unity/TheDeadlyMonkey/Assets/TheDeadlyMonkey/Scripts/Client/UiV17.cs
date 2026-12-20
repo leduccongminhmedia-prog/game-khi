@@ -24,7 +24,7 @@ namespace TDM.Client
 
     public partial class Ui
     {
-        static readonly Color Ink2 = Cv.Hex(0x1C140C), Bone = Cv.Hex(0xECE8DF), Ash = Cv.Hex(0xA1A1AA), Amber = Cv.Hex(0xEAB308), ChipBg = new Color(0.043f, 0.051f, 0.059f, 0.78f);
+        static readonly Color Bone = Cv.Hex(0xECE8DF), Ash = Cv.Hex(0xA1A1AA), Amber = Cv.Hex(0xEAB308), ChipBg = new Color(0.043f, 0.051f, 0.059f, 0.78f);
         RectTransform lobFriends; Text lobName, lobLv, lobBan, lobRank, lobNews, lobRoleT, lobFriendT, lobFriendN; Image lobRankDot, lobDailyDot; RectTransform lobFriendBadge; Button lobUpg; Text lobUpgT;
         bool lobDailyReady;
 
