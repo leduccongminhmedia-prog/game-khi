@@ -298,8 +298,8 @@ namespace TDM.Client
         void BuildWater42(Transform hc, bool touch)
         {
             w42T = VTxt(hc, FHead, touch ? 40 : 48, VRed, TextAnchor.MiddleCenter); w42T.name = "water42";
-            At(w42T.rectTransform, 0.5f, 0.5f, touch ? 700 : 1000, 64, 0, touch ? 150 : 250); Outline(w42T, 3);
-            w42Bar = Img(hc, new Color(0, 0, 0, 0.55f), RoundS, "w42bar"); At(w42Bar.rectTransform, 0.5f, 0.5f, 360, 12, 0, touch ? 108 : 206);
+            At(w42T.rectTransform, 0.5f, 0.5f, touch ? 700 : 1000, 64, 0, touch ? 150 : 120); Outline(w42T, 3); // máy tính: dưới khung Hướng dẫn
+            w42Bar = Img(hc, new Color(0, 0, 0, 0.55f), RoundS, "w42bar"); At(w42Bar.rectTransform, 0.5f, 0.5f, 360, 12, 0, touch ? 108 : 78);
             w42Fill = Img(w42Bar.transform, VRed, RoundS, "fill"); var fr = w42Fill.rectTransform; fr.anchorMin = Vector2.zero; fr.anchorMax = Vector2.one; fr.pivot = new Vector2(0, 0.5f); fr.offsetMin = fr.offsetMax = Vector2.zero;
             w42T.raycastTarget = w42Bar.raycastTarget = w42Fill.raycastTarget = false;
             SetA(w42T, 0); w42Bar.gameObject.SetActive(false);
@@ -319,6 +319,8 @@ namespace TDM.Client
             w42A = Mathf.MoveTowards(w42A, on ? 1 : 0, dt * 12);
             SetA(w42T, w42A); w42Bar.gameObject.SetActive(w42A > 0.01f);
             if (!on) return;
+            // nằm trên mọi khung khác của HUD (khung Hướng dẫn giữa màn trên máy tính từng che mất)
+            if (w42Bar.transform.GetSiblingIndex() < w42Bar.transform.parent.childCount - 2) { w42T.transform.SetAsLastSibling(); w42Bar.transform.SetAsLastSibling(); }
             float left = Mathf.Max(0, lim - w42Wet);
             string txt = left <= 0 ? L("QUÁI ĐANG LAO TỚI!", "THE MONSTER IS COMING!") : lim > Game.VuotGrace + 0.01f ? L("LỘI QUA NHANH! ", "WADE ACROSS! ") + left.ToString("0.0") + " s" : L("LEO LÊN ĐÁ! ", "CLIMB OUT! ") + left.ToString("0.0") + " s";
             if (w42T.text != txt) w42T.text = txt;
