@@ -1,7 +1,7 @@
 using System; using System.Linq; using System.Reflection; using TDM.Core;
 class P { static int bad = 0; static void Ok(bool c, string m) { Console.WriteLine((c ? "OK   " : "LỖI ") + m); if (!c) bad++; }
 static void Main(){
-  var w = Game.SetupWorld(Level0.Build()); Rng.Seed(7);
+  var w = Game.SetupWorld(MapData.Build(MapData.Default)); Rng.Seed(7);
   var g = new Game(w, new GameOpts{ mode="song", diff="vua", role="monster", players=6, allBots=false });
   var m = g.chars.First(c => c.isPlayer); Ok(m.monster, "người chơi là quái");
   while (g.releaseT > 0) { g.Step(Game.DT); g.ev.Clear(); }

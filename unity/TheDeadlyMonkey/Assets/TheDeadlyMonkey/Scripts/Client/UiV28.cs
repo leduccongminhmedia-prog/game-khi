@@ -42,7 +42,8 @@ namespace TDM.Client
             {
                 var h = HeadTxt(p, L("Chơi thử offline", "Offline test"), 32, Theme.Gold, TextAnchor.MiddleLeft); LE(h, -1, 46);
                 Note(p, L("Chơi với bot, không cần máy chủ. Không cộng chuối hay điểm.", "Play with bots, no server needed. No bananas or points."), 17, null, 28);
-                Seg(p, L("Bản đồ", "Map"), new[] { ("tam", "Tầng 0", "Level 0"), ("kho", "Kho Chứa", "Storage"), ("rnd", "Ngẫu nhiên", "Random") }, () => Prefs.map == "kho" || Prefs.map == "rnd" ? Prefs.map : "tam", v => Prefs.map = v); // bản 31
+                { var mo = new List<(string, string, string)>(); foreach (var d in MapData.All) mo.Add((d.id, d.name, d.nameEn)); mo.Add(("rnd", "Ngẫu nhiên", "Random"));
+                  Seg(p, L("Bản đồ", "Map"), mo.ToArray(), () => MapData.Has(Prefs.map) ? Prefs.map : "rnd", v => Prefs.map = v, 50, 15); } // bản 36: 5 map mới
                 Seg(p, L("Vai của bạn", "Your role"), new[] { ("", "Ngẫu nhiên", "Random"), ("mon", "Quái", "Monster"), ("cub", "Khỉ con", "Monkey cub") }, () => offRole, v => offRole = v);
                 var modes = new List<(string, string, string)>(); foreach (var m in Catalog.Modes) modes.Add((m.id, m.name, m.nameEn));
                 Action paintMons = null; RectTransform monsRow = null;

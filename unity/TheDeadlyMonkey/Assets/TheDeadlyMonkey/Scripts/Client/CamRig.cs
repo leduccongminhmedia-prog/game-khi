@@ -82,7 +82,7 @@ namespace TDM.Client
         }
 
         // ctx: deathCenter = tâm xác vừa xé (Unity), views = phần nhìn nhân vật
-        public void Place(Game G, float dt, float time, bool demo, bool fpWanted, World w, float? ceil, System.Func<int, CharView> view, Vector3? deathCenter)
+        public void Place(Game G, float dt, float time, bool demo, bool fpWanted, World w, System.Func<float, float, float> ceilAt, System.Func<int, CharView> view, Vector3? deathCenter)
         {
             fpNow = false;
             if (demo)
@@ -136,7 +136,7 @@ namespace TDM.Client
                 V3 e = hb != null ? hb.WorldPos() : new V3(P.x, P.y + ht * 0.8f, P.z);
                 var D = new V3(Mathf.Sin(yaw) * Mathf.Cos(pitch), Mathf.Sin(pitch), Mathf.Cos(yaw) * Mathf.Cos(pitch));
                 e.y += ht * 0.11f; e.x += Mathf.Sin(yaw) * ht * 0.05f; e.z += Mathf.Cos(yaw) * ht * 0.05f;
-                if (ceil.HasValue) e.y = Mathf.Min(e.y, ceil.Value - 0.12f);
+                if (ceilAt != null) e.y = Mathf.Min(e.y, ceilAt(e.x, e.z) - 0.12f); // bản 36: trần theo chỗ đứng (đại sảnh cao hơn)
                 e = ClampFrom(w, new V3(P.x, P.y + ht * 0.45f, P.z), e, 0.14f); e = PushOut(w, e, 0.12f);
                 if (shake > 0) { shake = Mathf.Max(0, shake - dt); float s = shake * 0.3f; e.x += Rnd() * s; e.y += Rnd() * s; e.z += Rnd() * s; }
                 LookAt(e, e + D); SetNear(0.03f); init = false; fpNow = true;
@@ -163,7 +163,7 @@ namespace TDM.Client
             if (lim < cd) cd = lim; else cd += (lim - cd) * (1 - Mathf.Exp(-dt * 5));
             var cpos = PushOut(w, T + back * cd, 0.34f);
             if (cd < 1.2f) SetNear(0.04f);
-            if (ceil.HasValue) cpos.y = Mathf.Min(cpos.y, ceil.Value - 0.35f);
+            if (ceilAt != null) cpos.y = Mathf.Min(cpos.y, ceilAt(cpos.x, cpos.z) - 0.35f);
             if (shake > 0) { shake = Mathf.Max(0, shake - dt); float s = shake * 0.4f; cpos.x += Rnd() * s; cpos.y += Rnd() * s; cpos.z += Rnd() * s; }
             LookAt(cpos, T + Dc * 6);
             bool fast = MathX.Hyp2(c.vel.x, c.vel.z) > (mon ? 5.4f : 5.6f) * Tuning.SpeedK && c.ground;

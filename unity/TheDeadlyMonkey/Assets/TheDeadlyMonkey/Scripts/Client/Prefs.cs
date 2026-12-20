@@ -30,7 +30,7 @@ namespace TDM.Client
         public static bool Wear(string kind, Item it) => it == null || !Ranked || Shop.CanWear(owned, kind, it);
         public static string lang = "vi";
         // lựa chọn lần trước ở sảnh chờ
-        public static string mode = "song", role = "random", diff = "vua", map = "tam"; public static int players = 10;
+        public static string mode = "song", role = "random", diff = "vua", map = "rnd"; public static int players = 10;
         public static int PlayersEff => players; // bản 28: bỏ map nhỏ
 
         public static void Fix()

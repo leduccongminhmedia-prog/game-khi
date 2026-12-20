@@ -9,12 +9,11 @@ public class Member { public User user; public Conn conn; public string vote; pu
 public class Room
 {
     // ---------------- bản đồ: mỗi ván cần một bản riêng (cổng thay đổi trong ván). Giữ lại vài bản để dùng lại.
-    // bản 28: chỉ còn map gốc Tầng 0 (bỏ Tầng 0 nhỏ, Kho tối, Mê cung, map tự xếp)
-    // bản 31: thêm map 2 "Kho Chứa" (Level1). Phòng riêng: chủ phòng chọn (rMap "" = ngẫu nhiên); phòng công khai: ngẫu nhiên nửa nọ nửa kia.
-    static readonly Stack<World> pool = new(), poolK = new();
-    static World TakeWorld(bool kho = false) { lock (pool) { var p = kho ? poolK : pool; if (p.Count > 0) return p.Pop(); } return Game.SetupWorld(kho ? Level1.Build() : Level0.Build()); }
-    static void GiveWorld(World w) { lock (pool) { var p = w.src.id == Level1.Id ? poolK : pool; if (p.Count < 2) p.Push(w); } }
-    public static void WarmWorlds() { GiveWorld(TakeWorld()); GiveWorld(TakeWorld(true)); }
+    // bản 36: 5 map mới (MapData). Phòng riêng: chủ phòng chọn (rMap "" = ngẫu nhiên); phòng công khai và đấu tay đôi như dưới.
+    static readonly Dictionary<string, Stack<World>> pools = new();
+    static World TakeWorld(string id) { lock (pools) { if (pools.TryGetValue(id, out var p) && p.Count > 0) return p.Pop(); } return Game.SetupWorld(MapData.Build(id)); }
+    static void GiveWorld(World w) { lock (pools) { if (!pools.TryGetValue(w.src.id, out var p)) pools[w.src.id] = p = new Stack<World>(); if (p.Count < 2) p.Push(w); } }
+    public static void WarmWorlds() { foreach (var d in MapData.All) GiveWorld(TakeWorld(d.id)); }
 
     const int PLAYERS = 10; const string DIFF = "vua"; const float LOBBY_WAIT = 15, LOBBY_FAST = 5, END_WAIT = 9;
     const float SEE_NEAR = 18, SEE_FAR = 95, SEE_KEEP = 0.75f; // quái chỉ nhận vị trí khỉ nó có thể nhìn thấy
@@ -25,7 +24,7 @@ public class Room
     public readonly Dictionary<long, Member> members = new();
     public long? host; public string state = "lobby"; public float count = -1;
     // bản 14: phòng riêng có mật khẩu và luật của chủ phòng (0 / "" = mặc định)
-    public string pass; public readonly HashSet<long> invited = new(); public int rTime, rMons = 1; public bool rTraitor; public string rMap = ""; // bản 31: rMap "" ngẫu nhiên, "tam", "kho" // bản 26: rTraitor: có khỉ phản bội
+    public string pass; public readonly HashSet<long> invited = new(); public int rTime, rMons = 1; public bool rTraitor; public string rMap = ""; // bản 36: rMap "" ngẫu nhiên hoặc mã map trong MapData // bản 26: rTraitor: có khỉ phản bội
     public bool duel; // bản 15: khởi động 1 chọi 1 (3 phút, map Tầng 0, không tính chuối hay điểm hạng)
     public string chal; // bản 27: phòng thử thách tuần (luật lạ), không tính điểm hạng
     public double AvgRp() => members.Count == 0 ? 1000 : members.Values.Average(m => (double)m.user.rp);
@@ -138,8 +137,8 @@ public class Room
         // bản 13: bot giỏi theo trình người chơi: cấp trung bình 1–4 = Dễ, 5–11 = Vừa, từ 12 = Khó
         double avgLv = ms.Average(m => Progress.Level(m.user.coins));
         string diff = avgLv < 5 ? "de" : avgLv < 12 ? DIFF : "kho";
-        bool kho = !duel && (priv && rMap != "" ? rMap == "kho" : Random.Shared.NextDouble() < 0.5);
-        World world = TakeWorld(kho);
+        string mapId = duel ? MapData.Duel : MapData.Pick(priv ? rMap : "", Random.Shared.Next);
+        World world = TakeWorld(mapId);
         int players = duel ? 2 : Math.Min(12, Math.Max(PLAYERS, humans.Count + mons));
         var g = new Game(world, new GameOpts { mode = mode, diff = diff, players = players, humans = humans, monsterIdx = mi, monsterIdx2 = mi2, monsters = mons, time = duel ? 180 : priv ? rTime : 0, lowGore = Hub.Region.lowGore, events = !duel, duel = duel, traitor = !duel && priv && rTraitor && mode != "nhiem", challenge = duel ? null : chal });
         rec = new ReplayRec(g);

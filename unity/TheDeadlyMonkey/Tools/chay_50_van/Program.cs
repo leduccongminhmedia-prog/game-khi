@@ -1,7 +1,7 @@
 // Bản 26: chạy 50 ván toàn bot liên tiếp để kiểm tra độ ổn định của lõi game (không cần Unity).
 // Cách chạy (cần .NET 8):  dotnet run -c Release            (50 ván)
 //                          dotnet run -c Release -- 10      (số ván khác)
-// Mọi ván trên map gốc Tầng 0 (bản 28); mỗi ván đổi chế độ, độ khó, 1 hoặc 2 quái, có hoặc không khỉ phản bội, có ván ít máu.
+// Bản 36: lần lượt 5 map mới; mỗi ván đổi chế độ, độ khó, 1 hoặc 2 quái, có hoặc không khỉ phản bội, có ván ít máu.
 // Kiểm tra: điểm xuất phát (bản 33), khỉ lún sàn / đứng im, ván có kết thúc, không có toạ độ hỏng (NaN), không ai rơi khỏi bản đồ, ít người kẹt trong tường, bản ghi xem lại nén / giải nén đúng,
 // bộ nhớ không tăng mãi, không có lỗi văng ra. Cuối cùng in "ỔN ĐỊNH" hoặc danh sách lỗi; mã thoát 0 = ổn.
 using System;
@@ -25,8 +25,8 @@ static class P
         {
             Rng.Seed(1000 + i * 7919);
             string mapKey; World w;
-            // bản 31: xen kẽ hai map (Tầng 0, Kho Chứa)
-            if (i % 2 == 0) { mapKey = "Tầng 0"; w = W("tam", () => Level0.Build()); } else { mapKey = "Kho Chứa"; w = W("kho", () => Level1.Build()); }
+            // bản 36: lần lượt 5 map mới
+            var md = MapData.All[i % MapData.All.Length]; mapKey = md.name; w = W(md.id, () => MapData.Build(md.id));
             string mode = modes[i % modes.Length], diff = diffs[i % 3]; bool small = false; bool lowGore = i % 7 == 3;
             int mons = !small && mode == "song" && i % 3 == 0 ? 2 : 1; bool traitor = mode != "nhiem" && i % 4 == 1;
             int players = small ? 5 : mons == 2 ? 11 : 10;
@@ -54,7 +54,7 @@ static class P
                     // bản 33: khỉ lún xuống sàn hoặc đứng im quá 40 giây (không trốn, không bị cầm, không cõng) là kẹt
                     if (frame % 30 == 0) foreach (var c in g.chars)
                     {
-                        if (c.monster || !c.alive || c.escaped || c.grabbedBy != null || c.thrown || c.hideIn >= 0 || c.piggyBy != null) { still.Remove(c.id); continue; }
+                        if (c.monster || !c.alive || c.escaped || c.grabbedBy != null || c.thrown || c.hideIn >= 0 || c.piggyBy != null || c.ai.mode == "idle") { still.Remove(c.id); continue; } // bản 36: bot chủ ý nấp yên ở chỗ an toàn (idle) không tính là kẹt
                         if (c.ground && c.pos.y < -0.15f) sunk++;
                         if (!still.TryGetValue(c.id, out var l) || V3.Dist(l.p, c.pos) > 0.6f) { still[c.id] = (c.pos, g.t); continue; }
                         if (g.t - l.t > 40) { frozen++; still[c.id] = (c.pos, g.t); }

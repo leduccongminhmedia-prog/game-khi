@@ -125,6 +125,7 @@ namespace TDM.Client
                 foreach (var y in new[] { 0.3f, 2.4f, 4.6f }) Part("rail", gate.transform, rail, metal, new Vector3(0, y, 0));
                 var lamp = Part("lamp", holder.transform, sphere, red, Cv.P(0, 5.2f, 0.6f)); lamp.transform.localScale = Vector3.one * 0.22f;
                 var lb = Label("LỐI RA", Cv.Hex(0xffdf6b), holder.transform, Cv.P(0, 5.75f, 0.62f), 2.2f, 0.55f); lb.transform.localRotation = Quaternion.Euler(0, 180, 0);
+                float gk = w.src != null && w.src.ceil > 0 ? Mathf.Min(1, (w.src.ceil - 0.15f) / 6.05f) : 1; holder.transform.localScale = new Vector3(1, gk, 1); // bản 36: trần thấp 4,2 m thì cổng thấp lại cho vừa
                 gates.Add(new Gate { gate = gate.transform, lamp = lamp.GetComponent<Renderer>(), w = e.w });
             }
             // bản 14: cửa sập (cánh gỗ quay quanh bản lề) và giàn xà để đu

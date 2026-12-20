@@ -16,8 +16,7 @@ namespace TDM.Client
     {
         public static readonly Dictionary<string, GltfModel> M = new Dictionary<string, GltfModel>();
         static readonly Dictionary<GltfModel, ModelGfx> gfx = new Dictionary<GltfModel, ModelGfx>();
-        public static GltfModel userMonkey, userMonster, level0, level1; // bản 31: level1 = map Kho Chứa
-        public static Texture2D l0Paper;
+        public static GltfModel userMonkey, userMonster;
         public static readonly List<string> note = new List<string>();
         public static bool ready;
 
@@ -27,7 +26,7 @@ namespace TDM.Client
         public static ModelGfx Gfx(GltfModel m)
         {
             if (m == null) return null;
-            if (!gfx.TryGetValue(m, out var g)) { g = new ModelGfx(m); if (m == level0) g.unlitMap = true; gfx[m] = g; }
+            if (!gfx.TryGetValue(m, out var g)) { g = new ModelGfx(m); gfx[m] = g; }
             return g;
         }
         public static Dictionary<GltfModel, ModelGfx> WeaponGfx()
@@ -37,6 +36,31 @@ namespace TDM.Client
             return d;
         }
         public static GltfModel Get(string n) => M.TryGetValue(n, out var m) ? m : null;
+
+        // bản 36: mô hình map (map-<id>.glb, 18–39 MB) nạp lúc vào map, chỉ giữ map đang dùng cho đỡ tốn bộ nhớ điện thoại
+        static string mapId; static GltfModel mapM; static ModelGfx mapG;
+        public static (GltfModel m, ModelGfx g) Map(string id)
+        {
+            if (id == mapId && mapG != null && mapM != null) return (mapM, mapG);
+            if (mapG != null) { foreach (var t in mapG.tex) if (t) UnityEngine.Object.Destroy(t); foreach (var me in mapG.meshes) if (me) UnityEngine.Object.Destroy(me); }
+            mapId = id; mapM = null; mapG = null;
+            var m = Parse(ReadNow(Path.Combine(BuiltIn, "map-" + id + ".glb")), "map-" + id);
+            if (m != null) { mapM = m; mapG = new ModelGfx(m, false) { unlitMap = true }; }
+            Resources.UnloadUnusedAssets();
+            return (mapM, mapG);
+        }
+        // dựng xong lưới map thì bỏ dữ liệu đỉnh gốc (giữ ảnh vân và vật liệu đang dùng)
+        public static void DropMapModel() { mapM = null; System.GC.Collect(); }
+        // đọc ngay (Android: StreamingAssets nằm trong apk nên phải qua UnityWebRequest, chờ tại chỗ)
+        static byte[] ReadNow(string path)
+        {
+            if (!path.Contains("://")) { try { return File.Exists(path) ? File.ReadAllBytes(path) : null; } catch (Exception e) { Debug.LogWarning("Không đọc được " + path + ": " + e.Message); return null; } }
+            using (var r = UnityWebRequest.Get(path))
+            {
+                var op = r.SendWebRequest(); while (!op.isDone) System.Threading.Thread.Sleep(2);
+                return r.result == UnityWebRequest.Result.Success ? r.downloadHandler.data : null;
+            }
+        }
 
         public static IEnumerator Read(string path, Action<byte[]> done)
         {
@@ -71,19 +95,12 @@ namespace TDM.Client
             list.AddRange(GlbProp.Names);
             foreach (var a in Catalog.Acc) if (a.id != "none") list.Add("acc-" + a.id); // bản 31: phụ kiện và ná
             foreach (var a in Catalog.Sling) if (a.id != "base") list.Add("sling-" + a.id); // bản 14: đồ vật từ Sketchfab (đèn pin, bom khói, tủ, cầu dao, thùng, cửa, đèn trần, chìa khoá, ná)
-            int total = list.Count + 5, done = 0;
+            int total = list.Count + 2, done = 0;
             foreach (var n in list)
             {
                 byte[] b = null; yield return Read(Path.Combine(BuiltIn, n + ".glb"), x => b = x);
                 var m = Parse(b, n); if (m != null && (n.StartsWith("weap-") || n.StartsWith("prop-") || n.StartsWith("acc-") || n.StartsWith("sling-") || Rigged.IsRig(m))) M[n] = m;
                 prog?.Invoke(++done / (float)total); yield return null;
-            }
-            { byte[] b = null; yield return Read(Path.Combine(BuiltIn, "level0.glb"), x => b = x); level0 = Parse(b, "level0"); prog?.Invoke(++done / (float)total); yield return null; }
-            { byte[] b = null; yield return Read(Path.Combine(BuiltIn, "level1.glb"), x => b = x); level1 = Parse(b, "level1"); prog?.Invoke(++done / (float)total); yield return null; }
-            {
-                byte[] b = null; yield return Read(Path.Combine(BuiltIn, "l0-wallpaper.jpg"), x => b = x);
-                if (b != null) { var t = new Texture2D(2, 2, TextureFormat.RGBA32, true); if (t.LoadImage(b)) { t.wrapMode = TextureWrapMode.Repeat; t.anisoLevel = 4; t.name = "l0-wallpaper"; l0Paper = t; } }
-                prog?.Invoke(++done / (float)total);
             }
             // model của bạn: chỉ dùng khi có đủ xương (ArmL, ForearmL, PalmL, ArmR, Spine, Head)
             foreach (var (file, isMonster) in new[] { ("monkey.glb", false), ("monster.glb", true) })

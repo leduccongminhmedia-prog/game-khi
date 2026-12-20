@@ -1,4 +1,4 @@
-// Thế giới va chạm: toàn bộ map "Tầng 0" là các hộp thẳng trục (AABB).
+// Thế giới va chạm: toàn bộ map là các hộp thẳng trục (AABB).
 // Va chạm hình viên thuốc (capsule) đứng thẳng với hộp, tia (ray) với hộp, cổng thoát là hộp chặn bật/tắt được.
 // Bản web dùng lưới tam giác (BVH); hộp cho cùng kết quả với map này mà nhẹ và chạy giống hệt trên máy chủ.
 using System;
@@ -44,9 +44,16 @@ namespace TDM.Core
         public Markers markers = new Markers();
         public float climbMax = float.PositiveInfinity, ceil;
         public Box play, bounds;
-        public List<(float x, float z, float rot)> copies = new List<(float, float, float)>(); public float copyK = 1; // giãn ngang mô hình map (x, z)
         public float wallH;
-        public string id = "tam", code; public bool bake; // bản 26: mã map ("ngau" xếp ngẫu nhiên, "ma" map tự làm), mã chia sẻ, đổ bóng sẵn vào màu đỉnh
+        public string id = "";
+        // bản 36: độ cao trần theo ô 1 m (đại sảnh cao hơn trần thường); ô ngoài lưới dùng ceil
+        public float[] roof; public float roofX, roofZ; public int roofW, roofD;
+        public float CeilAt(float x, float z)
+        {
+            if (roof == null) return ceil > 0 ? ceil : 1e4f;
+            int i = (int)MathF.Floor(x - roofX), j = (int)MathF.Floor(z - roofZ);
+            return i < 0 || j < 0 || i >= roofW || j >= roofD ? ceil : roof[i * roofD + j];
+        }
     }
 
     public struct RayHitInfo { public float dist; public V3 n; public V3 point; public int box; }

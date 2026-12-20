@@ -15,7 +15,7 @@ class P {
   static void Near(Game g, Char t, float d = 1.3f) { var p = g.player; var fw = Game.Fwd(p); t.pos = new V3(p.pos.x + fw.x * d, p.pos.y, p.pos.z + fw.z * d); t.vel = V3.Zero; t.invulnT = 0; t.hideIn = -1; t.grabbedBy = null; }
   static void Check(string role, string btn, string act, bool ok, string got) { if (ok) pass++; else fail++; rows.Add($"{(ok ? "ĐẠT " : "LỖI ")} | {role,-8} | {btn,-22} | {act,-34} | {got}"); }
   static void Main() {
-    w = Game.SetupWorld(Level0.Build());
+    w = Game.SetupWorld(MapData.Build(MapData.Default));
     // ---------------- vai Quái
     { var g = New("monster"); var p = g.player; Press(g, i => i.jump = true, 3); Check("Quái", "Nhảy", "jump", p.vel.y > 0 || !p.ground, $"vel.y={p.vel.y:0.0} ground={p.ground}"); }
     { var g = New("monster"); var p = g.player; p.slashCd = 0; Press(g, i => i.slash = true); Check("Quái", "Tấn công (chém)", "slash", p.slashCd > 0 || p.slashT > 0, $"slashCd={p.slashCd:0.00}"); }

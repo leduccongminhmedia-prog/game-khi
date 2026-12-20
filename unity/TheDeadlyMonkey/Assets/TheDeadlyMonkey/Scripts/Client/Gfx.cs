@@ -108,21 +108,6 @@ namespace TDM.Client
             float k = 2.9f / Mathf.PI, ka = 0.95f / Mathf.PI;
             SetLook(new Vector4(s.r * k + a.r * ka, s.g * k + a.g * ka, s.b * k + a.b * ka, 1), new Vector4(g.r * k + a.r * ka, g.g * k + a.g * ka, g.b * k + a.b * ka, 1), Cv.Hex(0xd6c98e), 26, 140);
         }
-        // bản 31: map Kho Chứa: bê tông xám sáng, ánh sáng trắng hơi lạnh, nền đều mạnh cho không có góc tối, sương xám nhạt và xa
-        public static void Storage()
-        {
-            Color s = Cv.Hex(0xf2f4ff).linear, g = Cv.Hex(0x9a9a92).linear, a = Cv.Hex(0xf4f2ea).linear;
-            float k = 2.7f / Mathf.PI, ka = 1.0f / Mathf.PI;
-            SetLook(new Vector4(s.r * k + a.r * ka, s.g * k + a.g * ka, s.b * k + a.b * ka, 1), new Vector4(g.r * k + a.r * ka, g.g * k + a.g * ka, g.b * k + a.b * ka, 1), Cv.Hex(0xc9ccd0), 30, 150);
-        }
-        // bản 15: map Kho tối: ánh sáng lạnh, rất tối, sương đen gần hơn
-        public static void Warehouse()
-        {
-            // bản 16: sáng hơn (bản 15 gần như đen khi máy để mức hình Thấp vì không có vũng sáng đèn)
-            Color s = Cv.Hex(0xb8c6da).linear, g = Cv.Hex(0x4a4238).linear;
-            float k = 1.55f / Mathf.PI;
-            SetLook(new Vector4(s.r * k, s.g * k, s.b * k, 1), new Vector4(g.r * k, g.g * k, g.b * k, 1), Cv.Hex(0x23262c), 12, 70);
-        }
     }
 
     // ảnh vẽ bằng code (thay cho canvas của bản web)

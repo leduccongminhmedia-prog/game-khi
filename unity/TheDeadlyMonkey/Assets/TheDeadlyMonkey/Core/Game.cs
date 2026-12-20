@@ -37,7 +37,7 @@ namespace TDM.Core
         public static World SetupWorld(MapSource src, float cell = 0.5f)
         {
             var w = new World(src);
-            w.nav = Nav.Build(w, src.bounds, cell, src.climbMax, src.bake);
+            w.nav = Nav.Build(w, src.bounds, cell, src.climbMax);
             foreach (var e in src.markers.exit)
             {
                 var tan = new V3(-e.outDir.z, 0, e.outDir.x);

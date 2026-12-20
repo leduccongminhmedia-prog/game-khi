@@ -26,13 +26,14 @@ Tài liệu ngắn cho người làm game: thêm đồ, đổi giá, thêm map, 
 Mọi con số nằm ở `Assets/TheDeadlyMonkey/Core/Tuning.cs`: tốc độ, nhảy, thể lực, đu xà, tiếng động, cửa sập, căng thẳng cuối ván, độ khó bot.
 Luật của Thắng: **quái luôn nhanh hơn khỉ con**. Khỉ chạy tối đa 11,4 m/s, thả xà tối đa 12 m/s (`SwingMax`), quái người chơi 13,2 m/s. Đổi số nào thì giữ luật này.
 
-## 3. Thêm map
+## 3. Thêm map (bản 36)
 
-1. Tạo một lớp giống `Core/Level0.cs`: hàm `Build()` trả về `MapSource` gồm hộp va chạm (`coll`), hộp để vẽ (`vis`), điểm xuất phát (`markers.monkey`, `markers.monster`), cửa thoát (`markers.exit`), cầu dao / trạm (`markers.task`), chỗ nhặt đồ (`markers.gun`), xà đu (`markers.bars`), khung cửa sập (`markers.doors`).
-2. Lõi luật chơi tự dựng lưới dẫn đường cho bot từ hộp va chạm (`Game.SetupWorld`).
-3. Máy chủ chọn map trong `Server/Room.cs` (hàm `TakeWorld`, hiện có "Tầng 0" và "Tầng 0 nhỏ"). Thêm map thì thêm một kho `pool` và một lựa chọn trong luật phòng riêng (`rMap`).
-4. Máy người chơi dựng phần nhìn trong `Scripts/Client/GameRunner.cs` (chỗ gọi `LevelView.Build`), và gửi tên map qua tin `init` (`map`).
-5. Model map của bạn: đặt `.glb` vào `StreamingAssets/models` và nạp trong `ModelLib.cs` như `level0.glb`.
+Map dựng từ dữ liệu, không viết tay từng map nữa.
+1. Giải nén gói map (có `.glb` và tệp `.json` bố cục `blocks` / `decks` / `stairs`, hoặc hộp `COL_Box` trong `.glb`) vào một thư mục.
+2. Thêm một dòng vào danh sách `MAPS` trong `Tools/tao_map_moi/tao_map.py` (mã, tên, tên tiếng Anh, đường dẫn `.glb` và `.json`).
+3. Chạy `python3 Tools/tao_map_moi/tao_map.py <thư mục gói> .` (cần numpy). Công cụ sinh `Core/MapData.cs` (va chạm, trần, cầu thang, ban công, điểm xuất phát, trạm, lối ra) và chép mô hình sang `StreamingAssets/models/map-<mã>.glb`.
+4. Máy chủ, chọn map ở phòng riêng, chơi offline và màn bắt đầu tự đọc danh sách từ `MapData.All`, không cần sửa thêm.
+5. Chạy `Tools/chay_50_van` để bot chơi thử trên mọi map.
 
 ## 4. Thêm chế độ chơi
 

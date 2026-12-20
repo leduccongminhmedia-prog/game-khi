@@ -14,7 +14,7 @@ namespace TDM.Client
         public GltfModel m; public Mesh[] meshes; public Texture2D[] tex;
         readonly Dictionary<(int, bool), Material> mats = new Dictionary<(int, bool), Material>();
         public bool unlitMap; // map Tầng 0: giữ nguyên màu đã vẽ sẵn, không nén màu
-        public ModelGfx(GltfModel m)
+        public ModelGfx(GltfModel m, bool buildMeshes = true) // bản 36: map tự gộp lưới theo vật liệu nên không cần dựng lưới từng node
         {
             this.m = m; tex = new Texture2D[m.images.Count];
             for (int i = 0; i < tex.Length; i++)
@@ -31,7 +31,7 @@ namespace TDM.Client
                 }
             }
             meshes = new Mesh[m.meshes.Count];
-            for (int i = 0; i < meshes.Length; i++) meshes[i] = BuildMesh(m.meshes[i]);
+            if (buildMeshes) for (int i = 0; i < meshes.Length; i++) meshes[i] = BuildMesh(m.meshes[i]);
         }
         static bool Pow2(int n) => n >= 4 && (n & (n - 1)) == 0;
         public static bool CanCompress(Texture2D t) => Pow2(t.width) && Pow2(t.height);

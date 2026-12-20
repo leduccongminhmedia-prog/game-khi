@@ -337,7 +337,7 @@ namespace TDM.Client
             "\"Gorilla Tag Main City Cosmetics\" by KPMisParrot (phụ kiện)",
             "\"Gorilla Tag Music Cosmetics\" by KPMisParrot (phụ kiện đàn)",
             "\"Gorilla Tag Slingshots\" by KPMisParrot (ná Ná gỗ đỏ, Ná gỗ mộc)",
-            "\"Lethal Ape Ape Storage\" by laov dev (map Kho Chứa: cắt bớt, bỏ cửa trượt, phóng to)",
+            "Map Sau Giờ Đóng Cửa: đồ nội thất Poly Haven, CC0 (polyhaven.com/license): sofa_02, painted_wooden_bench, painted_wooden_cabinet_02 by Kirill Sannikov; sofa_03 by Fran Calvente; painted_wooden_chair_01 by Kuutti Siitonen; metal_office_desk, drawer_cabinet, wooden_bookshelf_worn by Ulan Cabanilla; cardboard_box_01 by Rahul Chaudhary; metal_trash_can by GurJas Studios; wooden_crate_01 by James Ray Cock; classic_laptop by Arrangemonk; Television_01 by Gabriel Radić; vintage_suitcase by Maximilian Schuster; wall_clock by PierreB3D; korean_fire_extinguisher_01 by UM JOORIN",
         };
         void CreditsModal()
         {

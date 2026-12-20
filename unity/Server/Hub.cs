@@ -368,7 +368,7 @@ public partial class Hub
                 if (m.GetValueOrDefault("pass") is string npw0 && npw0.Trim().Length > 12) Fail("Mật khẩu phòng tối đa 12 ký tự.");
                 int t = Json.I(m.GetValueOrDefault("time"), 0); r.rTime = t == 0 ? 0 : Math.Clamp(t / 30 * 30, 120, 420);
                 if (m.ContainsKey("traitor")) r.rTraitor = Json.B(m["traitor"]);
-                if (m.GetValueOrDefault("map") is string mp) r.rMap = mp == "tam" || mp == "kho" ? mp : ""; // bản 31
+                if (m.GetValueOrDefault("map") is string mp) r.rMap = MapData.Has(mp) ? mp : ""; // bản 36
                 r.rMons = Math.Clamp(Json.I(m.GetValueOrDefault("monsters"), 1), 1, 2);
                 if (m.GetValueOrDefault("pass") is string npw) { npw = npw.Trim(); if (npw.Length > 12) Fail("Mật khẩu phòng tối đa 12 ký tự."); r.pass = npw.Length > 0 ? npw : null; }
                 r.Sync(); return new JObj();

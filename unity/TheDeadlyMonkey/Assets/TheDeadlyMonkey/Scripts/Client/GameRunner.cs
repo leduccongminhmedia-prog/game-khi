@@ -17,9 +17,7 @@ namespace TDM.Client
         public Ui ui; public CamRig cam; public Camera camera;
         public Game G; public bool demo;
         public MapSource src; public World world; LevelView level; PropsView props; Gore gore; readonly BodiesView bodiesV = new BodiesView();
-        // bản 28: chỉ còn map gốc Tầng 0
-        MapSource srcBig; World worldBig; LevelView levelBig;
-        MapSource srcKho; World worldKho; LevelView levelKho; // bản 31: map 2 Kho Chứa (dựng lúc cần lần đầu)
+        string mapNow; // bản 36: mã map đang dựng (chỉ giữ một map trong bộ nhớ)
         readonly Dictionary<int, CharView> views = new Dictionary<int, CharView>();
         readonly DrawCtx ctx = new DrawCtx();
         Transform charRoot;
@@ -52,11 +50,8 @@ namespace TDM.Client
             ui.Build(); ui.Show("load");
             yield return ModelLib.LoadAll(k => ui.SetLoad((I18n.En ? "Loading models… " : "Đang nạp mô hình… ") + Mathf.RoundToInt(k * 100) + "%"));
             ui.SetLoad("Đang dựng bản đồ…"); yield return null;
-            src = srcBig = Level0.Build(); world = worldBig = Game.SetupWorld(src);
-            level = levelBig = LevelView.Build(src, ModelLib.level0, ModelLib.level0 != null ? ModelLib.Gfx(ModelLib.level0) : null, ModelLib.l0Paper, null);
-            Mats.Backrooms();
-            gore = new Gore { world = world, onSfx = (n, p) => Sfx.Play(n, p) };
-            ShowSpot();
+            gore = new Gore { onSfx = (n, p) => Sfx.Play(n, p) };
+            UseMap(MapData.Default); // màn chính đứng ở map nhỏ nhất (nạp nhanh)
             EnterMenu();
             // bản 15: mở game xong là tới màn đăng nhập / đăng ký / khách, rồi đồng ý điều khoản, rồi vào menu
             CrashReport.Init(); ui.gateToHub = false; OpenOnline();
@@ -179,22 +174,21 @@ namespace TDM.Client
             }
             for (int i = 0; i < trapViews.Count; i++) { bool on = i < n; if (trapViews[i].activeSelf != on) trapViews[i].SetActive(on); if (on) trapViews[i].transform.position = Cv.P(G.traps[i].p.x, G.traps[i].p.y + 0.03f, G.traps[i].p.z); }
         }
-        // bản 28: chỉ còn map gốc Tầng 0 (bỏ Tầng 0 nhỏ, Kho tối, Mê cung và map tự xếp)
-        // bản 31: thêm map 2 "kho" (Kho Chứa). "rnd" = chọn ngẫu nhiên một trong hai.
-        public static string PickMap(string id) => id == "kho" || id == "tam" ? id : (UnityEngine.Random.value < 0.5f ? "kho" : "tam");
-        void UseMap(string id = "tam", string code = null)
+        // bản 36: 5 map mới (MapData); "" hoặc mã lạ = ngẫu nhiên. Đổi map thì bỏ map cũ, nạp mô hình map mới.
+        public static string PickMap(string id) => MapData.Pick(id, n => UnityEngine.Random.Range(0, n));
+        void UseMap(string id)
         {
-            bool kho = id == "kho";
-            if (kho && srcKho == null)
-            {
-                srcKho = Level1.Build(); worldKho = Game.SetupWorld(srcKho);
-                levelKho = LevelView.Build(srcKho, ModelLib.level1, ModelLib.level1 != null ? ModelLib.Gfx(ModelLib.level1) : null, null, null);
-            }
-            src = kho ? srcKho : srcBig; world = kho ? worldKho : worldBig; level = kho ? levelKho : levelBig;
-            if (levelBig?.root) levelBig.root.SetActive(!kho);
-            if (levelKho?.root) levelKho.root.SetActive(kho);
-            if (kho) Mats.Storage(); else Mats.Backrooms();
-            if (camera) camera.backgroundColor = kho ? Cv.Hex(0xc9ccd0) : Cv.Hex(0xd6c98e);
+            id = MapData.Get(id).id;
+            if (id == mapNow && level != null) return;
+            if (I18n.En) ui.SetLoad("Building map…"); else ui.SetLoad("Đang dựng bản đồ…");
+            level?.Destroy(); level = null;
+            src = MapData.Build(id); world = Game.SetupWorld(src);
+            var (m, g) = ModelLib.Map(id);
+            level = LevelView.Build(src, m, g, null); ModelLib.DropMapModel(); mapNow = id;
+            if (gore != null) gore.world = world;
+            Mats.Backrooms();
+            if (camera) camera.backgroundColor = Cv.Hex(0xd6c98e);
+            ShowSpot(); show.init = false;
         }
 
         // ---------------- vào ván
@@ -213,7 +207,7 @@ namespace TDM.Client
         public void StartMatch(string mode, List<BotLook> bots, string map = null, string role = null)
         {
             ClearMatch();
-            UseMap(PickMap(map ?? Prefs.map)); // bản 31: Tầng 0 hoặc Kho Chứa
+            UseMap(PickMap(map ?? Prefs.map));
             var opts = new GameOpts
             {
                 mode = mode, diff = Prefs.diff, role = role ?? Prefs.role, players = map != null ? Prefs.players : Prefs.PlayersEff, events = map != null,
@@ -242,7 +236,7 @@ namespace TDM.Client
         public void StartOnline(JObj init)
         {
             ClearMatch();
-            UseMap(Json.S(init.GetValueOrDefault("map")) == "kho" ? "kho" : "tam"); // bản 31: máy chủ chọn map
+            UseMap(Json.S(init.GetValueOrDefault("map"))); // máy chủ chọn map
             RG = new RemoteGame(world, init); G = RG.G; demo = false; online = true;
             monName = null; acc = 0; sendT = 0; HideShow();
             foreach (var c in G.chars) AddView(c);
@@ -367,7 +361,6 @@ namespace TDM.Client
         void EnterMenu()
         {
             ClearMatch(); demo = false;
-            if (levelBig != null && level != levelBig) UseMap("tam");
             replaying = false;
             BuildShow(); show.init = false;
             state = St.Menu;
@@ -414,7 +407,7 @@ namespace TDM.Client
             if (show.focus == "khi") { T = new V3(P.x, P.y + 0.85f, P.z); want = 4.1f; C = P + d * want + sd * (want * 0.26f); C.y = P.y + 1.45f; }
             else if (show.focus == "quai") { T = new V3(mp.x, mp.y + 1.55f, mp.z); want = 6.6f; C = mp + d * want + sd * (want * 0.22f); C.y = mp.y + 2.35f; }
             else { T = P - d * (show.back * 0.35f); T.y = P.y + 0.9f; C = P + d * 3.5f + sd * (-1.4f + Mathf.Sin(time * 0.17f) * 0.9f); C.y = P.y + 1.25f + Mathf.Sin(time * 0.23f) * 0.15f; }
-            if (src.ceil > 0) C.y = Mathf.Min(C.y, src.ceil - 0.3f);
+            C.y = Mathf.Min(C.y, src.CeilAt(C.x, C.z) - 0.3f);
             if (want > 0)
             {
                 var v = C - T; float len = v.Length;
@@ -492,7 +485,7 @@ namespace TDM.Client
                 if (state != St.Pause) gore.Tick(dt);
                 bodiesV.Tick(G, gore, View, dt);
                 bool fpWanted = Prefs.fp && !demo && !replaying && (state == St.Play || state == St.Pause) && G.player != null && G.player.alive && !G.player.escaped && !(cam.deathT > 0);
-                cam.Place(G, dt, time, demo, fpWanted, world, src.ceil > 0 ? src.ceil : (float?)null, View, bodiesV.CorpseOf(G.player != null ? G.player.id : -1) ?? gore.LastCenter());
+                cam.Place(G, dt, time, demo, fpWanted, world, src.CeilAt, View, bodiesV.CorpseOf(G.player != null ? G.player.id : -1) ?? gore.LastCenter());
             }
             else if (state == St.Menu) TickShow(dt);
             level?.Tick(time, G != null ? G.Tension : 0);

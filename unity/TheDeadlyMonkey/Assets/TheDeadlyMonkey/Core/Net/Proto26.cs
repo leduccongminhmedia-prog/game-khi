@@ -57,7 +57,7 @@ namespace TDM.Core
             o["cr0"] = Json.Parse(Crates(G));
         }
         // id map gửi trong init
-        public static string MapId(MapSource s) => s != null && s.id == Level1.Id ? "kho" : "tam"; // bản 31: Tầng 0 hoặc Kho Chứa
+        public static string MapId(MapSource s) => s != null && MapData.Has(s.id) ? s.id : MapData.Default; // bản 36: mã map mới (MapData)
 
         // ---------------- ảnh chụp "toàn cảnh" (thấy hết mọi người): dùng cho bản ghi phát lại
         public static string GodSnap(Game G, List<Ev> ev)
