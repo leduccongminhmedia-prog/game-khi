@@ -17,7 +17,7 @@ namespace TDM.Client
         public static readonly Dictionary<string, GltfModel> M = new Dictionary<string, GltfModel>();
         static readonly Dictionary<GltfModel, ModelGfx> gfx = new Dictionary<GltfModel, ModelGfx>();
         public static GltfModel userMonkey, userMonster, level0, level1; // bản 31: level1 = map Kho Chứa
-        public static Texture2D l0Paper; public static bool newPaper; const bool USE_PAPER2 = false;
+        public static Texture2D l0Paper;
         public static readonly List<string> note = new List<string>();
         public static bool ready;
 
@@ -81,11 +81,7 @@ namespace TDM.Client
             { byte[] b = null; yield return Read(Path.Combine(BuiltIn, "level0.glb"), x => b = x); level0 = Parse(b, "level0"); prog?.Invoke(++done / (float)total); yield return null; }
             { byte[] b = null; yield return Read(Path.Combine(BuiltIn, "level1.glb"), x => b = x); level1 = Parse(b, "level1"); prog?.Invoke(++done / (float)total); yield return null; }
             {
-                // bản 18: Tầng 0 trở lại như bản cũ (giấy dán tường gốc của map). Giấy mới bản 14 (l0-wallpaper2.jpg) làm tường
-                // trông phẳng lì, lỗi; muốn thử lại thì đặt USE_PAPER2 = true.
-                byte[] b = null;
-                if (USE_PAPER2) { yield return Read(Path.Combine(BuiltIn, "l0-wallpaper2.jpg"), x => b = x); if (b != null) newPaper = true; }
-                if (b == null) yield return Read(Path.Combine(BuiltIn, "l0-wallpaper.jpg"), x => b = x);
+                byte[] b = null; yield return Read(Path.Combine(BuiltIn, "l0-wallpaper.jpg"), x => b = x);
                 if (b != null) { var t = new Texture2D(2, 2, TextureFormat.RGBA32, true); if (t.LoadImage(b)) { t.wrapMode = TextureWrapMode.Repeat; t.anisoLevel = 4; t.name = "l0-wallpaper"; l0Paper = t; } }
                 prog?.Invoke(++done / (float)total);
             }

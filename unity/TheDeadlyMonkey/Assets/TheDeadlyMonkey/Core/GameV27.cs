@@ -11,7 +11,7 @@ namespace TDM.Core
 
     public partial class Game
     {
-        public const float PIGGY_SLOW = 0.72f, PIGGY_MAX = 15, LURE_CD = 30, CEIL_MAX = 6, MARK_R = 1.6f;
+        public const float PIGGY_SLOW = 0.72f, PIGGY_MAX = 15, LURE_CD = 30, MARK_R = 1.6f;
         public string challenge;
         // luật thử thách tuần: tên và mô tả (máy chủ, sảnh và màn kết quả dùng chung)
         public static readonly string[] CHALLENGES = { "toi", "nhanh", "suong", "tay" };
@@ -43,7 +43,7 @@ namespace TDM.Core
         {
             foreach (var c in chars)
             {
-                Tick(ref c.lureCd, dt); Tick(ref c.dropT, dt);
+                Tick(ref c.lureCd, dt);
                 if (c.piggy != null)
                 {
                     var m = c.piggy; c.piggyT += dt;
@@ -77,13 +77,12 @@ namespace TDM.Core
                 {
                     if (c.inp.ping && c.lureCd <= 0 && c.holding == null && (!c.infected || mode != "nhiem")) Lure(c);
                     if (c.bot && !c.infected && c.lureCd <= 0 && c.ai.target == null && releaseT <= 0 && t > 40 && Rng.F() < dt * 0.02f) Lure(c);
-                    Ceil27(c, dt);
                 }
             }
             foreach (var m in chars) { m.carried = m.piggyBy != null; m.carrying = m.piggy != null; }
         }
 
-        // ---------------- sau va chạm: người được cõng nằm trên lưng người cõng; quái trên trần dính sát trần
+        // ---------------- sau va chạm: người được cõng nằm trên lưng người cõng
         void Post27(float dt)
         {
             foreach (var c in chars)
@@ -92,19 +91,6 @@ namespace TDM.Core
                 {
                     var m = c.piggy; var f = Fwd(c);
                     m.pos = new V3(c.pos.x - f.x * 0.32f, c.pos.y + 0.95f, c.pos.z - f.z * 0.32f); m.vel = c.vel; m.yaw = c.yaw; m.ground = c.ground; m.climbing = false;
-                }
-                if (c.ceilT > 0)
-                {
-                    float hgt = c.r * 2 + c.h;
-                    float up = world.RayHit(new V3(c.pos.x, c.pos.y + hgt - 0.2f, c.pos.z), V3.Up, 1.4f);
-                    if (up >= 1.4f) { CeilDrop(c); continue; } // hết trần (lỗ trần, khoảng trống cao): rơi xuống
-                    c.ceilY = c.pos.y + hgt - 0.2f + up; c.pos.y = c.ceilY - hgt - 0.03f; c.vel.y = 0; c.ground = false; c.climbing = false;
-                }
-                // vừa từ trần rơi xuống mà chạm đất cạnh khỉ: tóm luôn
-                if (c.dropT > 0 && c.monster && c.ground && c.holding == null && c.alive)
-                {
-                    c.dropT = 0; c.grabCd = 0;
-                    if (TryGrab(c, false, true) && TryGrab(c, false)) { var h = c.holding; if (h != null) Feed(c.name + " từ trên trần rơi xuống tóm gọn " + h.name + "!", "bad"); Push(new Ev("ceilgrab") { id = c.id, p = c.pos }); }
                 }
             }
         }
@@ -201,39 +187,5 @@ namespace TDM.Core
             if (c.isPlayer) Banner(c.id, "ĐÃ GIẢ GIỌNG " + who.name.ToUpperInvariant() + " KÊU CỨU");
         }
 
-        // ---------------- quái bò trên trần: đang bò tường lên sát trần thì bấm Nhảy để bám trần; bấm Đánh / Nhảy để rơi xuống tóm khỉ bên dưới
-        // bản 32: Thắng "bỏ tính năng bò trên trần đi": tắt hẳn (CEIL_ON = false), quái không bám trần được nữa
-        public const bool CEIL_ON = false;
-        public const bool BARS_ON = false; // bản 33: bỏ giàn xà đu
-        void Ceil27(Char c, float dt)
-        {
-            if (!CEIL_ON) { if (c.ceilT > 0) CeilDrop(c); return; }
-            if (c.infected || c.holding != null || c.stunT > 0) { if (c.ceilT > 0) CeilDrop(c); return; }
-            if (c.ceilT > 0)
-            {
-                c.ceilT -= dt;
-                if (c.ceilT <= 0 || c.inp.slash || (c.inp.jump && c.ceilT < CEIL_MAX - 0.3f)) { c.inp.slash = false; c.inp.jump = false; CeilDrop(c); }
-                return;
-            }
-            if (!c.climbing || !c.inp.jump || !c.isPlayer) return;
-            float hgt = c.r * 2 + c.h, up = world.RayHit(new V3(c.pos.x, c.pos.y + hgt - 0.2f, c.pos.z), V3.Up, 2);
-            if (up > 0.9f) return;
-            c.ceilT = CEIL_MAX; c.climbing = false; c.vel = V3.Zero; c.inp.jump = false; c.ceilY = c.pos.y + hgt - 0.2f + up;
-            if (c.hasWall) { c.pos.x += c.wallN.x * 0.6f; c.pos.z += c.wallN.z * 0.6f; }
-            Sfx("claw", c.pos); Push(new Ev("ceil") { id = c.id, s = 1 });
-            if (c.isPlayer) Banner(c.id, "ĐANG BÒ TRÊN TRẦN: ĐÁNH HOẶC NHẢY ĐỂ RƠI XUỐNG TÓM KHỈ");
-        }
-        void CeilDrop(Char c)
-        {
-            if (c.ceilT <= 0) return;
-            c.ceilT = 0; c.dropT = 1.4f; c.vel = new V3(c.vel.x * 0.5f, -2, c.vel.z * 0.5f); Push(new Ev("ceil") { id = c.id, s = 0 });
-        }
-        // bò trên trần: đi theo hướng bấm, chậm hơn đi bộ
-        void CeilMove(Char c, float dt)
-        {
-            float mx = c.inp.x, mz = c.inp.z, ml = Hyp2(mx, mz); float mag = MathF.Min(1, ml); if (ml > 1e-3f) { mx /= ml; mz /= ml; }
-            float sp = Tuning.Hunt.walk * 0.8f * mag, a = 1 - MathF.Exp(-dt * 8);
-            c.vel.x += (mx * sp - c.vel.x) * a; c.vel.z += (mz * sp - c.vel.z) * a; c.vel.y = 0;
-        }
     }
 }

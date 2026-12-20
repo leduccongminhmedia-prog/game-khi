@@ -63,15 +63,6 @@ namespace TDM.Core
                 if (k % 3 == 2) { vis(x, 0, z, 2.6f, 2.8f, 2.6f, "partition"); vis(x - 1.95f, 0, z, 1.3f, 1.3f, 1.3f, "cardboard"); }
                 else { vis(x, 0, z, 1.4f, 1.1f, 1.4f, "cardboard"); vis(x + 0.08f, 1.1f, z - 0.06f, 1.1f, 0.9f, 1.1f, "cardboard"); vis(x + 1.1f, 0, z, 0.8f, 0.8f, 0.8f, "cardboard"); }
             }
-            // giàn xà để đu
-            var B = Level1Data.BARS;
-            for (int i = 0, k = 0; Game.BARS_ON && i + 1 < B.Length; i += 2, k++)
-            {
-                float x = B[i], z = B[i + 1], len = 7f, BY = 3.4f; var dir = k % 2 == 0 ? new V3(1, 0, 0) : new V3(0, 0, 1);
-                var a = new V3(x, BY, z) - dir * (len / 2); var b = new V3(x, BY, z) + dir * (len / 2);
-                vis(a.x, 0, a.z, 0.3f, BY + 0.2f, 0.3f, "partition"); vis(b.x, 0, b.z, 0.3f, BY + 0.2f, 0.3f, "partition");
-                S.markers.bars.Add(new Bar { a = a, b = b }); S.deco.Add(new Deco { type = "bar", p = a, q = b });
-            }
             float sx = Level1Data.CUB[0], sz = Level1Data.CUB[1];
             for (int k = 0; k < 10; k++) { float a = k / 10f * MathX.TAU; S.markers.monkey.Add(new V3(sx + MathF.Cos(a) * 2.2f, 0.1f, sz + MathF.Sin(a) * 2.2f)); }
             S.markers.monster.Add(new V3(Level1Data.MON[0], 0.1f, Level1Data.MON[1]));

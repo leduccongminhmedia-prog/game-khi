@@ -15,7 +15,7 @@ namespace TDM.Core
         public const float VOICE_RANGE = 35;
         public static readonly string[] FUR_IDS = { "cocoa", "black", "honey", "ivory", "lagoon", "lost", "deadape", "gtag", "gtag_lava", "gtag_sky" };
         public static readonly string[] SKIN_IDS = { "maw", "hollow", "black", "umber", "sulfur", "ivory", "gaunt", "ogdus", "olddus", "crush", "grinner", "robot", "pickaxe", "mako" }; // bản 23: thêm Ma Đói (bản 22 quên, mặc vào bị trả về Mõm Quỷ)
-        public static readonly string[] WEAP_IDS = { "saw", "cleaver", "talons" };
+        public static readonly string[] WEAP_IDS = { "saw", "cleaver", "none" };
         public static readonly string[] FX_IDS = { "base", "ember", "frost", "toxic", "void", "gold" };
         public static readonly string[] MODE_IDS = { "song", "nhiem", "thoat" };
         // câu chat nhanh: ai cũng dùng được, kể cả tài khoản dưới 18 tuổi
@@ -126,16 +126,18 @@ namespace TDM.Core
             public string fur = "cocoa", skin = "maw", weap = "saw", fx = "base", lang = "vi", acc = "none", sling = "base"; public bool hat = true, scarf = true, inv, fp;
             public double vol = 0.8, mus = 0.5, sens = 1; public int qual = -1, fps = 0; public List<int> mutes = new List<int>();
             // bản 7: rung máy, độ nhạy xoay cảm ứng, vị trí/cỡ nút cảm ứng ("tên:x:y:cỡ;..."), đã xem hướng dẫn lần đầu
-            public bool vib = true, tut, aim = true, gore, sfps; public double tsens = 1, hud = 1; // bản 24: sfps = hiện FPS và thời gian khung hình
+            public bool vib = true, tut, aim = true, gore = true, sfps; public double tsens = 1, hud = 1; // bản 24: sfps = hiện FPS và thời gian khung hình // bản 35: gore = giảm máu me, mặc định bật (máu trắng)
             public string lay = ""; // bản 23: hud = cỡ giao diện trong ván (0,7–1,3)
             public SaveData Clone() { var s = (SaveData)MemberwiseClone(); s.mutes = new List<int>(mutes); return s; }
-            public JObj ToJ() => new JObj { ["fur"] = fur, ["skin"] = skin, ["weap"] = weap, ["fx"] = fx, ["hat"] = hat, ["scarf"] = scarf, ["acc"] = acc, ["sling"] = sling, ["vol"] = vol, ["mus"] = mus, ["sens"] = sens, ["inv"] = inv, ["qual"] = qual, ["fps"] = fps, ["fp"] = fp, ["lang"] = lang, ["mutes"] = mutes.ToList(), ["vib"] = vib, ["tut"] = tut, ["aim"] = aim, ["gore"] = gore, ["tsens"] = tsens, ["hud"] = hud, ["lay"] = lay, ["sfps"] = sfps };
+            public JObj ToJ() => new JObj { ["fur"] = fur, ["skin"] = skin, ["weap"] = weap, ["fx"] = fx, ["hat"] = hat, ["scarf"] = scarf, ["acc"] = acc, ["sling"] = sling, ["vol"] = vol, ["mus"] = mus, ["sens"] = sens, ["inv"] = inv, ["qual"] = qual, ["fps"] = fps, ["fp"] = fp, ["lang"] = lang, ["mutes"] = mutes.ToList(), ["vib"] = vib, ["tut"] = tut, ["aim"] = aim, ["gore2"] = gore, ["tsens"] = tsens, ["hud"] = hud, ["lay"] = lay, ["sfps"] = sfps };
         }
         static readonly Regex LayRe = new Regex(@"^([a-z0-9_]{1,12}:-?\d{1,4}:-?\d{1,4}:\d{2,3};){0,40}$");
         static double Clamp(object v, double a, double b, double d) => Json.IsNum(v) ? Math.Min(b, Math.Max(a, Json.Num(v))) : d;
         static string Pick(object v, string[] list, string d) => v is string s && list.Contains(s) ? s : d;
         // bản 30: lông / thân quái / vũ khí / hiệu ứng nhận mọi món có trong danh mục (kể cả lông quà, lông thử thách và món thêm trong content.json).
         // Trước đây chỉ nhận danh sách cố định nên lông quà bị trả về Nâu ca cao mỗi lần đăng nhập. Món chưa sở hữu vẫn bị Shop.Lock trả về mặc định.
+        // bản 35: "vũ khí+găng"; mỗi nửa phải có trong danh mục, mã cũ không có "+" vẫn nhận
+        static string PickWeap(object v, string d) => v is string s && s.Length <= 40 && (Catalog.Has(Catalog.Weap, Catalog.WMain(s)) || WEAP_IDS.Contains(Catalog.WMain(s))) && Catalog.Has(Catalog.Glove, Catalog.WGlove(s)) ? Catalog.WJoin(Catalog.WMain(s), Catalog.WGlove(s)) : d;
         static string PickItem(object v, string[] list, Item[] cat, string d) => v is string s && (list.Contains(s) || Catalog.Has(cat, s)) ? s : d;
         // chỉ nhận các trường biết, đúng kiểu, đúng danh sách
         public static SaveData CleanSave(object o, SaveData b = null)
@@ -143,7 +145,7 @@ namespace TDM.Core
             b = b ?? new SaveData();
             var s = new SaveData
             {
-                fur = PickItem(Json.Get(o, "fur"), FUR_IDS, Catalog.Fur, b.fur), skin = PickItem(Json.Get(o, "skin"), SKIN_IDS, Catalog.Skin, b.skin), weap = PickItem(Json.Get(o, "weap"), WEAP_IDS, Catalog.Weap, b.weap), fx = PickItem(Json.Get(o, "fx"), FX_IDS, Catalog.Fx, b.fx),
+                fur = PickItem(Json.Get(o, "fur"), FUR_IDS, Catalog.Fur, b.fur), skin = PickItem(Json.Get(o, "skin"), SKIN_IDS, Catalog.Skin, b.skin), weap = PickWeap(Json.Get(o, "weap"), b.weap), fx = PickItem(Json.Get(o, "fx"), FX_IDS, Catalog.Fx, b.fx),
                 hat = Json.Get(o, "hat") is bool h ? h : b.hat, scarf = Json.Get(o, "scarf") is bool sc ? sc : b.scarf,
                 acc = Json.Get(o, "acc") is string accS ? AccSlots.Join(AccSlots.List(accS)) : b.acc, sling = PickItem(Json.Get(o, "sling"), new string[0], Catalog.Sling, b.sling),
                 vol = Clamp(Json.Get(o, "vol"), 0, 1, b.vol), mus = Clamp(Json.Get(o, "mus"), 0, 1, b.mus), sens = Clamp(Json.Get(o, "sens"), 0.2, 3, b.sens),
@@ -152,7 +154,7 @@ namespace TDM.Core
                 fps = Json.IsInt(Json.Get(o, "fps")) && Json.I(Json.Get(o, "fps"), 0) is int fp0 && (fp0 == 0 || fp0 == -1 || fp0 == 30 || fp0 == 60 || fp0 == 90 || fp0 == 120) ? fp0 : b.fps,
                 fp = Json.Get(o, "fp") is bool f ? f : b.fp,
                 lang = Json.Get(o, "lang") as string == "en" ? "en" : Json.Get(o, "lang") as string == "vi" ? "vi" : b.lang,
-                vib = Json.Get(o, "vib") is bool vb ? vb : b.vib, aim = Json.Get(o, "aim") is bool am ? am : b.aim, gore = Json.Get(o, "gore") is bool gr ? gr : b.gore, tut = Json.Get(o, "tut") is bool tu ? tu : b.tut, sfps = Json.Get(o, "sfps") is bool sf ? sf : b.sfps,
+                vib = Json.Get(o, "vib") is bool vb ? vb : b.vib, aim = Json.Get(o, "aim") is bool am ? am : b.aim, gore = Json.Get(o, "gore2") is bool gr ? gr : b.gore, // bản 35: khoá mới để tài khoản cũ cũng về mặc định ít máu tut = Json.Get(o, "tut") is bool tu ? tu : b.tut, sfps = Json.Get(o, "sfps") is bool sf ? sf : b.sfps,
                 tsens = Clamp(Json.Get(o, "tsens"), 0.3, 3, b.tsens), hud = Clamp(Json.Get(o, "hud"), 0.7, 1.3, b.hud),
                 lay = Json.Get(o, "lay") is string ly && ly.Length <= 900 && LayRe.IsMatch(ly) ? ly : b.lay,
             };

@@ -29,7 +29,6 @@ namespace TDM.Client
         {
             switch (e.type)
             {
-                case "sfx": if (e.n == "mstep" && e.p.HasValue && P != null && !P.monster && P.alive) ui.StepDir(e.p.Value, cam); return false;
                 case "piggy": { var c = Ch(e.id); if (c != null) Sfx.Play(e.s == 1 ? "pick" : "thud", c.pos); return true; }
                 case "radio": return true;
                 case "lore": ui.GotLore(e.s); return true;

@@ -199,7 +199,7 @@ public partial class Hub
                 if (!db.Buy(u.id, it.price, Shop.Join(nw))) Fail("Không đủ chuối.");
                 u.owned = nw; u.bal -= it.price;
                 // mua xong mặc luôn
-                if (kind == "fur") u.save.fur = id; else if (kind == "skin") u.save.skin = id; else if (kind == "weap") u.save.weap = id; else if (kind == "fx") u.save.fx = id; else if (kind == "acc") u.save.acc = AccSlots.With(u.save.acc, id); else if (kind == "sling") u.save.sling = id;
+                if (kind == "fur") u.save.fur = id; else if (kind == "skin") u.save.skin = id; else if (kind == "weap") u.save.weap = Catalog.WJoin(id, Catalog.WGlove(u.save.weap)); else if (kind == "glove") u.save.weap = Catalog.WJoin(Catalog.WMain(u.save.weap), id); else if (kind == "fx") u.save.fx = id; else if (kind == "acc") u.save.acc = AccSlots.With(u.save.acc, id); else if (kind == "sling") u.save.sling = id;
                 u.Lock(); db.SetSave(u.id, Json.Write(u.save.ToJ()));
                 Log("shop", u.username, kind, id, it.price);
                 return new JObj { ["user"] = u.MeInfo(), ["save"] = u.save.ToJ() };

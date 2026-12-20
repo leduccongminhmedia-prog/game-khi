@@ -61,11 +61,22 @@ namespace TDM.Core
         };
         public static Item[] Weap =
         {
-            new Item { id = "saw", name = "Cưa đĩa", nameEn = "Buzzsaw", parts = new[] { "saw", "talons" }, c = 0x9a9a9a },
-            new Item { id = "cleaver", name = "Dao phay", nameEn = "Cleaver", parts = new[] { "cleaver", "talons" }, c = 0x7d6a5a, lv = 2, price = 250 },
-            new Item { id = "talons", name = "Găng ba móng", nameEn = "Talons", parts = new[] { "talons" }, c = 0x5d4b3a, lv = 4, price = 600 },
+            // bản 35: vũ khí và găng tách thành hai ô (trước đây cưa / dao luôn kèm găng). Mã cũ "talons" (chỉ găng) = tay không + găng.
+            new Item { id = "saw", name = "Cưa đĩa", nameEn = "Buzzsaw", parts = new[] { "saw" }, c = 0x9a9a9a },
+            new Item { id = "cleaver", name = "Dao phay", nameEn = "Cleaver", parts = new[] { "cleaver" }, c = 0x7d6a5a, lv = 2, price = 250 },
             new Item { id = "none", name = "Tay không", nameEn = "Bare hands", parts = new string[0], c = 0x6b4a2e },
         };
+        // bản 35: găng tay đeo ở tay còn lại (hoặc cả hai tay khi tay không). Lưu chung trong chuỗi weap: "vũ khí+găng", ví dụ "cleaver+none".
+        public static Item[] Glove =
+        {
+            new Item { id = "talons", name = "Găng ba móng", nameEn = "Talons", parts = new[] { "talons" }, c = 0x5d4b3a },
+            new Item { id = "none", name = "Không găng", nameEn = "No gloves", parts = new string[0], c = 0x6b4a2e },
+        };
+        // chuỗi weap cũ không có "+" thì găng mặc định là ba móng (giống hình trước bản 35)
+        public static string WMain(string w) { var m = string.IsNullOrEmpty(w) ? "saw" : w.Split('+')[0]; return m == "talons" ? "none" : m; }
+        public static string WGlove(string w) { if (string.IsNullOrEmpty(w)) return "talons"; int i = w.IndexOf('+'); return i < 0 ? "talons" : w.Substring(i + 1); }
+        public static string WJoin(string main, string glove) => (main ?? "saw") + "+" + (glove ?? "talons");
+        public static bool Blade(string w) { var m = WMain(w); return m == "saw" || m == "cleaver"; }
         // hiệu ứng: màu vệt lướt / vồ và bóng mờ phía sau (khỉ và quái đều thấy của nhau)
         public static Item[] Fx =
         {
@@ -131,6 +142,6 @@ namespace TDM.Core
             }
             return acc;
         }
-        public static readonly string[] BotWeaps = { "saw", "saw", "cleaver", "cleaver", "talons" };
+        public static readonly string[] BotWeaps = { "saw+talons", "saw+none", "cleaver+talons", "cleaver+none", "none+talons" };
     }
 }

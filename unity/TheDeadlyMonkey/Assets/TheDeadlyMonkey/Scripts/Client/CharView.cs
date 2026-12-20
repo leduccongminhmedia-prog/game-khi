@@ -67,9 +67,12 @@ namespace TDM.Client
             v.rig = new Rigged(m, H);
             if (big && ModelLib.userMonster == null && !Catalog.OwnWeapon(c.skin))
             {
-                var w = Catalog.Find(Catalog.Weap, c.weap);
-                bool only = w.parts.Length == 1;
-                foreach (var part in w.parts)
+                // bản 35: vũ khí và găng là hai món riêng ("vũ khí+găng"); găng đeo ở tay còn lại, tay không thì găng là tay chính
+                var parts = new List<string>();
+                foreach (var pt in Catalog.Find(Catalog.Weap, Catalog.WMain(c.weap)).parts ?? new string[0]) if (pt != "talons") parts.Add(pt);
+                foreach (var pt in Catalog.Find(Catalog.Glove, Catalog.WGlove(c.weap)).parts ?? new string[0]) parts.Add(pt);
+                bool only = parts.Count == 1;
+                foreach (var part in parts)
                 {
                     var wm = ModelLib.Get("weap-" + part); if (wm == null) continue;
                     if (part == "talons") v.rig.GripWeapon(wm, fist: 0, knuckle: 0, main: only);
@@ -367,7 +370,9 @@ namespace TDM.Client
             }
         }
         // mode: none | line (viền trắng) | ghost (bóng đỏ); far: thân thật ngoài tầm sương thì chỉ vẽ lớp xuyên tường
-        public void SetXray(string mode, float a = 1, bool far = false)
+        static readonly Color XWhite = new Color(1, 1, 1, 1), XRed = new Color(1, 0.12f, 0.08f, 1); Color xCol = XWhite;
+        public void SetXray(string mode, float a = 1, bool far = false) => SetXray(mode, a, far, XWhite);
+        public void SetXray(string mode, float a, bool far, Color col)
         {
             if (xMode != mode)
             {
@@ -376,7 +381,7 @@ namespace TDM.Client
             }
             bool hide = far && mode != "none";
             if (hide != hidden) { hidden = hide; foreach (var r in body) if (r) r.forceRenderingOff = hide; }
-            if (mode == "line" && Mathf.Abs(xA - a) > 0.01f) { xA = a; lineMat.SetColor("_Color", new Color(1, 1, 1, 0.95f * a)); }
+            if (mode == "line" && (Mathf.Abs(xA - a) > 0.01f || xCol != col)) { xA = a; xCol = col; lineMat.SetColor("_Color", new Color(col.r, col.g, col.b, 0.95f * a)); }
         }
         // bản 34: góc nhìn thứ nhất: mọi phần lưới của chính mình trong bán kính quanh mắt không vẽ (đầu, cổ, lưng, bướu của lông ngoài);
         // tay vươn xa hơn bán kính vẫn thấy. Đặt bằng MaterialPropertyBlock nên không đụng vật liệu dùng chung.
@@ -396,17 +401,22 @@ namespace TDM.Client
             bool vis = c.alive && !c.escaped && !c.netHide && c.hideIn < 0; // bản 11: khỉ trong tủ không hiện
             var P = x.player;
             // Quỷ Rỗng vừa lao xong: tàng hình với khỉ ở xa hơn 5 m (trừ khỉ đang bị nó cầm)
-            if (vis && c.monster && c.invisT > 0 && P != null && !P.monster && P.alive && P.grabbedBy != c && MathX.Hyp2(c.pos.x - P.pos.x, c.pos.z - P.pos.z) > 5) vis = false; string xm = "none"; float xa = 1;
+            if (vis && c.monster && c.invisT > 0 && P != null && !P.monster && P.alive && P.grabbedBy != c && MathX.Hyp2(c.pos.x - P.pos.x, c.pos.z - P.pos.z) > 5) vis = false; string xm = "none"; float xa = 1; Color xc = XWhite;
             if (vis && P != null && c != P && P.alive && !P.escaped && !x.demo)
             {
+                float bellA = MathX.Clamp(Mathf.Min(x.revealT / 0.6f, (Tuning.BellShow - x.revealT) / 0.25f + 0.2f), 0, 1);
                 if (P.monster && !c.monster && c.spotT > 0 && x.revealT <= 0) { xm = "line"; xa = MathX.Clamp(Mathf.Min(c.spotT / 0.6f, (Tuning.RoarSpot - c.spotT) / 0.25f + 0.2f), 0, 1); }
-                else if (P.monster && !c.monster && x.revealT > 0) { xm = "line"; xa = MathX.Clamp(Mathf.Min(x.revealT / 0.6f, (Tuning.BellShow - x.revealT) / 0.25f + 0.2f), 0, 1); }
+                else if (P.monster && !c.monster && x.revealT > 0) { xm = "line"; xa = bellA; }
+                // bản 35: quái đánh hơi: khỉ trong tầm hiện bóng trắng xuyên tường
+                else if (P.monster && !c.monster && P.senseT > 0 && MathX.Hyp2(c.pos.x - P.pos.x, c.pos.z - P.pos.z) < 35) { xm = "line"; xa = MathX.Clamp(Mathf.Min(P.senseT / 0.6f, 1), 0, 1); }
+                // bản 35: chuông kêu thì khỉ con cũng thấy quái màu đỏ xuyên tường
+                else if (!P.monster && c.monster && x.revealT > 0) { xm = "line"; xa = bellA; xc = XRed; }
             }
             var cp = Cv.P(c.pos); bool far = vis && c != P && (cp - x.camPos).sqrMagnitude > (x.fogFar + 4) * (x.fogFar + 4);
             if (far && xm == "none") vis = false;
             SetVisible(vis); if (blob) blob.SetActive(vis);
             if (!vis || rig == null) { if (vis && rig == null) root.transform.position = cp; return; }
-            SetXray(xm, xa, far);
+            SetXray(xm, xa, far, xc);
             var w = rig.wrap; float al = x.al;
             V3 pos = c.prev.IsFinite && V3.Dist(c.prev, c.pos) < 2 ? V3.Lerp(c.prev, c.pos, al) : c.pos;
             float y0 = c.pyaw, yaw = y0 + MathX.AngD(y0, c.yaw) * al;
@@ -469,7 +479,7 @@ namespace TDM.Client
             var hb = rig.Bone("Head"); if (hb != null) { if (headS < 0) headS = hb.scale.x; float hs = me && x.fp ? 0.001f : headS; hb.scale = new V3(hs, hs, hs); }
             { bool fpMe = me && x.fp; if (accShown == fpMe) { accShown = !fpMe; foreach (var a in accs) if (a) a.SetActive(!fpMe); } } // bản 31: góc nhìn thứ nhất thì giấu phụ kiện của mình
             { bool fpMe = me && x.fp; float want = fpMe ? FP_CLIP * rig.H : 0; if (Mathf.Abs(want - fpClip) > 1e-3f) SetFpClip(want); } // bản 34: thân / đầu của chính mình không che màn hình ở góc nhìn thứ nhất
-            if (c.holding != null && c.weap == "saw" && c.monster && !c.infected) { sawT -= dt; if (sawT <= 0) { sawT = 0.9f + Random.value * 0.6f; Sfx.Play("saw", c.pos + new V3(0, 1.5f, 0)); } }
+            if (c.holding != null && Catalog.WMain(c.weap) == "saw" && c.monster && !c.infected) { sawT -= dt; if (sawT <= 0) { sawT = 0.9f + Random.value * 0.6f; Sfx.Play("saw", c.pos + new V3(0, 1.5f, 0)); } }
             if (rig.roarFx > 0) rig.roarFx -= dt;
             DashTick(dt, c.dashT > 0 || c.lungeT > 0);
             if (grabFx > 0) grabFx -= dt;

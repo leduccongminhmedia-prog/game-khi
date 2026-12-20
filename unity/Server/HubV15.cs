@@ -240,7 +240,7 @@ public partial class Hub
             if (it != null && seen >= it.ads && !u.owned.Contains(tk.key))
             {
                 db.AddOwned(u.id, tk.key); u.owned = Shop.Parse(db.UserById(u.id).owned);
-                if (parts[0] == "fur") u.save.fur = parts[1]; else if (parts[0] == "skin") u.save.skin = parts[1]; else if (parts[0] == "weap") u.save.weap = parts[1]; else if (parts[0] == "acc") u.save.acc = AccSlots.With(u.save.acc, parts[1]); else if (parts[0] == "sling") u.save.sling = parts[1]; else if (parts[0] == "fx") u.save.fx = parts[1];
+                if (parts[0] == "fur") u.save.fur = parts[1]; else if (parts[0] == "skin") u.save.skin = parts[1]; else if (parts[0] == "weap") u.save.weap = Catalog.WJoin(parts[1], Catalog.WGlove(u.save.weap)); else if (parts[0] == "glove") u.save.weap = Catalog.WJoin(Catalog.WMain(u.save.weap), parts[1]); else if (parts[0] == "acc") u.save.acc = AccSlots.With(u.save.acc, parts[1]); else if (parts[0] == "sling") u.save.sling = parts[1]; else if (parts[0] == "fx") u.save.fx = parts[1];
                 u.Lock(); db.SetSave(u.id, Json.Write(u.save.ToJ())); note = "Đã mở " + it.name + "!"; Log("ad.unlock", u.id, tk.key);
             }
             else note = $"Đã xem {seen}/{it?.ads ?? 0} quảng cáo.";

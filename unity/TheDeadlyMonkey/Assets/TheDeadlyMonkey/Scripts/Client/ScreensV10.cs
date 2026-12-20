@@ -403,7 +403,8 @@ namespace TDM.Client
 
         // ---------------- cửa hàng (mua bằng chuối trong game, máy chủ trừ ví) + mặc đồ
         string shSub = "dau"; RectTransform shSubRow; readonly List<Button> shSubs = new List<Button>();
-        static readonly string[] SUBS = { "dau", "Đầu", "mat", "Mặt", "co", "Cổ", "lung", "Lưng & ngực", "na", "Ná" };
+        static readonly string[] SUBS = { "dau", "Đầu", "mat", "Mặt", "co", "Cổ", "lung", "Lưng & ngực", "na", "Ná", "vkw", "Vũ khí", "gang", "Găng tay" }; // bản 35: tab Vũ khí chia hai ô Vũ khí / Găng tay
+        static bool SubOf(string tab, string sub) => tab == "vk" ? sub == "vkw" || sub == "gang" : sub != "vkw" && sub != "gang";
         static int SubGroup(string sub) => sub == "dau" ? 0 : sub == "mat" ? 1 : sub == "co" ? 2 : sub == "lung" ? 3 : -1;
         string shTab = "khi"; RectTransform shList; Text shLv; Image shBar; readonly List<Button> shTabs = new List<Button>();
         static readonly string[] TABS = { "khi", "Khỉ", "tp", "Phụ kiện", "quai", "Quái Khỉ", "vk", "Vũ khí", "fx", "Vệt lướt", "emo", "Biểu cảm" };
@@ -419,28 +420,28 @@ namespace TDM.Client
             shLv = Txt(p.transform, "", 18, Theme.Mut, TextAnchor.MiddleLeft, false, "lv", false); LE(shLv, -1, 26);
             var bar = Img(p.transform, new Color(0, 0, 0, 0.45f), Round, "lvbar"); LE(bar, -1, 10);
             shBar = Img(bar.transform, Theme.Gold, Round, "fill"); Fill(shBar.rectTransform);
-            var tabs = New("tabs", p.transform); HList(tabs, 8, 0); LE(tabs, -1, 52); shTabs.Clear();
+            var tabs = New("tabs", p.transform); HList(tabs, 8, 0); LE(tabs, -1, 64); shTabs.Clear();
             for (int i = 0; i < TABS.Length; i += 2)
             {
-                string id = TABS[i]; var tb2 = Btn(tabs, TABS[i + 1], () => { shTab = id; shSelK = null; shMsg = null; R.TryOn(null, null); R.SpinShow(0, true); RenderShop(); }, "opt", 18, 128, 48);
+                string id = TABS[i]; var tb2 = Btn(tabs, TABS[i + 1], () => { shTab = id; if (!SubOf(id, shSub)) shSub = id == "vk" ? "vkw" : "dau"; shSelK = null; shMsg = null; R.TryOn(null, null); R.SpinShow(0, true); RenderShop(); }, "opt", 22, 128, 60);
                 // bản 33: ô tab giãn đều theo bề ngang bảng, chữ một dòng (trước đây "Phụ kiện", "Biểu cảm" bị xuống dòng)
-                LE(tb2, -1, 48, 1, -1, 96); var lt2 = Label(tb2); if (lt2) { lt2.horizontalOverflow = HorizontalWrapMode.Overflow; lt2.resizeTextForBestFit = false; }
+                LE(tb2, -1, 60, 1, -1, 96); var lt2 = Label(tb2); if (lt2) { lt2.horizontalOverflow = HorizontalWrapMode.Overflow; lt2.resizeTextForBestFit = false; }
                 shTabs.Add(tb2);
             }
             // bản 33: nhánh con của tab Phụ kiện (Đầu, Mặt, Cổ, Lưng & ngực, Ná): mỗi nhánh đeo một món, các nhánh đeo cùng lúc
-            shSubRow = New("subtabs", p.transform); HList(shSubRow, 8, 0); LE(shSubRow, -1, 44); shSubs.Clear();
+            shSubRow = New("subtabs", p.transform); HList(shSubRow, 8, 0); LE(shSubRow, -1, 56); shSubs.Clear();
             for (int i = 0; i < SUBS.Length; i += 2)
             {
-                string sid = SUBS[i]; var sb = Btn(shSubRow, SUBS[i + 1], () => { shSub = sid; shSelK = null; shMsg = null; R.TryOn(null, null); RenderShop(); }, "opt", 17, 120, 42);
-                LE(sb, -1, 42, 1, -1, 80); var lt3 = Label(sb); if (lt3) { lt3.horizontalOverflow = HorizontalWrapMode.Overflow; lt3.resizeTextForBestFit = false; }
+                string sid = SUBS[i]; var sb = Btn(shSubRow, SUBS[i + 1], () => { shSub = sid; shSelK = null; shMsg = null; R.TryOn(null, null); RenderShop(); }, "opt", 21, 120, 54);
+                LE(sb, -1, 54, 1, -1, 80); var lt3 = Label(sb); if (lt3) { lt3.horizontalOverflow = HorizontalWrapMode.Overflow; lt3.resizeTextForBestFit = false; }
                 shSubs.Add(sb);
             }
             var sv = New("scroll", p.transform); LE(sv, -1, -1, -1, 1);
             shList = Scroll(sv, out _); Fill((RectTransform)shList.parent);
-            var g = shList.gameObject.AddComponent<GridLayoutGroup>(); g.cellSize = new Vector2(196, 262); g.spacing = new Vector2(12, 12); g.padding = new RectOffset(4, 4, 4, 4);
+            var g = shList.gameObject.AddComponent<GridLayoutGroup>(); g.cellSize = new Vector2(216, 284); g.spacing = new Vector2(12, 12); g.padding = new RectOffset(4, 4, 4, 4);
             Fit(shList);
             // bản 33: thanh chi tiết món đang chọn ở dưới bảng: ảnh, tên, giá hoặc trạng thái và nút Mua ngay tại chỗ (không bật hộp thông báo)
-            var row = New("btns", p.transform); HList(row, 12, 0, TextAnchor.MiddleLeft); LE(row, -1, 112);
+            var row = New("btns", p.transform); HList(row, 12, 0, TextAnchor.MiddleLeft); LE(row, -1, 116);
             var det = Img(row, new Color(0.06f, 0.04f, 0.025f, 0.92f), Round, "detail", true); LE(det, -1, 108, 1);
             var dol = det.gameObject.AddComponent<UnityEngine.UI.Outline>(); dol.effectColor = new Color(1f, 0.78f, 0.3f, 0.45f); dol.effectDistance = new Vector2(2, -2);
             var dl = det.gameObject.AddComponent<HorizontalLayoutGroup>(); dl.padding = new RectOffset(12, 12, 10, 10); dl.spacing = 14; dl.childAlignment = TextAnchor.MiddleLeft;
@@ -451,16 +452,16 @@ namespace TDM.Client
             cl.childControlWidth = true; cl.childControlHeight = true; cl.childForceExpandWidth = true; cl.childForceExpandHeight = false; LE(col, -1, 88, 1);
             shDetName = HeadTxt(col, "", 28, Theme.Gold, TextAnchor.MiddleLeft); LE(shDetName, -1, 38); shDetName.horizontalOverflow = HorizontalWrapMode.Overflow;
             shDetSub = Txt(col, "", 18, Theme.Ink, TextAnchor.UpperLeft, false, "sub", false); LE(shDetSub, -1, 46);
-            shDetB2 = Btn(det.transform, "", null, "sec", 20, 170, 72, false);
-            shDetB1 = Btn(det.transform, "", null, "main", 24, 250, 72, false);
-            ImgBtn(row, "Xong", "Xong", () => { R.TryOn(null, null); R.SetFocus("menu"); Show("menu"); }, 160, 72);
+            shDetB2 = Btn(det.transform, "", null, "sec", 24, 190, 84, false);
+            shDetB1 = Btn(det.transform, "", null, "main", 28, 270, 84, false);
+            ImgBtn(row, "Xong", "Xong", () => { R.TryOn(null, null); R.SetFocus("menu"); Show("menu"); }, 190, 84);
             // bản 33: nửa phải: kéo ngang để xoay mô hình 360 độ, hai nút xoay cho người không quen kéo
             var spin = Img(s, new Color(0.05f, 0.035f, 0.02f, 0.72f), Round, "spin", true); At(spin.rectTransform, 0.785f, 0, 420, 64, 0, 36, 0.5f, 0);
             shSpin = spin.rectTransform; var sl = spin.gameObject.AddComponent<HorizontalLayoutGroup>(); sl.padding = new RectOffset(8, 8, 6, 6); sl.spacing = 10; sl.childAlignment = TextAnchor.MiddleCenter;
             sl.childControlWidth = true; sl.childControlHeight = true; sl.childForceExpandWidth = false; sl.childForceExpandHeight = false;
-            Btn(spin.transform, "<", () => R.SpinShow(1), "sec", 26, 56, 52, false);
+            Btn(spin.transform, "<", () => R.SpinShow(1), "sec", 30, 70, 58, false);
             var st = Txt(spin.transform, L("Kéo ngang để xoay", "Drag to rotate"), 19, Theme.Ink, TextAnchor.MiddleCenter, false, "hint", false); LE(st, 240, 52);
-            Btn(spin.transform, ">", () => R.SpinShow(-1), "sec", 26, 56, 52, false);
+            Btn(spin.transform, ">", () => R.SpinShow(-1), "sec", 30, 70, 58, false);
             shPanel = rt;
         }
         // bản 33: chỗ bấm trên màn tủ đồ có phải vùng trống để kéo xoay mô hình không (ngoài bảng đồ và thanh nút xoay)
@@ -498,8 +499,8 @@ namespace TDM.Client
             if (!shList) return;
             RefreshWallet();
             for (int i = 0; i < shTabs.Count; i++) SetOn(shTabs[i], TABS[i * 2] == shTab);
-            if (shSubRow) shSubRow.gameObject.SetActive(shTab == "tp");
-            for (int i = 0; i < shSubs.Count; i++) SetOn(shSubs[i], SUBS[i * 2] == shSub);
+            if (shSubRow) shSubRow.gameObject.SetActive(shTab == "tp" || shTab == "vk");
+            for (int i = 0; i < shSubs.Count; i++) { shSubs[i].gameObject.SetActive(SubOf(shTab, SUBS[i * 2])); SetOn(shSubs[i], SUBS[i * 2] == shSub); }
             int subG = shTab == "tp" ? SubGroup(shSub) : -1;
             R.SetFocus(shTab == "vk" || shTab == "quai" || shTab == "fx" ? "quai" : "khi"); R.RefreshShow();
             Clear(shList);
@@ -513,7 +514,7 @@ namespace TDM.Client
             shGen++; shPend.Clear();
             // bản 31: mũ thợ mỏ và khăn sao chỉ có trên các bộ lông gốc (có ảnh trong gói giao diện); phụ kiện và ná mới đứng sau
             bool gearFur = Pic("shop/fur_" + Prefs.fur + "_hat.png") != null;
-            var kinds = shTab == "tp" ? new[] { shSub == "na" ? "sling" : "acc" } : new[] { shTab == "khi" ? "fur" : shTab == "vk" ? "weap" : shTab == "fx" ? "fx" : shTab == "emo" ? "emo" : "skin" };
+            var kinds = shTab == "tp" ? new[] { shSub == "na" ? "sling" : "acc" } : new[] { shTab == "khi" ? "fur" : shTab == "vk" ? (shSub == "gang" ? "glove" : "weap") : shTab == "fx" ? "fx" : shTab == "emo" ? "emo" : "skin" };
             // mũ thợ mỏ ở nhánh Đầu, khăn sao ở nhánh Cổ (đội / quàng thì tháo phụ kiện cùng nhánh)
             bool hatOn = Prefs.hat && AccSlots.InGroup(Prefs.acc, 0) == "none", scarfOn = Prefs.scarf && AccSlots.InGroup(Prefs.acc, 2) == "none";
             if (shTab == "tp" && gearFur && subG == 0)
@@ -526,17 +527,17 @@ namespace TDM.Client
             foreach (var kind in kinds)
             foreach (var f in NoneFirst(Shop.List(kind)))
             {
-                if (f.id == "none" && kind != "acc" && kind != "weap") continue;
+                if (f.id == "none" && kind != "acc" && kind != "weap" && kind != "glove") continue;
                 if (kind == "acc" && f.id != "none" && AccSlots.Group(f.id) != subG) continue;
-                string id = f.id; string curId = kind == "fur" ? Prefs.fur : kind == "weap" ? Prefs.weap : kind == "fx" ? Prefs.fx : kind == "emo" ? null : kind == "acc" ? AccSlots.InGroup(Prefs.acc, subG) : kind == "sling" ? Prefs.sling : Prefs.skin; bool on = curId == id;
-                string pic = kind == "fur" ? "shop/fur_" + id + "_" + Prefs.GearPic + ".png" : kind == "weap" ? "shop/weap_" + id + ".png" : kind == "skin" ? "shop/skin_" + id + ".png" : null;
+                string id = f.id; string curId = kind == "fur" ? Prefs.fur : kind == "weap" ? Catalog.WMain(Prefs.weap) : kind == "glove" ? Catalog.WGlove(Prefs.weap) : kind == "fx" ? Prefs.fx : kind == "emo" ? null : kind == "acc" ? AccSlots.InGroup(Prefs.acc, subG) : kind == "sling" ? Prefs.sling : Prefs.skin; bool on = curId == id;
+                string pic = kind == "fur" ? "shop/fur_" + id + "_" + Prefs.GearPic + ".png" : kind == "weap" || kind == "glove" ? "shop/weap_" + id + ".png" : kind == "skin" ? "shop/skin_" + id + ".png" : null;
                 bool have = Prefs.Wear(kind, f); bool lvOk = true;
                 string nm = I18n.En && f.nameEn != null ? f.nameEn : f.name;
                 // bản 15: món mở bằng quảng cáo có thưởng (bản điện thoại): hiện số lượt đã xem
                 bool adIt = f.ads > 0 && !have && f.award == null; int adSeen = adIt ? AdSeen(kind, id) : 0;
                 string adSub = L("Xem QC " + adSeen + "/" + f.ads, "Ads " + adSeen + "/" + f.ads) + (f.price > 0 ? L(" hoặc " + f.price + " chuối", " or " + f.price + " bananas") : "");
                 string sub = on ? (kind == "acc" && id == "none" ? L("Đang chọn", "Selected") : kind == "acc" ? L("Đang đeo", "Wearing") : kind == "sling" ? L("Đang dùng", "Using") : L("Đang mặc", "Wearing")) : have ? (kind == "emo" ? (Platform.Touch ? L("Đã có", "Owned") : L("Đã có · phím " + (Catalog.EmoteIndex(id) + 1), "Owned · key " + (Catalog.EmoteIndex(id) + 1))) : L("Mặc", "Wear")) : f.gift != null ? L("Quà tặng", "Gift") : f.award != null ? L("Quà mùa: hạng " + TierName(f.award), "Season reward: " + TierName(f.award)) : adIt && AdsHere ? adSub : L(f.price + " chuối", f.price + " bananas");
-                if (id == "none") { nm = kind == "weap" ? L("Tay không", "Bare hands") : L("Không đeo", "Nothing"); if (!on) sub = kind == "weap" ? L("Bỏ vũ khí", "No weapon") : L("Tháo phụ kiện", "Take off"); }
+                if (id == "none") { nm = kind == "weap" ? L("Tay không", "Bare hands") : kind == "glove" ? L("Không găng", "No gloves") : L("Không đeo", "Nothing"); if (!on) sub = kind == "weap" ? L("Bỏ vũ khí", "No weapon") : kind == "glove" ? L("Tháo găng", "Take off") : L("Tháo phụ kiện", "Take off"); }
                 bool sel = shSelK == kind && shSelId == id;
                 // bản 33: bấm một ô: đồ đã có thì mặc luôn; đồ chưa có thì mặc thử lên mô hình bên phải và hiện nút Mua ở thanh dưới (không bật thông báo)
                 var card = ShopCard(id == "none" ? NoneIcon() : Pic(pic), nm, sub, on, Cv.Hex((int)f.c), () =>
@@ -572,7 +573,7 @@ namespace TDM.Client
             detail?.Invoke();
         }
         static IEnumerable<Item> NoneFirst(Item[] l) { foreach (var i in l) if (i.id == "none") yield return i; foreach (var i in l) if (i.id != "none") yield return i; }
-        string CurOf(string kind) => kind == "fur" ? Prefs.fur : kind == "weap" ? Prefs.weap : kind == "fx" ? Prefs.fx : kind == "emo" ? null : kind == "acc" ? AccSlots.InGroup(Prefs.acc, SubGroup(shSub)) : kind == "sling" ? Prefs.sling : Prefs.skin;
+        string CurOf(string kind) => kind == "fur" ? Prefs.fur : kind == "weap" ? Catalog.WMain(Prefs.weap) : kind == "glove" ? Catalog.WGlove(Prefs.weap) : kind == "fx" ? Prefs.fx : kind == "emo" ? null : kind == "acc" ? AccSlots.InGroup(Prefs.acc, SubGroup(shSub)) : kind == "sling" ? Prefs.sling : Prefs.skin;
         static void SetBtn(Button b, string label, System.Action act)
         {
             if (!b) return; b.gameObject.SetActive(label != null); if (label == null) return;
@@ -652,7 +653,7 @@ namespace TDM.Client
         static string SkinPerk(string id) { var c = new Char { monster = true, skin = id }; var k = Game.SkillOf(c); return Catalog.Perk(id, I18n.En) + (k != null ? " · K: " + Game.SkillName(k, I18n.En) : ""); }
         void SetWear(string kind, string id)
         {
-            if (kind == "fur") Prefs.fur = id; else if (kind == "weap") Prefs.weap = id; else if (kind == "fx") Prefs.fx = id; else if (kind == "sling") Prefs.sling = id;
+            if (kind == "fur") Prefs.fur = id; else if (kind == "weap") Prefs.weap = Catalog.WJoin(id, Catalog.WGlove(Prefs.weap)); else if (kind == "glove") Prefs.weap = Catalog.WJoin(Catalog.WMain(Prefs.weap), id); else if (kind == "fx") Prefs.fx = id; else if (kind == "sling") Prefs.sling = id;
             else if (kind == "acc") Prefs.acc = AccSlots.With(Prefs.acc, id, SubGroup(shSub)); // bản 33: thay món cùng nhánh, giữ món nhánh khác
             else Prefs.skin = id;
         }

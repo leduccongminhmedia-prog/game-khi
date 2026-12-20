@@ -34,7 +34,8 @@ namespace TDM.Client
         static int acts;
         public static Vector2 stick;      // cần gạt di chuyển, mỗi trục -1..1 (y = tiến)
         public static Vector2 lookDelta;  // điểm ảnh đã kéo để xoay máy quay từ lần đọc trước (cộng dồn)
-        public static bool sprintHeld, useHeld, voiceHeld; // nút chạy (bật/tắt), giữ nhặt-sửa, giữ để nói
+        public static bool useHeld, voiceHeld; // giữ nhặt-sửa, giữ để nói
+        public const float StickRun = 0.9f; // bản 35: không còn nút Chạy: kéo cần gạt nhẹ là đi chậm, kéo hết cỡ (từ 90%) là chạy nhanh
         public static void Press(Act a) { acts |= 1 << (int)a; }
         static bool Took(Act a) { int b = 1 << (int)a; if ((acts & b) == 0) return false; acts &= ~b; return true; }
 
@@ -113,10 +114,9 @@ namespace TDM.Client
             var p = G.player;
             if (!p.alive || p.escaped) { cam.CycleSpec(G, 1); return; }
             if (p.monster && p.holding != null) { slash = true; return; }
-            if (p.monster && p.limb != 0) return; // bản 34: đang cầm xác / tay: chuột trái không ném (ném = nhấn nhanh chuột phải)
             SlashKey(G);
         }
-        static void SlashKey(Game G) { var p = G.player; if (p != null && p.alive && !p.escaped && p.grabbedBy == null && !(p.monster && p.limb != 0)) slash = true; }
+        static void SlashKey(Game G) { var p = G.player; if (p != null && p.alive && !p.escaped && p.grabbedBy == null) slash = true; } // bản 35: cầm xác / tay vẫn chém được
         static void Primary(Game G, CamRig cam)
         {
             var p = G.player;
@@ -139,7 +139,7 @@ namespace TDM.Client
             float fx = Mathf.Sin(y), fz = Mathf.Cos(y), rx = -Mathf.Cos(y), rz = Mathf.Sin(y);
             I.x = fx * fw + rx * st; I.z = fz * fw + rz * st;
             I.lookYaw = y; I.lookP = cam.pitch; I.kf = fw; I.ks = st;
-            I.sprint = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) || sprintHeld; I.use = Input.GetKey(KeyCode.E) || useHeld;
+            I.sprint = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) || stick.magnitude >= StickRun; I.use = Input.GetKey(KeyCode.E) || useHeld;
             I.face = (p.monster || p.gun != null || Prefs.fp) ? y : (float?)null; I.fp = Prefs.fp;
             if (!(p.monster && p.limb != 0)) carryDownT = -1;
             I.hold = CarryHolding;

@@ -117,7 +117,9 @@ namespace TDM.Core
                     if (c.climbBoostT > 0) sp = Tuning.ClimbBoost.cub * armsF;
                     if (c.stamina <= 0.01f) sp = MathF.Min(sp, -1.4f); // bản 14: hết sức thì tuột dần xuống
                     float k = MathF.Min(1, 14 * dt);
-                    c.vel.x += (-n.x * 1.2f - n.z * along * 1.8f - c.vel.x) * k; c.vel.z += (-n.z * 1.2f + n.x * along * 1.8f - c.vel.z) * k; c.vel.y += (sp - c.vel.y) * k;
+                    // bản 35: bò ngang trên tường: sang trái / phải nhanh gần bằng leo lên (trước chỉ 1,8 m/s)
+                    float lat = (spr ? Tuning.CubClimbRun : Tuning.CubClimb) * armsF * Tuning.CrawlSide; if (c.stamina <= 0.01f) lat = 1.8f;
+                    c.vel.x += (-n.x * 1.2f - n.z * along * lat - c.vel.x) * k; c.vel.z += (-n.z * 1.2f + n.x * along * lat - c.vel.z) * k; c.vel.y += (sp - c.vel.y) * k;
                     if (c.jumpBuf > 0) { if (!LookLeap(c, n, I)) WallBounce(c, n, mx, mz, mag); return; }
                     return;
                 }
@@ -245,7 +247,8 @@ namespace TDM.Core
                     if (stick) { along = -ks; if (kf < -0.1f) sp = -3.6f; else if (MathF.Abs(kf) < 0.1f) sp = -0.25f; }
                     if (c.climbBoostT > 0) sp = Tuning.ClimbBoost.mon;
                     float k = MathF.Min(1, 12 * dt);
-                    c.vel.x += (-n.x * 1.2f - n.z * along * 1.6f - c.vel.x) * k; c.vel.z += (-n.z * 1.2f + n.x * along * 1.6f - c.vel.z) * k; c.vel.y += (sp - c.vel.y) * k;
+                    float lat = bas * ClimbK(c) * Tuning.CrawlSide; // bản 35: bò ngang
+                    c.vel.x += (-n.x * 1.2f - n.z * along * lat - c.vel.x) * k; c.vel.z += (-n.z * 1.2f + n.x * along * lat - c.vel.z) * k; c.vel.y += (sp - c.vel.y) * k;
                     if (I.jump && !LookLeap(c, n, I)) { c.vel = new V3(n.x * 5.5f + mx * 1.5f, 6.4f, n.z * 5.5f + mz * 1.5f); c.climbing = false; c.climbCd = 0.5f; Sfx("leap", c.pos); }
                     c.yaw += AngD(c.yaw, MathF.Atan2(-n.x, -n.z)) * MathF.Min(1, 10 * dt);
                     if (I.roar && c.roarCd <= 0 && c.holding == null) Roar(c);

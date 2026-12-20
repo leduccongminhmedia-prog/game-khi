@@ -19,6 +19,20 @@ Các bản mới **xoá và đổi tên nhiều file**, nên đừng chép đè 
 3. Mở lại bằng Unity Hub. Unity tự nạp lại.
 Máy chủ: thay cả thư mục `MayChu_Windows` (giữ lại thư mục `data` cũ nếu muốn giữ tài khoản; máy chủ tự thêm cột mới vào cơ sở dữ liệu).
 
+## Bản 35
+- **Điều khiển điện thoại:** bỏ nút Chạy: kéo cần gạt nhẹ là đi chậm, kéo hết cỡ (từ 90%) là chạy nhanh. Nút trong ván to hơn 20%, hàng nút nhỏ trên cùng to hơn. Giữ nút Tấn công (kể cả vừa giữ vừa kéo xoay màn hình) thì tự đánh liên tục. Nhãn 18+ trong ván kéo thẳng để dời chỗ, thả tay là lưu.
+- **Lưu cài đặt trên máy:** vị trí / cỡ nút, máu me, âm lượng... lưu cả trên máy (PlayerPrefs), thoát game vào lại không mất, kể cả khi chơi offline. Có tài khoản thì máy chủ vẫn giữ bản chính.
+- **Máu me:** mặc định máu trắng (Giảm máu me bật). Tắt trong Cài đặt mới thấy máu đỏ. Khoá lưu đổi thành `gore2` để tài khoản cũ cũng về mặc định mới.
+- **Góc nhìn thứ nhất:** chỉ giấu phần thân mình ở hai bên và phía sau máy quay; tay vung ra trước mặt không còn bị khuyết.
+- **Quái cầm xác / tay:** vẫn còn nút Tóm (chạm nhanh = ném, giữ = giơ lên, có khỉ trong tầm = bỏ xác tóm khỉ) và vẫn chém được bằng nút Tấn công.
+- **Đánh hơi:** khỉ trong 35 m hiện bóng trắng xuyên tường trong lúc đánh hơi.
+- **Khỉ con:** bỏ vạch đỏ chỉ hướng bước chân quái và viền đỏ khi quái ở gần. Khi chuông kêu, khỉ con cũng thấy quái màu đỏ xuyên tường (máy chủ gửi vị trí quái trong lúc chuông kêu).
+- **Bò ngang trên tường:** sang trái / phải khi đang leo nhanh bằng 85% tốc độ leo (trước chỉ 1,8 m/s), cả khỉ con lẫn quái. Chỉnh ở `Tuning.CrawlSide`.
+- **Tủ đồ:** nút, tab và ô to hơn. Tab Vũ khí chia hai ô **Vũ khí** và **Găng tay**: mặc dao / cưa không còn bắt buộc kèm găng. Lưu chung trong `weap` dạng `"vũ khí+găng"` (mã cũ không có `+` vẫn đọc được, găng mặc định ba móng).
+- **Admin khi máy chủ tắt:** đăng nhập được bằng tài khoản admin để thử offline (mở mọi món). Máy chỉ giữ mã băm mật khẩu: lần đăng nhập admin online thành công gần nhất, hoặc dòng trong `Assets/TheDeadlyMonkey/Resources/admin_offline.txt` tạo bằng `TdmServer admin offline-hash <tên> <mật khẩu>`.
+- **Giao diện:** bỏ chữ phiên bản "Bản Unity" và dòng "Đu bằng hai tay…" ở menu.
+- **Dọn code:** bỏ hẳn code bò trần (đã tắt từ bản 32), giàn xà (tắt từ bản 33), giấy dán tường thử nghiệm và danh sách ảnh nút cũ không dùng.
+
 ## Bản 15: tài khoản, pháp lý, vận hành, map thứ hai và giữ chân người chơi
 Cách chép vào: **xoá thư mục `Assets` cũ** rồi chép `Assets` mới. Chạy `MayChu_Windows\Chay_may_chu.bat` bản mới (máy chủ và game phải cùng bản 15), rồi bấm Play.
 - **Mở game:** màn tải → Tài khoản (đăng nhập / tạo tài khoản / chơi bằng tài khoản khách) → Điều khoản và Chính sách riêng tư (phải tick đồng ý) → menu. Khách vẫn khai ngày sinh (dưới 13 bị chặn), thoát game là mất, nâng cấp lên tài khoản thường giữ nguyên tiến trình.
@@ -36,7 +50,7 @@ Cách chép vào: **xoá thư mục `Assets` cũ** rồi chép `Assets` mới (k
 - **Online:** hạng mùa giải Đồng → Kim cương, ghép trận theo điểm hạng, lông thưởng cuối mùa; phòng riêng có mật khẩu và luật của chủ phòng (thời gian, bản đồ, 1–2 quái, chế độ); bảng xếp hạng tuần (bắt khỉ, cứu bạn, điểm hạng); quản trị đăng thông báo và sự kiện chuối x2; 2 quái khi phòng có 8–10 người thật; máy chủ chống bơm phím và ghi nhật ký chuyển động bất thường.
 - **Lối chơi:** đu xà giữ đà, thể lực cho chạy / leo / lướt / bám xà (hết thì Mệt), tiếng động hiện chấm trên bản đồ của quái, 60 giây cuối đèn chập chờn và quái nhanh dần, cửa sập khỉ đóng được còn quái phải phá 3 giây. Bot cũng dùng những thứ này.
 - **Đồ hoạ:** vũng sáng dưới đèn trần, khu mất điện cuối ván, hậu kỳ tự viết cho Built-in (chỉnh màu ấm kiểu Backrooms, bloom, viền tối, hạt phim), bụi lơ lửng. Tất cả theo mức hình: Thấp tắt hết cho điện thoại yếu, Vừa chỉnh màu + viền tối, Cao thêm bloom và bụi, Rất cao bloom kỹ hơn và nhiều đèn hơn.
-- **Mô hình Sketchfab bạn gửi:** đèn pin, bom khói, ná cao su (đồ nhặt), tủ sắt (chỗ trốn), tủ điện (cầu dao / trạm điện), cửa gỗ hai cánh (cửa sập), thùng gỗ (thay thùng các-tông), đèn huỳnh quang (treo ở đèn trần gần bạn, mức Cao / Rất cao), chìa khoá cổ (chế độ Chạy trốn), giấy dán tường mới (xoá `StreamingAssets/models/l0-wallpaper2.jpg` để dùng lại giấy cũ). Ảnh texture đã thu nhỏ (512–1024 px). Danh sách tác giả và giấy phép: `MO_HINH_SKETCHFAB.txt`.
+- **Mô hình Sketchfab bạn gửi:** đèn pin, bom khói, ná cao su (đồ nhặt), tủ sắt (chỗ trốn), tủ điện (cầu dao / trạm điện), cửa gỗ hai cánh (cửa sập), thùng gỗ (thay thùng các-tông), đèn huỳnh quang (treo ở đèn trần gần bạn, mức Cao / Rất cao), chìa khoá cổ (chế độ Chạy trốn). Ảnh texture đã thu nhỏ (512–1024 px). Danh sách tác giả và giấy phép: `MO_HINH_SKETCHFAB.txt`.
 - **Mở rộng:** giá, đồ mới, thời gian chế độ sửa trong `data/content.json` của máy chủ (không cần sửa mã). Xem `HUONG_DAN_MO_RONG.md`.
 
 ## Bản 13: chỉ chơi online
@@ -384,7 +398,7 @@ Chưa kiểm được nếu không có Unity hay điện thoại: hình hiển t
 
 ## Bản 18 (sửa theo lần thử bản 17 trên điện thoại)
 - Map Kho tối tạm tắt (máy chủ: Room.KHO_ON = false; bỏ khỏi luật phòng riêng và chơi thử offline) vì hình bị đen, sọc đỏ trên điện thoại.
-- Map Tầng 0 trở lại giấy dán tường gốc như bản cũ (ModelLib.USE_PAPER2 = false; tệp l0-wallpaper2.jpg vẫn giữ).
+- Map Tầng 0 trở lại giấy dán tường gốc như bản cũ.
 - Nút Kỹ năng trên điện thoại có hình theo kỹ năng (Đánh hơi, Tàng hình, Đặt bẫy) và vòng hồi chiêu.
 - Đang cầm khỉ: nút "Cầm 1 tay / Cầm 2 tay" (điện thoại) hoặc chuột phải (PC) đổi cách cầm. 2 tay đi chậm hơn và đòn đánh thành xé đôi (vùng ít máu: đập sàn).
 - Quái: vồ sát đất hơn, đang vồ không nhảy được, nên không còn trông như lướt trên không.

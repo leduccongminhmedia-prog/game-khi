@@ -13,6 +13,13 @@ public static class Admin
         string When(long t) => DateTimeOffset.FromUnixTimeMilliseconds(t).UtcDateTime.ToString("yyyy-MM-dd HH:mm");
         switch (cmd)
         {
+            // bản 35: dòng cho tệp Resources/admin_offline.txt của game (admin đăng nhập được khi máy chủ tắt). Chỉ chứa mã băm, không chứa mật khẩu.
+            case "offline-hash":
+                {
+                    if (a.Length < 3 || a[2].Length < 8) { Console.Error.WriteLine("Cách dùng: TdmServer admin offline-hash <tên> <mật khẩu 8+ ký tự>"); Environment.Exit(1); }
+                    Console.WriteLine(arg.ToLowerInvariant() + ":" + Auth.HashPassword(a[2]));
+                    break;
+                }
             case "reports": { var rows = db.ReportsOpen(); if (rows.Count == 0) Console.WriteLine("Không có báo cáo mới."); foreach (var r in rows) Console.WriteLine(r); break; }
             case "done": db.HandleReport(long.Parse(arg)); Console.WriteLine("Đã đánh dấu #" + arg); break;
             case "user":

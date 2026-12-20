@@ -266,7 +266,6 @@ namespace TDM.Core
                 if (c.grabbedBy != null || c.thrown || c.hideIn >= 0 || c.piggyBy != null) continue;
                 if (c.isPlayer) Buffer(c, dt);
                 if (!c.monster) CtlMonkey(c, dt); else CtlHunter(c, dt);
-                if (c.ceilT > 0) CeilMove(c, dt); // bản 27: quái bò trên trần
                 // chuột trái: quái chém (trúng khỉ là nát xác), khỉ đấm vào không khí
                 if (c.inp.slash && c.slashCd <= 0 && c.holding == null && c.stunT <= 0 && !(c.ripT > 0) && !(c.monster && !c.infected && releaseT > 0)) Swing(c);
                 if (c.slashPend > 0) { c.slashPend -= dt; if (c.slashPend <= 0) SlashHit(c); }
@@ -279,7 +278,7 @@ namespace TDM.Core
             foreach (var c in chars)
             {
                 if (!c.alive || c.escaped || c.grabbedBy != null || c.thrown || c.hideIn >= 0 || c.piggyBy != null) continue;
-                if (!c.climbing && c.swing < 0 && c.ceilT <= 0) c.vel.y -= Tuning.Gravity * dt * (c.glideT > 0 ? 0.35f : 1);
+                if (!c.climbing && c.swing < 0) c.vel.y -= Tuning.Gravity * dt * (c.glideT > 0 ? 0.35f : 1);
                 if (c.vel.y < -20) c.vel.y = -20;
                 int sub = Math.Min(4, (int)MathF.Ceiling(c.vel.Length * dt / (c.r * 0.7f)));
                 if (sub > 1) for (int i = 1; i < sub; i++) { c.pos += c.vel * (dt / sub); world.Collide(c); }

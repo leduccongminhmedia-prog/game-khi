@@ -41,7 +41,7 @@ namespace TDM.Core
             bool mon = c.monster;
             c.slashT = mon ? 0.5f : 0.32f; c.slashCd = mon ? 1.25f : 0.55f;
             if (mon) c.slashPend = 0.16f;
-            bool blade = mon && (c.weap == "saw" || c.weap == "cleaver");
+            bool blade = mon && Catalog.Blade(c.weap);
             Sfx(blade ? "slash" : "swipe", c.pos);
             Push(new Ev("swing") { id = c.id });
             if (!mon) CubPunch(c);

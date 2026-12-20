@@ -30,6 +30,7 @@ namespace TDM.Core
         // gầm (R): khỉ trong tầm hoảng sợ chạy chậm, không lướt được và bị lộ vị trí cho quái; quái phải đứng gầm (đi chậm) 1,2 giây
         public const float RoarR = 14, RoarRWall = 7, RoarFear = 2.5f, RoarSlow = 0.65f, RoarSpot = 4, RoarSelf = 1.2f;
         public const float SpeedK = 1.12f;          // hệ số chung cho cú phốc bậc, nhảy qua đầu quái, đà nhảy của quái
+        public const float CrawlSide = 0.85f;       // bản 35: bò ngang trên tường = 85% tốc độ leo
         public const float CubClimb = 4.1f, CubClimbRun = 5.5f; // leo tường khỉ con (vòng 10: 3.5 / 4.7)
         public const float MonJump = 9.4f;          // nhảy của quái (vòng 10: 9.0)
         public const float Lunge = 17.5f;           // lao vồ của quái (vòng 10: 15)

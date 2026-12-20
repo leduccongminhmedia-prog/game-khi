@@ -1,2 +1,6 @@
 TheDeadlyMonkey/Assets/StreamingAssets/models/prop-crate.glb
 TheDeadlyMonkey/Assets/StreamingAssets/models/prop-door.glb
+Server/bin/
+Server/obj/
+TheDeadlyMonkey/Tools/*/bin/
+TheDeadlyMonkey/Tools/*/obj/

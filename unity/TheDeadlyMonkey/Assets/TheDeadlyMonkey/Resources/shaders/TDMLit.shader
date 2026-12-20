@@ -65,7 +65,14 @@ Shader "TDM/Lit"
             }
             float4 frag (v2f i, fixed facing : VFACE) : SV_Target
             {
-                if (_FpClip > 0) clip(length(i.wp - _WorldSpaceCameraPos) - _FpClip);
+                // bản 35: chỉ bỏ phần thân mình sát máy quay ở hai bên / phía sau (cổ, lưng, bướu). Phần nằm trước mặt (tay đang vung, đang chống)
+                // vẫn vẽ, trừ khi sát mắt dưới 12 cm. Trước đây bỏ cả khối cầu nên tay vung qua gần máy quay bị khuyết một đoạn.
+                if (_FpClip > 0)
+                {
+                    float3 dv = i.wp - _WorldSpaceCameraPos; float dl = length(dv);
+                    float3 fw = -UNITY_MATRIX_V[2].xyz; float inFront = dot(dv / max(dl, 1e-4), fw);
+                    if (dl < _FpClip && (inFront < 0.35 || dl < 0.12)) discard;
+                }
                 float4 tex = tex2D(_MainTex, i.uv);
                 float4 base = tex * _Color; if (_VCol > 0.5) base *= float4(i.col.rgb, 1);
                 if (_BaseBand > 0.5 && i.wp.y < 0.13) base.rgb = float3(0.36, 0.28, 0.16) * (0.85 + 0.15 * step(0.11, i.wp.y));

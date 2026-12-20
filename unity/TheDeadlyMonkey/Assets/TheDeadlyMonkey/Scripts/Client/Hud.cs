@@ -211,11 +211,8 @@ namespace TDM.Client
             // cảnh báo màu đỏ
             flash = Mathf.Max(0, flash - dt);
             float dg = !p.monster && alive ? danger : 0;
-            // báo nguy hiểm bằng hình, không bằng chữ: viền đỏ đập theo nhịp tim, quái càng gần càng đỏ và đập nhanh
-            beatT += dt * Mathf.Lerp(1.0f, 2.6f, dg); float ph = beatT % 1f;
-            float beat = Mathf.Exp(-ph * 8f) + (ph > 0.2f ? 0.55f * Mathf.Exp(-(ph - 0.2f) * 9f) : 0);
-            float near = dg > 0.35f ? (dg - 0.35f) / 0.65f : 0;
-            SetA(hVig, Mathf.Clamp01(Mathf.Max(flash * 1.6f, near * (0.45f + 0.5f * beat))));
+            // bản 35: bỏ viền đỏ báo quái ở gần (khỉ chỉ thấy quái màu đỏ lúc chuông kêu); viền đỏ chỉ còn loé khi bị đánh
+            SetA(hVig, Mathf.Clamp01(flash * 1.6f));
             // điện thoại: rung theo nhịp khi quái sát bên (tắt được trong Cài đặt)
             vibT -= dt;
             if (dg > 0.8f && vibT <= 0 && Prefs.vib) { Platform.Vibrate(); vibT = Mathf.Lerp(1.6f, 0.75f, (dg - 0.8f) / 0.2f); }
@@ -223,10 +220,10 @@ namespace TDM.Client
             TickMinimap(G, cam, dt);
             TickTouch(G);
             TickTut(G, cam, dt);
-            TickHud11(G, cam, p, dt, alive, meMon, tc); TickHud14(G, p, dt, alive); TickStepDir(dt);
+            TickHud11(G, cam, p, dt, alive, meMon, tc); TickHud14(G, p, dt, alive);
             if (alive) Show(hSpec, false);
         }
-        float hudTxtT, beatT, vibT;
+        float hudTxtT, vibT;
         // phần chữ của HUD (gọi 10 lần mỗi giây)
         void HudTexts(Game G, CamRig cam, Char p, bool meMon, bool alive)
         {

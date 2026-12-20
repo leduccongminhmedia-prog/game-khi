@@ -4,7 +4,7 @@
 //   PORT (mặc định 8787), HOST (mặc định 0.0.0.0), DATA_DIR (mặc định ./data),
 //   TRUST_PROXY=1 khi chạy sau Caddy/nginx (lấy IP thật từ X-Forwarded-For).
 //   ADMIN_USER / ADMIN_PASS: tài khoản admin tạo ở lần chạy đầu (không đặt ADMIN_PASS thì mật khẩu tự sinh, in ra một lần).
-// Công cụ quản trị (chạy trên chính máy chủ, cùng DATA_DIR):  TdmServer admin reports | done <mã> | user <tên> | ban <tên> [lý do] | unban <tên> | clear-avatar <tên> | stats | give <tên> <chuối> | set-pass <tên> <mk> | make-admin <tên> | remove-admin <tên> | announce [nội dung] | event <hệ số> <giờ> | season
+// Công cụ quản trị (chạy trên chính máy chủ, cùng DATA_DIR):  TdmServer admin reports | done <mã> | user <tên> | ban <tên> [lý do] | unban <tên> | clear-avatar <tên> | stats | give <tên> <chuối> | set-pass <tên> <mk> | make-admin <tên> | remove-admin <tên> | announce [nội dung] | event <hệ số> <giờ> | season | offline-hash <tên> <mk>
 using System.Diagnostics;
 using TDM.Core;
 using TDM.Server;

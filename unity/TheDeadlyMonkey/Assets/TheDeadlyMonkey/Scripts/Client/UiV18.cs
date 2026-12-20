@@ -289,7 +289,6 @@ namespace TDM.Client
             var lg = UiArt.Get("lobby/m_logo.png");
             if (lg) { var li = Img(col, Color.white, lg, "logo"); li.preserveAspect = true; LE(li, 450, 450f * lg.rect.height / lg.rect.width); }
             else { var t = Txt(col, "THE DEADLY\nMONKEY", 86, Bone, TextAnchor.MiddleLeft, true, "logo", false); t.font = FHead; LE(t, 560, 200); }
-            var sub = Txt(col, "Đu bằng hai tay, trốn khỏi Quái Khỉ, tìm cửa thoát.", 24, Bone, TextAnchor.MiddleLeft, false, "sub"); LE(sub, 600, 36);
             var g = New("g", col); LE(g, 10, 4);
             System.Action onl = () => { from = "menu"; gateToHub = true; R.OpenOnline(); };
             ArtOrBtn(col, "m_online", "btn_red", L("CHƠI ONLINE", "PLAY ONLINE"), 40, 600, 104, onl, "ic_phong_cong_khai");
@@ -303,7 +302,6 @@ namespace TDM.Client
             var br = New("br", s); At(br, 1, 0, 700, 64, -36, 20, 1, 0); HList(br, 12, 0, TextAnchor.MiddleRight);
             mAdmin = LBtn(br, "btn_steel", T("Quản trị"), 20, 170, 56, () => Show("admin"));
             if (!Platform.Mobile) LBtn(br, "btn_steel", T("Thoát"), 20, 150, 56, () => R.Quit());
-            var ver = Txt(br, Version, 21, Ash, TextAnchor.MiddleRight, false, "ver", false); LE(ver, 200, 56);
             mFoot = Txt(s, "", 17, Ash, TextAnchor.LowerLeft, false, "foot", false); At(mFoot.rectTransform, 0, 0, 900, 30, 36, 8, 0, 0);
         }
         // nút có chữ in sẵn trên ảnh (tiếng Việt); tiếng Anh dùng nút trơn có chữ

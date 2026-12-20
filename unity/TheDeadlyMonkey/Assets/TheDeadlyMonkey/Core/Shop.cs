@@ -11,8 +11,8 @@ namespace TDM.Core
 
     public static class Shop
     {
-        public static readonly string[] Kinds = { "fur", "skin", "weap", "fx", "emo", "acc", "sling" };
-        public static Item[] List(string kind) => kind == "fur" ? Catalog.Fur : kind == "skin" ? Catalog.Skin : kind == "weap" ? Catalog.Weap : kind == "fx" ? Catalog.Fx : kind == "emo" ? Catalog.Emote : kind == "acc" ? Catalog.Acc : kind == "sling" ? Catalog.Sling : null;
+        public static readonly string[] Kinds = { "fur", "skin", "weap", "glove", "fx", "emo", "acc", "sling" };
+        public static Item[] List(string kind) => kind == "fur" ? Catalog.Fur : kind == "skin" ? Catalog.Skin : kind == "weap" ? Catalog.Weap : kind == "glove" ? Catalog.Glove : kind == "fx" ? Catalog.Fx : kind == "emo" ? Catalog.Emote : kind == "acc" ? Catalog.Acc : kind == "sling" ? Catalog.Sling : null;
         public static Item Get(string kind, string id) { var l = List(kind); if (l == null) return null; foreach (var i in l) if (i.id == id) return i; return null; }
         public static string Key(string kind, string id) => kind + ":" + id;
         // bản 32: mọi món của mọi loại (tài khoản admin có sẵn tất cả để thử)
@@ -28,7 +28,7 @@ namespace TDM.Core
         public static bool Owns(HashSet<string> owned, string kind, Item it) => it != null && ((it.price <= 0 && it.award == null && it.ads <= 0 && it.gift == null) || (owned != null && owned.Contains(Key(kind, it.id))));
         // đồ mặc được: có sẵn hoặc đã mua. Cấp chỉ là điều kiện để MUA (đã mua thì luôn mặc được).
         public static bool CanWear(HashSet<string> owned, string kind, Item it) => Owns(owned, kind, it);
-        public static string Default(string kind) => kind == "fur" ? "cocoa" : kind == "skin" ? "maw" : kind == "weap" ? "saw" : kind == "acc" ? "none" : "base";
+        public static string Default(string kind) => kind == "fur" ? "cocoa" : kind == "skin" ? "maw" : kind == "weap" ? "saw" : kind == "glove" ? "talons" : kind == "acc" ? "none" : "base";
         // đồ chưa có thì về đồ mặc định (máy chủ gọi khi đăng nhập và khi lưu)
         public static void Lock(ref string fur, ref string skin, ref string weap, ref string fx, HashSet<string> owned) { string a = "none", s = "base"; Lock(ref fur, ref skin, ref weap, ref fx, ref a, ref s, owned); }
         public static void Lock(ref string fur, ref string skin, ref string weap, ref string fx, ref string acc, ref string sling, HashSet<string> owned)
@@ -37,7 +37,7 @@ namespace TDM.Core
             if (!CanWear(owned, "sling", Get("sling", sling))) sling = "base";
             if (!CanWear(owned, "fur", Get("fur", fur))) fur = "cocoa";
             if (!CanWear(owned, "skin", Get("skin", skin))) skin = "maw";
-            if (!CanWear(owned, "weap", Get("weap", weap))) weap = "saw";
+            { string wm = Catalog.WMain(weap), wg = Catalog.WGlove(weap); if (!CanWear(owned, "weap", Get("weap", wm))) wm = "saw"; if (!CanWear(owned, "glove", Get("glove", wg))) wg = "talons"; weap = Catalog.WJoin(wm, wg); }
             if (!CanWear(owned, "fx", Get("fx", fx))) fx = "base";
         }
         // lý do không mua được (null = mua được)

@@ -34,10 +34,6 @@ namespace TDM.Core
             ("stack", -30, 14, 0), ("stack", -42, 8, 0), ("tower", -14, -30, 0), ("stack", 42, 30, 0), ("pod", -42, -6, 2.9f),
         };
         static readonly float[] SPAWN = { -0.7f, 2.2f };
-        // bản 14: chỗ thử dựng giàn xà (toạ độ bản gốc, true = xà nằm dọc trục x)
-        static readonly (float x, float z, bool alongX)[] BARS = {
-            (-30, -14, true), (28, 8, false), (-16, 8, true), (8, -20, true), (-40, 2, false), (40, -4, false), (0, 32, true), (-30, 30, true), (30, -28, true), (14, 6, false), (-2, -30, false), (16, 30, false),
-        };
         static readonly float[][] TASKS = { new float[] { -44, 30 }, new float[] { 44, -32 } };
         // bản 28: bỏ map "Tầng 0 nhỏ" (một bản phòng): chỉ còn Tầng 0 gốc
         static readonly float[][] GUNS = { new float[] { -30, -32 }, new float[] { 31, 5 }, new float[] { -16, 12 }, new float[] { 14, 16 }, new float[] { 40, -20 } };
@@ -180,19 +176,6 @@ namespace TDM.Core
                         put(x, 0, z, 1.4f, 1.1f, 1.4f, "cardboard"); box(x + 0.08f, 1.1f, z - 0.06f, 1.1f, 0.9f, 1.1f, "cardboard");
                         put(x + sg * 1.1f, 0, z, 0.8f, 0.8f, 0.8f, "cardboard");
                     }
-                }
-            // bản 14: giàn xà để đu (hai cột 3,6 m, xà cao 3,4 m dài 7 m); thử từng chỗ, chỗ nào thoáng mới dựng
-            // bản 33: Thắng muốn bỏ giàn xà đu (cả vật lẫn hành động): không dựng nữa
-            if (Game.BARS_ON) foreach (var cp in COPIES) foreach (var (lx, lz, alongX) in BARS)
-                {
-                    var (x, z) = ToWorld(cp, lx, lz); float len = 7f, BY = 3.4f;
-                    float w = alongX ? len + 0.6f : 1.6f, d = alongX ? 1.6f : len + 0.6f;
-                    if (!clear(x, z, w + 2.4f, d + 2.4f, 0.6f)) continue;
-                    var dir = alongX ? new V3(1, 0, 0) : new V3(0, 0, 1);
-                    var a = new V3(x, BY, z) - dir * (len / 2); var b = new V3(x, BY, z) + dir * (len / 2);
-                    put(a.x, 0, a.z, 0.3f, BY + 0.2f, 0.3f, "partition"); put(b.x, 0, b.z, 0.3f, BY + 0.2f, 0.3f, "partition");
-                    S.markers.bars.Add(new Bar { a = a, b = b });
-                    S.deco.Add(new Deco { type = "bar", p = a, q = b });
                 }
             var (sx, sz) = ToWorld(COPIES[0], SPAWN[0], SPAWN[1]);
             for (int k = 0; k < 10; k++) { float a = k / 10f * MathX.TAU; S.markers.monkey.Add(new V3(sx + MathF.Cos(a) * 2.6f, 0.1f, sz + MathF.Sin(a) * 2.6f)); }

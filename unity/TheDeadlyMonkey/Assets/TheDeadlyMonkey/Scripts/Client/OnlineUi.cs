@@ -56,9 +56,15 @@ namespace TDM.Client
         }
         void DoLogin()
         {
-            if (!Net.ready) { Msg(aMsg, "Chưa kết nối được máy chủ.", true); return; }
+            string u = lUser.text.Trim().ToLowerInvariant(), pw = lPass.text;
+            if (!Net.ready)
+            {
+                // bản 35: máy chủ tắt: admin vẫn vào được để thử offline (mở mọi món, không có tính năng online)
+                if (OfflineAdmin.Try(u, pw)) { lPass.Clear(); OfflineAdmin.Active = true; Prefs.admin = true; Prefs.owned = Shop.All(); R.ToMenu(); Toast(L("Đăng nhập admin offline: máy chủ đang tắt, chỉ chơi thử offline được.", "Offline admin sign-in: the server is down, offline test only.")); return; }
+                Msg(aMsg, "Chưa kết nối được máy chủ.", true); return;
+            }
             Msg(aMsg, null);
-            Net.Login(lUser.text.Trim().ToLowerInvariant(), lPass.text, _ => { lPass.Clear(); AfterAuth(); }, e => Msg(aMsg, e, true));
+            Net.Login(u, pw, _ => { if (Prefs.admin) OfflineAdmin.Remember(u, pw); lPass.Clear(); AfterAuth(); }, e => Msg(aMsg, e, true));
         }
         void DoRegister()
         {

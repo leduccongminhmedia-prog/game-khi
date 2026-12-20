@@ -42,7 +42,7 @@ namespace TDM.Client
             if (!camera.GetComponent<LookFx>()) camera.gameObject.AddComponent<LookFx>(); // bản 14: ánh đèn trần + hậu kỳ theo mức hình
             AudioMgr.Create(); ApplyAudio(); ApplyQuality(); ApplyFull();
             charRoot = new GameObject("chars").transform;
-            ui = new Ui(this); ui.Build(); ui.Show("load");
+            ui = new Ui(this); LoadLocal(); ui.Build(); ui.Show("load");
             Net.LoadUrl(); Net.dev = CrashReport.DevHash();
         }
         IEnumerator Start()
@@ -77,28 +77,40 @@ namespace TDM.Client
         public JObj SaveJ()
         {
             var mu = new List<object>(); foreach (var m in ui.mutes) mu.Add((double)m);
-            return new JObj { ["fur"] = Prefs.fur, ["skin"] = Prefs.skin, ["weap"] = Prefs.weap, ["fx"] = Prefs.fx, ["hat"] = Prefs.hat, ["scarf"] = Prefs.scarf, ["acc"] = Prefs.acc, ["sling"] = Prefs.sling, ["vol"] = (double)Prefs.vol, ["mus"] = (double)Prefs.mus, ["sens"] = (double)Prefs.sens, ["inv"] = Prefs.inv, ["qual"] = (double)Prefs.qual, ["fps"] = (double)Prefs.fps, ["fp"] = Prefs.fp, ["lang"] = Prefs.lang, ["mutes"] = mu, ["vib"] = Prefs.vib, ["tut"] = Prefs.tut, ["aim"] = Prefs.aim, ["gore"] = Prefs.lowGore, ["tsens"] = (double)Prefs.tsens, ["hud"] = (double)Prefs.hud, ["lay"] = Prefs.lay, ["sfps"] = Prefs.showFps };
+            return new JObj { ["fur"] = Prefs.fur, ["skin"] = Prefs.skin, ["weap"] = Prefs.weap, ["fx"] = Prefs.fx, ["hat"] = Prefs.hat, ["scarf"] = Prefs.scarf, ["acc"] = Prefs.acc, ["sling"] = Prefs.sling, ["vol"] = (double)Prefs.vol, ["mus"] = (double)Prefs.mus, ["sens"] = (double)Prefs.sens, ["inv"] = Prefs.inv, ["qual"] = (double)Prefs.qual, ["fps"] = (double)Prefs.fps, ["fp"] = Prefs.fp, ["lang"] = Prefs.lang, ["mutes"] = mu, ["vib"] = Prefs.vib, ["tut"] = Prefs.tut, ["aim"] = Prefs.aim, ["gore2"] = Prefs.lowGore, ["tsens"] = (double)Prefs.tsens, ["hud"] = (double)Prefs.hud, ["lay"] = Prefs.lay, ["sfps"] = Prefs.showFps };
         }
         public void ApplySave(JObj sv)
         {
             var d = Proto.CleanSave(sv);
             Prefs.fur = d.fur; Prefs.skin = d.skin; Prefs.weap = d.weap; Prefs.fx = d.fx; Prefs.hat = d.hat; Prefs.scarf = d.scarf; Prefs.acc = d.acc; Prefs.sling = d.sling;
             Prefs.vol = (float)d.vol; Prefs.mus = (float)d.mus; Prefs.sens = (float)d.sens; Prefs.inv = d.inv; Prefs.qual = d.qual; Prefs.fps = d.fps; Prefs.fp = d.fp;
-            Prefs.vib = d.vib; Prefs.aim = d.aim; Prefs.lowGore = d.gore; Prefs.tut = d.tut; Prefs.tsens = (float)d.tsens; Prefs.hud = (float)d.hud; Prefs.lay = d.lay; Prefs.showFps = d.sfps; ui.ApplyLayout();
+            // máy chủ chưa có vị trí nút (tài khoản mới, khách) mà máy này đã chỉnh: giữ bản trên máy rồi gửi lên
+            string lay = d.lay.Length == 0 && Prefs.lay.Length > 0 ? Prefs.lay : d.lay;
+            Prefs.vib = d.vib; Prefs.aim = d.aim; Prefs.lowGore = d.gore; Prefs.tut = d.tut; Prefs.tsens = (float)d.tsens; Prefs.hud = (float)d.hud; Prefs.lay = lay; Prefs.showFps = d.sfps; ui?.ApplyLayout();
             ui.mutes.Clear(); foreach (var m in d.mutes) ui.mutes.Add(m);
             Prefs.Fix(); ApplyAudio(); ApplyQuality();
             saveSig = Json.Write(SaveJ());
             if (d.lang != Prefs.lang) SetLang(d.lang);
             saveSig = Json.Write(SaveJ());
+            if (lay != d.lay) saveSig = "";
             if (state == St.Menu) BuildShow();
         }
         public void PushSaveSoon() { saveT = Mathf.Min(saveT, 0.3f); }
         void SyncSave(float dt)
         {
-            if (!Net.LoggedIn || !Net.ready) return;
             saveT -= dt; if (saveT > 0) return; saveT = 1.5f;
             var sig = Json.Write(SaveJ()); if (sig == saveSig) return;
-            saveSig = sig; Net.Req("save", new JObj { ["save"] = SaveJ() }, null);
+            saveSig = sig; SaveLocal(sig);
+            if (Net.LoggedIn && Net.ready) Net.Req("save", new JObj { ["save"] = SaveJ() }, null);
+        }
+        // bản 35: cài đặt (vị trí / cỡ nút, máu me, âm lượng...) lưu cả trên máy để thoát game vào lại không mất, kể cả khi chơi offline.
+        // Có tài khoản thì máy chủ vẫn giữ bản chính; bản trên máy chỉ để nạp lúc mở game.
+        const string LOCAL_KEY = "tdm_save";
+        static void SaveLocal(string json) { PlayerPrefs.SetString(LOCAL_KEY, json); PlayerPrefs.Save(); }
+        void LoadLocal()
+        {
+            var js = PlayerPrefs.GetString(LOCAL_KEY, ""); if (js.Length == 0) return;
+            try { if (Json.Parse(js) is JObj o) { if (o.GetValueOrDefault("lang") is string lg && (lg == "vi" || lg == "en")) { Prefs.lang = lg; I18n.Set(lg); } ApplySave(o); } } catch { }
         }
         public void Quit() { Application.Quit(); }
         public void ApplyAudio() { if (AudioMgr.I) { AudioMgr.I.SetVol(Prefs.vol); AudioMgr.I.SetMusic(Prefs.mus); } }
@@ -311,7 +323,13 @@ namespace TDM.Client
         public void TryOn(string kind, string id) { if (show.tryK == kind && show.tryId == id) return; show.tryK = kind; show.tryId = id; BuildShow(); }
         // bản 33: nút xoay trong tủ đồ (dir ±1 quay khoảng 60 độ); reset = về hướng nhìn thẳng
         public void SpinShow(int dir, bool reset = false) { if (reset) { show.spin = 0; show.spinV = 0; show.drag = false; return; } show.spinV = dir * 4.2f; }
-        string ShowW(string kind, string cur) => show.tryK == kind && show.tryId != null ? (kind == "acc" ? AccSlots.With(cur, show.tryId) : show.tryId) : cur;
+        string ShowW(string kind, string cur)
+        {
+            // bản 35: mặc thử vũ khí / găng chỉ thay nửa của nó trong chuỗi "vũ khí+găng"
+            if (kind == "weap" && show.tryId != null && show.tryK == "weap") return Catalog.WJoin(show.tryId, Catalog.WGlove(cur));
+            if (kind == "weap" && show.tryId != null && show.tryK == "glove") return Catalog.WJoin(Catalog.WMain(cur), show.tryId);
+            return show.tryK == kind && show.tryId != null ? (kind == "acc" ? AccSlots.With(cur, show.tryId) : show.tryId) : cur;
+        }
         readonly Show show = new Show();
         static Char Fake(bool monster, int id) => new Char { id = id, monster = monster, ground = true, r = monster ? 0.48f : 0.38f, h = monster ? 1.35f : 0.45f, isPlayer = false };
         void ShowSpot()
@@ -429,10 +447,11 @@ namespace TDM.Client
             }
             AutoQualityDrop(dt);
             if (state == St.Boot) return;
+            SyncSave(dt);
             Net.Pump();
             if (netWired)
             {
-                ui.TickOnline(dt); SyncSave(dt); ui.TickV15();
+                ui.TickOnline(dt); ui.TickV15();
                 bool canTalk = ui.room != null && Net.Adult && !ui.chatOpen && !TypingField();
                 Voice.Tick(canTalk, canTalk && (Input.GetKey(KeyCode.B) || Controls.voiceHeld));
             }

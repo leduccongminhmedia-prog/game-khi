@@ -302,6 +302,7 @@ public class Room
             // khỉ không còn thấy quái xuyên tường: chỉ nhận vị trí quái khi có đường nhìn (hoặc vừa thấy, hoặc đang bị tóm)
             if (v.grabbedBy == c || c.holding == v) return true;
             if (G.Concealed(v, c)) return false; // bản 12: Quỷ Rỗng đang tàng hình
+            if (G.revealT > 0) return true; // bản 35: chuông kêu thì khỉ con cũng thấy quái
             int k2 = v.id * 64 + c.id;
             if (G.Sees(v, c, 6, SEE_FAR)) { seen[k2] = G.t; return true; }
             return seen.TryGetValue(k2, out var t2) && G.t - t2 < SEE_KEEP;

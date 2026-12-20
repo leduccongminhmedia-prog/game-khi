@@ -18,7 +18,6 @@ namespace TDM.Client
         public static string Dir => Path.Combine(Application.streamingAssetsPath, "ui");
         public static Sprite Get(string rel) => rel != null && S.TryGetValue(rel, out var s) ? s : null;
         static readonly string[] BTN = { "Choi_icon", "Tu_do", "Cach_choi", "Cai_dat", "Thoat", "Xong", "Thap", "Vua", "Cao", "blank", "en_Play", "en_Wardrobe", "en_Help", "en_Settings", "en_Quit", "en_Done", "en_Low", "en_Medium", "en_High" };
-        static readonly string[] TOUCH = { "attack", "jump", "pause", "roar", "run", "dash", "lunge", "grab", "fire", "use", "rip", "wave", "view", "spec", "chat", "voice", "hand2", "hand1", "release" };
         static readonly string[] KIT = { "plank_gold", "plank_steel", "plank_red", "frame", "wall" };
         static readonly string[] PLANK = { "menu_choi", "menu_choi_online", "menu_tu_do", "menu_cach_choi", "menu_cai_dat", "menu_thoat", "pause_choi_tiep", "pause_cai_dat", "pause_cach_choi", "pause_ve_menu" };
         static IEnumerable<string> All()

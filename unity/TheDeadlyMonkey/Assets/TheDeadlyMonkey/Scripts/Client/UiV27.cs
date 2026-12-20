@@ -1,4 +1,4 @@
-// Bản 27: chữ nhắc cõng bạn / bò trần / chuyền khỉ, vạch chỉ hướng tiếng bước chân quái, sổ tay khám phá, thử thách tuần.
+// Bản 27: chữ nhắc cõng bạn / bò trần / chuyền khỉ, sổ tay khám phá, thử thách tuần.
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,7 +11,7 @@ namespace TDM.Client
 {
     public partial class Ui
     {
-        void BuildV27() { BuildStepDir(); }
+        void BuildV27() { }
 
         // ---------------- chữ nhắc
         void HudTexts27(Game G, Char p, bool meMon, bool alive, ref string pr, ref bool use)
@@ -30,44 +30,10 @@ namespace TDM.Client
             }
             else if (pr == "" && !p.infected)
             {
-                if (Game.CEIL_ON && p.ceilT > 0) { pr = tch ? L("Đang bò trên trần · Tấn công hoặc Nhảy: rơi xuống tóm khỉ", "On the ceiling · Attack or Jump: drop on a cub") : L("Đang bò trên trần · chuột trái hoặc Space: rơi xuống tóm khỉ", "On the ceiling · left click or Space: drop on a cub"); return; }
-                if (Game.CEIL_ON && p.climbing && p.holding == null && G.world.RayHit(new V3(p.pos.x, p.pos.y + p.r * 2 + p.h - 0.2f, p.pos.z), V3.Up, 2) < 0.9f)
-                { pr = tch ? L("Bấm Nhảy: bám lên trần, bò tới chỗ khỉ", "Tap Jump: grip the ceiling") : L("Space: bám lên trần, bò tới chỗ khỉ", "Space: grip the ceiling"); return; }
                 if (p.holding == null)
                     foreach (var o in G.chars)
                         if (o != p && o.monster && o.holding != null && o.killK == 0 && V3.Dist(o.pos, p.pos) < 3.2f)
                         { pr = tch ? L("Quái kia đang cầm khỉ · Tóm: giật lấy · Tấn công: chém luôn", "Your teammate holds a cub · Grab: take it · Attack: slash it") : L("Quái kia đang cầm khỉ · chuột phải: giật lấy · chuột trái: chém luôn", "Your teammate holds a cub · right click: take it · left click: slash it"); return; }
-            }
-        }
-
-        // ---------------- vạch chỉ hướng tiếng bước chân quái (cho người không đeo tai nghe): 8 vạch quanh tâm màn hình
-        readonly Image[] stepArc = new Image[8]; readonly float[] stepA = new float[8];
-        void BuildStepDir()
-        {
-            if (!hud) return;
-            var holder = New("stepdir", hud); At(holder, 0.5f, 0.5f, 10, 10);
-            for (int i = 0; i < 8; i++)
-            {
-                float a = i * Mathf.PI / 4; var im = Img(holder, new Color(0.9f, 0.12f, 0.1f, 0), RoundS, "s" + i); im.raycastTarget = false;
-                var rt = im.rectTransform; rt.sizeDelta = new Vector2(70, 12); rt.anchoredPosition = new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * 210; rt.localRotation = Quaternion.Euler(0, 0, -a * Mathf.Rad2Deg + 90);
-                stepArc[i] = im; stepA[i] = 0;
-            }
-        }
-        public void StepDir(V3 at, CamRig cam)
-        {
-            if (stepArc[0] == null || cam == null || cam.cam == null) return;
-            var cp = cam.cam.transform.position; var w = Cv.P(at); var d = w - cp; d.y = 0; float dist = d.magnitude; if (dist < 3 || dist > 40) return;
-            var f = cam.cam.transform.forward; f.y = 0; if (f.sqrMagnitude < 1e-4f) return;
-            float ang = Vector3.SignedAngle(f, d, Vector3.up) * Mathf.Deg2Rad; // 0 = phía trước, dương = bên phải
-            int i = ((Mathf.RoundToInt(ang / (Mathf.PI / 4)) % 8) + 8) % 8;
-            stepA[i] = Mathf.Max(stepA[i], Mathf.Clamp01(1.2f - dist / 40));
-        }
-        void TickStepDir(float dt)
-        {
-            for (int i = 0; i < 8; i++)
-            {
-                var im = stepArc[i]; if (!im) return; stepA[i] = Mathf.Max(0, stepA[i] - dt * 1.4f);
-                var c = im.color; float a = stepA[i] * 0.85f; if (Mathf.Abs(c.a - a) > 0.01f) { c.a = a; im.color = c; }
             }
         }
 

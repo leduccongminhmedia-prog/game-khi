@@ -51,7 +51,6 @@ namespace TDM.Client
         static readonly Dictionary<string, string> D = new Dictionary<string, string>
         {
             ["Đang tải…"] = "Loading…",
-            ["Đu bằng hai tay, trốn khỏi Quái Khỉ, tìm cửa thoát."] = "Swing on your hands, escape the Deadly Monkey, find the exit.",
             ["▶ Chơi"] = "▶ Play",
             ["Tủ đồ"] = "Wardrobe",
             ["Cách chơi"] = "How to Play",

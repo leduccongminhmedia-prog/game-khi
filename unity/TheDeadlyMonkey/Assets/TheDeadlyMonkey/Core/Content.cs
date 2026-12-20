@@ -42,15 +42,16 @@ namespace TDM.Core
             var list = new List<Item>(cur);
             foreach (var x in a)
             {
-                if (!(x is JObj j)) continue; var id = Json.S(j.GetValueOrDefault("id")); if (string.IsNullOrEmpty(id) || id.Length > 24) continue;
+                if (!(x is JObj j)) continue; var id = Json.S(j.GetValueOrDefault("id")); if (string.IsNullOrEmpty(id) || id.Length > 24 || id.Contains("+")) continue;
+                if (key == "weap" && id == "talons") continue; // bản 35: găng ba móng đã thành món găng riêng (content.json cũ vẫn có dòng này)
                 var it = list.Find(k => k.id == id); bool add = it == null; if (add) it = new Item { id = id, name = id, nameEn = id };
                 it.name = Json.S(j.GetValueOrDefault("name")) ?? it.name; it.nameEn = Json.S(j.GetValueOrDefault("nameEn")) ?? it.nameEn;
                 if (Json.S(j.GetValueOrDefault("color")) is string c && c.StartsWith("#") && uint.TryParse(c.Substring(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var cv)) it.c = cv;
                 if (Json.IsNum(j.GetValueOrDefault("price"))) it.price = Math.Max(0, Json.I(j["price"]));
                 if (j.ContainsKey("award")) it.award = Json.S(j["award"]);
                 if (Json.IsNum(j.GetValueOrDefault("ads"))) it.ads = Math.Max(0, Math.Min(50, Json.I(j["ads"])));
-                var parts = Json.A(j.GetValueOrDefault("parts")); if (parts != null && key == "weap") { var ps = new List<string>(); foreach (var p in parts) if (p is string s) ps.Add(s); it.parts = ps.ToArray(); }
-                if (it.parts == null && key == "weap") it.parts = new[] { "talons" };
+                var parts = Json.A(j.GetValueOrDefault("parts")); if (parts != null && key == "weap") { var ps = new List<string>(); foreach (var p in parts) if (p is string s && s != "talons") ps.Add(s); it.parts = ps.ToArray(); }
+                if (it.parts == null && key == "weap") it.parts = new string[0];
                 if (Json.B(j.GetValueOrDefault("remove")) && list.Count > 1 && list[0] != it) { list.Remove(it); continue; }
                 if (add) list.Add(it);
             }

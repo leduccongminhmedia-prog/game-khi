@@ -16,7 +16,7 @@ namespace TDM.Client
         public static int qual = -1, fps = 0; // bản 13: qual 0 Thấp … 3 Rất cao (-1 = tự chọn theo máy); fps 0 = tự động, -1 = không giới hạn
         // rung trên điện thoại, đã xem hướng dẫn, độ nhạy nhìn bằng cảm ứng, vị trí/cỡ nút cảm ứng ("tên:x:y:cỡ;")
         // bản 12: giảm máu me. Tài khoản dưới 18 tuổi (máy chủ báo nhóm khác "adult") luôn bật, không tắt được.
-        public static bool lowGore;
+        public static bool lowGore = true; // bản 35: mặc định máu trắng; tắt trong Cài đặt mới thấy máu đỏ
         public static bool GoreForced => (Net.LoggedIn && !Net.Adult) || Net.RegionLowGore; // bản 15: vùng phát hành bật chế độ ít máu thì ai cũng bật
         public static bool crash = true; // bản 15: gửi báo lỗi tự động khi game gặp lỗi (tắt được trong Cài đặt)
         public static bool LowGore => lowGore || GoreForced;

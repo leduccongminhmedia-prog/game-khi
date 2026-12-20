@@ -161,7 +161,7 @@ namespace TDM.Client
                     var h1 = Txt(col, head, 16, Theme.Mut, TextAnchor.MiddleLeft, true, "h", false); LE(h1, -1, 22);
                     var h2 = Txt(col, line, 19, Theme.Ink, TextAnchor.UpperLeft, false, "l", false); LE(h2, -1, 48);
                 }
-                var fi = Catalog.Find(Catalog.Fur, Prefs.fur); var sk = Catalog.Find(Catalog.Skin, Prefs.skin); var wp = Catalog.Find(Catalog.Weap, Prefs.weap);
+                var fi = Catalog.Find(Catalog.Fur, Prefs.fur); var sk = Catalog.Find(Catalog.Skin, Prefs.skin); var wp = Catalog.Find(Catalog.Weap, Catalog.WMain(Prefs.weap));
                 string Nm(Item it) => it == null ? "" : I18n.En ? it.nameEn ?? it.name : it.name;
                 Wear(Avatars.Shot(false, Prefs.fur, Prefs.hat, Prefs.scarf, null, 128, Prefs.acc), L("KHỈ CON", "MONKEY CUB"), Nm(fi) + (Prefs.hat ? L(" · mũ", " · hat") : "") + (Prefs.scarf ? L(" · khăn", " · scarf") : "") + (Prefs.acc != "none" ? " · " + string.Join(", ", AccSlots.List(Prefs.acc).ConvertAll(a => Nm(Catalog.Find(Catalog.Acc, a)))) : ""));
                 Wear(Avatars.Shot(true, Prefs.skin, false, false, Prefs.weap, 128), L("QUÁI", "MONSTER"), Nm(sk) + " · " + Nm(wp));
