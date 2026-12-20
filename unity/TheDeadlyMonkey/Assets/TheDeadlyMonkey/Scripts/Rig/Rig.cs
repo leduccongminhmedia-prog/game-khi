@@ -133,15 +133,15 @@ namespace TDM.Rig
         {
             var palmB = Bone("PalmR"); if (palmB == null) return null;
             V3 fm, am, nm; HandBasis(MAW_I, MAW_M, MAW_O, out fm, out am, out nm);
-            V3 f = fm, a = am, n = nm; float k = 1;
+            V3 f = fm, a = am, nn = nm; float k = 1;
             RNode bi = Bone("IndexR"), bm = Bone("MiddleR"), bo = Bone("OuterR");
             if (bi != null && bm != null && bo != null)
             {
                 wrap.UpdateWorld();
                 V3 li = palmB.WorldToLocal(bi.WorldPos()), lm = palmB.WorldToLocal(bm.WorldPos()), lo = palmB.WorldToLocal(bo.WorldPos());
-                if (lm.Length > 1e-5f && (li - lo).Length > 1e-5f) { HandBasis(li, lm, lo, out f, out a, out n); k = lm.Length / MAW_M.Length; }
+                if (lm.Length > 1e-5f && (li - lo).Length > 1e-5f) { HandBasis(li, lm, lo, out f, out a, out nn); k = lm.Length / MAW_M.Length; }
             }
-            V3 Map(V3 v) => f * V3.Dot(v, fm) + a * V3.Dot(v, am) + n * V3.Dot(v, nm);
+            V3 Map(V3 v) => f * V3.Dot(v, fm) + a * V3.Dot(v, am) + nn * V3.Dot(v, nm);
             var ay = Map(GRIP_AX * -1).Normalized; var bx0 = Map(GRIP_BX); var bx = bx0 - ay * V3.Dot(bx0, ay); bx = bx.Normalized; var cz = V3.Cross(bx, ay);
             scale *= k;
             var wroot = w.Instantiate(out var wmap); wroot.UpdateWorld();

@@ -70,7 +70,7 @@ namespace TDM.Client
         void DumpUi(string file)
         {
             var sb = new System.Text.StringBuilder(); var c = new Vector3[4];
-            foreach (var g in FindObjectsByType<UnityEngine.UI.Graphic>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            foreach (var g in FindObjectsByType<UnityEngine.UI.Graphic>(FindObjectsInactive.Exclude))
             {
                 if (!g.isActiveAndEnabled || g.color.a < 0.05f) continue;
                 var cv = g.canvas; if (!cv) continue; g.rectTransform.GetWorldCorners(c);
