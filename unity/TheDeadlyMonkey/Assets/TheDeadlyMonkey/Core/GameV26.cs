@@ -168,17 +168,18 @@ namespace TDM.Core
         bool Use26(Char c)
         {
             if (c.crate >= 0) { PlaceCrate(c); return true; }
+            if (c.mover >= 0 && Use38(c)) return true;
             if (c.card) { foreach (var e in elevs) if (e.st == 0 && Hyp2(c.pos.x - CabinFront(e).x, c.pos.z - CabinFront(e).z) < 2.4f) { if (!SideReady) { if (c.isPlayer) Banner(c.id, "THANG MÁY CHƯA CÓ ĐIỆN: BẬT THÊM CẦU DAO"); return true; } OpenElev(e, c); return true; } }
             if (NearLocker(c, Tuning.LockerReach, true) >= 0) return false;
             var cr = NearCrate(c, 1.45f);
-            if (cr != null && !CrateOnTop(cr) && !SomeoneOn(cr) && c.ground && c.gun == null)
+            if (cr != null && !CrateOnTop(cr) && !SomeoneOn(cr) && c.ground && c.gun == null && (NearMover(c, 1.25f) is not Mover nm || Hyp2(nm.p.x - c.pos.x, nm.p.z - c.pos.z) > Hyp2(cr.p.x - c.pos.x, cr.p.z - c.pos.z)))
             {
                 int di = NearDoor(c, Tuning.DoorReach); if (di >= 0 && V3.Dist(world.doors[di].p.WithY(c.pos.y), c.pos) < Hyp2(c.pos.x - cr.p.x, c.pos.z - cr.p.z) - 0.2f) return false;
                 NavCrate(cr, false); cr.st = 1; cr.by = c.id; cr.b.on = false; c.crate = cr.id; c.emoteT = 0; Sfx("pick", c.pos); Push(new Ev("crate") { id = c.id, s = 1, idx = new[] { cr.id } });
                 if (c.isPlayer) Banner(c.id, "ĐANG BÊ THÙNG: DÙNG ĐỂ ĐẶT, ĐÁNH ĐỂ NÉM");
                 return true;
             }
-            return false;
+            return Use38(c); // bản 38: ghế, thùng rác, hộp... của map
         }
         Crate CrateOf(Char c) { if (c.crate < 0) return null; foreach (var cr in crates) if (cr.id == c.crate) return cr; c.crate = -1; return null; }
         void PlaceCrate(Char c)

@@ -58,7 +58,7 @@ namespace TDM.Core
         // bản 14: đu xà (swing: số xà, -1 là không đu), tiếng động, mệt (hết thể lực: đi chậm tới khi hồi 30)
         public int swing = -1; public float swingS, swingTh, swingW, swingCd, noiseCd, noiseR; public bool tired, useEaten;
         // bản 26: khỉ phản bội (theo phe quái), thùng gỗ đang bê (-1 không), đang cầm thẻ thang máy, kẹt bao lâu, đang lội nước, giữ nút dùng bao lâu (cạy nắp cống, phá tường, khoá cửa)
-        public bool traitor, card; public int crate = -1; public float stuckT, wetT, slipK = 1, holdT, betrayCd, scentT, splashT, bumpT; public V3 stuckP; public int holdWhat = -1;
+        public bool traitor, card; public int crate = -1, mover = -1; public float stuckT, wetT, slipK = 1, holdT, betrayCd, scentT, splashT, bumpT; public V3 stuckP; public int holdWhat = -1;
         // bản 27: cõng bạn (piggy = đang cõng ai, piggyBy = đang được ai cõng; carried / carrying là cờ cho máy khách), bộ đàm, sổ tay, bò trần, giả giọng
         public Char piggy, piggyBy; public bool carried, carrying, radio; public float piggyT, ceilT, ceilY, dropT, lureCd; public readonly System.Collections.Generic.List<int> pages = new System.Collections.Generic.List<int>();
         public Inp inp = new Inp(); public AiState ai = new AiState(); public Stats st = new Stats();

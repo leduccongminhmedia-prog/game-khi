@@ -10,7 +10,7 @@ using TDM.Rig;
 
 namespace TDM.Client
 {
-    public class LevelView
+    public partial class LevelView
     {
         public GameObject root;
         // vị trí các đèn trần, f = -1 đèn thường, -2 đèn hỏng chập chờn
@@ -39,7 +39,7 @@ namespace TDM.Client
 
         public static LevelView Build(MapSource src, GltfModel glb, ModelGfx gfx, Transform parent)
         {
-            var L = new LevelView { root = new GameObject("map") };
+            var L = new LevelView { root = new GameObject("map"), src = src, def = MapData.Find(src.id) };
             if (parent) L.root.transform.SetParent(parent, false);
             // hộp nhìn phụ: mỗi vật liệu một lưới
             var bag = new Dictionary<string, MeshB>();
@@ -59,8 +59,11 @@ namespace TDM.Client
         }
 
         // ---- mô hình map: gộp mọi primitive cùng vật liệu thành một lưới (chia nhiều lưới nếu quá 1 triệu đỉnh)
+        // bản 38: kéo cao theo trần mới (Def.Lift, ảnh lặp trên tường không bị giãn), khoét cửa vào phòng mới,
+        // tách các tam giác của đồ dời được (ghế, thùng...) ra lưới riêng để di chuyển được.
         void AddGlb(GltfModel glb, ModelGfx gfx)
         {
+            glbRef = glb;
             var sceneRoot = glb.Instantiate(out var _); sceneRoot.UpdateWorld();
             var buckets = new Dictionary<int, List<(GPrim, M4)>>(); var order = new List<int>();
             void Walk(RNode o)
@@ -75,11 +78,12 @@ namespace TDM.Client
                 foreach (var c in o.children) Walk(c);
             }
             Walk(sceneRoot);
+            PrepMovers(); PrepDoors();
             const int MAXV = 1000000;
             foreach (var mi in order)
             {
                 string mname = mi >= 0 && mi < glb.mats.Count ? glb.mats[mi].name : "";
-                bool isLight = LIGHT_MATS.Contains(mname);
+                bool isLight = LIGHT_MATS.Contains(mname); if (isLight && lightMat < 0) lightMat = mi;
                 var pos = new List<Vector3>(); var nrm = new List<Vector3>(); var uv = new List<Vector2>(); var col = new List<Color>(); var tris = new List<int>();
                 int part = 0;
                 void Flush()
@@ -96,22 +100,39 @@ namespace TDM.Client
                 {
                     int n = prim.VCount; if (pos.Count + n > MAXV) Flush();
                     int b0 = pos.Count, k = prim.colComps;
+                    var gp = new V3[n]; var raw = new V3[n]; var vu = new Vector2[n];
+                    float u0 = 1e9f, u1 = -1e9f, w0 = 1e9f, w1 = -1e9f; bool moved = false;
                     for (int v = 0; v < n; v++)
                     {
-                        pos.Add(Cv.P(W.Point(new V3(prim.pos[v * 3], prim.pos[v * 3 + 1], prim.pos[v * 3 + 2]))));
-                        if (prim.nrm != null) nrm.Add(Cv.P(W.Dir(new V3(prim.nrm[v * 3], prim.nrm[v * 3 + 1], prim.nrm[v * 3 + 2]))).normalized); else nrm.Add(Vector3.up);
-                        uv.Add(prim.uv != null ? new Vector2(prim.uv[v * 2], 1 - prim.uv[v * 2 + 1]) : Vector2.zero);
-                        col.Add(prim.col != null ? new Color(prim.col[v * k], prim.col[v * k + 1], prim.col[v * k + 2], k == 4 ? prim.col[v * k + 3] : 1) : Color.white);
+                        raw[v] = W.Point(new V3(prim.pos[v * 3], prim.pos[v * 3 + 1], prim.pos[v * 3 + 2]));
+                        gp[v] = raw[v]; if (def != null) { gp[v].y = def.Lift(raw[v].y); moved |= gp[v].y != raw[v].y; }
+                        vu[v] = prim.uv != null ? new Vector2(prim.uv[v * 2], prim.uv[v * 2 + 1]) : Vector2.zero;
+                        u0 = Mathf.Min(u0, vu[v].x); u1 = Mathf.Max(u1, vu[v].x); w0 = Mathf.Min(w0, vu[v].y); w1 = Mathf.Max(w1, vu[v].y);
                     }
                     var idx = prim.idx; int nt = idx != null ? idx.Length / 3 : n / 3;
+                    // ảnh lặp (giấy dán tường, gạch...): giữ mật độ ảnh theo chiều cao, không kéo giãn hoa văn
+                    if (moved && prim.uv != null && (u1 - u0 > 1.2f || w1 - w0 > 1.2f)) FixUv(raw, gp, vu, idx, nt);
+                    for (int v = 0; v < n; v++)
+                    {
+                        var P = Cv.P(gp[v]); pos.Add(P);
+                        var N = prim.nrm != null ? Cv.P(W.Dir(new V3(prim.nrm[v * 3], prim.nrm[v * 3 + 1], prim.nrm[v * 3 + 2]))).normalized : Vector3.up; nrm.Add(N);
+                        uv.Add(new Vector2(vu[v].x, 1 - vu[v].y));
+                        col.Add(prim.col != null ? new Color(prim.col[v * k], prim.col[v * k + 1], prim.col[v * k + 2], k == 4 ? prim.col[v * k + 3] : 1) : Color.white);
+                        Stat(mi, gp[v].y, N, col[col.Count - 1]);
+                    }
                     for (int t = 0; t < nt; t++)
                     {
                         int a = idx != null ? idx[t * 3] : t * 3, b = idx != null ? idx[t * 3 + 1] : t * 3 + 1, c = idx != null ? idx[t * 3 + 2] : t * 3 + 2;
+                        if (b0 + a >= pos.Count || b0 + b >= pos.Count || b0 + c >= pos.Count) continue;
+                        if (TryMover(mi, gp[a], gp[b], gp[c], pos, nrm, uv, col, b0 + a, b0 + b, b0 + c)) continue;
+                        if (TryDoorCut(gp[a], gp[b], gp[c], pos, nrm, uv, col, b0 + a, b0 + b, b0 + c, tris)) continue;
+                        UvDensity(mi, gp[a], gp[b], vu[a], vu[b]);
                         tris.Add(b0 + a); tris.Add(b0 + c); tris.Add(b0 + b); // lật trục x nên đảo chiều tam giác
                     }
                 }
                 Flush();
             }
+            BuildMovers(gfx); BuildRooms(gfx);
         }
         // gom tâm các mặt đèn theo ô 1,6 m thành từng bóng đèn (vũng sáng cho LookFx)
         void GatherLights(List<Vector3> pos, List<int> tris)
@@ -141,6 +162,7 @@ namespace TDM.Client
         public void Tick(float t, float tense = 0) { }
         public void Destroy()
         {
+            DestroyMovers();
             if (!root) return;
             foreach (var mf in root.GetComponentsInChildren<MeshFilter>()) if (mf.sharedMesh) Object.Destroy(mf.sharedMesh);
             Object.Destroy(root);

@@ -81,9 +81,25 @@ namespace TDM.Client
                 if (k.st == 1 && k.by >= 0 && k.by < G.chars.Count) G.chars[k.by].crate = k.id;
             }
         }
+        // bản 38: đồ dời được (máy chủ chỉ gửi đồ đã rời chỗ cũ)
+        void ApplyMovers(List<object> mv)
+        {
+            if (mv == null) return;
+            var seen = new HashSet<int>();
+            foreach (var c in G.chars) c.mover = -1;
+            foreach (var o in mv)
+            {
+                var a = Json.A(o); if (a == null || a.Count < 9) continue; int id = Json.I(a[0]); if (id < 0 || id >= G.movers.Count) continue;
+                var m = G.movers[id]; seen.Add(id);
+                m.st = Json.I(a[1]); m.by = Json.I(a[2], -1); m.p = new V3(Json.F(a[3]), Json.F(a[4]), Json.F(a[5])); m.yaw = Json.F(a[6]); m.fallen = Json.I(a[7]) == 1; m.tipYaw = Json.F(a[8]); m.v = V3.Zero;
+                if (m.st == 1 && m.by >= 0 && m.by < G.chars.Count) G.chars[m.by].mover = m.id;
+            }
+            foreach (var m in G.movers) if (!seen.Contains(m.id)) { m.st = 0; m.by = -1; m.p = m.home; m.yaw = 0; m.fallen = false; m.v = V3.Zero; }
+        }
         void Apply26(JObj g)
         {
             ApplyCrates(Json.A(g.GetValueOrDefault("cr")));
+            ApplyMovers(Json.A(g.GetValueOrDefault("mv")));
             if (g.GetValueOrDefault("tw") is string tw) for (int i = 0; i < G.world.thin.Count && i < tw.Length; i++) G.world.thin[i].on = tw[i] == '1';
             var el = Json.A(g.GetValueOrDefault("el")); if (el != null) for (int i = 0; i < el.Count && i < G.elevs.Count; i++) { var a = Json.A(el[i]); if (a == null || a.Count < 3) continue; var e = G.elevs[i]; e.st = Json.I(a[0]); e.t = Json.F(a[1]); e.lockT = Json.F(a[2]); e.door.on = e.st != 1; }
             var hh = Json.A(g.GetValueOrDefault("hh")); if (hh != null) for (int i = 0; i < hh.Count && i < G.hatches.Count; i++) { var a = Json.A(hh[i]); if (a == null || a.Count < 3) continue; G.hatches[i].prog = Json.F(a[0]); G.hatches[i].open = Json.I(a[1]) == 1; G.hatches[i].lockT = Json.F(a[2]); }

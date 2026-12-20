@@ -295,6 +295,8 @@ namespace TDM.Client
             if (v.root) v.root.transform.SetParent(charRoot, true);
             views[c.id] = v;
         }
+        // bản 38: trần cho máy quay theo độ cao người đang xem (phòng mới nằm trên trần phòng dưới)
+        float CeilFor(float x, float z) => src.CeilAt(x, G != null && G.player != null ? G.player.pos.y : 0, z);
         CharView View(int id) => views.TryGetValue(id, out var v) ? v : null;
         void ClearMatch()
         {
@@ -494,11 +496,11 @@ namespace TDM.Client
             {
                 if (online) acc = Game.DT; // ván online: vị trí đã nội suy sẵn
                 DrawChars(dt);
-                props?.Tick(G, dt, time); TickViews26(dt);
+                props?.Tick(G, dt, time); TickViews26(dt); level?.TickMovers(G, dt);
                 if (state != St.Pause) gore.Tick(dt);
                 bodiesV.Tick(G, gore, View, dt);
                 bool fpWanted = Prefs.fp && !demo && !replaying && (state == St.Play || state == St.Pause) && G.player != null && G.player.alive && !G.player.escaped && !(cam.deathT > 0);
-                cam.Place(G, dt, time, demo, fpWanted, world, src.CeilAt, View, bodiesV.CorpseOf(G.player != null ? G.player.id : -1) ?? gore.LastCenter());
+                cam.Place(G, dt, time, demo, fpWanted, world, CeilFor, View, bodiesV.CorpseOf(G.player != null ? G.player.id : -1) ?? gore.LastCenter());
             }
             else if (state == St.Menu) TickShow(dt);
             level?.Tick(time, G != null ? G.Tension : 0);

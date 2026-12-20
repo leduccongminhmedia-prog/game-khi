@@ -16,14 +16,31 @@ MAPS = [
     dict(id='vault', name='Sau Giờ Đóng Cửa', en='After Closing', glb='Closing/Vault.glb', lay='Closing/Layout.json', mk='Closing/Markers.json', theme='l0'),
 ]
 G = 0.5  # ô lưới kiểm tra chỗ trống
+# bản 38: nâng trần. Phần dưới LIFT_A giữ nguyên (cửa, bàn ghế, tủ, bậc thang thấp); từ LIFT_A tới trần cũ H kéo giãn;
+# trên trần cũ (đại sảnh, ban công, tầng trên) dời lên nguyên LIFT_D. Mô hình trong game dùng đúng hàm này (MapData.Def.Lift).
+LIFT_A, LIFT_D = 2.7, 1.2
+def lift(y, H):
+    y = np.asarray(y, dtype=float); k = (H + LIFT_D - LIFT_A) / (H - LIFT_A)
+    return np.where(y <= LIFT_A, y, np.where(y <= H, LIFT_A + (y - LIFT_A) * k, y + LIFT_D))
+ROOM_H, DOOR_W, DOOR_H = 3.4, 1.8, 2.6
+DEBUG = os.environ.get('TAO_MAP_DEBUG') == '1'
 
 def build(m):
     L = json.load(open(os.path.join(SRC, m['lay']))); W, D, H = float(L['W']), float(L['D']), float(L['H'])
     g = Glb(os.path.join(SRC, m['glb']))
     gx = lambda x: x - W / 2; gz = lambda y: y - D / 2
-    boxes = []  # x0, z0, x1, z1, y0, y1 (toạ độ game)
-    def add(x0, z0, x1, z1, y0, y1):
-        if x1 - x0 > 0.01 and z1 - z0 > 0.01 and y1 - y0 > 0.01: boxes.append([x0, z0, x1, z1, y0, y1])
+    boxes = []  # x0, z0, x1, z1, y0, y1 (toạ độ game, đã nâng trần)
+    def add(x0, z0, x1, z1, y0, y1, raw=False):
+        if not raw: y0, y1 = float(lift(y0, H)), float(lift(y1, H))
+        if x1 - x0 > 0.01 and z1 - z0 > 0.01 and y1 - y0 > 0.01: boxes.append([float(x0), float(z0), float(x1), float(z1), y0, y1])
+    movers = []  # x0, z0, x1, z1, y0, y1, loại (đồ dời được: nhặt, ném, va vào là đổ)
+    def mover_kind(w, d, h):
+        a, b = sorted((w, d))
+        if b <= 1.2 and a >= 0.95 and 0.9 <= h <= 1.15: return 2           # thùng gỗ
+        if b > 0.66 or h > 2.0 or h < 0.3: return -1                      # tủ, bàn, kệ: nặng, đứng yên
+        if 0.55 <= a and h > 0.85 and h < 1.1: return 0                    # ghế
+        if b <= 0.45 and h < 0.7: return 1                                 # thùng rác
+        return 3 if h <= 1.2 else 4                                        # hộp, chậu cây / đèn cây, bình chữa cháy
     cols = [i for i, nd in enumerate(g.j['nodes']) if nd.get('name', '').startswith('COL_')]
     if cols:
         # map có hộp va chạm riêng (After Closing): hộp thẳng giữ nguyên, mặt dốc cầu thang đổi thành bậc
@@ -37,9 +54,26 @@ def build(m):
             for s in range(n):
                 a, b = z0 + (z1 - z0) * s / n, z0 + (z1 - z0) * (s + 1) / n; y = max(np.polyval(k, a), np.polyval(k, b))
                 add(top[:, 0].min(), a, top[:, 0].max(), b, max(0, y - 0.3), y)
+        # đồ đạc riêng từng node (PH_...): ghế, hộp, thùng rác, va li, thùng gỗ, bình chữa cháy thành đồ dời được;
+        # bỏ hộp va chạm COL nằm gần trọn trong khối của đồ đó
+        for i, nd in enumerate(g.j['nodes']):
+            nm = nd.get('name', '')
+            if 'mesh' not in nd or not nm.startswith('PH_') or not any(k in nm for k in ('chair', 'cardboard_box', 'trash_can', 'suitcase', 'wooden_crate', 'extinguisher')): continue
+            Wm = g.world[i]; P = np.concatenate([g.acc(pr['attributes']['POSITION']) @ Wm[:3, :3].T + Wm[:3, 3] for pr in g.j['meshes'][nd['mesh']]['primitives']])
+            lo, hi = P.min(0), P.max(0); w, d, h = hi[0] - lo[0], hi[2] - lo[2], hi[1] - lo[1]
+            k = 0 if 'chair' in nm else 1 if 'trash' in nm else 2 if 'crate' in nm else 3
+            if max(w, d) > 1.3 or h > 2.0: continue
+            mv = [float(lo[0]), float(lo[2]), float(hi[0]), float(hi[2]), float(lift(lo[1], H)), float(lift(hi[1], H)), k]
+            def inside(b, m=mv):
+                ix = max(0, min(b[2], m[2] + 0.05) - max(b[0], m[0] - 0.05)); iz = max(0, min(b[3], m[3] + 0.05) - max(b[1], m[1] - 0.05)); iy = max(0, min(b[5], m[5] + 0.05) - max(b[4], m[4] - 0.05))
+                v = (b[2] - b[0]) * (b[3] - b[1]) * (b[5] - b[4]); return v > 0 and ix * iz * iy > 0.6 * v
+            boxes[:] = [b for b in boxes if not inside(b)]; movers.append(mv)
     else:
         for b in L['blocks']:
             if str(b[6]).startswith('Exit_') or b[6] == 'Cage_Gate_BREAK': continue  # cửa thoát / cửa lồng: lối đi (cổng game tự dựng)
+            if str(b[6]).startswith('prop'):
+                k = mover_kind(b[2] - b[0], b[3] - b[1], b[5] - b[4])
+                if k >= 0: movers.append([gx(b[0]), gz(b[1]), gx(b[2]), gz(b[3]), float(lift(b[4], H)), float(lift(b[5], H)), k]); continue
             add(gx(b[0]), gz(b[1]), gx(b[2]), gz(b[3]), b[4], b[5])
     for d in L.get('decks', []): add(gx(d[0]), gz(d[1]), gx(d[2]), gz(d[3]), d[4] - 0.3, d[4])
     for s in L.get('stairs', []):
@@ -53,7 +87,7 @@ def build(m):
     nx, nz = int(np.ceil(W)), int(np.ceil(D)); hm = np.full((nx, nz), 0.0)
     ix = np.floor(P[:, 0] + W / 2).astype(int); iz = np.floor(P[:, 2] + D / 2).astype(int); ok = (ix >= 0) & (ix < nx) & (iz >= 0) & (iz < nz)
     np.maximum.at(hm, (ix[ok], iz[ok]), P[ok, 1])
-    hm = np.where(hm < H - 0.2, H, np.minimum(hm, 30)); hm = np.round(hm / 0.1) * 0.1
+    hm = np.where(hm < H - 0.2, H, np.minimum(hm, 30)); hm = np.round(lift(hm, H) / 0.1) * 0.1; HN = H + LIFT_D
     ceils = []; used = np.zeros_like(hm, bool)
     for i in range(nx):
         for j in range(nz):
@@ -103,7 +137,7 @@ def build(m):
         for a in range(4, NX - 4, 4):
             for c in range(4, NZ - 4, 4):
                 x, z = ox + (a + .5) * G, oz + (c + .5) * G
-                if hm[int(x + W / 2), int(z + D / 2)] > H + 0.5: continue  # không đặt trong đại sảnh
+                if hm[int(x + W / 2), int(z + D / 2)] > HN + 0.5: continue  # không đặt trong đại sảnh
                 d = np.hypot(x - start[0], z - start[1])
                 if (best is None or d > best[0]) and free(x, z, 1.4): best = (d, x, z)
         mon = (best[1], best[2])
@@ -145,10 +179,105 @@ def build(m):
         # tường chặn sau chỗ hở (Relay có khe cửa trên tường bao)
         bx, bz = gx(fx + o[0] * 0.8), gz(fy + o[1] * 0.8)
         add(bx - (0.5 if o[0] else 4), bz - (0.5 if o[1] else 4), bx + (0.5 if o[0] else 4), bz + (0.5 if o[1] else 4), 0, H)
+    # ---- bản 38: cửa ở đầu cầu thang dẫn vào một phòng mới (nằm trên trần các phòng dưới, cùng độ cao ban công)
+    tops = []  # (x, z, cao độ sàn ban công (đã nâng), hướng đi lên dx, dz)
+    def deck_h(x, z, dflt):
+        best = None
+        for d in L.get('decks', []):
+            if gx(d[0]) - 0.3 <= x <= gx(d[2]) + 0.3 and gz(d[1]) - 0.3 <= z <= gz(d[3]) + 0.3: best = d[4] if best is None else max(best, d[4])
+        return float(lift(best if best is not None else dflt, H))
+    for st in L.get('stairs', []):
+        x0, yf, wd, ln, dr, h = st; x, z = gx(x0 + wd / 2), gz(yf + dr * ln)
+        tops.append((x, z, deck_h(x, z + dr * 0.5, h), 0, int(np.sign(dr))))
+    for i, nd in enumerate(g.j['nodes'] if not L.get('stairs') else []):
+        if not nd.get('name', '').startswith('Stair') or 'mesh' not in nd: continue
+        Wm = g.world[i]; P = np.concatenate([g.acc(pr['attributes']['POSITION']) @ Wm[:3, :3].T + Wm[:3, 3] for pr in g.j['meshes'][nd['mesh']]['primitives']])
+        hi = P[P[:, 1] > P[:, 1].max() - 0.05].mean(0); lo = P[P[:, 1] < 0.05].mean(0); dv = hi - lo
+        ax = (int(np.sign(dv[0])), 0) if abs(dv[0]) > abs(dv[2]) else (0, int(np.sign(dv[2])))
+        tops.append((float(hi[0]), float(hi[2]), deck_h(hi[0] + ax[0] * 0.5, hi[2] + ax[1] * 0.5, 4.2), ax[0], ax[1]))
+    rooms = []
+    def hits(b, lo, hi):
+        return b[0] < hi[0] and b[2] > lo[0] and b[1] < hi[1] and b[3] > lo[1] and b[4] < hi[2] and b[5] > lo[2]
+    def sub(b, lo, hi):  # b trừ khối [lo, hi] -> các mảnh còn lại
+        out = []; b = list(b)
+        for ax in range(3):
+            i0, i1 = (0, 2) if ax == 0 else (1, 3) if ax == 1 else (4, 5)
+            if b[i0] < lo[ax]: p = list(b); p[i1] = lo[ax]; out.append(p); b[i0] = lo[ax]
+            if b[i1] > hi[ax]: p = list(b); p[i0] = hi[ax]; out.append(p); b[i1] = hi[ax]
+        return [p for p in out if p[2] - p[0] > 0.01 and p[3] - p[1] > 0.01 and p[5] - p[4] > 0.01]
+    for (tx, tz, hd, dx, dz) in tops:
+        A = 0 if dx else 1  # trục đi vào phòng: 0 = x, 1 = z
+        sg = dx if dx else dz
+        along = lambda b, s0: (b[0], b[2]) if A == 0 else (b[1], b[3])
+        wall = None
+        for k in range(160):
+            s0 = k * 0.05; px, pz = tx + dx * s0, tz + dz * s0
+            for bi, b in enumerate(boxes):
+                if b[0] <= px <= b[2] and b[1] <= pz <= b[3] and b[4] <= hd + 0.3 and b[5] >= hd + DOOR_H + 0.2: wall = b; break
+            if wall: break
+        if not wall: print('  cầu thang', (round(tx, 1), round(tz, 1)), 'không thấy tường sau ban công'); continue
+        a0, a1 = along(wall, 0)
+        if a1 - a0 > 0.8: print('  tường quá dày', a1 - a0); continue
+        far = a1 if sg > 0 else a0; near = a0 if sg > 0 else a1
+        c = tz if A == 0 else tx  # toạ độ ngang của cửa
+        l0, l1 = (wall[1], wall[3]) if A == 0 else (wall[0], wall[2])
+        done = False
+        for depth, width in ((9, 11), (8, 9), (6, 7)):
+            for shift in (0, 1.5, -1.5, 3, -3):
+                q0, q1 = c + shift - width / 2, c + shift + width / 2
+                q0, q1 = max(q0, l0 + 0.3), min(q1, l1 - 0.3)
+                if q1 - q0 < 5 or q0 > c - DOOR_W / 2 - 0.4 or q1 < c + DOOR_W / 2 + 0.4: continue
+                r0, r1 = (far, far + depth) if sg > 0 else (far - depth, far)
+                if A == 0: lo, hi = (r0 - 0.3, q0 - 0.3, hd - 0.35), (r1 + 0.3, q1 + 0.3, hd + ROOM_H + 0.35)
+                else: lo, hi = (q0 - 0.3, r0 - 0.3, hd - 0.35), (q1 + 0.3, r1 + 0.3, hd + ROOM_H + 0.35)
+                lo2, hi2 = list(lo), list(hi)
+                if sg > 0: lo2[A] = far + 0.02
+                else: hi2[A] = far - 0.02
+                if DEBUG: print('    thử', depth, width, shift, [[round(v, 2) for v in b] for b in boxes if hits(b, lo2, hi2)][:4])
+                if any(hits(b, lo2, hi2) and b[5] > hd - 0.2 for b in boxes) or lo[0] < -W / 2 + 1 or hi[0] > W / 2 - 1 or lo[1] < -D / 2 + 1 or hi[1] > D / 2 - 1: continue
+                # khoét cửa qua tường ban công
+                if A == 0: dlo, dhi = (min(near, far) - 0.05, c - DOOR_W / 2, hd - 0.05), (max(near, far) + 0.05, c + DOOR_W / 2, hd + DOOR_H)
+                else: dlo, dhi = (c - DOOR_W / 2, min(near, far) - 0.05, hd - 0.05), (c + DOOR_W / 2, max(near, far) + 0.05, hd + DOOR_H)
+                nb = []
+                for b in boxes: nb += sub(b, dlo, dhi) if hits(b, dlo, dhi) else [b]
+                boxes[:] = nb
+                # sàn, trần, 3 vách của phòng (toạ độ đã nâng)
+                def R(a0_, a1_, b0_, b1_, y0, y1):
+                    if A == 0: add(a0_, b0_, a1_, b1_, y0, y1, raw=True)
+                    else: add(b0_, a0_, b1_, a1_, y0, y1, raw=True)
+                R(r0, r1, q0, q1, hd - 0.3, hd); R(r0, r1, q0, q1, hd + ROOM_H, hd + ROOM_H + 0.3)
+                R(r0, r1, q0 - 0.25, q0, hd, hd + ROOM_H); R(r0, r1, q1, q1 + 0.25, hd, hd + ROOM_H)
+                back = r1 if sg > 0 else r0
+                R(back, back + 0.25, q0 - 0.25, q1 + 0.25, hd, hd + ROOM_H) if sg > 0 else R(back - 0.25, back, q0 - 0.25, q1 + 0.25, hd, hd + ROOM_H)
+                x0r, z0r, x1r, z1r = (r0, q0, r1, q1) if A == 0 else (q0, r0, q1, r1)
+                dcx, dcz = ((near + far) / 2, c) if A == 0 else (c, (near + far) / 2)
+                rooms.append([x0r, z0r, x1r, z1r, hd, ROOM_H, dcx, dcz, A, sg, abs(far - near)])
+                print('  phòng mới', [round(v, 2) for v in rooms[-1]])
+                done = True; break
+            if done: break
+        if not done: print('  cầu thang', (round(tx, 1), round(tz, 1)), 'không đủ chỗ dựng phòng')
+    # đồ dời được trong phòng mới: chép hình một ghế / hộp / thùng của map
+    tmpl = {}
+    for i, m in enumerate(movers):
+        if m[6] not in tmpl: tmpl[m[6]] = i
+    for m in movers: m.append(-1)
+    rng = np.random.default_rng(38)
+    for r in rooms:
+        x0r, z0r, x1r, z1r, hd = r[:5]
+        for k, (u, v) in zip((0, 0, 2, 3, 1, 0), ((0.2, 0.75), (0.32, 0.8), (0.75, 0.75), (0.8, 0.3), (0.2, 0.25), (0.55, 0.5))):
+            if k not in tmpl: continue
+            t = movers[tmpl[k]]; w, d = t[2] - t[0], t[3] - t[1]; x, z = x0r + 0.8 + (x1r - x0r - 1.6) * u, z0r + 0.8 + (z1r - z0r - 1.6) * v
+            movers.append([x - w / 2, z - d / 2, x + w / 2, z + d / 2, hd, hd + (t[5] - t[4]), k, tmpl[k]])
     add(-W / 2 - 3, -D / 2 - 3, W / 2 + 3, D / 2 + 3, -1, 0)  # sàn
     for (a, b, c, d) in [(-W / 2 - 3, -D / 2 - 3, -W / 2 - 0.3, D / 2 + 3), (W / 2 + 0.3, -D / 2 - 3, W / 2 + 3, D / 2 + 3), (-W / 2, -D / 2 - 3, W / 2, -D / 2 - 0.3), (-W / 2, D / 2 + 0.3, W / 2, D / 2 + 3)]:
-        add(a, b, c, d, 0, top + 0.5)  # tường bao ngoài (chặn rơi ra ngoài)
-    return dict(W=W, D=D, H=H, top=top, boxes=boxes, ceils=ceils, monkey=monkey, monster=[mon[0], 0.1, mon[1]], tasks=tasks, exits=exits)
+        add(a, b, c, d, 0, top + 0.5, raw=True)  # tường bao ngoài (chặn rơi ra ngoài)
+    if len(movers) > 110:  # nhiều quá thì giữ ngẫu nhiên 110 (thùng gỗ, đồ trong phòng mới và hình mẫu của chúng giữ hết)
+        must = {i for i, m in enumerate(movers) if m[6] == 2 or m[7] >= 0} | {m[7] for m in movers if m[7] >= 0}
+        rest = [i for i in range(len(movers)) if i not in must]
+        pick = set(np.random.default_rng(7).permutation(rest)[:max(0, 110 - len(must))].tolist()) | must
+        order = sorted(pick); remap = {o: n for n, o in enumerate(order)}
+        movers[:] = [movers[o][:7] + [remap.get(movers[o][7], -1) if movers[o][7] >= 0 else -1] for o in order]
+    return dict(W=W, D=D, H=HN, liftH=H, rooms=rooms, movers=movers, top=top, boxes=boxes, ceils=ceils, monkey=monkey, monster=[mon[0], 0.1, mon[1]], tasks=tasks, exits=exits)
 
 def arr(v, k=2): return 'new float[] { ' + ', '.join(f'{x:.{k}f}f' for x in v) + ' }'
 out = ['// Tự sinh bởi Tools/tao_map_moi/tao_map.py từ các gói map (Relay, Loop V2, Xmas V2, Noël, After Closing). Đừng sửa tay.',
@@ -156,12 +285,14 @@ out = ['// Tự sinh bởi Tools/tao_map_moi/tao_map.py từ các gói map (Rela
 models = os.path.join(PROJ, 'Assets', 'StreamingAssets', 'models')
 for m in MAPS:
     r = build(m); flat = lambda rows: [x for row in rows for x in row]
-    print(m['id'], 'hộp', len(r['boxes']), 'trần', len(r['ceils']), 'cao', r['top'], 'khỉ', len(r['monkey']), 'trạm', len(r['tasks']), 'lối ra', r['exits'])
+    print(m['id'], 'đồ dời được', len(r['movers']), 'phòng', len(r['rooms']), 'hộp', len(r['boxes']), 'trần', len(r['ceils']), 'cao', r['top'], 'khỉ', len(r['monkey']), 'trạm', len(r['tasks']), 'lối ra', r['exits'])
     out.append(f'            new Def {{ id = "{m["id"]}", name = "{m["name"]}", nameEn = "{m["en"]}", theme = "{m["theme"]}", W = {r["W"]:.1f}f, D = {r["D"]:.1f}f, ceil = {r["H"]:.2f}f, top = {r["top"]:.2f}f,')
     out.append(f'                boxes = {arr(flat(r["boxes"]))},')
     out.append(f'                ceils = {arr(flat(r["ceils"]), 1)},')
     out.append(f'                monkey = {arr(flat(r["monkey"]))}, monster = {arr(r["monster"])},')
-    out.append(f'                tasks = {arr(flat(r["tasks"]))}, exits = {arr(flat(r["exits"]))} }},')
+    out.append(f'                tasks = {arr(flat(r["tasks"]))}, exits = {arr(flat(r["exits"]))},')
+    out.append(f'                liftA = {LIFT_A:.2f}f, liftH = {r["liftH"]:.2f}f, liftD = {LIFT_D:.2f}f, rooms = {arr(flat(r["rooms"]))},')
+    out.append(f'                movers = {arr(flat(r["movers"]))} }},')
     shutil.copyfile(os.path.join(SRC, m['glb']), os.path.join(models, 'map-' + m['id'] + '.glb'))
 out += ['        };', '    }', '}', '']
 open(os.path.join(PROJ, 'Assets', 'TheDeadlyMonkey', 'Core', 'MapData.cs'), 'w', encoding='utf-8').write('\n'.join(out))

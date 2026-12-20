@@ -73,6 +73,9 @@ namespace TDM.Client
                     var cr = G.NearCrate(p, 1.45f);
                     if (cr != null && cr.st == 0 && !G.CrateOnTop(cr) && !G.SomeoneOn(cr)) { use26 = "crate"; use = true; pr = Tap("bê thùng gỗ (kê trèo, chặn cửa, ném choáng quái)", "lift the crate (stack, block doors, stun the monster)"); }
                 }
+                // bản 38: đồ dời được (ghế, thùng rác, hộp...)
+                if (pr == "" && p.mover >= 0) { use26 = "crate"; use = true; pr = tch ? L("Đang cầm đồ: Dùng để đặt xuống, Đánh để ném", "Holding an object: Use to put it down, Attack to throw") : L("Đang cầm đồ: E để đặt xuống, chuột trái để ném", "Holding an object: E to put it down, left click to throw"); }
+                else if (pr == "" && p.ground && p.gun == null && p.holding == null && p.crate < 0 && G.NearMover(p, 1.25f) != null) { use26 = "crate"; use = true; pr = Tap("nhặt đồ lên (ném trúng quái thì quái choáng)", "pick it up (hit the monster to stun it)"); }
                 if (pr == "" && G.InHaze(p.pos)) pr = L("Đang núp trong khói: quái khó thấy bạn", "Hiding in smoke: the monster can barely see you");
                 if (pr == "" && p.wetT > 0 && p.slipK > 0.2f) pr = L("Sàn ướt trơn: khó dừng lại, mùi của bạn bị nước cuốn đi", "Wet floor: hard to stop, and the water washes your scent away");
             }

@@ -22,6 +22,17 @@ namespace TDM.Core
             }
             return sb.Append(']').ToString();
         }
+        // bản 38: đồ dời được đã rời chỗ cũ [id, trạng thái, người cầm, x, y, z, hướng, đổ (0/1), hướng đổ]; đồ không có tên là đang ở chỗ cũ
+        public static string Movers(Game G)
+        {
+            var sb = new StringBuilder(64); sb.Append('['); bool first = true;
+            foreach (var m in G.movers)
+            {
+                if (m.AtHome) continue; if (!first) sb.Append(','); first = false;
+                sb.Append('[').Append(m.id).Append(',').Append(m.st).Append(',').Append(m.by).Append(','); N(sb, m.p.x); sb.Append(','); N(sb, m.p.y); sb.Append(','); N(sb, m.p.z); sb.Append(','); N(sb, m.yaw); sb.Append(',').Append(m.fallen ? 1 : 0).Append(','); N(sb, m.tipYaw); sb.Append(']');
+            }
+            return sb.Append(']').ToString();
+        }
         // vệt mùi gần quái [x, z, tuổi] (tối đa 90 điểm trong 45 m)
         public static string Scents(Game G, V3 at, bool all = false)
         {

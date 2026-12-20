@@ -181,7 +181,7 @@ namespace TDM.Core
                 foreach (var p in Spread(nav, mReach, Tuning.Breakers, 22, k => monkeyReach[k] != 0 && nav.Y[k] < 0.5f)) tasks.Add(new TaskStation { p = p });
             }
             Init11(nav, monkeyReach);
-            Init26(nav, monkeyReach); Init27(nav, monkeyReach);
+            Init26(nav, monkeyReach); Init27(nav, monkeyReach); Init38();
             foreach (var c in chars) { int k = nav.Nearest(c.pos.WithY(c.pos.y + 0.5f), 6); if (k >= 0) c.pos.y = MathF.Max(c.pos.y, nav.Y[k] + 0.02f); }
             var md = Catalog.Mode(mode);
             Feed(md.name + ": " + md.desc, "sys");
@@ -254,7 +254,7 @@ namespace TDM.Core
                 if (!c.alive || c.escaped || c.thrown || c.hideIn >= 0) continue;
                 if (c.bot) { if (c.monster) AiHunter(c, dt); else AiMonkey(c, dt); }
             }
-            Step11(dt); Step14(dt); Step15(dt); Step26(dt); Step27(dt);
+            Step11(dt); Step14(dt); Step15(dt); Step26(dt); Step38(dt); Step27(dt);
             foreach (var c in chars)
             {
                 if (!c.alive || c.escaped) continue;
@@ -302,7 +302,7 @@ namespace TDM.Core
             Grabs();
             HoldKills(dt);
             TickBodies(dt);
-            TickCrates(dt); Post26(dt); Post27(dt);
+            TickCrates(dt); TickMovers(dt); Post26(dt); Post27(dt);
             Flights(dt);
             Items(dt);
             Post11();

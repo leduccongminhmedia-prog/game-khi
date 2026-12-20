@@ -33,7 +33,7 @@ public class Room
     public Game G; public Dictionary<long, Char> byUid = new();
     class InBox { public V3 lastPos; public bool hasPos; public int burst; public float burstT; public Proto.NetIn cur = Proto.SanitizeInput(null); public Inp one = new(); public bool any; public int mash; public float mashT; public float actT, yaw; public bool warned; }
     readonly Dictionary<long, InBox> inputs = new(); readonly Dictionary<long, string> role0 = new();
-    readonly Dictionary<int, float> seen = new(); readonly Dictionary<long, (string coins, string picks, string bods, string crates, string sn, float snT)> last = new();
+    readonly Dictionary<int, float> seen = new(); readonly Dictionary<long, string> lastMv = new(); /* bản 38: đồ dời được gửi lần trước */ readonly Dictionary<long, (string coins, string picks, string bods, string crates, string sn, float snT)> last = new();
     public ReplayRec rec; // bản 26: ghi ván để phát lại
     readonly List<Ev> pendingEv = new(); readonly HashSet<long> afk = new();
     float endT, acc; int snapK; bool rewarded;
@@ -142,7 +142,7 @@ public class Room
         int players = duel ? 2 : Math.Min(12, Math.Max(PLAYERS, humans.Count + mons));
         var g = new Game(world, new GameOpts { mode = mode, diff = diff, players = players, humans = humans, monsterIdx = mi, monsterIdx2 = mi2, monsters = mons, time = duel ? 180 : priv ? rTime : 0, lowGore = Hub.Region.lowGore, events = !duel, duel = duel, traitor = !duel && priv && rTraitor && mode != "nhiem", challenge = duel ? null : chal });
         rec = new ReplayRec(g);
-        byUid.Clear(); inputs.Clear(); role0.Clear(); afk.Clear(); seen.Clear(); last.Clear(); pendingEv.Clear();
+        byUid.Clear(); inputs.Clear(); role0.Clear(); afk.Clear(); seen.Clear(); last.Clear(); lastMv.Clear(); pendingEv.Clear();
         foreach (var c in g.chars) if (c.uid != null && long.TryParse(c.uid, out long id)) { byUid[id] = c; role0[id] = c.Kind; inputs[id] = new InBox(); }
         G = g; state = "play"; count = -1; acc = 0; snapK = 0; endT = 0; rewarded = false;
         foreach (var m in ms) m.vote = null;
@@ -161,7 +161,7 @@ public class Room
             ["door"] = me != null && me.monster ? G.door : -1,
             ["lk"] = G.lockers.Select(l => (object)new object[] { Proto.R3(l.p.x), Proto.R3(l.p.y), Proto.R3(l.p.z), Proto.R3(l.yaw) }).ToList(), ["sc"] = G.startCubs,
         }.Also(o => Proto26.Init(o, G)));
-        last.Remove(m.user.id);
+        last.Remove(m.user.id); lastMv.Remove(m.user.id);
     }
     void TakeBack(long uid, Conn conn)
     {
@@ -353,6 +353,7 @@ public class Room
         var bins = new StringBuilder("["); for (int i = 0; i < G.bins.Count; i++) { if (i > 0) bins.Append(','); Json.Num(bins, MathF.Round(G.bins[i].pulse * 100) / 100); }
         bins.Append(']');
         var crates = G.crates.Count > 0 ? Proto26.Crates(G) : null;
+        var movers = G.movers.Count > 0 ? Proto26.Movers(G) : null; // bản 38
         var sb = new StringBuilder(2048);
         foreach (var m in members.Values)
         {
@@ -377,6 +378,7 @@ public class Room
             if (L.bods != bods) { sb.Append(",\"bd\":").Append(bods); L.bods = bods; }
             // bản 26: thùng gỗ (gửi khi đổi), vệt mùi cho quái (nửa giây một lần), các trạng thái nhỏ khác
             if (L.crates != crates) { sb.Append(",\"cr\":").Append(crates); L.crates = crates; }
+            if (movers != null && (!lastMv.TryGetValue(m.user.id, out var lm) || lm != movers)) { sb.Append(",\"mv\":").Append(movers); lastMv[m.user.id] = movers; }
             if (v.monster && G.t - L.snT > 0.5f) { L.snT = G.t; var sn = Proto26.Scents(G, v.pos); if (sn != L.sn) { sb.Append(",\"sn\":").Append(sn); L.sn = sn; } }
             Proto26.WriteG(sb, G, v, false);
             last[m.user.id] = L;

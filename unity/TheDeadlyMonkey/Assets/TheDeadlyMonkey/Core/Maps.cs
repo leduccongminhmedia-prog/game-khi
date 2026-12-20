@@ -12,7 +12,17 @@ namespace TDM.Core
             public float W, D, ceil, top;
             // boxes, ceils: x0, z0, x1, z1, y0, y1; monkey, monster, tasks: x, y, z; exits: x, z, hướng ra x, hướng ra z, bề rộng
             public float[] boxes, ceils, monkey, monster, tasks, exits;
+            // bản 38: nâng trần (mô hình nhìn kéo theo cùng hàm), phòng mới ở đầu cầu thang
+            // rooms: x0, z0, x1, z1, sàn, cao, tâm cửa x, tâm cửa z, trục (0 đi vào theo x, 1 theo z), chiều (+1/-1), dày tường
+            // movers: x0, z0, x1, z1, y0, y1, loại (0 ghế, 1 thùng rác, 2 thùng gỗ, 3 hộp / bình, 4 đồ cao), mẫu hình (-1: hình nằm sẵn trong map)
+            public float liftA, liftH, liftD; public float[] rooms = new float[0], movers = new float[0];
+            public float Lift(float y)
+            {
+                if (liftD <= 0 || y <= liftA) return y;
+                return y <= liftH ? liftA + (y - liftA) * (liftH + liftD - liftA) / (liftH - liftA) : y + liftD;
+            }
         }
+        public const int ROOM = 11, MOVER = 8;
         public static string Default => All[0].id;
         public const string Duel = "vault"; // đấu tay đôi: map nhỏ
         public static Def Find(string id) { foreach (var d in All) if (d.id == id) return d; return null; }
@@ -44,6 +54,16 @@ namespace TDM.Core
                 var o = new V3(d.exits[i + 2], 0, d.exits[i + 3]);
                 S.markers.exit.Add(new ExitMarker { p = new V3(d.exits[i], 0, d.exits[i + 1]), outDir = o, w = d.exits[i + 4] });
                 S.deco.Add(new Deco { type = "exitLight", p = new V3(d.exits[i], d.ceil - 0.05f, d.exits[i + 1]), q = new V3(0, 0, MathF.Abs(o.x) > 0.5f ? 1 : 0) });
+            }
+            for (int i = 0; i + ROOM - 1 < d.rooms.Length; i += ROOM)
+            {
+                var r = d.rooms; S.rooms.Add(new Box(new V3(r[i], r[i + 4], r[i + 1]), new V3(r[i + 2], r[i + 4] + r[i + 5], r[i + 3])));
+                var tan = r[i + 8] < 0.5f ? new V3(0, 0, 1) : new V3(1, 0, 0);
+                S.markers.doors.Add(new DoorMarker { p = new V3(r[i + 6], r[i + 4], r[i + 7]), tan = tan, w = 1.8f, h = 2.6f });
+            }
+            for (int i = 0; i + MOVER - 1 < d.movers.Length; i += MOVER)
+            {
+                var m = d.movers; S.movers.Add(new MoverDef { lo = new V3(m[i], m[i + 4], m[i + 1]), hi = new V3(m[i + 2], m[i + 5], m[i + 3]), kind = (int)m[i + 6], src = (int)m[i + 7] });
             }
             float hx = d.W / 2 + 3, hz = d.D / 2 + 3;
             S.play = new Box(new V3(-hx, -1, -hz), new V3(hx, d.top + 1, hz));

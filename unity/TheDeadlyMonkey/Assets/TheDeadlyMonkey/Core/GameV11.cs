@@ -111,7 +111,7 @@ namespace TDM.Core
                     if (c.inp.item && c.item != 0) UseItem(c);
                     if (c.inp.ping && c.pingCd <= 0) Ping(c);
                     // bản 14: cạnh tủ thì trốn tủ, không thì đóng / mở cửa sập
-                    if (edge && c.holding == null && !c.climbing && (c.crate >= 0 || !NearPickup(c)) && !Use27(c) && !Use26(c)) { if (NearLocker(c, Tuning.LockerReach, true) >= 0 || !UseDoor(c)) TryHide(c); } // bản 26: Use26 = thùng gỗ, thẻ thang máy
+                    if (edge && c.holding == null && !c.climbing && (c.crate >= 0 || c.mover >= 0 || !NearPickup(c)) && !Use27(c) && !Use26(c)) { if (NearLocker(c, Tuning.LockerReach, true) >= 0 || !UseDoor(c)) TryHide(c); } // bản 26: Use26 = thùng gỗ, thẻ thang máy
                 }
                 else
                 {

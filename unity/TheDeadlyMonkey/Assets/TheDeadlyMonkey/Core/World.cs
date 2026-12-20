@@ -33,6 +33,7 @@ namespace TDM.Core
         public float x, y, z, w, h, d; public string mat; public string top; public bool noTop; public bool fallback;
     }
     public class Deco { public string type; public V3 p, q; }
+    public class MoverDef { public V3 lo, hi; public int kind, src; } // bản 38: khối gốc của đồ dời được (toạ độ game)
 
     public class MapSource
     {
@@ -48,6 +49,13 @@ namespace TDM.Core
         public string id = "";
         // bản 36: độ cao trần theo ô 1 m (đại sảnh cao hơn trần thường); ô ngoài lưới dùng ceil
         public float[] roof; public float roofX, roofZ; public int roofW, roofD;
+        // bản 38: phòng mới ở đầu cầu thang (nằm trên trần phòng dưới) và đồ dời được của map
+        public List<Box> rooms = new List<Box>(); public List<MoverDef> movers = new List<MoverDef>();
+        public float CeilAt(float x, float y, float z)
+        {
+            foreach (var r in rooms) if (x >= r.min.x && x <= r.max.x && z >= r.min.z && z <= r.max.z && y >= r.min.y - 0.8f) return r.max.y;
+            return CeilAt(x, z);
+        }
         public float CeilAt(float x, float z)
         {
             if (roof == null) return ceil > 0 ? ceil : 1e4f;
