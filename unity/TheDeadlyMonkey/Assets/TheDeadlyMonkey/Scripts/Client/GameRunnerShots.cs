@@ -26,6 +26,32 @@ namespace TDM.Client
             yield return new WaitForSecondsRealtime(0.6f);
             yield return Grab(name);
         }
+        // bản 39b: chụp riêng từ một vị trí máy quay tự đặt (không qua CamRig, không có giao diện): cận cảnh tay cầm vũ khí
+        IEnumerator GrabFrom(string name, Vector3 pos, Vector3 at, float fov)
+        {
+            yield return new WaitForEndOfFrame();
+            var t = camera.transform; Vector3 p0 = t.position; Quaternion r0 = t.rotation; float f0 = camera.fieldOfView; var tt = camera.targetTexture; float n0 = camera.nearClipPlane;
+            var rt = new RenderTexture(1280, 960, 24); t.position = pos; t.LookAt(at); camera.fieldOfView = fov; camera.nearClipPlane = 0.05f; camera.targetTexture = rt; camera.Render();
+            var prev = RenderTexture.active; RenderTexture.active = rt; var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0); tex.Apply(false);
+            RenderTexture.active = prev; camera.targetTexture = tt; t.position = p0; t.rotation = r0; camera.fieldOfView = f0; camera.nearClipPlane = n0; rt.Release(); Destroy(rt);
+            Directory.CreateDirectory(shotDir); File.WriteAllBytes(Path.Combine(shotDir, name + ".png"), tex.EncodeToPNG()); Destroy(tex);
+        }
+        // ghi vị trí máy quay, khung bao mô hình (toạ độ màn hình 0..1) để tìm vì sao mất chân
+        void DumpView(string file, CharView v, string label)
+        {
+            var sb = new System.Text.StringBuilder(); var ct = camera.transform;
+            sb.AppendLine($"{label}: cam {ct.position} fwd {ct.forward} fov {camera.fieldOfView:0.0} near {camera.nearClipPlane:0.00} rect {camera.rect}");
+            if (v != null && v.root)
+            {
+                sb.AppendLine($"  root {v.root.transform.position} active {v.root.activeInHierarchy} scale {v.root.transform.lossyScale}");
+                foreach (var r in v.root.GetComponentsInChildren<Renderer>(true))
+                {
+                    var b = r.bounds; var lo = camera.WorldToViewportPoint(b.min); var hi = camera.WorldToViewportPoint(b.max);
+                    sb.AppendLine($"  {r.name} on {r.enabled && r.gameObject.activeInHierarchy} bounds y {b.min.y:0.00}..{b.max.y:0.00} center {b.center} vp y {lo.y:0.00}..{hi.y:0.00} mats {r.sharedMaterials.Length}");
+                }
+            }
+            File.AppendAllText(Path.Combine(shotDir, file), sb.ToString());
+        }
         // chụp màn hình bằng ReadPixels (không cần module ScreenCapture)
         IEnumerator Grab(string name)
         {
@@ -46,6 +72,8 @@ namespace TDM.Client
             ui.Show("shop"); yield return Shot("05_tu_do_khi");
             ui.ShotShopTab("vk"); yield return new WaitForSecondsRealtime(2.5f); yield return Shot("06_tu_do_vu_khi"); // bản 39b: chờ máy quay lướt xong sang quái
             ui.ShotShopTab("quai"); yield return new WaitForSecondsRealtime(2.5f); yield return Shot("06b_tu_do_quai");
+            DumpView("tu_do.txt", show.mon, "06b quai"); DumpUi("06b_tu_do_quai_ui.txt");
+            { var mp = Cv.P(show.mc.pos); yield return GrabFrom("06c_tu_do_quai_toan_than", mp + new Vector3(0, 1.4f, 0) + new Vector3(camera.transform.forward.x, 0, camera.transform.forward.z).normalized * -6.5f, mp + new Vector3(0, 1.2f, 0), 50); }
             ui.Show("settings"); yield return Shot("07_cai_dat");
             ui.from = "menu"; ui.Show("help"); yield return Shot("08_cach_choi");
             ui.Show("topup"); yield return Shot("09_nap_chuoi");
@@ -133,9 +161,12 @@ namespace TDM.Client
             if (p.monster)
             {
                 float d0 = cam.dist, p0 = cam.pitch, y0 = p.yaw; Controls.stick = Vector2.zero;
-                // giữ hướng quái cố định mỗi khung (bình thường quái quay theo máy quay), máy quay đứng chéo phía trước bên phải
-                for (float t = 0; t < 1.2f; t += Time.unscaledDeltaTime) { p.yaw = p.pyaw = y0; p.inp.face = p.inp.lookYaw = y0; cam.dist = 2.2f; cam.pitch = -0.1f; cam.yaw = y0 + Mathf.PI * 0.8f; yield return null; }
-                p.yaw = p.pyaw = y0; yield return Grab(tag + "j_vu_khi_tay");
+                yield return new WaitForSecondsRealtime(1.0f);
+                var b = Cv.P(p.pos); var fw = Cv.P(new V3(Mathf.Sin(p.yaw), 0, Mathf.Cos(p.yaw))); var rt = Vector3.Cross(Vector3.up, fw).normalized; var at = b + Vector3.up * 1.2f;
+                yield return GrabFrom(tag + "j_vu_khi_tay_a", at + fw * 2.6f + rt * 1.3f + Vector3.up * 0.4f, at, 55);
+                yield return GrabFrom(tag + "j_vu_khi_tay_b", at + fw * 2.6f - rt * 1.3f + Vector3.up * 0.4f, at, 55);
+                yield return GrabFrom(tag + "j_vu_khi_tay_c", at - fw * 0.2f + rt * 2.8f + Vector3.up * 0.2f, at, 55);
+                if (G.player != null) DumpView("tu_do.txt", null, tag + "j");
                 cam.dist = d0; cam.pitch = p0; cam.yaw = y0;
             }
         }
