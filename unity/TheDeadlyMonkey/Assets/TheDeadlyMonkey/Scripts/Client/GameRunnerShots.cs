@@ -163,9 +163,16 @@ namespace TDM.Client
                 float d0 = cam.dist, p0 = cam.pitch, y0 = p.yaw; Controls.stick = Vector2.zero;
                 yield return new WaitForSecondsRealtime(1.0f);
                 var b = Cv.P(p.pos); var fw = Cv.P(new V3(Mathf.Sin(p.yaw), 0, Mathf.Cos(p.yaw))); var rt = Vector3.Cross(Vector3.up, fw).normalized; var at = b + Vector3.up * 1.2f;
-                yield return GrabFrom(tag + "j_vu_khi_tay_a", at + fw * 2.6f + rt * 1.3f + Vector3.up * 0.4f, at, 55);
-                yield return GrabFrom(tag + "j_vu_khi_tay_b", at + fw * 2.6f - rt * 1.3f + Vector3.up * 0.4f, at, 55);
-                yield return GrabFrom(tag + "j_vu_khi_tay_c", at - fw * 0.2f + rt * 2.8f + Vector3.up * 0.2f, at, 55);
+                // thử 4 vũ khí: cưa đĩa, dao phay (có xương), rìu, búa (tĩnh)
+                string w0 = p.weap;
+                foreach (var wn in new[] { "saw", "cleaver", "axe", "hammer" })
+                {
+                    p.weap = Catalog.WJoin(wn, "talons"); SwapView(p); yield return new WaitForSecondsRealtime(0.7f);
+                    p.yaw = p.pyaw = y0; b = Cv.P(p.pos); at = b + Vector3.up * 1.2f;
+                    yield return GrabFrom(tag + "j_" + wn + "_a", at + fw * 2.6f + rt * 1.3f + Vector3.up * 0.4f, at, 55);
+                    yield return GrabFrom(tag + "j_" + wn + "_b", at + fw * 2.6f - rt * 1.3f + Vector3.up * 0.4f, at, 55);
+                }
+                p.weap = w0; SwapView(p);
                 if (G.player != null) DumpView("tu_do.txt", null, tag + "j");
                 cam.dist = d0; cam.pitch = p0; cam.yaw = y0;
             }

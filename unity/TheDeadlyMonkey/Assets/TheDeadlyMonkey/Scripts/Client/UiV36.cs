@@ -50,8 +50,7 @@ namespace TDM.Client
             var mf = offMapBg.gameObject.AddComponent<AspectRatioFitter>(); mf.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; mf.aspectRatio = 16f / 9f; offMapBg.gameObject.AddComponent<SlowZoom>();
             var md = Img(s, new Color(KBg.r, KBg.g, KBg.b, 0.42f), null, "mapDim"); Fill(md.rectTransform, -700, -700, -700, -700); md.raycastTarget = false;
             var ml = Img(s, new Color(KBg.r, KBg.g, KBg.b, 0.45f), FadeR, "mapDimL"); var mlr = ml.rectTransform; mlr.anchorMin = Vector2.zero; mlr.anchorMax = new Vector2(0.55f, 1); mlr.offsetMin = new Vector2(-700, -700); mlr.offsetMax = new Vector2(0, 700); ml.raycastTarget = false;
-            var gr = UiArt.Get("offline/grain.png");
-            if (gr) { var g = Img(s, new Color(1, 1, 1, 0.06f), gr, "grain"); g.type = Image.Type.Tiled; Fill(g.rectTransform, -700, -700, -700, -700); g.raycastTarget = false; }
+            // bản 39b: bỏ lớp hạt nhiễu (bạn muốn thay nền đen hạt bằng ảnh map; lớp hạt phủ lên ảnh trông như ảnh vỡ ô vuông)
 
             // ---- phải: ảnh vai (cao hết màn, rộng theo tỉ lệ 4:5), tên vai, mô tả, nút BẮT ĐẦU
             offHero = Img(s, Color.white, UiArt.Get("offline/hunter.jpg"), "hero"); var hr = offHero.rectTransform;
