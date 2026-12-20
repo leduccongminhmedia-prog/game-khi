@@ -25,7 +25,7 @@ namespace TDM.Client
             int fs = Mathf.Clamp(Mathf.RoundToInt(h * 0.4f), 18, 26);
             var t = Txt(bg.transform, "", fs, Theme.Ink, TextAnchor.MiddleLeft, false, "text", false); Fill(t.rectTransform, 14, 4, 14, 4); t.supportRichText = false; t.horizontalOverflow = HorizontalWrapMode.Overflow;
             var phT = Txt(bg.transform, ph, fs, new Color(1, 1, 1, 0.34f), TextAnchor.MiddleLeft, false, "ph"); Fill(phT.rectTransform, 14, 4, 14, 4); phT.fontStyle = FontStyle.Italic;
-            var f = bg.gameObject.AddComponent<InputField>(); f.textComponent = t; f.placeholder = phT; f.targetGraphic = bg; f.characterLimit = max;
+            var f = bg.gameObject.AddComponent<SafeInputField>(); // bản 40: không lỗi khi Backspace lúc con trỏ vượt quá chữ f.textComponent = t; f.placeholder = phT; f.targetGraphic = bg; f.characterLimit = max;
             if (pass) { f.contentType = InputField.ContentType.Password; f.asteriskChar = '•'; }
             return f;
         }
@@ -243,113 +243,8 @@ namespace TDM.Client
         public void LeaveRoomNow() { if (room == null) return; room = null; chatLog.Clear(); Net.Req("room.leave", null, null); }
 
         // ---------------- phòng chờ online
-        Text rCode, rState, rMsg; RectTransform rPlayers, rModes, rRules, rRulesBox, rChat, rQuick, rInv; InputField roomPass; readonly List<(Button b, string k, object v)> rRuleBtn = new List<(Button, string, object)>(); InputField rChatIn; Button rStart; readonly Dictionary<string, Button> rModeBtn = new Dictionary<string, Button>();
-        void BuildRoom()
-        {
-            var s = Scr("room", true, 1820, 960);
-            var left = Panel(s, "left"); At(left.rectTransform, 0.5f, 0.5f, 520, 940, -640, 0); VList(left, 8, 22);
-            var cRow = Row(left.transform, 46);
-            rCode = Txt(cRow, "", 30, Theme.Gold, TextAnchor.MiddleLeft, true, "code", false); LE(rCode, -1, 42, 1);
-            Btn(cRow, "Sao chép mã", () => { string c = room != null ? Json.S(room.GetValueOrDefault("code")) : null; if (c == null) return; GUIUtility.systemCopyBuffer = c; Msg(rMsg, L("Đã chép mã " + c + ". Gửi cho bạn để vào cùng phòng.", "Copied code " + c + ". Send it to a friend to join.")); }, "sec", 17, 170, 42, false);
-            rState = Note(left.transform, "", 18, null, 28);
-            var pv = New("pv", left.transform); LE(pv, -1, -1, -1, 1);
-            rPlayers = Scroll(pv, out _); Fill((RectTransform)rPlayers.parent); VList(rPlayers, 4); Fit(rPlayers);
-
-            var mid = Panel(s, "mid"); At(mid.rectTransform, 0.5f, 0.5f, 700, 940, -10, 0); VList(mid, 12, 24);
-            H2(mid.transform, I18n.En ? "Vote for the mode" : "Bỏ phiếu chọn chế độ", 30);
-            rModes = New("modes", mid.transform); VList(rModes, 8); LE(rModes, -1, 260);
-            foreach (var m in Catalog.Modes)
-            {
-                string id = m.id;
-                var b = Btn(rModes, "", () => Net.Req("room.vote", new JObj { ["mode"] = id }, null, e => Msg(rMsg, e, true)), "opt", 22, -1, 80, false);
-                var lab = Label(b); lab.alignment = TextAnchor.MiddleLeft; lab.rectTransform.offsetMin = new Vector2(120, 4);
-                var ic = ModeIcon(id); if (ic) { var im = Img(b.transform, Color.white, ic, "ic"); im.preserveAspect = true; At(im.rectTransform, 0, 0.5f, 90, 90, 14, 0); }
-                rModeBtn[id] = b;
-            }
-            // bản 14: luật của chủ phòng riêng
-            rRulesBox = New("rulesbox", mid.transform); LE(rRulesBox, -1, 214); rRules = Scroll(rRulesBox, out _); Fill((RectTransform)rRules.parent); VList(rRules, 6); Fit(rRules); rRuleBtn.Clear(); // bản 26: luật nhiều hơn nên cuộn được
-            void RuleRow(string vi, string en, string key, (string vi, string en, object v)[] opts)
-            {
-                var row = Row(rRules, 46, 6); var lb = Txt(row, L(vi, en), 19, Theme.Mut, TextAnchor.MiddleLeft, true, "l", false); LE(lb, 120, 40);
-                foreach (var o in opts) { var ov = o.v; var b = Btn(row, L(o.vi, o.en), () => SetRule(key, ov), "opt", 18, 118, 44, false); rRuleBtn.Add((b, key, ov)); }
-            }
-            RuleRow("Thời gian", "Time", "time", new (string, string, object)[] { ("Mặc định", "Default", 0), ("3 phút", "3 min", 180), ("5 phút", "5 min", 300), ("7 phút", "7 min", 420) });
-            { var mo = new List<(string, string, object)> { ("Ngẫu nhiên", "Random", "") }; foreach (var d in MapData.All) mo.Add((d.name, d.nameEn, d.id)); RuleRow("Bản đồ", "Map", "map", mo.ToArray()); } // bản 36
-            RuleRow("Số quái", "Monsters", "monsters", new (string, string, object)[] { ("1 quái", "1", 1), ("2 quái", "2", 2) });
-            RuleRow("Phản bội", "Traitor", "traitor", new (string, string, object)[] { ("Tắt", "Off", 0), ("Có 1 khỉ phản bội", "1 traitor cub", 1) });
-            var pr = Row(rRules, 46, 6); var pl0 = Txt(pr, L("Mật khẩu", "Password"), 17, Theme.Mut, TextAnchor.MiddleLeft, true, "l", false); LE(pl0, 120, 40);
-            roomPass = Field(pr, L("để trống = không khoá", "empty = open"), 300, 44, false, 12);
-            Btn(pr, L("Đặt", "Set"), () => SetRule("pass", roomPass.text.Trim()), "sec", 16, 110, 42, false);
-            Txt(mid.transform, "Người chơi trong phòng", 1, Color.clear); // giữ chỗ dịch
-            RoleRowRoom(mid.transform); // bản 16: chọn vai (để chơi thử)
-            rInv = New("inv", mid.transform); HList(rInv, 8, 0, TextAnchor.MiddleLeft); LE(rInv, -1, 48);
-            rMsg = Note(mid.transform, "", 18, null, 30);
-            var br = Row(mid.transform, 60);
-            Btn(br, "Rời phòng", () => { LeaveRoomNow(); OpenHub(); }, "sec", 20, 220, 56);
-            var sp = New("sp", br); LE(sp, -1, -1, 1);
-            rStart = Btn(br, "Bắt đầu", () => Net.Req("room.start", null, null, e => Msg(rMsg, e, true)), "main", 22, 240, 56);
-
-            var right = Panel(s, "right"); At(right.rectTransform, 0.5f, 0.5f, 520, 940, 630, 0); VList(right, 8, 20);
-            H2(right.transform, "Chat", 28);
-            var cv = New("cv", right.transform); LE(cv, -1, -1, -1, 1);
-            rChat = Scroll(cv, out _); Fill((RectTransform)rChat.parent); VList(rChat, 2); Fit(rChat);
-            rQuick = New("quick", right.transform); var gl = rQuick.gameObject.AddComponent<GridLayoutGroup>(); gl.cellSize = new Vector2(152, 40); gl.spacing = new Vector2(6, 6); LE(rQuick, -1, 230);
-            for (int i = 0; i < Proto.QUICK.Length; i++) { int k = i; Btn(rQuick, Proto.QUICK[i], () => SendQuick(k), "sec", 15, -1, 40); }
-            var ci = Row(right.transform, 48);
-            rChatIn = Field(ci, I18n.En ? "Type a message…" : "Nhập tin nhắn…", 340, 46, false, 200);
-            rChatIn.onEndEdit.AddListener(_ => { if (Platform.Touch || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) { SendChatText(rChatIn); rChatIn.ActivateInputField(); } });
-            Btn(ci, "Gửi", () => SendChatText(rChatIn), "main", 18, 100, 46);
-        }
+        // bản 40: màn Phòng chờ dựng lại ở UiV40.cs (BuildRoom, RenderRoom, RenderChat)
         public void ShowRoom() { Show("room"); PaintRole(); }
-        public void RenderRoom()
-        {
-            if (!rCode || room == null) return;
-            string code = Json.S(room.GetValueOrDefault("code")); bool priv = Json.B(room.GetValueOrDefault("priv")); long host = (long)Json.Num(room.GetValueOrDefault("host"));
-            string st = Json.S(room.GetValueOrDefault("state")); var cnt = room.GetValueOrDefault("count");
-            rCode.text = (I18n.En ? "Room " : "Phòng ") + code + (priv ? (I18n.En ? " · private" : " · riêng") : "") + (Json.B(room.GetValueOrDefault("locked")) ? (I18n.En ? " · locked" : " · có khoá") : "") + (Json.S(room.GetValueOrDefault("chal")) is string chal ? " · " + L("Thử thách: ", "Challenge: ") + Game.ChallengeName(chal, I18n.En) : "");
-            // bản 14: luật phòng riêng (chủ phòng đổi, người khác chỉ xem)
-            Show(rRules, priv); Show(rRulesBox, priv);
-            if (priv && room.GetValueOrDefault("rules") is JObj ru)
-                foreach (var (b, k, v) in rRuleBtn)
-                {
-                    object cur = ru.GetValueOrDefault(k); bool isOn = v is string sv ? (Json.S(cur) ?? "") == sv : k == "traitor" ? Json.B(cur) == ((int)v != 0) : Json.I(cur) == (int)v;
-                    SetOn(b, isOn); b.interactable = host == Net.MyId && st == "lobby";
-                }
-            if (roomPass) roomPass.transform.parent.gameObject.SetActive(priv && host == Net.MyId);
-            var pl = Json.A(room.GetValueOrDefault("players")) ?? new List<object>();
-            rState.text = st == "playing" ? T("Ván đang chơi") : Json.IsNum(cnt) ? (I18n.En ? "Starting in " : "Bắt đầu sau ") + Json.I(cnt) + "s · " + pl.Count + "/" + Proto.ROOM_MAX
-                : (host == Net.MyId ? T("Bấm Bắt đầu khi đủ người") : T("Đợi chủ phòng bắt đầu")) + " · " + pl.Count + "/" + Proto.ROOM_MAX;
-            Show(rStart, priv && host == Net.MyId && st == "lobby");
-            // bản 14: phòng công khai luôn chơi chế độ chính Sống sót; phòng riêng thì chủ phòng chọn chế độ
-            Show(rModes, priv); foreach (var kv in rModeBtn) kv.Value.interactable = host == Net.MyId;
-            var votes = new Dictionary<string, int>(); string myVote = null;
-            Clear(rPlayers);
-            foreach (var o in pl)
-            {
-                var p = o as JObj; if (p == null) continue; long id = Id(p); string name = Json.S(p.GetValueOrDefault("name")), v = Json.S(p.GetValueOrDefault("vote"));
-                if (v != null) { votes.TryGetValue(v, out int n); votes[v] = n + 1; } if (id == Net.MyId) myVote = v;
-                var r = Img(rPlayers, id == Net.MyId ? new Color(0.7f, 0.08f, 0.1f, 0.3f) : Theme.Card2, RoundS, "p"); HList(r, 6, 6); LE(r, -1, 48);
-                string ttl = Json.S(p.GetValueOrDefault("title"));
-                string tag = (id == host ? "<color=#ffd23a>" + L("[Chủ] ", "[Host] ") + "</color>" : "") + name + (ttl != null ? "  <size=14><color=#e8b84a>« " + ttl + " »</color></size>" : "") + (VoiceSpeaking(id) ? "  " + L("(đang nói)", "(talking)") : "") + (mutes.Contains(id) ? (I18n.En ? "  (muted)" : "  (đã tắt tiếng)") : "");
-                var t = Txt(r.transform, tag, 18, id == Net.MyId ? Theme.Gold : Theme.Ink, TextAnchor.MiddleLeft, true, "n", false); LE(t, -1, 38, 1);
-                if (v != null) { var vt = Txt(r.transform, T(Catalog.Mode(v).name), 14, Theme.Mut, TextAnchor.MiddleRight, false, "v", false); LE(vt, 90, 38); }
-                if (id != Net.MyId) Btn(r.transform, "...", () => PersonMenu(id, name), "sec", 18, 44, 36, false);
-            }
-            foreach (var m in Catalog.Modes)
-            {
-                if (!rModeBtn.TryGetValue(m.id, out var b)) continue; votes.TryGetValue(m.id, out int n);
-                Label(b).text = "<b>" + T(m.name) + "</b>" + (n > 0 ? "   <color=#ffd23a>" + (I18n.En ? "host's pick" : "chủ phòng chọn") + "</color>" : "") + "\n<size=15><color=#a59a86>" + T(m.desc) + "</color></size>";
-                SetOn(b, myVote == m.id);
-            }
-            // mời bạn đang online
-            Clear(rInv);
-            var on = friends.FindAll(f => Json.S(f.GetValueOrDefault("state")) == "ok" && Json.B(f.GetValueOrDefault("online")));
-            var il = Txt(rInv, "Mời bạn", 17, Theme.Mut, TextAnchor.MiddleLeft, true); LE(il, 110, 44);
-            if (on.Count == 0) { var n0 = Txt(rInv, "Chưa có bạn bè online", 16, Theme.Mut, TextAnchor.MiddleLeft); LE(n0, 300, 44); }
-            foreach (var f in on.GetRange(0, Mathf.Min(3, on.Count))) { long fid = Id(f); Btn(rInv, Json.S(f.GetValueOrDefault("name")), () => Invite(fid), "sec", 15, 130, 42, false); }
-            Btn(rInv, on.Count > 3 ? L("Tất cả (" + on.Count + ")", "All (" + on.Count + ")") : L("Mời bạn bè", "Invite friends"), InviteModal, "main", 15, 150, 42, false);
-            bool adult = Net.Adult; Show(rChatIn.transform.parent, adult);
-        }
         void SetRule(string key, object v)
         {
             var ru = room?.GetValueOrDefault("rules") as JObj; if (ru == null) return;
@@ -442,25 +337,6 @@ namespace TDM.Client
             chatLog.Add(m); if (chatLog.Count > 80) chatLog.RemoveAt(0);
             RenderChat();
         }
-        static string ChatText(JObj m)
-        {
-            string text = Json.S(m.GetValueOrDefault("text")) ?? "";
-            if (Json.IsInt(m.GetValueOrDefault("qi"))) { int qi = Json.I(m["qi"]); if (qi >= 0 && qi < Proto.QUICK.Length) text = I18n.En ? Proto.QUICK_EN[qi] : Proto.QUICK[qi]; }
-            if (Json.B(m.GetValueOrDefault("sys"))) return "<color=#a59a86><i>" + Esc(T(text)) + "</i></color>";
-            string who = Esc(Json.S(m.GetValueOrDefault("name")));
-            return (Json.B(m.GetValueOrDefault("ghost")) ? "<color=#8a8a8a>" : "<color=#ffd23a>") + who + ":</color> " + Esc(text);
-        }
-        void RenderChat()
-        {
-            if (rChat && cur == "room")
-            {
-                Clear(rChat);
-                int a = Mathf.Max(0, chatLog.Count - 40);
-                for (int i = a; i < chatLog.Count; i++) { var t = Txt(rChat, ChatText(chatLog[i]), 17, Theme.Ink, TextAnchor.UpperLeft, false, "l", false); LE(t, -1, -1); }
-            }
-            RenderChatOverlay();
-        }
-
         // chat trong ván: góc dưới trái; T để mở (chuột được thả ra để bấm câu chat nhanh)
         RectTransform gChat, gLines, gBar; InputField gIn; Text gVoice;
         void BuildChatOverlay()

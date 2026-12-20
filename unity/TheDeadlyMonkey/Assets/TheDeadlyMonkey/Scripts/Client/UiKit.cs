@@ -37,6 +37,10 @@ namespace TDM.Client
             foreach (var e in new[] { "more", "action", "back", "grain", "ic_hunter", "ic_monkey", "ic_random", "ic_survive", "ic_infect", "ic_escape", "ic_adjust", "ic_play", "ic_next", "ic_back", "ic_check", "ic_sound", "ic_mute" }) yield return "offline/" + e + ".png";
             foreach (var e in new[] { "hunter", "survivor", "random" }) yield return "offline/" + e + ".jpg";
             foreach (var d in TDM.Core.MapData.All) yield return "maps/" + d.id + ".jpg"; yield return "maps/rnd.jpg"; foreach (var d in TDM.Core.MapData.All) yield return "maps/" + d.id + "_big.jpg"; yield return "maps/rnd_big.jpg"; // bản 39: ảnh nền lớn
+            // bản 40: bộ hình Phòng chờ + Tuỳ chọn thêm (Tools/giao_dien_moi/tao_phong_cho.py)
+            foreach (var e in new[] { "panel", "btn", "btn_hot", "btn_gold", "btn_red", "chip", "input", "tag", "member", "avatar", "mode", "mode_on", "slot", "dot", "dot_on", "mode_shade", "stripes", "titlebar",
+                "ic_add", "ic_bolt", "ic_chat", "ic_check", "ic_claw", "ic_clock", "ic_copy", "ic_crown", "ic_door", "ic_key", "ic_leave", "ic_paw", "ic_pin", "ic_plus", "ic_send", "ic_shuffle", "ic_up", "ic_users", "ic_vote" }) yield return "room/" + e + ".png";
+            foreach (var e in new[] { "bg", "mode_song", "mode_nhiem", "mode_thoat" }) yield return "room/" + e + ".jpg";
             // bản 24: bộ hình Nạp chuối của bạn (khung, thẻ gói, thanh đếm chuối, hình chuối, nút X, nút Xong)
             foreach (var e in new[] { "bar", "ic_starter", "ic_small", "ic_medium", "ic_bunch", "ic_crate" }) yield return "nap/" + e + ".png";
             if (Platform.Touch) // nút cảm ứng: chỉ bản điện thoại mới tải
@@ -82,6 +86,12 @@ namespace TDM.Client
                 case "kit2/card.png": case "kit2/card_on.png": return new Vector4(20, 20, 20, 20);
                 case "offline/more.png": return new Vector4(60, 40, 120, 40);
                 case "offline/action.png": return new Vector4(90, 40, 90, 40);
+                case "room/panel.png": return new Vector4(16, 16, 16, 16);
+                case "room/btn.png": case "room/btn_hot.png": case "room/btn_gold.png": case "room/btn_red.png": case "room/chip.png": case "room/input.png": case "room/avatar.png": return new Vector4(10, 10, 10, 10);
+                case "room/member.png": return new Vector4(12, 10, 10, 10);
+                case "room/tag.png": return new Vector4(8, 8, 8, 8);
+                case "room/mode.png": case "room/mode_on.png": return new Vector4(8, 8, 8, 8);
+                case "room/slot.png": return new Vector4(7, 7, 7, 7);
             }
             return rel.StartsWith("nap/card_") ? new Vector4(40, 40, 40, 40) : Vector4.zero;
         }

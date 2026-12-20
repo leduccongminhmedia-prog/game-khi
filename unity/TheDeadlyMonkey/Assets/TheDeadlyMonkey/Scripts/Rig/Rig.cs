@@ -187,6 +187,7 @@ namespace TDM.Rig
             piv.pos = Map(GRIP_C) * k;
             palmB.Add(grp);
             weapSide = 1; grip[1] = 1; gripKnuckle[1] = 1;
+            NoteWeapDir(1, parts, piv.pos);
             weapons.Add(grp);
             return grp;
         }
@@ -240,8 +241,35 @@ namespace TDM.Rig
             Bone("Palm" + SIDES[side]).Add(grp);
             if (main) weapSide = side;
             grip[side] = fist; gripKnuckle[side] = knuckle;
+            if (useMap && fist > 0.5f) NoteWeapDir(side, parts, piv.pos);
             weapons.Add(grp);
             return grp;
+        }
+
+        // bản 40: vũ khí cầm dọc. Lúc cầm: ghi hướng từ chỗ nắm tới đầu vũ khí và trục dọc bàn tay (hệ của xương bàn tay).
+        // Mỗi khung: xoay cổ tay quanh trục dọc bàn tay cho đầu vũ khí chĩa lên trên (hơi ngả về trước), như cầm kiếm dựng đứng.
+        readonly V3[] weapDirL = new V3[2], weapAxisL = new V3[2];
+        public static readonly bool FlatGrip = Array.IndexOf(Environment.GetCommandLineArgs(), "-tdmgripngang") >= 0;
+        void NoteWeapDir(int sd, List<WeaponPart> parts, V3 pivPos)
+        {
+            float best = -1; V3 far = V3.Zero;
+            foreach (var p in parts) for (int v = 0; v + 2 < p.pos.Length; v += 3) { var q = new V3(p.pos[v], p.pos[v + 1], p.pos[v + 2]); float l = q.Length; if (l > best) { best = l; far = q; } }
+            if (best < 1e-4f) return;
+            weapDirL[sd] = far.Normalized;
+            V3 ax = new V3(0, 1, 0); RNode pb = Bone("Palm" + SIDES[sd]), bm = Bone("Middle" + SIDES[sd]);
+            if (pb != null && bm != null) { wrap.UpdateWorld(); var lm = pb.WorldToLocal(bm.WorldPos()); if (lm.Length > 1e-5f) ax = lm.Normalized; }
+            weapAxisL[sd] = ax;
+        }
+        void UprightWeapon(int sd, Q wrapQ)
+        {
+            if (FlatGrip || OldGrip || weapons.Count == 0 || grip[sd] < 0.5f || weapAxisL[sd].Length < 0.5f) return;
+            var C = bones[PALM[sd]]; var q = C.WorldQuat();
+            var ax = q.Rotate(weapAxisL[sd]).Normalized; var d = q.Rotate(weapDirL[sd]);
+            var up = new V3(0, 1, 0) + wrapQ.Rotate(new V3(0, 0, 1)) * 0.35f;
+            var t = up - ax * V3.Dot(up, ax); if (t.Length < 0.25f) return; t = t.Normalized;
+            var dp = d - ax * V3.Dot(d, ax); if (dp.Length < 1e-3f) return; dp = dp.Normalized;
+            float ang = MathF.Atan2(V3.Dot(V3.Cross(dp, t), ax), V3.Dot(dp, t));
+            SetWorldQuat(C, (Q.AxisAngle(ax, ang) * q).Normalized);
         }
 
         void ResetBones() { foreach (var r in rest) { r.b.rot = r.q; r.b.pos = r.p; } }
@@ -693,6 +721,7 @@ namespace TDM.Rig
                 OrientPalm(i, wrapQ, hd.plant, hd.wall, extraQ);
                 if (kn > 0 && hd.plant > 0.01f) { var pb = bones[PALM[i]]; pb.rot = pb.rot * Q.AxisX(KNUCKLE_ROT * kn * hd.plant * (1 - hd.wall)); }
                 CurlFingers(i, hd.curl);
+                if (i == ws) UprightWeapon(i, wrapQ);
             }
             if (legs) PoseLegs(c, ground, moving, air, flail, runK, gait, sp, vlx, vlz, time, dt, wrapQ);
             wrap.UpdateWorld();

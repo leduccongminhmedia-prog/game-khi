@@ -180,7 +180,7 @@ namespace TDM.Client
             int fs = Mathf.Clamp(Mathf.RoundToInt(h * 0.4f), 18, 28);
             var t = Txt(bg.transform, "", fs, Bone, TextAnchor.MiddleLeft, false, "text", false); Fill(t.rectTransform, left, 4, eye ? 70 : 20, 4); t.supportRichText = false; t.horizontalOverflow = HorizontalWrapMode.Overflow;
             var phT = Txt(bg.transform, ph, fs, Ash, TextAnchor.MiddleLeft, false, "ph"); Fill(phT.rectTransform, left, 4, eye ? 70 : 20, 4);
-            var f = bg.gameObject.AddComponent<InputField>(); f.textComponent = t; f.placeholder = phT; f.targetGraphic = bg; f.characterLimit = max;
+            var f = bg.gameObject.AddComponent<SafeInputField>(); f.textComponent = t; f.placeholder = phT; f.targetGraphic = bg; f.characterLimit = max;
             if (pass) { f.contentType = InputField.ContentType.Password; f.asteriskChar = '•'; }
             if (eye)
             {

@@ -11,7 +11,20 @@ namespace TDM.Client
 {
     public partial class GameRunner
     {
-        static string shotDir;
+        static string shotDir; static bool shotEn;
+        static readonly System.Text.RegularExpressions.Regex VnRe = new System.Text.RegularExpressions.Regex("[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵĂÂĐÊÔƠƯ]");
+        // bản 40: tiếng Anh: ghi chữ còn tiếng Việt (chữ đang hiện trên màn) vào con_tieng_viet.txt
+        void VnLeft(string name)
+        {
+            if (!shotEn) return; var sb = new System.Text.StringBuilder();
+            foreach (var t in FindObjectsByType<UnityEngine.UI.Text>(FindObjectsInactive.Exclude))
+            {
+                if (!t.isActiveAndEnabled || t.color.a < 0.05f || string.IsNullOrEmpty(t.text) || !VnRe.IsMatch(t.text)) continue;
+                string path = t.name; var tr = t.transform.parent; for (int k = 0; k < 4 && tr; k++, tr = tr.parent) path = tr.name + "/" + path;
+                sb.AppendLine(name + "\t" + path + "\t" + t.text.Replace("\n", " | "));
+            }
+            File.AppendAllText(Path.Combine(shotDir, "con_tieng_viet.txt"), sb.ToString());
+        }
         static void ShotArgs()
         {
             var a = System.Environment.GetCommandLineArgs();
@@ -19,12 +32,13 @@ namespace TDM.Client
             {
                 if (a[i] == "-tdmshots" && i + 1 < a.Length) shotDir = a[i + 1];
                 if (a[i] == "-tdmmobile") Platform.forceMobile = true;
+                if (a[i] == "-tdmen") shotEn = true; // bản 40: chụp bằng tiếng Anh và ghi mọi chữ tiếng Việt còn sót trên màn
             }
         }
         IEnumerator Shot(string name)
         {
             yield return new WaitForSecondsRealtime(0.6f);
-            yield return Grab(name);
+            yield return Grab(name); VnLeft(name);
         }
         // bản 39b: chụp riêng từ một vị trí máy quay tự đặt (không qua CamRig, không có giao diện): cận cảnh tay cầm vũ khí
         IEnumerator GrabFrom(string name, Vector3 pos, Vector3 at, float fov)
@@ -64,6 +78,7 @@ namespace TDM.Client
         IEnumerator ShotTour()
         {
             yield return new WaitForSecondsRealtime(2f);
+            if (shotEn) { SetLang("en"); yield return new WaitForSecondsRealtime(0.5f); }
             yield return Shot("01_dang_nhap");
             ui.CloseModal(); show.focus = "menu"; ui.Show("menu"); yield return Shot("02_menu");
             ui.OfflineModal(); yield return Shot("03_choi_offline");
@@ -82,6 +97,11 @@ namespace TDM.Client
             ui.from = "menu"; ui.Show("help"); yield return Shot("08_cach_choi");
             ui.Show("topup"); yield return Shot("09_nap_chuoi");
             ui.Show("onl"); yield return Shot("09b_sanh_online"); // bản 40: xem cỡ sảnh trên PC (chưa đăng nhập nên thiếu tên, chuối)
+            // bản 40: màn Phòng chờ mới với phòng giả (không cần máy chủ), bảng Luật phòng, hỏi Rời phòng
+            ui.ShotRoom(); yield return new WaitForSecondsRealtime(0.5f); yield return Shot("09c_phong_cho");
+            ui.ShotRoomRules(); yield return Shot("09d_luat_phong"); ui.CloseModal();
+            ui.ShotRoomLeave(); yield return Shot("09e_roi_phong"); ui.CloseModal();
+            ui.ShotRoomEnd();
             int n = 0;
             foreach (var d in MapData.All)
             {

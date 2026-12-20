@@ -60,11 +60,11 @@ namespace TDM.Client
             hr.anchorMin = new Vector2(1, 0); hr.anchorMax = new Vector2(1, 1); hr.pivot = new Vector2(1, 0.5f); hr.sizeDelta = new Vector2(860, 0);
             var asp = offHero.gameObject.AddComponent<AspectRatioFitter>(); asp.aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth; asp.aspectRatio = 0.8f;
             // mô hình đứng phía trên khối chữ (tên vai, mô tả, BẮT ĐẦU) ở chân màn; giữ đúng tỉ lệ 4:5 của ảnh chụp
-            var hb = New("hero3dBox", offHero.transform); Fill(hb); hb.offsetMin = new Vector2(0, 300); hb.offsetMax = new Vector2(0, -30);
+            var hb = New("hero3dBox", offHero.transform); Fill(hb); hb.offsetMin = new Vector2(0, 425); /* bản 40b: mô hình đứng trên khối chữ, không bị tên vai / mô tả đè */ hb.offsetMax = new Vector2(0, -30);
             var h3 = New("hero3d", hb); offHero3d = h3.gameObject.AddComponent<RawImage>(); offHero3d.raycastTarget = false; offHero3d.color = new Color(1, 1, 1, 0);
             var h3f = h3.gameObject.AddComponent<AspectRatioFitter>(); h3f.aspectMode = AspectRatioFitter.AspectMode.FitInParent; h3f.aspectRatio = 0.8f;
             // vũng sáng mờ dưới chân cho mô hình không lơ lửng
-            var pool = Img(offHero.transform, new Color(0, 0, 0, 0.5f), Circle, "shadow"); var pr = pool.rectTransform; pr.anchorMin = pr.anchorMax = new Vector2(0.5f, 0); pr.sizeDelta = new Vector2(380, 56); pr.anchoredPosition = new Vector2(0, 352); pool.raycastTarget = false; pool.transform.SetSiblingIndex(0);
+            var pool = Img(offHero.transform, new Color(0, 0, 0, 0.5f), Circle, "shadow"); var pr = pool.rectTransform; pr.anchorMin = pr.anchorMax = new Vector2(0.5f, 0); pr.sizeDelta = new Vector2(380, 56); pr.anchoredPosition = new Vector2(0, 450); pool.raycastTarget = false; pool.transform.SetSiblingIndex(0);
             var foot = Img(offHero.transform, new Color(KBg.r, KBg.g, KBg.b, 0.6f), FadeUp, "foot"); var ftr = foot.rectTransform; ftr.anchorMin = Vector2.zero; ftr.anchorMax = new Vector2(1, 0.3f); ftr.offsetMin = ftr.offsetMax = Vector2.zero; foot.raycastTarget = false;
             var side = New("side", s); At(side, 1, 0, 640, 360, -70, 56, 1, 0); VList(side, 6, 0, TextAnchor.LowerCenter);
             var nameBox = New("nameBox", side); LE(nameBox, 640, 110);
@@ -228,26 +228,7 @@ namespace TDM.Client
             if (offMuteIc) { var ms = UiArt.Get(Prefs.mus > 0.01f ? "offline/ic_sound.png" : "offline/ic_mute.png"); if (ms) offMuteIc.sprite = ms; }
         }
 
-        // bảng phụ: khỉ phản bội, số quái (chỉ ở Sống sót), luật thử thách; Mặc định chỉ đặt lại ba dòng này
-        void OffMoreModal()
-        {
-            Modal(p =>
-            {
-                var h = HeadTxt(p, L("Tuỳ chọn thêm", "More options"), 32, KGold, TextAnchor.MiddleLeft); LE(h, -1, 46);
-                var paints = new List<Action>();
-                paints.Add(Seg(p, L("Khỉ phản bội", "Traitor cub"), new[] { ("0", "Không", "Off"), ("1", "Có 1 khỉ", "1 cub") }, () => GameRunner.offTraitor.ToString(), v => { GameRunner.offTraitor = v == "1" ? 1 : 0; PaintOff(); }, 50, 18));
-                if (offMode == "song")
-                    paints.Add(Seg(p, L("Số quái", "Monsters"), new[] { ("1", "1 quái", "1"), ("2", "2 quái", "2") }, () => GameRunner.offMons.ToString(), v => { GameRunner.offMons = v == "2" ? 2 : 1; PaintOff(); }, 50, 18));
-                var ch = new List<(string, string, string)> { ("", "Thường", "Normal") };
-                foreach (var k in new[] { "toi", "nhanh", "suong", "tay" }) ch.Add((k, Game.ChallengeName(k, false), Game.ChallengeName(k, true)));
-                paints.Add(Seg(p, L("Luật thử thách", "Challenge rule"), ch.ToArray(), () => GameRunner.offChal ?? "", v => { GameRunner.offChal = v; PaintOff(); }, 50, 16));
-                var sp0 = New("gap", p); LE(sp0, -1, 4);
-                var br = Row(p, 70, 12);
-                Btn(br, L("Mặc định", "Defaults"), () => { GameRunner.offTraitor = 0; GameRunner.offMons = 1; GameRunner.offChal = ""; foreach (var f in paints) f(); PaintOff(); }, "sec", 20, 200, 58, false);
-                var sp = New("sp", br); LE(sp, -1, -1, 1);
-                Btn(br, L("Xong", "Done"), CloseModal, "main", 24, 220, 62, false);
-            }, 820);
-        }
+        // bản 40: bảng Tuỳ chọn thêm chuyển sang UiV40.cs (kiểu mới)
 
         // ---------------- bản 37: màn chờ: nền tối, ảnh map sắp vào, tên map, vòng quay, dòng trạng thái
         // bản 39: màn chờ làm lại: ảnh map lớn rõ nét phủ kín màn (phóng to chậm), tối dần xuống chân; tên map to ở góc trái dưới,

@@ -21,7 +21,7 @@ namespace TDM.Client
             if (Net.LoggedIn) Net.Req("role.set", new JObj { ["role"] = role }, r => { if (room != null) Msg(rMsg, RoleNote()); }, e => Msg(oMsg, e, true));
         }
         void SyncRole() { PaintRole(); if (Net.LoggedIn) Net.Req("role.set", new JObj { ["role"] = role }, null, null); }
-        void PaintRole() { PaintRole17(); foreach (var (b, id) in hubRoleB) if (b) SetOn(b, id == role); foreach (var (b, id) in roomRoleB) if (b) SetOn(b, id == role); }
+        void PaintRole() { PaintRole17(); foreach (var (b, id) in hubRoleB) if (b) SetOn(b, id == role); foreach (var (b, id) in roomRoleB) if (b) SetOn(b, id == role); PaintRole40(); }
         string RoleNote() => role == "mon" ? L("Bạn sẽ làm quái (nếu nhiều người cùng chọn quái thì bốc thăm).", "You will be the monster (a draw if several pick it).")
             : role == "cub" ? L("Bạn sẽ làm khỉ con.", "You will be a monkey cub.") : L("Vai ngẫu nhiên.", "Random role.");
         // phòng chờ: một hàng chọn vai cho mọi người trong phòng
