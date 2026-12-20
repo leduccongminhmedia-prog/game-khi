@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 // Chế độ chơi, tên bot, lông khỉ, thân quái, vũ khí, hiệu ứng lướt. Bản 10: đồ có giá bằng chuối (ví trên máy chủ, xem Shop.cs) và cấp tối thiểu (Progress.cs).
 namespace TDM.Core
 {
@@ -64,8 +65,22 @@ namespace TDM.Core
             // bản 35: vũ khí và găng tách thành hai ô (trước đây cưa / dao luôn kèm găng). Mã cũ "talons" (chỉ găng) = tay không + găng.
             new Item { id = "saw", name = "Cưa đĩa", nameEn = "Buzzsaw", parts = new[] { "saw" }, c = 0x9a9a9a },
             new Item { id = "cleaver", name = "Dao phay", nameEn = "Cleaver", parts = new[] { "cleaver" }, c = 0x7d6a5a, lv = 2, price = 250 },
+            // bản 36: 10 vũ khí mới (gói Level-0 Horror 06–10 và Relay Tools 11–15), mỗi món có tiếng cầm, vung, trúng riêng
+            new Item { id = "axe", name = "Rìu cứu hoả", nameEn = "Fire Axe", parts = new[] { "axe" }, c = 0xb3352b, lv = 3, price = 400 },
+            new Item { id = "hammer", name = "Búa ống thép", nameEn = "Pile Hammer", parts = new[] { "hammer" }, c = 0x6d6f73, lv = 4, price = 450 },
+            new Item { id = "crescent", name = "Lưỡi hái", nameEn = "Crescent", parts = new[] { "crescent" }, c = 0x8a8f96, lv = 6, price = 650 },
+            new Item { id = "thornbat", name = "Chùy gai", nameEn = "Thorn Bat", parts = new[] { "thornbat" }, c = 0x7a5536, lv = 5, price = 550 },
+            new Item { id = "auger", name = "Khoan xoắn", nameEn = "Auger", parts = new[] { "auger" }, c = 0xc29a2e, lv = 8, price = 900 },
+            new Item { id = "wrench", name = "Mỏ lết ống", nameEn = "Pipe Wrench", parts = new[] { "wrench" }, c = 0xa1362e, lv = 2, price = 300 },
+            new Item { id = "valve", name = "Van đường ống", nameEn = "Valve", parts = new[] { "valve" }, c = 0x9d2f2a, lv = 3, price = 350 },
+            new Item { id = "spade", name = "Xẻng kho", nameEn = "Spade", parts = new[] { "spade" }, c = 0x5f6b52, lv = 4, price = 400 },
+            new Item { id = "cutters", name = "Kìm cộng lực", nameEn = "Bolt Cutters", parts = new[] { "cutters" }, c = 0xc13a2a, lv = 5, price = 500 },
+            new Item { id = "tripbox", name = "Hộp cầu dao", nameEn = "Trip Box", parts = new[] { "tripbox" }, c = 0xd2a12b, lv = 7, price = 750 },
             new Item { id = "none", name = "Tay không", nameEn = "Bare hands", parts = new string[0], c = 0x6b4a2e },
         };
+        // bản 36: vũ khí có bộ tiếng riêng (Resources/snd/weap/<mã>_atk|hit|equip)
+        static readonly HashSet<string> WSND = new HashSet<string> { "axe", "hammer", "crescent", "thornbat", "auger", "wrench", "valve", "spade", "cutters", "tripbox" };
+        public static string WSound(string w) { var m = WMain(w); return WSND.Contains(m) ? m : null; }
         // bản 35: găng tay đeo ở tay còn lại (hoặc cả hai tay khi tay không). Lưu chung trong chuỗi weap: "vũ khí+găng", ví dụ "cleaver+none".
         public static Item[] Glove =
         {
@@ -76,7 +91,7 @@ namespace TDM.Core
         public static string WMain(string w) { var m = string.IsNullOrEmpty(w) ? "saw" : w.Split('+')[0]; return m == "talons" ? "none" : m; }
         public static string WGlove(string w) { if (string.IsNullOrEmpty(w)) return "talons"; int i = w.IndexOf('+'); return i < 0 ? "talons" : w.Substring(i + 1); }
         public static string WJoin(string main, string glove) => (main ?? "saw") + "+" + (glove ?? "talons");
-        public static bool Blade(string w) { var m = WMain(w); return m == "saw" || m == "cleaver"; }
+        public static bool Blade(string w) { var m = WMain(w); return m == "saw" || m == "cleaver" || m == "axe" || m == "crescent" || m == "auger" || m == "cutters" || m == "spade"; }
         // hiệu ứng: màu vệt lướt / vồ và bóng mờ phía sau (khỉ và quái đều thấy của nhau)
         public static Item[] Fx =
         {
@@ -142,6 +157,6 @@ namespace TDM.Core
             }
             return acc;
         }
-        public static readonly string[] BotWeaps = { "saw+talons", "saw+none", "cleaver+talons", "cleaver+none", "none+talons" };
+        public static readonly string[] BotWeaps = { "saw+talons", "saw+none", "cleaver+talons", "cleaver+none", "none+talons", "axe+talons", "hammer+none", "crescent+talons", "thornbat+none", "wrench+talons", "spade+none", "cutters+talons" };
     }
 }

@@ -32,7 +32,7 @@ namespace TDM.Client
         public static Dictionary<GltfModel, ModelGfx> WeaponGfx()
         {
             var d = new Dictionary<GltfModel, ModelGfx>();
-            foreach (var w in new[] { "weap-saw", "weap-cleaver", "weap-talons" }) if (M.TryGetValue(w, out var m)) d[m] = Gfx(m);
+            foreach (var kv in M) if (kv.Key.StartsWith("weap-")) d[kv.Value] = Gfx(kv.Value);
             return d;
         }
         public static GltfModel Get(string n) => M.TryGetValue(n, out var m) ? m : null;
@@ -91,7 +91,8 @@ namespace TDM.Client
             var list = new List<string>();
             foreach (var f in Catalog.Fur) list.Add("cub-" + f.id);
             foreach (var k in Catalog.Skin) list.Add("monster-" + k.id);
-            foreach (var w in new[] { "saw", "talons", "cleaver" }) list.Add("weap-" + w);
+            var wl = new HashSet<string> { "talons" }; foreach (var w in Catalog.Weap) if (w.parts != null) foreach (var pt in w.parts) wl.Add(pt); // bản 36: mọi vũ khí trong danh mục
+            foreach (var w in wl) list.Add("weap-" + w);
             list.AddRange(GlbProp.Names);
             foreach (var a in Catalog.Acc) if (a.id != "none") list.Add("acc-" + a.id); // bản 31: phụ kiện và ná
             foreach (var a in Catalog.Sling) if (a.id != "base") list.Add("sling-" + a.id); // bản 14: đồ vật từ Sketchfab (đèn pin, bom khói, tủ, cầu dao, thùng, cửa, đèn trần, chìa khoá, ná)

@@ -42,7 +42,7 @@ namespace TDM.Core
             c.slashT = mon ? 0.5f : 0.32f; c.slashCd = mon ? 1.25f : 0.55f;
             if (mon) c.slashPend = 0.16f;
             bool blade = mon && Catalog.Blade(c.weap);
-            Sfx(blade ? "slash" : "swipe", c.pos);
+            var ws = mon ? Catalog.WSound(c.weap) : null; Sfx(ws != null ? "w_" + ws + "_atk" : blade ? "slash" : "swipe", c.pos); // bản 36: tiếng vung riêng của vũ khí mới
             Push(new Ev("swing") { id = c.id });
             if (!mon) CubPunch(c);
         }
@@ -100,7 +100,7 @@ namespace TDM.Core
             if (mm.gun != null) DropGun(mm);
             if (mode == "nhiem") { c.holding = mm; mm.grabbedBy = c; Caught(mm, c); return; }
             mm.alive = false; mm.carry = 0; c.ripT = 0.35f;
-            Sfx("hitcub", mm.pos); Sfx("split", mm.pos);
+            var hs = Catalog.WSound(c.weap); Sfx(hs != null ? "w_" + hs + "_hit" : "hitcub", mm.pos); Sfx("split", mm.pos);
             Push(new Ev("shred") { id = mm.id, by = c.id, p = mm.pos, dir = fw });
             LeaveBody(mm, c, -1, mm.pos, fw);
             Feed(c.name + " chém nát " + mm.name + "!", "bad");

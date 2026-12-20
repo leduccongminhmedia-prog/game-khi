@@ -76,6 +76,7 @@ namespace TDM.Client
                 {
                     var wm = ModelLib.Get("weap-" + part); if (wm == null) continue;
                     if (part == "talons") v.rig.GripWeapon(wm, fist: 0, knuckle: 0, main: only);
+                    else if (wm.skins.Count == 0) v.rig.GripStatic(wm); // bản 36: vũ khí tĩnh (10 món mới)
                     else v.rig.GripWeapon(wm, rot: new[] { Mathf.PI, 0, 0 }, main: true);
                 }
             }
@@ -479,7 +480,7 @@ namespace TDM.Client
             var hb = rig.Bone("Head"); if (hb != null) { if (headS < 0) headS = hb.scale.x; float hs = me && x.fp ? 0.001f : headS; hb.scale = new V3(hs, hs, hs); }
             { bool fpMe = me && x.fp; if (accShown == fpMe) { accShown = !fpMe; foreach (var a in accs) if (a) a.SetActive(!fpMe); } } // bản 31: góc nhìn thứ nhất thì giấu phụ kiện của mình
             { bool fpMe = me && x.fp; float want = fpMe ? FP_CLIP * rig.H : 0; if (Mathf.Abs(want - fpClip) > 1e-3f) SetFpClip(want); } // bản 34: thân / đầu của chính mình không che màn hình ở góc nhìn thứ nhất
-            if (c.holding != null && Catalog.WMain(c.weap) == "saw" && c.monster && !c.infected) { sawT -= dt; if (sawT <= 0) { sawT = 0.9f + Random.value * 0.6f; Sfx.Play("saw", c.pos + new V3(0, 1.5f, 0)); } }
+            if (c.holding != null && (Catalog.WMain(c.weap) == "saw" || Catalog.WMain(c.weap) == "auger") && c.monster && !c.infected) { sawT -= dt; if (sawT <= 0) { sawT = 0.9f + Random.value * 0.6f; Sfx.Play("saw", c.pos + new V3(0, 1.5f, 0)); } }
             if (rig.roarFx > 0) rig.roarFx -= dt;
             DashTick(dt, c.dashT > 0 || c.lungeT > 0);
             if (grabFx > 0) grabFx -= dt;

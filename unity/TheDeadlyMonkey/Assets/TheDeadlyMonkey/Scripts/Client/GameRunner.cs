@@ -186,6 +186,7 @@ namespace TDM.Client
             var (m, g) = ModelLib.Map(id);
             level = LevelView.Build(src, m, g, null); ModelLib.DropMapModel(); mapNow = id;
             if (gore != null) gore.world = world;
+            AudioMgr.I?.SetAmbient(id == "relay" ? "relay_hum" : "level0_loop"); // bản 36: tiếng nền của gói map
             Mats.Backrooms();
             if (camera) camera.backgroundColor = Cv.Hex(0xd6c98e);
             ShowSpot(); show.init = false;

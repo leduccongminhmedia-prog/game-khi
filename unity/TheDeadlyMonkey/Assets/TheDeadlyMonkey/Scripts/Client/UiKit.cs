@@ -35,7 +35,7 @@ namespace TDM.Client
             foreach (var k in KIT) yield return "kit/" + k + ".png"; // khung sắt, giấy dán tường, tấm nút trơn cắt từ ảnh menu của bạn
             foreach (var f in TDM.Core.Catalog.Fur) foreach (var g in new[] { "gear", "hat", "plain", "scarf" }) yield return "shop/fur_" + f.id + "_" + g + ".png";
             foreach (var k in TDM.Core.Catalog.Skin) yield return "shop/skin_" + k.id + ".png";
-            foreach (var w in new[] { "saw", "cleaver", "talons" }) yield return "shop/weap_" + w + ".png";
+            foreach (var w in TDM.Core.Catalog.Weap) if (w.id != "none") yield return "shop/weap_" + w.id + ".png"; yield return "shop/weap_talons.png"; // bản 36: ảnh mọi vũ khí
             yield return "hud/plate.png"; yield return "hud/map_frame.png"; yield return "hud/banana.png";
             // bản 17: bộ hình sảnh Chơi online của bạn (đã thu nhỏ, bỏ dấu lấp lánh ở góc)
             foreach (var e in new[] { "btn_red", "btn_steel", "tile", "title_choi_online", "ic_ban_be", "ic_danh_hieu", "ic_hop_mu", "ic_nhiem_vu", "ic_phong_cong_khai", "ic_qua_ngay", "ic_xep_hang",

@@ -31,6 +31,15 @@ namespace TDM.Client
         readonly List<Voice> voices = new List<Voice>(); readonly Stack<AudioSource> pool = new Stack<AudioSource>();
         AudioSource track, heartSrc, hum, drone, wind; float lvlS, heart, nextAmb, nextGrowl, droneV, humV; bool lastMenu = true;
 
+        // bản 36: tiếng nền của map (vòng lặp 20 giây từ gói vũ khí): thay tiếng ù đèn tự tạo; null = tiếng ù tự tạo
+        AudioClip humSynth; string ambNow; float humGain = 1;
+        public void SetAmbient(string name)
+        {
+            if (name == ambNow || hum == null) return; ambNow = name;
+            if (!humSynth) humSynth = hum.clip;
+            var c = string.IsNullOrEmpty(name) ? null : Resources.Load<AudioClip>("snd/amb/" + name);
+            hum.clip = c ? c : humSynth; humGain = c ? 0.35f : 1; hum.loop = true; hum.Play();
+        }
         public static AudioMgr Create()
         {
             if (I) return I; var go = new GameObject("audio"); DontDestroyOnLoad(go); I = go.AddComponent<AudioMgr>(); I.Init(); return I;
@@ -86,7 +95,7 @@ namespace TDM.Client
             lvlS += ((inMenu ? 0 : level) - lvlS) * 0.04f;
             droneV = Mathf.Lerp(droneV, inMenu ? 0.006f : 0.012f + level * 0.04f, 0.04f); humV = Mathf.Lerp(humV, inMenu ? 0 : 0.5f, 0.02f);
             float mus = music * 0.5f;
-            drone.volume = droneV * 6 * mus; hum.volume = humV * mus; wind.volume = mus;
+            drone.volume = droneV * 6 * mus; hum.volume = humV * mus * humGain; wind.volume = mus;
             if (track) track.volume = Mathf.Min(1, mus * 1.5f);
             heart = inMenu ? 0 : level;
             if (heartSrc) { heartSrc.volume = Mathf.Lerp(heartSrc.volume, heart > 0.3f ? (0.25f + (heart - 0.3f) / 0.7f * 0.85f) * 0.8f : 0, 0.08f); heartSrc.pitch = Mathf.Lerp(heartSrc.pitch, 0.9f + heart * 0.45f, 0.05f); }
@@ -172,6 +181,12 @@ namespace TDM.Client
         // các tiếng có tệp thật; trả về false để dùng tiếng tự tổng hợp
         bool SampleSfx(string n, float v)
         {
+            // bản 36: tiếng riêng của vũ khí mới (w_<mã>_atk / _hit / _equip), nạp lần đầu dùng
+            if (n.StartsWith("w_"))
+            {
+                if (!snd.ContainsKey(n)) { var wc = Resources.Load<AudioClip>("snd/weap/" + n.Substring(2)); if (!wc) return false; snd[n] = wc; }
+                return Sample(n, Mathf.Max(v, 0.3f));
+            }
             switch (n)
             {
                 case "roar": return snd.ContainsKey("roar2") ? Sample("roar2", Mathf.Max(v, 0.3f)) : Sample("roar", Mathf.Max(v, 0.25f));

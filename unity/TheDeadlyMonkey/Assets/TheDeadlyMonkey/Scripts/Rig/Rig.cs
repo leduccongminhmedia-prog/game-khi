@@ -118,6 +118,43 @@ namespace TDM.Rig
 
         // vũ khí cầm tay: model vũ khí cùng bộ xương nhưng mọi đỉnh theo một xương bàn tay.
         // Chuyển thành khối cứng gắn vào xương bàn tay (cán nằm trong lòng bàn tay), bàn tay đó luôn nắm chặt.
+        // bản 36: vũ khí tĩnh (không có xương, gốc toạ độ ở tay cầm, cán dọc trục +Y, đơn vị mét) như 10 vũ khí gói Level-0 Horror / Relay Tools.
+        // Đặt theo đúng thế cầm của dao phay có sẵn (đo trong hệ toạ độ bàn tay phải): cán dọc trục AX, lưỡi (trục +X của mô hình) quay về BX.
+        static readonly V3 GRIP_C = new V3(0.01f, 0.205f, 0.077f), GRIP_AX = new V3(-0.99f, -0.12f, 0.08f), GRIP_BX = new V3(0.11f, -0.92f, -0.37f);
+        public RNode GripStatic(GltfModel w, float scale = 1)
+        {
+            if (Bone("PalmR") == null) return null;
+            var ay = GRIP_AX.Normalized; var bx = GRIP_BX - ay * V3.Dot(GRIP_BX, ay); bx = bx.Normalized; var cz = V3.Cross(bx, ay);
+            var wroot = w.Instantiate(out var wmap); wroot.UpdateWorld();
+            var parts = new List<WeaponPart>();
+            for (int ni = 0; ni < w.nodes.Count; ni++)
+            {
+                var g = w.nodes[ni]; if (g.mesh < 0) continue; var M = wmap[ni].world;
+                foreach (var p in w.meshes[g.mesh].prims)
+                {
+                    int n = p.VCount; var pos = new float[n * 3]; float[] nrm = p.nrm != null ? new float[n * 3] : null;
+                    for (int v = 0; v < n; v++)
+                    {
+                        var q = M.Point(new V3(p.pos[v * 3], p.pos[v * 3 + 1], p.pos[v * 3 + 2])) * scale;
+                        var x = bx * q.x + ay * q.y + cz * q.z; // vị trí trong hệ bàn tay, tính từ chỗ nắm
+                        pos[v * 3] = x.x; pos[v * 3 + 1] = x.y; pos[v * 3 + 2] = x.z;
+                        if (nrm != null)
+                        {
+                            var d = M.Dir(new V3(p.nrm[v * 3], p.nrm[v * 3 + 1], p.nrm[v * 3 + 2])); var r = (bx * d.x + ay * d.y + cz * d.z).Normalized;
+                            nrm[v * 3] = r.x; nrm[v * 3 + 1] = r.y; nrm[v * 3 + 2] = r.z;
+                        }
+                    }
+                    parts.Add(new WeaponPart { name = g.name, model = w, mat = p.mat, pos = pos, nrm = nrm, uv = p.uv, col = p.col, colComps = p.colComps, idx = p.idx });
+                }
+            }
+            var grp = new RNode("weapon"); var piv = new RNode("pivot"); grp.Add(piv);
+            foreach (var p in parts) piv.Add(new RNode(p.name) { tag = p });
+            piv.pos = GRIP_C;
+            Bone("PalmR").Add(grp);
+            weapSide = 1; grip[1] = 1; gripKnuckle[1] = 1;
+            weapons.Add(grp);
+            return grp;
+        }
         public RNode GripWeapon(GltfModel w, V3? pivot = null, V3? off = null, float[] rot = null, bool main = false, float fist = 1, float knuckle = 1, Func<string, bool> drop = null)
         {
             var wroot = w.Instantiate(out var wmap); wroot.UpdateWorld();

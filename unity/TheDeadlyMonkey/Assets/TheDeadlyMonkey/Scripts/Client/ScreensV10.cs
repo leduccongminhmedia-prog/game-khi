@@ -543,6 +543,7 @@ namespace TDM.Client
                 var card = ShopCard(id == "none" ? NoneIcon() : Pic(pic), nm, sub, on, Cv.Hex((int)f.c), () =>
                 {
                     shSelK = kind; shSelId = id; shMsg = null;
+                    if (kind == "weap" && Catalog.WSound(id) != null) Sfx.Play("w_" + Catalog.WSound(id) + "_equip"); // bản 36: tiếng cầm vũ khí
                     if (have && kind != "emo") { SetWear(kind, id); R.PushSaveSoon(); R.TryOn(null, null); }
                     else if (!have && kind != "emo" && kind != "fx") R.TryOn(kind, id);
                     else R.TryOn(null, null);

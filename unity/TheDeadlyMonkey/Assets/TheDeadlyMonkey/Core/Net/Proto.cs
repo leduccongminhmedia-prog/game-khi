@@ -15,7 +15,7 @@ namespace TDM.Core
         public const float VOICE_RANGE = 35;
         public static readonly string[] FUR_IDS = { "cocoa", "black", "honey", "ivory", "lagoon", "lost", "deadape", "gtag", "gtag_lava", "gtag_sky" };
         public static readonly string[] SKIN_IDS = { "maw", "hollow", "black", "umber", "sulfur", "ivory", "gaunt", "ogdus", "olddus", "crush", "grinner", "robot", "pickaxe", "mako" }; // bản 23: thêm Ma Đói (bản 22 quên, mặc vào bị trả về Mõm Quỷ)
-        public static readonly string[] WEAP_IDS = { "saw", "cleaver", "none" };
+        public static readonly string[] WEAP_IDS = { "saw", "cleaver", "axe", "hammer", "crescent", "thornbat", "auger", "wrench", "valve", "spade", "cutters", "tripbox", "none" };
         public static readonly string[] FX_IDS = { "base", "ember", "frost", "toxic", "void", "gold" };
         public static readonly string[] MODE_IDS = { "song", "nhiem", "thoat" };
         // câu chat nhanh: ai cũng dùng được, kể cả tài khoản dưới 18 tuổi
