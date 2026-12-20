@@ -359,7 +359,7 @@ namespace TDM.Client
             return content;
         }
         // bản 34: tách con ra khỏi bố cục ngay (Destroy chỉ xoá cuối khung, khung đó cũ và mới cùng xếp nên bảng nháy)
-        public static void Clear(Transform t) { for (int i = t.childCount - 1; i >= 0; i--) { var c = t.GetChild(i); c.gameObject.SetActive(false); c.SetParent(null, false); UnityEngine.Object.Destroy(c.gameObject); } }
+        public static void Clear(Transform t) { if (!t) return; for (int i = t.childCount - 1; i >= 0; i--) { var c = t.GetChild(i); c.gameObject.SetActive(false); c.SetParent(null, false); UnityEngine.Object.Destroy(c.gameObject); } }
         public static void Set(Text t, string s) { if (t && t.text != s) t.text = s; }
         public static void Show(Component c, bool on) { if (c && c.gameObject.activeSelf != on) c.gameObject.SetActive(on); }
         // chữ trong [ngoặc vuông] (phím) tô vàng

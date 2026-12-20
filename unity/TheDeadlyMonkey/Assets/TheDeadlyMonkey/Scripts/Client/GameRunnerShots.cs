@@ -24,9 +24,16 @@ namespace TDM.Client
         IEnumerator Shot(string name)
         {
             yield return new WaitForSecondsRealtime(0.6f);
+            yield return Grab(name);
+        }
+        // chụp màn hình bằng ReadPixels (không cần module ScreenCapture)
+        IEnumerator Grab(string name)
+        {
+            yield return new WaitForEndOfFrame();
             Directory.CreateDirectory(shotDir);
-            ScreenCapture.CaptureScreenshot(Path.Combine(shotDir, name + ".png"));
-            yield return null; yield return null;
+            var tex = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); tex.Apply(false);
+            File.WriteAllBytes(Path.Combine(shotDir, name + ".png"), tex.EncodeToPNG()); Destroy(tex);
         }
         IEnumerator ShotTour()
         {
@@ -46,7 +53,7 @@ namespace TDM.Client
                 n++; string tag = (10 + n * 4) + "_" + d.id;
                 ui.Show("menu"); yield return null;
                 StartTest(n % 2 == 0 ? "song" : n % 3 == 0 ? "thoat" : "song", d.id, n % 2 == 0 ? "monster" : "monkey");
-                yield return null; ScreenCapture.CaptureScreenshot(Path.Combine(shotDir, tag + "a_man_cho.png"));
+                yield return Grab(tag + "a_man_cho");
                 float t = 0; while (state != St.Reveal && state != St.Play && t < 30) { t += Time.unscaledDeltaTime; yield return null; }
                 yield return Shot(tag + "b_gioi_thieu_vai");
                 t = 0; while (state != St.Play && t < 15) { t += Time.unscaledDeltaTime; yield return null; }

@@ -37,6 +37,10 @@ namespace TDM.Client
         public static bool Adult => Group == "adult";
         public static string Http => url == null ? null : url.Replace("wss://", "https://").Replace("ws://", "http://").Replace("/ws", "");
 
+        // bản 37: bỏ hết hàm nghe tin của lần chạy trước. Unity có thể giữ nguyên biến static giữa hai lần bấm Play
+        // (tắt "Reload Domain"), khi đó tin "vào trận" còn gọi vào giao diện cũ đã bị huỷ -> MissingReferenceException.
+        public static void Off() { hs.Clear(); onStatus = null; onVoice = null; wait.Clear(); }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void ResetStatics() => Off();
         public static void On(string t, Action<JObj> f) { if (!hs.TryGetValue(t, out var l)) hs[t] = l = new List<Action<JObj>>(); l.Add(f); }
         static void Emit(string t, JObj m) { if (hs.TryGetValue(t, out var l)) foreach (var f in l.ToArray()) { try { f(m); } catch (Exception e) { Debug.LogException(e); } } }
 

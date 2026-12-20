@@ -594,6 +594,7 @@ namespace TDM.Client
         void OnApplicationFocus(bool f) { if (!f && state == St.Play && !replaying) Pause(); }
         void OnApplicationPause(bool p) { if (p && state == St.Play && !replaying) Pause(); } // điện thoại: bị đưa xuống nền (cuộc gọi, về màn hình chính)
         void OnApplicationQuit() { Voice.StopAll(); Net.Close(); }
+        void OnDestroy() { Net.Off(); } // bản 37: thoát Play thì gỡ hàm nghe tin, lần Play sau không gọi vào đồ đã huỷ
         static bool TypingField()
         {
             var es = UnityEngine.EventSystems.EventSystem.current; var go = es ? es.currentSelectedGameObject : null;
