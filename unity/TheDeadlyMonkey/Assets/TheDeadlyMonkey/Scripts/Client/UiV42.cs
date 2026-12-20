@@ -316,7 +316,7 @@ namespace TDM.Client
                 lim = G.WetLimit(p); on = w42Wet > 0;
             }
             else w42Wet = 0;
-            w42A = Mathf.MoveTowards(w42A, on ? 1 : 0, dt * (on ? 12 : 4));
+            w42A = Mathf.MoveTowards(w42A, on ? 1 : 0, dt * 12);
             SetA(w42T, w42A); w42Bar.gameObject.SetActive(w42A > 0.01f);
             if (!on) return;
             float left = Mathf.Max(0, lim - w42Wet);

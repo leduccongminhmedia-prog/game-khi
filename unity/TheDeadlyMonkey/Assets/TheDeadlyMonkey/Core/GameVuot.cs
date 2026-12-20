@@ -71,7 +71,6 @@ namespace TDM.Core
         {
             c.vDoom = true;
             Feed(c.name + " rơi xuống nước quá lâu! " + Catalog.MonsterName + " lao tới…", "bad");
-            if (c.isPlayer) Banner(c.id, "QUÁI ĐANG LAO TỚI!");
         }
         // quái đang lao: bay thẳng tới khỉ (bỏ qua va chạm), tới nơi thì giết. Trả về true nếu bước này quái đã được di chuyển.
         bool RushStep(Char m, float dt)

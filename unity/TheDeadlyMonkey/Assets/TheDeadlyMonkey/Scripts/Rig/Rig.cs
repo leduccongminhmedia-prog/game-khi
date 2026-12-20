@@ -51,6 +51,7 @@ namespace TDM.Rig
         public readonly List<RNode> weapons = new List<RNode>();
         // chuyển động phụ chỉ để nhìn (không ảnh hưởng luật chơi)
         public float downT, downD = 1, flinch; public int slashVar; float lastSl;
+        public bool noBeat; // bản 42: mô hình xem trước (sảnh, chơi offline): quái không đứng dậy đấm ngực (mẫu không chân trông như lơ lửng)
         public int idleKind; float idleT = 3, idleD = 1, idleLeft; readonly Random rnd = new Random();
         V3 prevVel; bool prevInit; float leanP, leanPV, leanR, leanRV;
 
@@ -427,7 +428,7 @@ namespace TDM.Rig
             bool idleOk = ground && !moving && !stun && !flail && c.holding == null && c.killK == 0 && o.slash <= 0 && o.rip <= 0 && !o.emote && o.gun == 0 && c.lungeT <= 0 && downT <= 0 && c.fearT <= 0 && c.workT <= 0 && pickT <= 0 && roarFx <= 0;
             float idleE = 0;
             if (!idleOk) { idleKind = 0; idleLeft = 0; idleT = MathF.Max(idleT, 2.5f); }
-            else if (idleKind == 0) { idleT -= dt; if (idleT <= 0) { idleKind = 1 + rnd.Next(3); idleD = idleLeft = idleKind == 3 ? 2.6f : 2.2f; idleT = 4 + (float)rnd.NextDouble() * 6; } }
+            else if (idleKind == 0) { idleT -= dt; if (idleT <= 0) { idleKind = 1 + rnd.Next(noBeat && monster ? 2 : 3); idleD = idleLeft = idleKind == 3 ? 2.6f : 2.2f; idleT = 4 + (float)rnd.NextDouble() * 6; } }
             else { idleLeft -= dt; if (idleLeft <= 0) idleKind = 0; }
             if (idleKind != 0) { float u = 1 - idleLeft / idleD; idleE = smooth(clamp(MathF.Min(u / 0.18f, (1 - u) / 0.18f), 0, 1)); }
             if (idleKind == 1) { if (monster) { ro += 0.35f * idleE * MathF.Sin(time * 2.2f); hP += 0.15f * idleE; } else { hP += 0.25f * idleE; ro += 0.12f * idleE; hY -= 0.3f * idleE; } }

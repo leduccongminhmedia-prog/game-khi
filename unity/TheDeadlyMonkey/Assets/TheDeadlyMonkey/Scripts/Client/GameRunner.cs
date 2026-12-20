@@ -190,7 +190,7 @@ namespace TDM.Client
             if (gore != null) gore.world = world;
             AudioMgr.I?.SetAmbient(id == "relay" ? "relay_hum" : id == "undertow" ? "tide" : "level0_loop"); // bản 36: tiếng nền của gói map
             if (id == "undertow") Mats.Undertow(); else Mats.Backrooms();
-            if (camera) camera.backgroundColor = id == "undertow" ? Cv.Hex(0x13292c) : Cv.Hex(0xd6c98e);
+            if (camera) camera.backgroundColor = id == "undertow" ? Cv.Hex(0x1a3438) : Cv.Hex(0xd6c98e);
             ShowSpot(); show.init = false;
         }
 
@@ -375,7 +375,7 @@ namespace TDM.Client
             show.cc.pos = show.cc.prev = show.p; show.cc.yaw = show.cc.pyaw = yaw + show.spin;
             show.mc = Fake(true, 7); show.mc.skin = ShowW("skin", Prefs.skin); show.mc.weap = ShowW("weap", Prefs.weap);
             show.mc.pos = show.mc.prev = show.p - show.d * show.back; show.mc.yaw = show.mc.pyaw = yaw + show.spin;
-            show.cub = CharView.Make(show.cc); show.mon = CharView.Make(show.mc);
+            show.cub = CharView.Make(show.cc); show.mon = CharView.Make(show.mc); if (show.mon.rig != null) show.mon.rig.noBeat = true;
             SetShowVisible(true);
         }
         void SetShowVisible(bool on) { show.on = on; show.cub?.SetVisible(on); show.mon?.SetVisible(on); }

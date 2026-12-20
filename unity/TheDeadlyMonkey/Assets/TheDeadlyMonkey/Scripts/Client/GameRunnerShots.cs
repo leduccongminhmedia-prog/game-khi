@@ -138,8 +138,9 @@ namespace TDM.Client
                 {
                     // thả quái, đặt mình xuống nước và giữ yên (stunT) để thấy cảnh báo đếm giờ rồi cú lao của quái
                     G.releaseT = 0; p.pos = new V3(6.5f, -0.5f, -3.5f); p.vel = V3.Zero; p.vWetT = 0; p.vDoom = false; p.stunT = 2.5f; cam.yaw = Mathf.PI; cam.pitch = -0.2f;
-                    yield return new WaitForSecondsRealtime(0.35f); yield return Shot(tag + "d_duoi_nuoc");
-                    yield return new WaitForSecondsRealtime(0.5f); yield return Shot(tag + "e_quai_lao_toi");
+                    yield return new WaitForSecondsRealtime(0.3f); yield return Grab(tag + "d_duoi_nuoc"); // Shot chờ 0,6 giây: quá 0,75 giây mất rồi
+                    float w0 = Time.realtimeSinceStartup; while (p.vWetT < Game.VuotGrace + 0.08f && p.alive && Time.realtimeSinceStartup - w0 < 3) yield return null;
+                    yield return Grab(tag + "e_quai_lao_toi");
                 }
                 ToMenu(); yield return new WaitForSecondsRealtime(0.5f);
             }

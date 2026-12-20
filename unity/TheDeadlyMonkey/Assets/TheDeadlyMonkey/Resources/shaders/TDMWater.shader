@@ -43,7 +43,7 @@ Shader "TDM/Water"
                 float2 g = grad(i.wp.xz, t);
                 float3 n = normalize(float3(-g.x, 1, -g.y));
                 float3 v = normalize(_WorldSpaceCameraPos - i.wp);
-                float fres = pow(1 - saturate(dot(n, v)), 4) * 0.85 + 0.06;
+                float fres = pow(1 - saturate(dot(n, v)), 4) * 0.6 + 0.08;
                 float3 refl = lerp(_Shallow.rgb, _TDM_FogColor.rgb * 1.6 + _Shallow.rgb * 0.4, 0.5);
                 float3 c = lerp(_Deep.rgb, refl, fres);
                 float3 r = reflect(-v, n);
@@ -53,12 +53,12 @@ Shader "TDM/Water"
                     if (k >= (int)_TDM_LightN) break;
                     float3 L = _TDM_Lights[k].xyz - i.wp; float d2 = max(dot(L, L), 0.01);
                     float s = saturate(dot(r, L * rsqrt(d2)));
-                    acc += _TDM_Lights[k].w * pow(s, 90) * 6 / (1 + d2 * 0.004);
+                    acc += _TDM_Lights[k].w * pow(s, 700) * 2.2 / (1 + d2 * 0.02);
                 }
                 // vệt sáng lấp lánh nhỏ theo gợn (giống ảnh mẫu): đèn trần xa phía trên
-                float sp = pow(saturate(dot(r, normalize(float3(0.15, 1, -0.4)))), 60);
+                float sp = pow(saturate(dot(r, normalize(float3(0.15, 1, -0.4)))), 160);
                 float spark = sp * (0.5 + 0.5 * sin(i.wp.x * 13 + t * 2) * sin(i.wp.z * 11 - t * 1.7));
-                c += float3(0.75, 0.9, 1.0) * (acc + spark * _Glint);
+                c += float3(0.75, 0.9, 1.0) * min(acc + spark * _Glint * 0.35, 0.9); // vệt sáng nhỏ, không cháy trắng cả mảng
                 if (_TDM_FogParams.z > 0.5)
                 {
                     float d = distance(i.wp, _WorldSpaceCameraPos);

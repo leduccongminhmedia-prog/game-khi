@@ -121,8 +121,8 @@ namespace TDM.Client
         public static void Undertow()
         {
             Color s = Cv.Hex(0xdff4ff).linear, g = Cv.Hex(0x3a5a5e).linear, a = Cv.Hex(0xcfe8ea).linear;
-            float k = 2.6f / Mathf.PI, ka = 0.8f / Mathf.PI;
-            SetLook(new Vector4(s.r * k + a.r * ka, s.g * k + a.g * ka, s.b * k + a.b * ka, 1), new Vector4(g.r * k + a.r * ka, g.g * k + a.g * ka, g.b * k + a.b * ka, 1), Cv.Hex(0x13292c), 30, 120);
+            float k = 3.4f / Mathf.PI, ka = 1.1f / Mathf.PI; // bản 42e: còn tối, sáng thêm
+            SetLook(new Vector4(s.r * k + a.r * ka, s.g * k + a.g * ka, s.b * k + a.b * ka, 1), new Vector4(g.r * k + a.r * ka, g.g * k + a.g * ka, g.b * k + a.b * ka, 1), Cv.Hex(0x1a3438), 34, 150);
         }
     }
 
