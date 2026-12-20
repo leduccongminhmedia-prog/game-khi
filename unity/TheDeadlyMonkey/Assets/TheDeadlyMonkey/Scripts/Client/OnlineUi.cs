@@ -60,7 +60,7 @@ namespace TDM.Client
             if (!Net.ready)
             {
                 // bản 35: máy chủ tắt: admin vẫn vào được để thử offline (mở mọi món, không có tính năng online)
-                if (OfflineAdmin.Try(u, pw)) { lPass.Clear(); OfflineAdmin.Active = true; Prefs.admin = true; Prefs.owned = Shop.All(); R.ToMenu(); Toast(L("Đăng nhập admin offline: máy chủ đang tắt, chỉ chơi thử offline được.", "Offline admin sign-in: the server is down, offline test only.")); return; }
+                if (OfflineAdmin.Try(u, pw)) { lPass.Clear(); OfflineAdmin.Active = true; Prefs.admin = true; Prefs.owned = Shop.All(); Build(); R.ToMenu(); Toast(L("Đăng nhập admin offline: máy chủ đang tắt, chỉ chơi thử offline được.", "Offline admin sign-in: the server is down, offline test only.")); return; }
                 Msg(aMsg, "Chưa kết nối được máy chủ.", true); return;
             }
             Msg(aMsg, null);

@@ -233,7 +233,7 @@ namespace TDM.Client
                 var fgb = fg.gameObject.AddComponent<Button>(); fgb.targetGraphic = fg; fgb.onClick.AddListener(() => { OnClickSfx?.Invoke(); act(); });
             }
             Link(T("Quên mật khẩu?"), ForgotModal);
-            if (GameRunner.OFFLINE_TEST) Link(L("Chơi thử offline", "Offline test"), OfflineModal);
+            if (GameRunner.OfflineOk) Link(L("Chơi thử offline", "Offline test"), OfflineModal);
             // tạo tài khoản
             aReg = New("reg", p.transform); VList(aReg, 10, 0, TextAnchor.UpperCenter); LE(aReg, 552, -1);
             var ur = New("ur", aReg); HList(ur, 10, 0, TextAnchor.MiddleLeft); LE(ur, 552, 62); // bản 19: gộp hai ô một hàng cho vừa màn điện thoại
@@ -293,7 +293,7 @@ namespace TDM.Client
             System.Action onl = () => { from = "menu"; gateToHub = true; R.OpenOnline(); };
             ArtOrBtn(col, "m_online", "btn_red", L("CHƠI ONLINE", "PLAY ONLINE"), 40, 600, 104, onl, "ic_phong_cong_khai");
             mPlayNote = Txt(col, "", 21, Ash, TextAnchor.MiddleCenter, false, "playnote", false); LE(mPlayNote, 600, 30);
-            if (GameRunner.OFFLINE_TEST) ArtOrBtn(col, "m_offline", "btn_steel", L("CHƠI THỬ OFFLINE", "OFFLINE TEST"), 36, 600, 92, OfflineModal, null);
+            if (GameRunner.OfflineOk) ArtOrBtn(col, "m_offline", "btn_steel", L("CHƠI THỬ OFFLINE", "OFFLINE TEST"), 36, 600, 92, OfflineModal, null);
             var tiles = New("tiles", col); HList(tiles, 24, 0, TextAnchor.MiddleLeft); LE(tiles, 600, 136);
             MTile(tiles, "ic_tu_do", L("Tủ đồ", "Wardrobe"), () => { shTab = "khi"; Show("shop"); });
             MTile(tiles, "ic_cach_choi", L("Cách chơi", "How to play"), () => { from = "menu"; Show("help"); });

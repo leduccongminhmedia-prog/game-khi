@@ -202,10 +202,12 @@ namespace TDM.Client
         // Không cần máy chủ, bot lấp chỗ, chọn vai và bản đồ. Không cộng chuối/điểm, không lưu gì.
         // Muốn tắt khi phát hành: đặt OFFLINE_TEST = false (nút trong menu tự ẩn).
         public const bool OFFLINE_TEST = true;
+        // bản 35: tài khoản admin luôn chơi offline với bot được (kể cả khi máy chủ tắt / bảo trì và khi OFFLINE_TEST đã tắt lúc phát hành)
+        public static bool OfflineOk => OFFLINE_TEST || Prefs.admin;
         static string L2(string vi, string en) => I18n.En ? en : vi; string gevLast;
         public void StartTest(string mode, string map, string role)
         {
-            if (!OFFLINE_TEST) return;
+            if (!OfflineOk) return;
             ui.CloseModal(); StartMatch(mode, null, map, role);
         }
         public void StartMatch(string mode, List<BotLook> bots, string map = null, string role = null)
