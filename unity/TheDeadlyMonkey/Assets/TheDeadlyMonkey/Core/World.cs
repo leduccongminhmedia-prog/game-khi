@@ -51,6 +51,9 @@ namespace TDM.Core
         public float[] roof; public float roofX, roofZ; public int roofW, roofD;
         // bản 38: phòng mới ở đầu cầu thang (nằm trên trần phòng dưới) và đồ dời được của map
         public List<Box> rooms = new List<Box>(); public List<MoverDef> movers = new List<MoverDef>();
+        // bản 39: khối cầu thang (đi lên bằng bậc, không tự bật nhảy lên bậc)
+        public List<Box> stairs = new List<Box>();
+        public bool OnStairs(V3 p) { foreach (var b in stairs) if (p.x >= b.min.x - 0.6f && p.x <= b.max.x + 0.6f && p.z >= b.min.z - 0.6f && p.z <= b.max.z + 0.6f && p.y >= b.min.y - 0.5f && p.y <= b.max.y + 0.5f) return true; return false; }
         public float CeilAt(float x, float y, float z)
         {
             foreach (var r in rooms) if (x >= r.min.x && x <= r.max.x && z >= r.min.z && z <= r.max.z && y >= r.min.y - 0.8f) return r.max.y;
@@ -69,7 +72,7 @@ namespace TDM.Core
     public class World
     {
         public MapSource src;
-        public Box[] boxes;
+        public Box[] boxes; public bool[] stepBox;
         public List<Blocker> blockers = new List<Blocker>();
         public List<Door> doors = new List<Door>(); public List<Blocker> thin = new List<Blocker>(); // bản 26: tường mỏng
         public Markers markers;
@@ -84,6 +87,16 @@ namespace TDM.Core
         public World(MapSource s)
         {
             src = s; boxes = s.coll.ToArray(); markers = s.markers; climbMax = s.climbMax; play = s.play;
+            // bản 39: đánh dấu các bậc cầu thang (tấm mỏng nằm trong khối cầu thang): đi lên là đặt chân lên mặt bậc, không coi là tường
+            stepBox = new bool[boxes.Length];
+            if (s.stairs.Count > 0)
+                for (int k = 0; k < boxes.Length; k++)
+                {
+                    var b = boxes[k]; float th = b.max.y - b.min.y, lx = b.max.x - b.min.x, lz = b.max.z - b.min.z;
+                    if (th > 0.45f || MathF.Min(lx, lz) > 0.4f) continue;
+                    foreach (var st in s.stairs)
+                        if (b.min.x >= st.min.x - 0.05f && b.max.x <= st.max.x + 0.05f && b.min.z >= st.min.z - 0.05f && b.max.z <= st.max.z + 0.05f && b.max.y <= st.max.y + 0.05f) { stepBox[k] = true; break; }
+                }
             BuildGrid();
         }
 
@@ -273,6 +286,13 @@ namespace TDM.Core
                 for (int qi = 0; qi < l.Count; qi++)
                 {
                     var b = boxes[l[qi]];
+                    // bậc cầu thang: chân trong khoảng 0,4 m dưới mặt bậc thì đứng lên mặt bậc (êm, không khựng như va tường)
+                    if (stepBox != null && stepBox[l[qi]] && sx > b.min.x - r * 0.7f && sx < b.max.x + r * 0.7f && sz > b.min.z - r * 0.7f && sz < b.max.z + r * 0.7f)
+                    {
+                        float feet = y0 - r;
+                        if (feet > b.max.y - 0.42f && feet < b.max.y + 0.02f && c.vel.y <= 2.5f) { if (feet < b.max.y) { y0 = b.max.y + r; moved = true; } ground = true; continue; }
+                        if (feet >= b.max.y) continue;
+                    }
                     if (PushOut(in b, ref sx, ref y0, ref sz, h, r, out V3 dir))
                     {
                         if (dir.y > 0.45f) ground = true;

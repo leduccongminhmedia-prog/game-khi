@@ -519,7 +519,7 @@ namespace TDM.Client
                 AudioMgr.I.listenerYaw = cam.yaw;
                 if (AudioMgr.Blocked == null) AudioMgr.Blocked = (src, ear) => { var g = G; if (g == null) return false; var d = ear - src; float L = d.Length; if (L < 0.01f) return false; var o = new V3(src.x, src.y + 1.0f, src.z); return g.world.RayHit(o, d * (1 / L), L) < L - 0.5f; };
                 float hl = G != null && state == St.Play ? HeldLoud() : 0;
-                AudioMgr.I.Tension(G != null ? Danger() : 0, G == null || state != St.Play, hl > 0.15f);
+                AudioMgr.I.Tension(G != null ? Danger() : 0, G == null || state != St.Play, hl > 0.15f || (G?.player != null && G.player.monster)); // bản 39: mình là quái thì không có tiếng gầm nền (giết khỉ không nghe gầm)
                 AudioMgr.I.Held(hl);
             }
         }

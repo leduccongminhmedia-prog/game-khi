@@ -105,7 +105,7 @@ namespace TDM.Client
                     for (int v = 0; v < n; v++)
                     {
                         raw[v] = W.Point(new V3(prim.pos[v * 3], prim.pos[v * 3 + 1], prim.pos[v * 3 + 2]));
-                        gp[v] = raw[v]; if (def != null) { gp[v].y = def.Lift(raw[v].y); moved |= gp[v].y != raw[v].y; }
+                        gp[v] = raw[v]; if (def != null) { gp[v].y = def.Lift(raw[v].x, raw[v].y, raw[v].z); moved |= gp[v].y != raw[v].y; } // bản 39: cầu thang nâng theo tỉ lệ
                         vu[v] = prim.uv != null ? new Vector2(prim.uv[v * 2], prim.uv[v * 2 + 1]) : Vector2.zero;
                         u0 = Mathf.Min(u0, vu[v].x); u1 = Mathf.Max(u1, vu[v].x); w0 = Mathf.Min(w0, vu[v].y); w1 = Mathf.Max(w1, vu[v].y);
                     }
@@ -132,7 +132,7 @@ namespace TDM.Client
                 }
                 Flush();
             }
-            BuildMovers(gfx); BuildRooms(gfx);
+            BuildMovers(gfx); BuildRooms(gfx); BuildGrooves(gfx);
         }
         // gom tâm các mặt đèn theo ô 1,6 m thành từng bóng đèn (vũng sáng cho LookFx)
         void GatherLights(List<Vector3> pos, List<int> tris)

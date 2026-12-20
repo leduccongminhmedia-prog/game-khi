@@ -9,6 +9,7 @@ namespace TDM.Core
         // bật lên bậc thấp (thùng, bục thấp): chạy tới là nhảy phắt lên mép
         bool Vault(Char c, V3 n, float maxH, float fwdV)
         {
+            if (world.src != null && world.src.OnStairs(c.pos)) return false; // bản 39: trên cầu thang đi lên từng bậc, không bật nhảy (giật)
             float ox = c.pos.x - n.x * (c.r + 0.22f), oz = c.pos.z - n.z * (c.r + 0.22f);
             float dh = -1;
             foreach (float hh in new[] { 0.8f, 1.3f, maxH })
@@ -27,13 +28,19 @@ namespace TDM.Core
         }
         // bản 37: người chơi đứng dưới đất phải đẩy vào tường đủ WallPushT giây mới bắt đầu trèo (lỡ chạm tường không bị kéo lên);
         // đang ở trên không (nhảy vào tường) thì bám ngay như cũ. Bot không đổi (bot trèo theo đường đi).
+        // bản 39: đứng dưới đất đi vào tường không bao giờ tự trèo nữa: phải bấm Nhảy (Space / nút Nhảy) khi đang hướng vào tường.
+        //   Đang ở trên không (nhảy vào tường) thì bám ngay như cũ.
         public const float WallPushT = 0.4f;
         static bool WallPushGate(Char c, bool hasN, float into, float mag, float dt)
         {
             if (!c.isPlayer) return false;
             if (hasN && mag > 0.1f && into > 0.5f) c.pushT += dt; else c.pushT = 0;
-            return c.ground && c.pushT < WallPushT;
+            return c.ground && !(c.inp.jump || c.jumpBuf > 0);
         }
+        // bắt đầu trèo từ dưới đất bằng nút Nhảy: nút đó dùng để bám tường, không tính là nhảy / bật tường nữa
+        static void EatClimbJump(Char c) { if (c.isPlayer && c.ground) { c.inp.jump = false; c.jumpBuf = 0; } }
+        // bản 39: người chơi đi vào bậc cao quá 1,2 m không tự bật lên (phải bấm Nhảy); bot giữ như cũ
+        static float VaultMax(Char c, float full) => c.isPlayer && c.ground && !(c.inp.jump || c.jumpBuf > 0) ? MathF.Min(full, 1.2f) : full;
         static void VaultCarry(Char c)
         {
             if (!(c.vaultT > 0) || c.ground || c.climbing) return;
@@ -93,7 +100,7 @@ namespace TDM.Core
             bool hasN = c.hasWall; V3 n = c.wallN;
             float into = hasN ? -(mx * n.x + mz * n.z) : 0;
             VaultCarry(c);
-            if (hasN && c.arms > 0 && (c.ground || c.coyote > 0 || c.vaultT > 0) && !c.climbing && mag > 0.1f && into > 0.5f && c.climbCd <= 0 && Vault(c, n, 1.75f, 4.6f * Tuning.SpeedK)) return;
+            if (hasN && c.arms > 0 && (c.ground || c.coyote > 0 || c.vaultT > 0) && !c.climbing && mag > 0.1f && into > 0.5f && c.climbCd <= 0 && Vault(c, n, VaultMax(c, 1.75f), 4.6f * Tuning.SpeedK)) return;
             bool wantClimb = c.arms > 0 && hasN && mag > 0.1f && into > 0.5f && c.climbCd <= 0 && (!c.bot || I.climb) && c.pos.y < world.climbMax;
             bool stick = c.climbing && c.isPlayer && I.kf.HasValue && hasN && c.arms > 0;
             float kf = I.kf ?? 0, ks = I.ks ?? 0;
@@ -101,7 +108,7 @@ namespace TDM.Core
             if (!wantClimb && c.wallJumpT > 0 && c.arms > 0 && hasN && !c.ground && c.climbCd <= 0 && c.hasBounce && -(c.bounceX * n.x + c.bounceZ * n.z) > 0.45f && c.pos.y < world.climbMax) { wantClimb = true; if (!c.climbing) c.autoGrip = true; }
             if (c.climbing && c.autoGrip && hasN && into > -0.5f) wantClimb = true;
             if (WallPushGate(c, hasN, into, mag, dt) && !c.climbing) wantClimb = false; // bản 37: đứng dưới đất phải đẩy vào tường một lúc mới trèo
-            if (wantClimb && !c.climbing && RealWall(c, n, 0.3f, 0.75f, 0.35f)) { c.climbing = true; c.vel.y = MathF.Max(c.vel.y, 0); }
+            if (wantClimb && !c.climbing && RealWall(c, n, 0.3f, 0.75f, 0.35f)) { EatClimbJump(c); c.climbing = true; c.vel.y = MathF.Max(c.vel.y, 0); }
             if (c.climbing)
             {
                 if (!hasN)
@@ -229,14 +236,14 @@ namespace TDM.Core
             float into = hasN ? -(mx * n.x + mz * n.z) : 0;
             float kf = I.kf ?? 0, ks = I.ks ?? 0;
             VaultCarry(c);
-            if (hasN && (c.ground || c.vaultT > 0) && !c.climbing && c.holding == null && c.lungeT <= 0 && mag > 0.1f && into > 0.5f && c.climbCd <= 0 && Vault(c, n, 2.0f, 5.2f * Tuning.SpeedK)) return;
+            if (hasN && (c.ground || c.vaultT > 0) && !c.climbing && c.holding == null && c.lungeT <= 0 && mag > 0.1f && into > 0.5f && c.climbCd <= 0 && Vault(c, n, VaultMax(c, 2.0f), 5.2f * Tuning.SpeedK)) return;
             bool canHoldClimb = c.holding == null || c.killK == 0; // bản 21: đang cầm khỉ vẫn leo được (chỉ không leo khi đang ra đòn kết liễu)
             bool wantClimb = canHoldClimb && c.lungeT <= 0 && hasN && mag > 0.1f && into > 0.5f && c.climbCd <= 0 && (!c.bot || I.climb) && c.pos.y < world.climbMax;
             bool stick = c.climbing && c.isPlayer && I.kf.HasValue && hasN && canHoldClimb;
             if (stick && !(kf < -0.1f && c.ground)) wantClimb = true;
             if (!wantClimb && c.isPlayer && c.wallJumpT > 0 && hasN && !c.ground && canHoldClimb && c.climbCd <= 0 && c.hasBounce && -(c.bounceX * n.x + c.bounceZ * n.z) > 0.45f && c.pos.y < world.climbMax) wantClimb = true;
             if (WallPushGate(c, hasN, into, mag, dt) && !c.climbing) wantClimb = false; // bản 37: như khỉ
-            if (wantClimb && !c.climbing && RealWall(c, n, 0.35f, 1.1f, 0.4f)) { c.climbing = true; c.vel.y = MathF.Max(c.vel.y, 0); Sfx("scrape", c.pos); }
+            if (wantClimb && !c.climbing && RealWall(c, n, 0.35f, 1.1f, 0.4f)) { EatClimbJump(c); c.climbing = true; c.vel.y = MathF.Max(c.vel.y, 0); Sfx("scrape", c.pos); }
             if (c.climbing)
             {
                 if (!hasN)

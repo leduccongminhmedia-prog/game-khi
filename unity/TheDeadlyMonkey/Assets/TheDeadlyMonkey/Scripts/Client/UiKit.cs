@@ -36,7 +36,7 @@ namespace TDM.Client
             yield return "kit2/card.png"; yield return "kit2/card_on.png";
             foreach (var e in new[] { "more", "action", "back", "grain", "ic_hunter", "ic_monkey", "ic_random", "ic_survive", "ic_infect", "ic_escape", "ic_adjust", "ic_play", "ic_next", "ic_back", "ic_check", "ic_sound", "ic_mute" }) yield return "offline/" + e + ".png";
             foreach (var e in new[] { "hunter", "survivor", "random" }) yield return "offline/" + e + ".jpg";
-            foreach (var d in TDM.Core.MapData.All) yield return "maps/" + d.id + ".jpg"; yield return "maps/rnd.jpg";
+            foreach (var d in TDM.Core.MapData.All) yield return "maps/" + d.id + ".jpg"; yield return "maps/rnd.jpg"; foreach (var d in TDM.Core.MapData.All) yield return "maps/" + d.id + "_big.jpg"; yield return "maps/rnd_big.jpg"; // bản 39: ảnh nền lớn
             // bản 24: bộ hình Nạp chuối của bạn (khung, thẻ gói, thanh đếm chuối, hình chuối, nút X, nút Xong)
             foreach (var e in new[] { "bar", "ic_starter", "ic_small", "ic_medium", "ic_bunch", "ic_crate" }) yield return "nap/" + e + ".png";
             if (Platform.Touch) // nút cảm ứng: chỉ bản điện thoại mới tải

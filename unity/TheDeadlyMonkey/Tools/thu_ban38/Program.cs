@@ -6,8 +6,8 @@ static void Main(){
   foreach (var d in MapData.All) {
     Console.WriteLine("== " + d.id);
     var src = MapData.Build(d.id); var w = Game.SetupWorld(src); Rng.Seed(3);
-    Ok(Math.Abs(src.ceil - 5.4f) < 0.01f, "trần thường " + src.ceil + " m");
-    Ok(Math.Abs(d.Lift(1.0f) - 1.0f) < 1e-4f && Math.Abs(d.Lift(4.2f) - 5.4f) < 1e-3f && Math.Abs(d.Lift(7.2f) - 8.4f) < 1e-3f, "hàm nâng trần: 1→1, 4,2→5,4, 7,2→8,4");
+    Ok(Math.Abs(src.ceil - 6.8f) < 0.01f, "trần thường " + src.ceil + " m");
+    Ok(Math.Abs(d.Lift(1.0f) - 1.0f) < 1e-4f && Math.Abs(d.Lift(4.2f) - 6.8f) < 1e-3f && Math.Abs(d.Lift(7.2f) - 9.8f) < 1e-3f, "hàm nâng trần: 1→1, 4,2→6,8, 7,2→9,8");
     var g = new Game(w, new GameOpts{ mode="song", diff="vua", role="monkey", players=6, allBots=false });
     Ok(g.movers.Count == src.movers.Count && g.movers.Count > 10, g.movers.Count + " đồ dời được");
     // phòng mới: đứng được, có nút dẫn đường, đi tới được từ chỗ xuất phát của khỉ
@@ -43,6 +43,30 @@ static void Main(){
     var p0 = mv.p; for (int fr = 0; fr < 300 && mv.st != 0; fr++) { g.Step(Game.DT); g.ev.Clear(); }
     Ok(mv.st == 0 && MathX.Hyp2(mv.p.x - p0.x, mv.p.z - p0.z) > 1.0f, "  đồ bay " + MathX.Hyp2(mv.p.x - p0.x, mv.p.z - p0.z).ToString("F1") + " m rồi nằm yên");
     var s = Proto26.Movers(g); Ok(s.Length > 2 && s.StartsWith("[["), "gói tin đồ đã rời chỗ: " + s.Length + " ký tự");
+    // bản 39: đi lên cầu thang êm (độ cao tăng đều, không khựng lại)
+    if (d.stairs.Length >= MapData.STAIR) {
+      var st = d.stairs; float cx = (st[0] + st[2]) / 2, top = d.Lift(st[4]);
+      bool lowA = st[5] > 0; float dz = lowA ? 1 : -1;
+      cub.mover = -1; cub.pos = new V3(cx, 0.02f, lowA ? st[1] - 1.5f : st[3] + 1.5f); cub.vel = V3.Zero; cub.yaw = lowA ? 0 : MathF.PI; cub.climbing = false; cub.ground = true;
+      float maxJump = 0, minV = 99, prevY = cub.pos.y; int stuck = 0; float len = st[3] - st[1];
+      for (int fr = 0; fr < (int)((len + 4) / 2.5f / Game.DT); fr++) {
+        cub.inp.x = 0; cub.inp.z = dz; cub.inp.sprint = false; cub.inp.lookYaw = cub.yaw; cub.inp.face = cub.yaw; g.Step(Game.DT); g.ev.Clear();
+        float zin = lowA ? (cub.pos.z - st[1]) / len : (st[3] - cub.pos.z) / len; if (zin > 0.05f && zin < 0.95f) { maxJump = MathF.Max(maxJump, cub.pos.y - prevY); float hv = MathX.Hyp2(cub.vel.x, cub.vel.z); minV = MathF.Min(minV, hv); if (hv < 0.5f) stuck++; }
+        prevY = cub.pos.y;
+        if (Environment.GetEnvironmentVariable("DBG") == "2" && (fr % 20 == 0 || (d.id == "vault" && cub.pos.y > 3))) Console.WriteLine("   cub " + cub.pos + " v " + cub.vel + " g " + cub.ground + " climb " + cub.climbing);
+      }
+      Ok(cub.pos.y > top - 0.4f && stuck < 3 && maxJump < 0.12f, "đi bộ lên cầu thang: tới " + cub.pos.y.ToString("F2") + "/" + top.ToString("F2") + " m, bước nhảy lớn nhất " + maxJump.ToString("F3") + " m, tốc thấp nhất " + minV.ToString("F2") + ", khựng " + stuck + " khung");
+    }
+    // bản 39: đi vào tường không tự trèo; bấm Nhảy mới trèo
+    {
+      var b = w.boxes.Where(x => x.max.y - x.min.y > 4 && x.max.x - x.min.x > 3 && x.max.z - x.min.z > 0.1f && x.min.y < 0.1f).OrderBy(x => V3.Dist(x.Center, w.markers.monkey[0])).First();
+      float zw = b.min.z - cub.r - 0.6f; cub.pos = new V3((b.min.x + b.max.x) / 2, b.min.y + 0.02f, zw); cub.vel = V3.Zero; cub.yaw = 0; cub.climbing = false; cub.climbCd = 0; cub.ground = true;
+      for (int fr = 0; fr < 90; fr++) { cub.inp.x = 0; cub.inp.z = 1; cub.inp.jump = false; cub.inp.lookYaw = 0; cub.inp.face = 0; g.Step(Game.DT); g.ev.Clear(); }
+      bool climbed = cub.climbing || cub.pos.y > b.min.y + 0.6f;
+      Ok(!climbed, "đi vào tường 1,5 giây: không tự trèo (y " + (cub.pos.y - b.min.y).ToString("F2") + ")");
+      cub.inp.jump = true; g.Step(Game.DT); g.ev.Clear(); for (int fr = 0; fr < 30; fr++) { cub.inp.x = 0; cub.inp.z = 1; g.Step(Game.DT); g.ev.Clear(); }
+      Ok(cub.climbing || cub.pos.y > b.min.y + 1.0f, "bấm Nhảy hướng vào tường: trèo lên (y " + (cub.pos.y - b.min.y).ToString("F2") + ")");
+    }
   }
   Console.WriteLine(bad == 0 ? "TẤT CẢ ĐẠT" : bad + " LỖI");
 }}

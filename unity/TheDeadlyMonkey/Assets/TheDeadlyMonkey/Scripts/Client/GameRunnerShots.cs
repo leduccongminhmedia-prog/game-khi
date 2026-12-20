@@ -55,15 +55,63 @@ namespace TDM.Client
                 StartTest(n % 2 == 0 ? "song" : n % 3 == 0 ? "thoat" : "song", d.id, n % 2 == 0 ? "monster" : "monkey");
                 yield return Grab(tag + "a_man_cho");
                 float t = 0; while (state != St.Reveal && state != St.Play && t < 30) { t += Time.unscaledDeltaTime; yield return null; }
-                yield return Shot(tag + "b_gioi_thieu_vai");
+                yield return Shot(tag + "b_gioi_thieu_vai"); DumpUi(tag + "b_ui.txt");
                 t = 0; while (state != St.Play && t < 15) { t += Time.unscaledDeltaTime; yield return null; }
                 yield return new WaitForSecondsRealtime(2.5f);
                 yield return Shot(tag + "c_trong_van");
+                yield return ExtraShots(tag, d);
                 Pause(); yield return Shot(tag + "d_tam_dung");
                 ToMenu(); yield return new WaitForSecondsRealtime(0.5f);
             }
             yield return new WaitForSecondsRealtime(1f);
             Application.Quit();
+        }
+        // bản 39: ghi mọi hình UI đang hiện (đường dẫn, loại, màu, ảnh, khung trên màn) để tìm ô lạ trên màn hình
+        void DumpUi(string file)
+        {
+            var sb = new System.Text.StringBuilder(); var c = new Vector3[4];
+            foreach (var g in FindObjectsByType<UnityEngine.UI.Graphic>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (!g.isActiveAndEnabled || g.color.a < 0.05f) continue;
+                var cv = g.canvas; if (!cv) continue; g.rectTransform.GetWorldCorners(c);
+                Camera ccam = cv.renderMode == RenderMode.ScreenSpaceOverlay ? null : cv.worldCamera;
+                Vector2 a0 = RectTransformUtility.WorldToScreenPoint(ccam, c[0]), a2 = RectTransformUtility.WorldToScreenPoint(ccam, c[2]);
+                string path = g.name; var t = g.transform.parent; for (int k = 0; k < 6 && t; k++, t = t.parent) path = t.name + "/" + path;
+                string spr = g is UnityEngine.UI.Image im && im.sprite ? im.sprite.name : g is UnityEngine.UI.RawImage ri && ri.texture ? "tex:" + ri.texture.name : g is UnityEngine.UI.Text tx ? "text:" + tx.text.Replace("\n", " ") : "-";
+                sb.AppendLine($"{g.GetType().Name}\t{path}\t#{ColorUtility.ToHtmlStringRGBA(g.color)}\t{spr}\t[{a0.x:0},{Screen.height - a2.y:0} - {a2.x:0},{Screen.height - a0.y:0}]");
+            }
+            File.WriteAllText(Path.Combine(shotDir, file), sb.ToString());
+        }
+        // bản 39: chụp thêm trong ván: khu trên đầu cầu thang, chân cầu thang, đi vào đồ vật
+        IEnumerator ExtraShots(string tag, MapData.Def d)
+        {
+            var p = G?.player; if (p == null || online) yield break;
+            void Put(float x, float y, float z, float dx, float dz) { p.pos = new V3(x, y, z); p.vel = V3.Zero; p.climbing = false; cam.yaw = Mathf.Atan2(dx, dz); cam.pitch = -0.12f; }
+            if (d.rooms.Length >= MapData.ROOM)
+            {
+                var r = d.rooms; int A = r[8] < 0.5f ? 0 : 1; float sg = r[9];
+                float x = r[6] + (A == 0 ? sg * 3f : 0), z = r[7] + (A == 1 ? sg * 3f : 0);
+                Put(x, r[4] + 0.05f, z, A == 0 ? sg : 0, A == 1 ? sg : 0); yield return new WaitForSecondsRealtime(1.2f); yield return Grab(tag + "e_khu_tren");
+                Put(r[6] - (A == 0 ? sg * 3.5f : 0), r[4] + 0.05f, r[7] - (A == 1 ? sg * 3.5f : 0), A == 0 ? sg : 0, A == 1 ? sg : 0); yield return new WaitForSecondsRealtime(1.2f); yield return Grab(tag + "f_cua_khu");
+            }
+            if (d.stairs.Length >= MapData.STAIR)
+            {
+                var st = d.stairs; float cx = (st[0] + st[2]) / 2;
+                bool lowA = st[5] > 0; float z0 = lowA ? st[1] - 2.5f : st[3] + 2.5f, dz = lowA ? 1 : -1;
+                Put(cx, 0.05f, z0, 0, dz); yield return new WaitForSecondsRealtime(1.2f); yield return Grab(tag + "g_cau_thang");
+            }
+            if (G.movers.Count > 0)
+            {
+                Mover best = null; float bd = 1e9f;
+                foreach (var m in G.movers) { if (m.Tall && m.kind != 2 && m.p.y < 0.5f) { float dd = V3.Dist(m.p, p.pos); if (dd < bd) { bd = dd; best = m; } } }
+                if (best != null)
+                {
+                    Put(best.p.x, best.p.y + 0.05f, best.p.z - 3f, 0, 1); yield return new WaitForSecondsRealtime(0.8f); yield return Grab(tag + "h_do_vat_truoc");
+                    Controls.stick = new Vector2(0, 0.7f); yield return new WaitForSecondsRealtime(1.4f); Controls.stick = Vector2.zero;
+                    yield return new WaitForSecondsRealtime(0.8f); yield return Grab(tag + "i_do_vat_sau");
+                    System.IO.File.AppendAllText(Path.Combine(shotDir, "do_vat.txt"), $"{d.id}: kind {best.kind} fallen {best.fallen} st {best.st} moved {V3.Dist(best.p, best.home):0.00}\n");
+                }
+            }
         }
     }
 }

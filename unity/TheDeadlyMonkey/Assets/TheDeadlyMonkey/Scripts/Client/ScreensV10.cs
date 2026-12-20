@@ -324,7 +324,7 @@ namespace TDM.Client
         {
             var s = Scr("reveal", false, 1500, 900); // bản 23: chừa rộng hơn để tiêu đề không chạm mép phải trên điện thoại
             rvCol = New("col", s); At(rvCol, 0.5f, 0.5f, 1100, 760); VList(rvCol, 12, 0, TextAnchor.MiddleCenter, false, true);
-            rvArrow = ArtImg(rvCol, UiArt.Get("role/arrow.png"), "arrow", 150, 104); rvArrow.color = rvArrow.sprite ? Color.white : Color.clear;
+            rvArrow = ArtImg(rvCol, UiArt.Get("role/arrow.png"), "arrow", 150, 104); rvArrow.color = rvArrow.sprite ? Color.white : Color.clear; rvArrow.enabled = rvArrow.sprite != null; // bản 39: không có ảnh mũi tên thì tắt hẳn (trước hiện thành ô đen góc trái khi bắt đầu ván)
             var bs = UiArt.Get("role/banner.png");
             rvBanner = bs != null ? ArtImg(rvCol, bs, "banner", 880, 880 * bs.rect.height / bs.rect.width) : KPanelImg(rvCol, "banner", 880, 176);
             rvTitleIm = Img(rvBanner.transform, Color.white, UiArt.Get("role/title_monster.png"), "tim"); rvTitleIm.preserveAspect = true;
@@ -353,7 +353,7 @@ namespace TDM.Client
             rvTag.text = Up(L("CHẾ ĐỘ " + Catalog.Mode(m).name.ToUpperInvariant(), (m == "song" ? "SURVIVAL" : m == "nhiem" ? "INFECTION" : "ESCAPE") + " MODE"));
             // biểu tượng: khỉ con thấy cửa thoát hiểm của bạn (mục tiêu); quái thấy biểu tượng chế độ
             var door = UiArt.Get("role/door.png");
-            rvIc.sprite = !mon && m != "nhiem" && door != null ? door : ModeIcon(m); rvIc.color = rvIc.sprite ? (door != null && !mon && m != "nhiem" ? Color.white : Cv.Hex(0xFFCB43)) : Color.clear;
+            rvIc.sprite = !mon && m != "nhiem" && door != null ? door : ModeIcon(m); rvIc.color = rvIc.sprite ? (door != null && !mon && m != "nhiem" ? Color.white : Cv.Hex(0xFFCB43)) : Color.clear; rvIc.enabled = rvIc.sprite != null;
             string sub = mon
                 ? (m == "song" ? "Bắt hết khỉ trước khi chúng chạy ra. Canh cửa thoát và cầu dao." : m == "nhiem" ? "Bắt khỉ để biến chúng thành quái đi săn cùng bạn." : "Canh trạm điện và chìa khoá. Đừng để khỉ mang chìa tới cổng.")
                 : (m == "song" ? "Trốn đi, chui vào tủ khi bị đuổi. Bật cầu dao (giữ E) để cửa thoát mở sớm hơn; khỉ càng ít cửa càng mở sớm." : m == "nhiem" ? "Đừng để bị bắt, khỉ bị bắt sẽ hoá quái." : "Sửa trạm điện (giữ E; còn ít khỉ thì cần ít trạm hơn), rồi mang chìa khoá tới cổng.");

@@ -76,14 +76,15 @@ namespace TDM.Client
         static AudioClip Clip(string n, float[] d) { var c = AudioClip.Create(n, Mathf.Max(1, d.Length), 1, SR, false); c.SetData(d, 0); return c; }
         public void SetVol(float v) { vol = v; AudioListener.volume = v; }
         // khỉ con đang bị cầm: hét liên tục (lặp tiếng đã nối dài), to nhỏ theo khoảng cách; v = 0 thì tắt dần
-        AudioSource heldSrc; float heldV;
+        // bản 39: mỗi lần bị tóm chỉ hét một lần (không lặp lại suốt lúc bị cầm); thả ra rồi bị tóm lại mới hét tiếp
+        AudioSource heldSrc; float heldV; bool heldOn;
         public void Held(float v)
         {
-            if (heldSrc == null) { if (v <= 0 || !snd.TryGetValue("cubheld", out var c)) return; heldSrc = Loop(c, 0); }
+            if (heldSrc == null) { if (v <= 0 || !snd.TryGetValue("cubheld", out var c)) return; heldSrc = Loop(c, 0); heldSrc.loop = false; }
             heldV = Mathf.MoveTowards(heldV, v, Time.unscaledDeltaTime * (v > heldV ? 6 : 2.5f));
             heldSrc.volume = heldV * 0.85f;
-            if (heldV <= 0.001f) { if (heldSrc.isPlaying) heldSrc.Pause(); }
-            else if (!heldSrc.isPlaying) { heldSrc.time = 0; heldSrc.Play(); }
+            if (v <= 0.001f) { heldOn = false; if (heldV <= 0.001f && heldSrc.isPlaying) heldSrc.Stop(); }
+            else if (!heldOn) { heldOn = true; heldSrc.time = 0; heldSrc.Play(); }
         }
         public void SetMusic(float v) { music = v; }
 

@@ -16,13 +16,28 @@ namespace TDM.Core
             // rooms: x0, z0, x1, z1, sàn, cao, tâm cửa x, tâm cửa z, trục (0 đi vào theo x, 1 theo z), chiều (+1/-1), dày tường
             // movers: x0, z0, x1, z1, y0, y1, loại (0 ghế, 1 thùng rác, 2 thùng gỗ, 3 hộp / bình, 4 đồ cao), mẫu hình (-1: hình nằm sẵn trong map)
             public float liftA, liftH, liftD; public float[] rooms = new float[0], movers = new float[0];
+            // bản 39: stairs: x0, z0, x1, z1, đỉnh (chưa nâng), hướng đi lên theo z - trong khối cầu thang nâng theo tỉ lệ để bậc đều;
+            // walls: vách trong các khu mới sau cửa cầu thang x0, z0, x1, z1, y0, y1 (va chạm đã nằm trong boxes)
+            public float[] stairs = new float[0], walls = new float[0];
             public float Lift(float y)
             {
                 if (liftD <= 0 || y <= liftA) return y;
                 return y <= liftH ? liftA + (y - liftA) * (liftH + liftD - liftA) / (liftH - liftA) : y + liftD;
             }
+            public float Lift(float x, float y, float z)
+            {
+                for (int i = 0; i + 5 < stairs.Length; i += 6)
+                {
+                    if (x < stairs[i] - 0.05f || x > stairs[i + 2] + 0.05f || z < stairs[i + 1] - 0.05f || z > stairs[i + 3] + 0.05f) continue;
+                    float top = stairs[i + 4], T = Lift(top); if (top < 0.1f) break;
+                    return y <= top ? y * T / top : y + T - top;
+                }
+                return Lift(y);
+            }
         }
         public const int ROOM = 11, MOVER = 8;
+        public const int STAIR = 6;
+        public const float DOOR_W = 2.4f, DOOR_H = 3.0f; // bản 39: cửa ở đầu cầu thang to hơn (trước 1,8 x 2,6)
         public static string Default => All[0].id;
         public const string Duel = "vault"; // đấu tay đôi: map nhỏ
         public static Def Find(string id) { foreach (var d in All) if (d.id == id) return d; return null; }
@@ -59,8 +74,9 @@ namespace TDM.Core
             {
                 var r = d.rooms; S.rooms.Add(new Box(new V3(r[i], r[i + 4], r[i + 1]), new V3(r[i + 2], r[i + 4] + r[i + 5], r[i + 3])));
                 var tan = r[i + 8] < 0.5f ? new V3(0, 0, 1) : new V3(1, 0, 0);
-                S.markers.doors.Add(new DoorMarker { p = new V3(r[i + 6], r[i + 4], r[i + 7]), tan = tan, w = 1.8f, h = 2.6f });
+                S.markers.doors.Add(new DoorMarker { p = new V3(r[i + 6], r[i + 4], r[i + 7]), tan = tan, w = DOOR_W, h = DOOR_H });
             }
+            for (int i = 0; i + STAIR - 1 < d.stairs.Length; i += STAIR) { var st = d.stairs; S.stairs.Add(new Box(new V3(st[i], 0, st[i + 1]), new V3(st[i + 2], d.Lift(st[i + 4]), st[i + 3]))); }
             for (int i = 0; i + MOVER - 1 < d.movers.Length; i += MOVER)
             {
                 var m = d.movers; S.movers.Add(new MoverDef { lo = new V3(m[i], m[i + 4], m[i + 1]), hi = new V3(m[i + 2], m[i + 5], m[i + 3]), kind = (int)m[i + 6], src = (int)m[i + 7] });

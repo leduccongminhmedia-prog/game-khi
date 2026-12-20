@@ -49,13 +49,13 @@ namespace TDM.Client
                 bool overUi = UnityEngine.EventSystems.EventSystem.current != null && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
                 if (!Locked && Input.GetMouseButtonDown(0) && !overUi) { Lock(true); return; }
                 // chuột trái: chém hoặc đấm (quái đang cầm khỉ thì giết); chuột phải: khỉ bắn ná, quái tóm khỉ / đổi tay cầm
-                // bản 37: quái đang cầm xác / cánh tay: giữ chuột trái = giơ món đang cầm theo hướng nhìn, bấm nhanh chuột trái = chém như thường
-                //   (chuột phải vẫn như cũ: giữ = giơ, bấm nhanh = ném)
+                // bản 39: quái cầm xác / cánh tay: chuột phải nhặt (đang cầm thì chuột phải đặt xuống hoặc tóm khỉ ở gần),
+                //   giữ chuột trái = giơ món đang cầm theo hướng nhìn, nhấn chuột trái rồi thả ngay = ném
                 bool carryNow = p.monster && p.limb != 0 && p.alive;
                 if (Locked && Input.GetMouseButtonDown(0)) { if (carryNow) { CarryDown(); lmbCarry = true; } else Attack(G, cam); }
-                if (Input.GetMouseButtonUp(0) && lmbCarry) { lmbCarry = false; bool quick = carryDownT >= 0 && Time.unscaledTime - carryDownT < CARRY_TAP; carryDownT = -1; if (quick && Locked) Attack(G, cam); }
-                if (Input.GetMouseButtonDown(1)) { if (Locked && carryNow) { CarryDown(); lmbCarry = false; } else if (Locked) Primary(G, cam); else rmbHeld = true; }
-                if (Input.GetMouseButtonUp(1)) { rmbHeld = false; if (carryDownT >= 0) CarryUp(carryNow); }
+                if (Input.GetMouseButtonUp(0) && lmbCarry) { lmbCarry = false; CarryUp(carryNow); }
+                if (Input.GetMouseButtonDown(1)) { if (Locked) Primary(G, cam); else rmbHeld = true; }
+                if (Input.GetMouseButtonUp(1)) rmbHeld = false;
                 if (Locked || rmbHeld)
                 {
                     float k = 0.0024f * Prefs.sens * 10f; // Input.GetAxis của chuột tính theo "điểm/khung" nhỏ hơn movementX của trình duyệt

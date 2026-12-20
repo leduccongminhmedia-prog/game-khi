@@ -157,7 +157,7 @@ namespace TDM.Client
             for (int i = 0; i + MapData.ROOM - 1 < r.Length; i += MapData.ROOM)
             {
                 int A = r[i + 8] < 0.5f ? 0 : 1; float mid = A == 0 ? r[i + 6] : r[i + 7], c = A == 0 ? r[i + 7] : r[i + 6];
-                cuts.Add(new DoorCut { A = A, mid = mid, half = r[i + 10] / 2 + 0.05f, c = c, hw = 0.9f, y0 = r[i + 4] - 0.02f, y1 = r[i + 4] + 2.6f });
+                cuts.Add(new DoorCut { A = A, mid = mid, half = r[i + 10] / 2 + 0.05f, c = c, hw = MapData.DOOR_W / 2, y0 = r[i + 4] - 0.02f, y1 = r[i + 4] + MapData.DOOR_H });
             }
         }
         static float Al(V3 p, int A) => A == 0 ? p.x : p.z;
@@ -219,7 +219,7 @@ namespace TDM.Client
             float Dn(MatStat s) => s.densN > 10 ? s.dens / s.densN : 0.5f;
             float dF = Dn(sF), dC = Dn(sC), dW = Dn(sW);
             var bF = new RoomB(); var bC = new RoomB(); var bW = new RoomB(); var bL = new RoomB();
-            var r = def.rooms;
+            var r = def.rooms; const float HW = MapData.DOOR_W / 2, DH = MapData.DOOR_H;
             for (int i = 0; i + MapData.ROOM - 1 < r.Length; i += MapData.ROOM)
             {
                 float x0 = r[i], z0 = r[i + 1], x1 = r[i + 2], z1 = r[i + 3], fy = r[i + 4], h = r[i + 5], dcx = r[i + 6], dcz = r[i + 7], sg = r[i + 9], th = r[i + 10]; int A = r[i + 8] < 0.5f ? 0 : 1;
@@ -235,38 +235,120 @@ namespace TDM.Client
                     float zb = sg > 0 ? z1 : z0, zn = nearA + off;
                     Wall(new V3(x0, 0, zb), new V3(x1, 0, zb), fy, cy, new V3(0, 0, -sg));
                     Wall(new V3(x0, 0, z0), new V3(x0, 0, z1), fy, cy, new V3(1, 0, 0)); Wall(new V3(x1, 0, z0), new V3(x1, 0, z1), fy, cy, new V3(-1, 0, 0));
-                    Wall(new V3(x0, 0, zn), new V3(dcx - 0.9f, 0, zn), fy, cy, new V3(0, 0, sg)); Wall(new V3(dcx + 0.9f, 0, zn), new V3(x1, 0, zn), fy, cy, new V3(0, 0, sg));
-                    Wall(new V3(dcx - 0.9f, 0, zn), new V3(dcx + 0.9f, 0, zn), fy + 2.6f, cy, new V3(0, 0, sg));
+                    Wall(new V3(x0, 0, zn), new V3(dcx - HW, 0, zn), fy, cy, new V3(0, 0, sg)); Wall(new V3(dcx + HW, 0, zn), new V3(x1, 0, zn), fy, cy, new V3(0, 0, sg));
+                    Wall(new V3(dcx - HW, 0, zn), new V3(dcx + HW, 0, zn), fy + DH, cy, new V3(0, 0, sg));
                     // ô cửa xuyên qua bề dày tường
                     float za = dcz - th / 2 - 0.02f, zc = dcz + th / 2 + 0.02f;
-                    Wall(new V3(dcx - 0.9f, 0, za), new V3(dcx - 0.9f, 0, zc), fy, fy + 2.6f, new V3(1, 0, 0)); Wall(new V3(dcx + 0.9f, 0, za), new V3(dcx + 0.9f, 0, zc), fy, fy + 2.6f, new V3(-1, 0, 0));
-                    Quad(bW, new V3(dcx - 0.9f, fy + 2.6f, za), new V3(dcx + 0.9f, fy + 2.6f, za), new V3(dcx + 0.9f, fy + 2.6f, zc), new V3(dcx - 0.9f, fy + 2.6f, zc), new V3(0, -1, 0), dW, cW, 0);
-                    Quad(bF, new V3(dcx - 0.9f, fy + 0.005f, za), new V3(dcx + 0.9f, fy + 0.005f, za), new V3(dcx + 0.9f, fy + 0.005f, zc), new V3(dcx - 0.9f, fy + 0.005f, zc), new V3(0, 1, 0), dF, cF, 0);
+                    Wall(new V3(dcx - HW, 0, za), new V3(dcx - HW, 0, zc), fy, fy + DH, new V3(1, 0, 0)); Wall(new V3(dcx + HW, 0, za), new V3(dcx + HW, 0, zc), fy, fy + DH, new V3(-1, 0, 0));
+                    Quad(bW, new V3(dcx - HW, fy + DH, za), new V3(dcx + HW, fy + DH, za), new V3(dcx + HW, fy + DH, zc), new V3(dcx - HW, fy + DH, zc), new V3(0, -1, 0), dW, cW, 0);
+                    Quad(bF, new V3(dcx - HW, fy + 0.005f, za), new V3(dcx + HW, fy + 0.005f, za), new V3(dcx + HW, fy + 0.005f, zc), new V3(dcx - HW, fy + 0.005f, zc), new V3(0, 1, 0), dF, cF, 0);
                 }
                 else
                 {
                     float xb = sg > 0 ? x1 : x0, xn = nearA + off;
                     Wall(new V3(xb, 0, z0), new V3(xb, 0, z1), fy, cy, new V3(-sg, 0, 0));
                     Wall(new V3(x0, 0, z0), new V3(x1, 0, z0), fy, cy, new V3(0, 0, 1)); Wall(new V3(x0, 0, z1), new V3(x1, 0, z1), fy, cy, new V3(0, 0, -1));
-                    Wall(new V3(xn, 0, z0), new V3(xn, 0, dcz - 0.9f), fy, cy, new V3(sg, 0, 0)); Wall(new V3(xn, 0, dcz + 0.9f), new V3(xn, 0, z1), fy, cy, new V3(sg, 0, 0));
-                    Wall(new V3(xn, 0, dcz - 0.9f), new V3(xn, 0, dcz + 0.9f), fy + 2.6f, cy, new V3(sg, 0, 0));
+                    Wall(new V3(xn, 0, z0), new V3(xn, 0, dcz - HW), fy, cy, new V3(sg, 0, 0)); Wall(new V3(xn, 0, dcz + HW), new V3(xn, 0, z1), fy, cy, new V3(sg, 0, 0));
+                    Wall(new V3(xn, 0, dcz - HW), new V3(xn, 0, dcz + HW), fy + DH, cy, new V3(sg, 0, 0));
                     float xa = dcx - th / 2 - 0.02f, xc = dcx + th / 2 + 0.02f;
-                    Wall(new V3(xa, 0, dcz - 0.9f), new V3(xc, 0, dcz - 0.9f), fy, fy + 2.6f, new V3(0, 0, 1)); Wall(new V3(xa, 0, dcz + 0.9f), new V3(xc, 0, dcz + 0.9f), fy, fy + 2.6f, new V3(0, 0, -1));
-                    Quad(bW, new V3(xa, fy + 2.6f, dcz - 0.9f), new V3(xc, fy + 2.6f, dcz - 0.9f), new V3(xc, fy + 2.6f, dcz + 0.9f), new V3(xa, fy + 2.6f, dcz + 0.9f), new V3(0, -1, 0), dW, cW, 0);
-                    Quad(bF, new V3(xa, fy + 0.005f, dcz - 0.9f), new V3(xc, fy + 0.005f, dcz - 0.9f), new V3(xc, fy + 0.005f, dcz + 0.9f), new V3(xa, fy + 0.005f, dcz + 0.9f), new V3(0, 1, 0), dF, cF, 0);
+                    Wall(new V3(xa, 0, dcz - HW), new V3(xc, 0, dcz - HW), fy, fy + DH, new V3(0, 0, 1)); Wall(new V3(xa, 0, dcz + HW), new V3(xc, 0, dcz + HW), fy, fy + DH, new V3(0, 0, -1));
+                    Quad(bW, new V3(xa, fy + DH, dcz - HW), new V3(xc, fy + DH, dcz - HW), new V3(xc, fy + DH, dcz + HW), new V3(xa, fy + DH, dcz + HW), new V3(0, -1, 0), dW, cW, 0);
+                    Quad(bF, new V3(xa, fy + 0.005f, dcz - HW), new V3(xc, fy + 0.005f, dcz - HW), new V3(xc, fy + 0.005f, dcz + HW), new V3(xa, fy + 0.005f, dcz + HW), new V3(0, 1, 0), dF, cF, 0);
                 }
-                // đèn trần giữa phòng (vũng sáng cho LookFx)
-                float mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
-                Quad(bL, new V3(mx - 0.6f, cy - 0.02f, mz - 1.2f), new V3(mx + 0.6f, cy - 0.02f, mz - 1.2f), new V3(mx + 0.6f, cy - 0.02f, mz + 1.2f), new V3(mx - 0.6f, cy - 0.02f, mz + 1.2f), new V3(0, -1, 0), 0.4f, Color.white, 0);
-                lights.Add((Cv.P(new V3(mx, cy - 0.4f, mz)), -1));
+                // bản 39: khu lớn: lưới đèn trần mỗi ~6 m (vũng sáng cho LookFx)
+                int nlx = Mathf.Max(1, Mathf.RoundToInt((x1 - x0) / 6)), nlz = Mathf.Max(1, Mathf.RoundToInt((z1 - z0) / 6));
+                for (int la = 0; la < nlx; la++) for (int lb = 0; lb < nlz; lb++)
+                {
+                    float mx = x0 + (x1 - x0) * (la + 0.5f) / nlx, mz = z0 + (z1 - z0) * (lb + 0.5f) / nlz;
+                    Quad(bL, new V3(mx - 0.6f, cy - 0.02f, mz - 1.2f), new V3(mx + 0.6f, cy - 0.02f, mz - 1.2f), new V3(mx + 0.6f, cy - 0.02f, mz + 1.2f), new V3(mx - 0.6f, cy - 0.02f, mz + 1.2f), new V3(0, -1, 0), 0.4f, Color.white, 0);
+                    if ((la + lb) % 2 == 0 || nlx * nlz <= 4) lights.Add((Cv.P(new V3(mx, cy - 0.4f, mz)), -1));
+                }
+            }
+            // bản 39: vách trong các khu mới (bốn mặt đứng, mặt trên chạm trần nên không cần)
+            var w = def.walls;
+            for (int i = 0; i + 5 < w.Length; i += 6)
+            {
+                float x0 = w[i], z0 = w[i + 1], x1 = w[i + 2], z1 = w[i + 3], y0 = w[i + 4], y1 = w[i + 5];
+                void Side(V3 p0, V3 p1, V3 n) => Quad(bW, new V3(p0.x, y0, p0.z), new V3(p1.x, y0, p1.z), new V3(p1.x, y1, p1.z), new V3(p0.x, y1, p0.z), n, dW, cW, 1);
+                Side(new V3(x0, 0, z0), new V3(x1, 0, z0), new V3(0, 0, -1)); Side(new V3(x0, 0, z1), new V3(x1, 0, z1), new V3(0, 0, 1));
+                Side(new V3(x0, 0, z0), new V3(x0, 0, z1), new V3(-1, 0, 0)); Side(new V3(x1, 0, z0), new V3(x1, 0, z1), new V3(1, 0, 0));
             }
             void Emit(RoomB b, int mi, string name)
             {
                 if (b.tris.Count == 0 || mi < 0) return;
-                var me = new Mesh { name = name }; me.SetVertices(b.pos); me.SetNormals(b.nrm); me.SetUVs(0, b.uv); me.SetColors(b.col); me.SetTriangles(b.tris, 0); me.RecalculateBounds();
+                var me = new Mesh { name = name }; if (b.pos.Count > 65000) me.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32; me.SetVertices(b.pos); me.SetNormals(b.nrm); me.SetUVs(0, b.uv); me.SetColors(b.col); me.SetTriangles(b.tris, 0); me.RecalculateBounds();
                 var mat = gfx.Mat(mi, true); mat.SetFloat("_Lit", 0); Add(name, me, mat);
             }
             Emit(bF, mFloor, "room-floor"); Emit(bC, mCeil, "room-ceil"); Emit(bW, mWall, "room-wall"); Emit(bL, lightMat >= 0 ? lightMat : mCeil, "room-light");
+        }
+        // bản 39: rãnh giữa tường và trần (như ảnh mẫu): dải tối lõm sát trần + nẹp sáng nhô ra bên dưới + vệt tối trên trần sát tường.
+        // Dựng từ hộp va chạm: mặt đứng của mọi khối cao chạm trần; chia mỗi mặt thành đoạn 1 m, bỏ đoạn bị khối khác che.
+        void BuildGrooves(ModelGfx gfx)
+        {
+            if (src == null || src.coll.Count == 0) return;
+            int mCeil = Best(s => s.ceilN), mWall = Best(s => s.wallN); if (mWall < 0) return; if (mCeil < 0) mCeil = mWall;
+            Color Avg(Color c, float n) => n > 0 ? new Color(c.r / n, c.g / n, c.b / n, 1) : Color.white;
+            var sC = St(mCeil); var sW = St(mWall);
+            Color cC = Avg(sC.ceilC, sC.ceilN), cW = Avg(sW.wallC, sW.wallN);
+            Color dark = new Color(cW.r * 0.22f, cW.g * 0.2f, cW.b * 0.17f, 1), trim = Color.Lerp(cC, Color.white, 0.25f), shade = new Color(cC.r * 0.5f, cC.g * 0.5f, cC.b * 0.48f, 1);
+            var boxes = src.coll; const float G = 4;
+            // lưới 4 m để tìm nhanh khối che
+            var grid = new Dictionary<long, List<int>>();
+            long Key(int a, int b) => ((long)a << 32) ^ (uint)b;
+            for (int i = 0; i < boxes.Count; i++)
+            {
+                var b = boxes[i]; if (b.max.y - b.min.y < 0.05f) continue;
+                for (int a = Mathf.FloorToInt(b.min.x / G); a <= Mathf.FloorToInt(b.max.x / G); a++)
+                    for (int c = Mathf.FloorToInt(b.min.z / G); c <= Mathf.FloorToInt(b.max.z / G); c++)
+                    { if (!grid.TryGetValue(Key(a, c), out var l)) grid[Key(a, c)] = l = new List<int>(); if (l.Count < 4000) l.Add(i); }
+            }
+            bool Solid(float x, float y, float z, int self)
+            {
+                if (!grid.TryGetValue(Key(Mathf.FloorToInt(x / G), Mathf.FloorToInt(z / G)), out var l)) return false;
+                foreach (int k in l) { if (k == self) continue; var b = boxes[k]; if (x > b.min.x && x < b.max.x && z > b.min.z && z < b.max.z && y > b.min.y && y < b.max.y) return true; }
+                return false;
+            }
+            var bG = new RoomB(); var bT = new RoomB(); var bS = new RoomB();
+            int pieces = 0;
+            for (int i = 0; i < boxes.Count && pieces < 40000; i++)
+            {
+                var b = boxes[i]; if (b.max.y - b.min.y < 2.0f) continue;
+                for (int f = 0; f < 4; f++)
+                {
+                    // mặt: 0 -x, 1 +x, 2 -z, 3 +z
+                    V3 n = f == 0 ? new V3(-1, 0, 0) : f == 1 ? new V3(1, 0, 0) : f == 2 ? new V3(0, 0, -1) : new V3(0, 0, 1);
+                    bool alongZ = f < 2; float plane = f == 0 ? b.min.x : f == 1 ? b.max.x : f == 2 ? b.min.z : b.max.z;
+                    float t0 = alongZ ? b.min.z : b.min.x, t1 = alongZ ? b.max.z : b.max.x; float len = t1 - t0; if (len < 0.3f) continue;
+                    int np = Mathf.Max(1, Mathf.RoundToInt(len)); float step = len / np;
+                    for (int k = 0; k < np; k++)
+                    {
+                        float s0 = t0 + k * step, s1 = s0 + step, sm = (s0 + s1) * 0.5f;
+                        float ox = alongZ ? plane + n.x * 0.25f : sm, oz = alongZ ? sm : plane + n.z * 0.25f;
+                        float C = src.CeilAt(ox, b.min.y + 1.0f, oz);
+                        if (C > 40 || b.max.y < C - 0.05f || b.min.y > C - 2.0f) continue;
+                        if (Solid(ox, C - 0.1f, oz, i) || Solid(ox, C - 1.0f, oz, i)) continue;
+                        V3 P(float t, float y, float o) => alongZ ? new V3(plane + n.x * o, y, t) : new V3(t, y, plane + n.z * o);
+                        float yA = C - 0.17f, yB = C - 0.005f, yL = C - 0.24f;
+                        // dải lõm tối
+                        Quad(bG, P(s0, yA, 0.006f), P(s1, yA, 0.006f), P(s1, yB, 0.006f), P(s0, yB, 0.006f), n, 0.02f, dark, 1);
+                        // nẹp: mặt trước, mặt trên, mặt dưới
+                        Quad(bT, P(s0, yL, 0.04f), P(s1, yL, 0.04f), P(s1, yA, 0.04f), P(s0, yA, 0.04f), n, 0.02f, trim, 1);
+                        Quad(bT, P(s0, yA, 0.006f), P(s1, yA, 0.006f), P(s1, yA, 0.04f), P(s0, yA, 0.04f), new V3(0, 1, 0), 0.02f, trim, 0);
+                        Quad(bT, P(s0, yL, 0.006f), P(s1, yL, 0.006f), P(s1, yL, 0.04f), P(s0, yL, 0.04f), new V3(0, -1, 0), 0.02f, Color.Lerp(trim, dark, 0.45f), 0);
+                        // vệt tối trên trần sát tường
+                        Quad(bS, P(s0, C - 0.004f, 0.006f), P(s1, C - 0.004f, 0.006f), P(s1, C - 0.004f, 0.09f), P(s0, C - 0.004f, 0.09f), new V3(0, -1, 0), 0.02f, shade, 0);
+                        pieces++;
+                    }
+                }
+            }
+            void Emit(RoomB rb, int mi, string name)
+            {
+                if (rb.tris.Count == 0 || mi < 0) return;
+                var me = new Mesh { name = name }; if (rb.pos.Count > 65000) me.indexFormat = IndexFormat.UInt32;
+                me.SetVertices(rb.pos); me.SetNormals(rb.nrm); me.SetUVs(0, rb.uv); me.SetColors(rb.col); me.SetTriangles(rb.tris, 0); me.RecalculateBounds();
+                var mat = gfx.Mat(mi, true); mat.SetFloat("_Lit", 0); Add(name, me, mat);
+            }
+            Emit(bG, mWall, "groove"); Emit(bT, mCeil, "groove-trim"); Emit(bS, mCeil, "groove-shade");
         }
         // một mặt phẳng 4 đỉnh (toạ độ game), toạ độ ảnh theo mét x mật độ; plane 0: theo x-z, 1: theo chiều ngang tường và y
         static void Quad(RoomB b, V3 p0, V3 p1, V3 p2, V3 p3, V3 n, float dens, Color c, int plane)

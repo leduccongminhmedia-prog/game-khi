@@ -121,10 +121,29 @@ namespace TDM.Rig
         // bản 36: vũ khí tĩnh (không có xương, gốc toạ độ ở tay cầm, cán dọc trục +Y, đơn vị mét) như 10 vũ khí gói Level-0 Horror / Relay Tools.
         // Đặt theo đúng thế cầm của dao phay có sẵn (đo trong hệ toạ độ bàn tay phải): cán dọc trục AX, lưỡi (trục +X của mô hình) quay về BX.
         static readonly V3 GRIP_C = new V3(0.01f, 0.205f, 0.077f), GRIP_AX = new V3(-0.99f, -0.12f, 0.08f), GRIP_BX = new V3(0.11f, -0.92f, -0.37f);
+        // bản 39: thế cầm đo trên bộ xương Mõm Quỷ (đốt ngón trỏ / giữa / út trong hệ bàn tay phải). Bộ xương khác (Quỷ Rỗng, Cá Mập, Cuồng Bạo…)
+        // có bàn tay xoay và to nhỏ khác nên đổi thế cầm sang hệ bàn tay của chính model đó; cán lật lại cho đầu vũ khí ló ra phía ngón cái
+        // (trước đầu rìu / búa ló ra phía ngón út, cầm ngược, trông như vũ khí không khớp tay).
+        static readonly V3 MAW_I = new V3(0.058f, 0.183f, -0.02f), MAW_M = new V3(-0.008f, 0.199f, -0.002f), MAW_O = new V3(-0.068f, 0.174f, 0.025f);
+        static void HandBasis(V3 i, V3 m, V3 o, out V3 f, out V3 a, out V3 n)
+        {
+            f = m.Normalized; a = i - o; a = (a - f * V3.Dot(a, f)).Normalized; n = V3.Cross(f, a);
+        }
         public RNode GripStatic(GltfModel w, float scale = 1)
         {
-            if (Bone("PalmR") == null) return null;
-            var ay = GRIP_AX.Normalized; var bx = GRIP_BX - ay * V3.Dot(GRIP_BX, ay); bx = bx.Normalized; var cz = V3.Cross(bx, ay);
+            var palmB = Bone("PalmR"); if (palmB == null) return null;
+            V3 fm, am, nm; HandBasis(MAW_I, MAW_M, MAW_O, out fm, out am, out nm);
+            V3 f = fm, a = am, n = nm; float k = 1;
+            RNode bi = Bone("IndexR"), bm = Bone("MiddleR"), bo = Bone("OuterR");
+            if (bi != null && bm != null && bo != null)
+            {
+                wrap.UpdateWorld();
+                V3 li = palmB.WorldToLocal(bi.WorldPos()), lm = palmB.WorldToLocal(bm.WorldPos()), lo = palmB.WorldToLocal(bo.WorldPos());
+                if (lm.Length > 1e-5f && (li - lo).Length > 1e-5f) { HandBasis(li, lm, lo, out f, out a, out n); k = lm.Length / MAW_M.Length; }
+            }
+            V3 Map(V3 v) => f * V3.Dot(v, fm) + a * V3.Dot(v, am) + n * V3.Dot(v, nm);
+            var ay = Map(GRIP_AX * -1).Normalized; var bx0 = Map(GRIP_BX); var bx = bx0 - ay * V3.Dot(bx0, ay); bx = bx.Normalized; var cz = V3.Cross(bx, ay);
+            scale *= k;
             var wroot = w.Instantiate(out var wmap); wroot.UpdateWorld();
             var parts = new List<WeaponPart>();
             for (int ni = 0; ni < w.nodes.Count; ni++)
@@ -149,8 +168,8 @@ namespace TDM.Rig
             }
             var grp = new RNode("weapon"); var piv = new RNode("pivot"); grp.Add(piv);
             foreach (var p in parts) piv.Add(new RNode(p.name) { tag = p });
-            piv.pos = GRIP_C;
-            Bone("PalmR").Add(grp);
+            piv.pos = Map(GRIP_C) * k;
+            palmB.Add(grp);
             weapSide = 1; grip[1] = 1; gripKnuckle[1] = 1;
             weapons.Add(grp);
             return grp;

@@ -12,6 +12,15 @@ namespace TDM.Client
 {
     // vòng quay của màn chờ
     public class Spin : MonoBehaviour { public float speed = -300; void Update() { transform.Rotate(0, 0, speed * Time.unscaledDeltaTime); } }
+    // bản 39: ảnh nền phóng to chậm (màn chờ, màn Chơi offline)
+    public class SlowZoom : MonoBehaviour { public float t; void OnEnable() { t = 0; } void Update() { t += Time.unscaledDeltaTime; float k = 1.02f + 0.05f * Mathf.Sin(t * 0.12f); transform.localScale = new Vector3(k, k, 1); } }
+    // bản 39: thanh chờ chạy qua lại (không biết trước bao lâu)
+    public class LoadBar : MonoBehaviour
+    {
+        public RectTransform seg; float t;
+        void OnEnable() { t = 0; }
+        void Update() { t += Time.unscaledDeltaTime; if (!seg) return; float x = Mathf.Repeat(t * 0.55f, 1.35f) - 0.35f; seg.anchorMin = new Vector2(Mathf.Clamp01(x), 0); seg.anchorMax = new Vector2(Mathf.Clamp01(x + 0.35f), 1); seg.offsetMin = seg.offsetMax = Vector2.zero; }
+    }
 
     public partial class Ui
     {
@@ -19,7 +28,7 @@ namespace TDM.Client
         string offBack = "menu";
         readonly List<(string id, Image pic, Outline ring, GameObject tick)> offCards = new List<(string, Image, Outline, GameObject)>();
         readonly List<(string v, bool role, Image bg, Image ic, Text t)> offOpts = new List<(string, bool, Image, Image, Text)>();
-        Image offHero; Text offHeroName, offHeroDesc, offSum; Image offMuteIc;
+        Image offHero; Text offHeroName, offHeroDesc, offSum; Image offMuteIc; Image offMapBg; string offMapBgId;
 
         // mở màn Chơi offline (từ menu chính hoặc màn đăng nhập)
         public void OfflineModal()
@@ -35,8 +44,14 @@ namespace TDM.Client
             var s = Scr("offline", false, 1860, 1000);
             // nền phủ cả vùng tai thỏ / thanh vuốt (tràn ra ngoài vùng an toàn), hạt nhiễu rất nhẹ như mẫu
             var bg = Img(s, KBg, null, "bg", true); Fill(bg.rectTransform, -700, -700, -700, -700);
+            // bản 39: nền là ảnh map đang chọn (đổi ngay khi bấm thẻ map), phủ tối cho chữ dễ đọc
+            var mh = New("mapBgHold", s); Fill(mh, -700, -700, -700, -700); mh.gameObject.AddComponent<RectMask2D>();
+            offMapBg = Img(mh, Color.white, null, "mapBg"); offMapBg.color = new Color(1, 1, 1, 0);
+            var mf = offMapBg.gameObject.AddComponent<AspectRatioFitter>(); mf.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; mf.aspectRatio = 16f / 9f; offMapBg.gameObject.AddComponent<SlowZoom>();
+            var md = Img(s, new Color(KBg.r, KBg.g, KBg.b, 0.62f), null, "mapDim"); Fill(md.rectTransform, -700, -700, -700, -700); md.raycastTarget = false;
+            var ml = Img(s, new Color(KBg.r, KBg.g, KBg.b, 0.55f), FadeR, "mapDimL"); var mlr = ml.rectTransform; mlr.anchorMin = Vector2.zero; mlr.anchorMax = new Vector2(0.55f, 1); mlr.offsetMin = new Vector2(-700, -700); mlr.offsetMax = new Vector2(0, 700); ml.raycastTarget = false;
             var gr = UiArt.Get("offline/grain.png");
-            if (gr) { var g = Img(s, new Color(1, 1, 1, 0.16f), gr, "grain"); g.type = Image.Type.Tiled; Fill(g.rectTransform, -700, -700, -700, -700); }
+            if (gr) { var g = Img(s, new Color(1, 1, 1, 0.06f), gr, "grain"); g.type = Image.Type.Tiled; Fill(g.rectTransform, -700, -700, -700, -700); g.raycastTarget = false; }
 
             // ---- phải: ảnh vai (cao hết màn, rộng theo tỉ lệ 4:5), tên vai, mô tả, nút BẮT ĐẦU
             offHero = Img(s, Color.white, UiArt.Get("offline/hunter.jpg"), "hero"); var hr = offHero.rectTransform;
@@ -178,6 +193,7 @@ namespace TDM.Client
         void PaintOff()
         {
             string map = MapData.Has(Prefs.map) ? Prefs.map : "rnd";
+            if (offMapBg && offMapBgId != map) { offMapBgId = map; var bs = UiArt.Get("maps/" + map + "_big.jpg") ?? UiArt.Get("maps/" + map + ".jpg"); offMapBg.sprite = bs; offMapBg.color = bs ? Color.white : new Color(1, 1, 1, 0); }
             foreach (var (id, pic, ring, tick) in offCards)
             {
                 bool on = id == map;
@@ -234,30 +250,46 @@ namespace TDM.Client
         }
 
         // ---------------- bản 37: màn chờ: nền tối, ảnh map sắp vào, tên map, vòng quay, dòng trạng thái
-        Image loadPic; Text loadMap; RectTransform loadSpin;
+        // bản 39: màn chờ làm lại: ảnh map lớn rõ nét phủ kín màn (phóng to chậm), tối dần xuống chân; tên map to ở góc trái dưới,
+        // mẹo chơi, dòng trạng thái và thanh chờ chạy ngang (bỏ vòng quay có khấc đen và ảnh nhỏ bị kéo nhoè)
+        Image loadPic; Text loadMap, loadTip; RectTransform loadSpin;
+        static readonly string[] TIPS =
+        {
+            "Mẹo: quay mặt vào tường rồi bấm Nhảy để trèo.", "Mẹo: chui vào tủ khi bị đuổi, quái đi ngang sẽ không thấy.",
+            "Mẹo: ném ghế, thùng trúng quái làm nó choáng một lúc.", "Mẹo: bạn bị tóm thì đồng đội đấm quái 3 phát để cứu.",
+            "Mẹo: lên cầu thang có cửa dẫn vào cả một khu phía trên.", "Mẹo: tim đập nhanh và viền đỏ là quái đang ở gần.",
+        };
+        static readonly string[] TIPS_EN =
+        {
+            "Tip: face a wall and press Jump to climb.", "Tip: hide in a locker when chased, the monster walks right past.",
+            "Tip: throw a chair or crate at the monster to stun it.", "Tip: if a friend is grabbed, punch the monster 3 times.",
+            "Tip: the stairs lead through a door into a whole area upstairs.", "Tip: a fast heartbeat and red edges mean the monster is close.",
+        };
         void BuildLoad37()
         {
             var s = Scr("load", false);
             var bg = Img(s, KBg, null, "bg", true); Fill(bg.rectTransform, -700, -700, -700, -700);
-            var hold = New("picHold", s); Fill(hold, -300, -300, -300, -300); hold.gameObject.AddComponent<RectMask2D>();
+            var hold = New("picHold", s); Fill(hold, -700, -700, -700, -700); hold.gameObject.AddComponent<RectMask2D>();
             loadPic = Img(hold, Color.white, null, "pic"); loadPic.color = new Color(1, 1, 1, 0);
-            var env = loadPic.gameObject.AddComponent<AspectRatioFitter>(); env.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; env.aspectRatio = 548f / 250f;
-            var dim = Img(s, new Color(KBg.r, KBg.g, KBg.b, 0.72f), null, "dim"); Fill(dim.rectTransform, -700, -700, -700, -700);
-            var col = New("col", s); At(col, 0.5f, 0.5f, 1100, 300); VList(col, 10, 0, TextAnchor.MiddleCenter);
-            var kick = Txt(col, "BACKROOMS / THE DEADLY MONKEY", 20, KGold, TextAnchor.MiddleCenter, true, "k", false); kick.font = FB; LE(kick, 1100, 30);
-            loadMap = Txt(col, "", 84, KInk, TextAnchor.MiddleCenter, true, "map", false); loadMap.font = FHead; LE(loadMap, 1100, 100); Outline(loadMap, 3, 0.9f);
-            var sp = New("spinRow", col); LE(sp, 1100, 70);
-            var ring = Img(sp, KGold, Circle, "spin"); At(ring.rectTransform, 0.5f, 0.5f, 64, 64);
-            var hole = Img(ring.transform, KBg, Circle, "hole"); Fill(hole.rectTransform, 8, 8, 8, 8);
-            var gapW = Img(ring.transform, KBg, null, "gap"); var gr = gapW.rectTransform; gr.anchorMin = new Vector2(0.5f, 0.5f); gr.anchorMax = new Vector2(1.05f, 1.05f); gr.offsetMin = gr.offsetMax = Vector2.zero;
-            ring.gameObject.AddComponent<Spin>().speed = -300; loadSpin = ring.rectTransform;
-            loadT = Txt(col, "Đang tải…", 28, KInk, TextAnchor.MiddleCenter, true, "t"); LE(loadT, 1100, 44);
+            var env = loadPic.gameObject.AddComponent<AspectRatioFitter>(); env.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; env.aspectRatio = 16f / 9f; loadPic.gameObject.AddComponent<SlowZoom>();
+            var dim = Img(s, new Color(KBg.r, KBg.g, KBg.b, 0.28f), null, "dim"); Fill(dim.rectTransform, -700, -700, -700, -700);
+            var foot = Img(s, new Color(KBg.r, KBg.g, KBg.b, 0.94f), FadeUp, "foot"); var fr = foot.rectTransform; fr.anchorMin = Vector2.zero; fr.anchorMax = new Vector2(1, 0.62f); fr.offsetMin = new Vector2(-700, -700); fr.offsetMax = new Vector2(700, 0);
+            var col = New("col", s); At(col, 0, 0, 1400, 300, 90, 150, 0, 0); VList(col, 4, 0, TextAnchor.LowerLeft);
+            var kick = Txt(col, L("ĐANG VÀO TRẬN", "JOINING THE MATCH"), 24, KGold, TextAnchor.LowerLeft, true, "k", false); kick.font = FB; LE(kick, 1400, 34);
+            loadMap = Txt(col, "", 120, KInk, TextAnchor.LowerLeft, true, "map", false); loadMap.font = FHead; LE(loadMap, 1400, 132); Outline(loadMap, 3, 0.9f);
+            loadMap.horizontalOverflow = HorizontalWrapMode.Overflow;
+            loadTip = Txt(col, "", 26, new Color(KInk.r, KInk.g, KInk.b, 0.8f), TextAnchor.UpperLeft, false, "tip", false); LE(loadTip, 1400, 40);
+            // thanh chờ + trạng thái
+            var barBg = Img(s, new Color(1, 1, 1, 0.12f), null, "bar"); var br = barBg.rectTransform; br.anchorMin = new Vector2(0, 0); br.anchorMax = new Vector2(1, 0); br.pivot = new Vector2(0.5f, 0); br.offsetMin = new Vector2(90, 84); br.offsetMax = new Vector2(-90, 90);
+            var seg = Img(barBg.transform, KGold, null, "seg"); barBg.gameObject.AddComponent<LoadBar>().seg = seg.rectTransform; loadSpin = barBg.rectTransform;
+            loadT = Txt(s, "Đang tải…", 24, KInk, TextAnchor.MiddleRight, true, "t"); At(loadT.rectTransform, 1, 0, 900, 40, -90, 98, 1, 0);
         }
         // hiện màn chờ ngay (trước khi dựng map) để bấm Bắt đầu không bị khựng mà không thấy gì
         public void ShowLoading(string mapId)
         {
-            if (loadPic) { var sp = UiArt.Get("maps/" + mapId + ".jpg"); loadPic.sprite = sp; loadPic.color = sp ? Color.white : new Color(1, 1, 1, 0); }
+            if (loadPic) { var sp = UiArt.Get("maps/" + mapId + "_big.jpg") ?? UiArt.Get("maps/" + mapId + ".jpg"); loadPic.sprite = sp; loadPic.color = sp ? Color.white : new Color(1, 1, 1, 0); }
             if (loadMap) loadMap.text = MapData.Has(mapId) ? MapData.Name(mapId, I18n.En).ToUpperInvariant() : "";
+            if (loadTip) { int k = UnityEngine.Random.Range(0, TIPS.Length); loadTip.text = I18n.En ? TIPS_EN[k] : TIPS[k]; }
             if (loadT) loadT.text = L("Đang vào trận…", "Joining the match…");
             Show("load");
         }

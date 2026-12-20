@@ -107,17 +107,18 @@ namespace TDM.Core
             foreach (var c in chars)
             {
                 if (!c.alive || c.escaped || c.hideIn >= 0 || c.grabbedBy != null) continue;
-                float sp = Hyp2(c.vel.x, c.vel.z); if (sp < 1.1f) continue;
+                float sp = Hyp2(c.vel.x, c.vel.z); if (sp < 0.6f) continue; // bản 39: đi bộ chạm vào cũng đổ (trước phải chạy nhanh)
                 foreach (var m in movers)
                 {
                     if (m.st == 1 || (m.st == 2 && m.t < 0.15f)) continue;
                     if (MathF.Abs(m.p.y - c.pos.y) > 1.0f) continue;
-                    float dx = m.p.x - c.pos.x, dz = m.p.z - c.pos.z, d = Hyp2(dx, dz), lim = c.r + m.Rad + 0.05f;
+                    float dx = m.p.x - c.pos.x, dz = m.p.z - c.pos.z, d = Hyp2(dx, dz), lim = c.r + MathF.Max(m.Rad, (m.hx + m.hz) * 0.5f) + 0.08f;
                     if (d > lim || d < 1e-4f) continue;
                     if (dx * c.vel.x + dz * c.vel.z <= 0) continue; // chỉ khi đang đi về phía đồ
                     float k = c.monster ? 1.35f : (m.kind == 2 ? 0.5f : 0.95f);
                     var push = new V3(c.vel.x * k + dx / d * 1.2f, 0, c.vel.z * k + dz / d * 1.2f);
-                    Knock(m, push, c.monster || sp > 2.4f || m.kind != 2);
+                    Knock(m, push, m.kind != 2 || c.monster || sp > 2.4f);
+                    if (m.kind != 2 && !m.fallen && m.h > 0.35f) { m.fallen = true; m.tipYaw = MathF.Atan2(push.x, push.z); Sfx("thud", m.p); } // ghế, thùng, hộp, đèn: va vào là đổ
                     if (m.kind == 2 && !c.monster) { c.vel.x *= 0.6f; c.vel.z *= 0.6f; } else { c.vel.x *= 0.9f; c.vel.z *= 0.9f; }
                 }
             }
