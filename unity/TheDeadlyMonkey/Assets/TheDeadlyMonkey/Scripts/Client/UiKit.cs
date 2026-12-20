@@ -17,30 +17,20 @@ namespace TDM.Client
         static readonly Dictionary<string, Sprite> S = new Dictionary<string, Sprite>();
         public static string Dir => Path.Combine(Application.streamingAssetsPath, "ui");
         public static Sprite Get(string rel) => rel != null && S.TryGetValue(rel, out var s) ? s : null;
-        static readonly string[] BTN = { "Choi_icon", "Tu_do", "Cach_choi", "Cai_dat", "Thoat", "Xong", "Thap", "Vua", "Cao", "blank", "en_Play", "en_Wardrobe", "en_Help", "en_Settings", "en_Quit", "en_Done", "en_Low", "en_Medium", "en_High" };
-        static readonly string[] KIT = { "plank_gold", "plank_steel", "plank_red", "frame", "wall" };
-        static readonly string[] PLANK = { "menu_choi", "menu_choi_online", "menu_tu_do", "menu_cach_choi", "menu_cai_dat", "menu_thoat", "pause_choi_tiep", "pause_cai_dat", "pause_cach_choi", "pause_ve_menu" };
+        static readonly string[] KIT = { "plank_gold", "plank_steel", "plank_red" };
         static IEnumerable<string> All()
         {
             yield return "logo.png"; yield return "cover.png";
-            foreach (var b in BTN) foreach (var st in new[] { "normal", "hover", "pressed" }) yield return "btn/" + b + "_" + st + ".png";
-            foreach (var b in new[] { "check_0", "check_1", "knob", "slider_0", "slider_100" }) yield return "btn/" + b + ".png";
-            foreach (var a in new[] { "chien_thang", "defeat", "icon_chay_tron", "icon_lay_nhiem", "icon_song_sot", "lobby", "paused", "sanh_cho", "tam_dung" }) yield return "art/" + a + ".png";
-            foreach (var b in PLANK) { yield return "plank/" + b + ".png"; yield return "plank/en_" + b + ".png"; }
-            yield return "plank/panel_tam_dung.png";
-            // bản 10: màn thất bại / thắng và màn giới thiệu vai (ảnh của bạn, đã bỏ dấu lấp lánh; *_blank = bản trơn cho tiếng Anh)
-            foreach (var e in new[] { "card_escaped", "card_alive", "card_caught", "card_mkills", "card_rescues", "btn_again", "btn_menu", "table", "reward" }) { yield return "end/" + e + ".png"; yield return "end/" + e + "_blank.png"; }
-            yield return "end/title_defeat.png"; yield return "end/frame_bg.png";
-            foreach (var e in new[] { "arrow", "banner", "door", "tag_survival", "title_monster", "title_cub", "notice" }) yield return "role/" + e + ".png";
-            foreach (var k in KIT) yield return "kit/" + k + ".png"; // khung sắt, giấy dán tường, tấm nút trơn cắt từ ảnh menu của bạn
+            // bản 37: bỏ hết ảnh giao diện cũ (btn/, art/, plank/, end/, role/, kit/frame + wall, khung Nạp chuối cũ): mọi màn vẽ theo bộ giao diện mới
+            foreach (var k in KIT) yield return "kit/" + k + ".png"; // tấm nút trơn vàng / tối / đỏ (bộ giao diện mới)
             foreach (var f in TDM.Core.Catalog.Fur) foreach (var g in new[] { "gear", "hat", "plain", "scarf" }) yield return "shop/fur_" + f.id + "_" + g + ".png";
             foreach (var k in TDM.Core.Catalog.Skin) yield return "shop/skin_" + k.id + ".png";
             foreach (var w in TDM.Core.Catalog.Weap) if (w.id != "none") yield return "shop/weap_" + w.id + ".png"; yield return "shop/weap_talons.png"; // bản 36: ảnh mọi vũ khí
             yield return "hud/plate.png"; yield return "hud/map_frame.png"; yield return "hud/banana.png";
             // bản 17: bộ hình sảnh Chơi online của bạn (đã thu nhỏ, bỏ dấu lấp lánh ở góc)
-            foreach (var e in new[] { "btn_red", "btn_steel", "tile", "title_choi_online", "ic_ban_be", "ic_danh_hieu", "ic_hop_mu", "ic_nhiem_vu", "ic_phong_cong_khai", "ic_qua_ngay", "ic_xep_hang",
-                "panel", "title_tdm", "opt_on", "opt_off", "input", "err", "ic_eye", "ic_lock", "ic_user", "ic_warn", "ic_gear", "close", "tog_on", "tog_off", "sl_fill", "sl_track", "sl_knob",
-                "m_logo", "m_online", "m_offline", "m_nap", "m_18", "ic_cach_choi", "ic_cai_dat", "ic_tu_do" }) yield return "lobby/" + e + ".png"; // bản 18: bộ hình Cài đặt + Đăng nhập
+            foreach (var e in new[] { "btn_red", "btn_steel", "tile", "ic_ban_be", "ic_danh_hieu", "ic_hop_mu", "ic_nhiem_vu", "ic_phong_cong_khai", "ic_qua_ngay", "ic_xep_hang",
+                "panel", "opt_on", "opt_off", "input", "err", "ic_eye", "ic_lock", "ic_user", "ic_warn", "ic_gear", "close", "tog_on", "tog_off", "sl_fill", "sl_track", "sl_knob",
+                "m_online", "m_offline", "m_18", "ic_cach_choi", "ic_cai_dat", "ic_tu_do" }) yield return "lobby/" + e + ".png"; // bản 18: bộ hình Cài đặt + Đăng nhập
             // bản 36: 4 bộ giao diện mới (Main UI, Offline UI Kit, UI Only, Settings UI). Tools/giao_dien_moi/tao_giao_dien.py tạo các ảnh này
             foreach (var e in new[] { "btn_gold", "btn_amber", "tile_tu_do", "tile_cach_choi", "tile_cai_dat", "ic_online", "ic_offline" }) yield return "lobby/" + e + ".png";
             yield return "kit2/card.png"; yield return "kit2/card_on.png";
@@ -48,7 +38,7 @@ namespace TDM.Client
             foreach (var e in new[] { "hunter", "survivor", "random" }) yield return "offline/" + e + ".jpg";
             foreach (var d in TDM.Core.MapData.All) yield return "maps/" + d.id + ".jpg"; yield return "maps/rnd.jpg";
             // bản 24: bộ hình Nạp chuối của bạn (khung, thẻ gói, thanh đếm chuối, hình chuối, nút X, nút Xong)
-            foreach (var e in new[] { "panel", "card_grey", "card_orange", "card_gold", "bar", "close", "xong", "ic_starter", "ic_small", "ic_medium", "ic_bunch", "ic_crate" }) yield return "nap/" + e + ".png";
+            foreach (var e in new[] { "bar", "ic_starter", "ic_small", "ic_medium", "ic_bunch", "ic_crate" }) yield return "nap/" + e + ".png";
             if (Platform.Touch) // nút cảm ứng: chỉ bản điện thoại mới tải
             {
                 foreach (var b in TOUCH2) yield return "touch2/" + b + ".png";
@@ -81,7 +71,7 @@ namespace TDM.Client
                 case "kit/frame.png": return new Vector4(60, 60, 60, 60);
                 case "btn/slider_0.png": return new Vector4(100, 0, 100, 0);
                 case "role/notice.png": return new Vector4(60, 40, 60, 40);
-                case "hud/plate.png": return new Vector4(56, 56, 56, 56);
+                case "hud/plate.png": case "hud/map_frame.png": return new Vector4(40, 40, 40, 40);
                 case "lobby/tile.png": return new Vector4(44, 44, 44, 44);
                 case "lobby/panel.png": return new Vector4(40, 40, 40, 40);
                 case "lobby/opt_on.png": case "lobby/opt_off.png": return new Vector4(36, 36, 64, 56);

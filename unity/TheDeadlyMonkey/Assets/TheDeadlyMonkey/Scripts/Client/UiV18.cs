@@ -123,7 +123,7 @@ namespace TDM.Client
             SLabel(L1, T("Khung hình (FPS)"), CW);
             var fr = New("fps", L1); HList(fr, 6, 0, TextAnchor.MiddleLeft); LE(fr, CW, 54); oFps.Clear();
             foreach (var fv in FPSV) { int v = fv; oFps.Add(OptArt(fr, v == 0 ? T("Tự động") : v < 0 ? T("Tối đa") : v.ToString(), 19, v == 0 ? 118 : v < 0 ? 100 : 70, 52, () => { Prefs.fps = v; R.ApplyQuality(); RefreshSettings(); })); }
-            oQualNote = Txt(L1, "", 17, Ash, TextAnchor.MiddleLeft); LE(oQualNote, CW, 26);
+            oQualNote = Txt(L1, "", 17, Ash, TextAnchor.UpperLeft); LE(oQualNote, CW, 62);
             oShowFps = AToggle(SRow(L1, Platform.Mobile ? L("Hiện FPS và thời gian khung hình", "Show FPS and frame time") : L("Hiện FPS và thời gian khung hình (F3)", "Show FPS and frame time (F3)"), CW), Prefs.showFps, v => Prefs.showFps = v); // bản 24
             if (!Platform.Mobile) oFull = AToggle(SRow(L1, T("Toàn màn hình (F11)"), CW), Prefs.full, v => { Prefs.full = v; R.ApplyFull(); });
             // cột phải: điều khiển
@@ -207,8 +207,8 @@ namespace TDM.Client
             At(p.rectTransform, 0, 0.5f, 620, 10, 70, -30, 0, 0.5f); VList(p, 10, 28, TextAnchor.UpperCenter); Fit(p);
             var tt = UiArt.Get("lobby/title_tdm.png");
             if (tt) { var ti = Img(p.transform, Color.white, tt, "title"); ti.preserveAspect = true; LE(ti, 520, 520f * tt.rect.height / tt.rect.width); }
-            else { var t0 = Txt(p.transform, "THE DEADLY MONKEY", 52, Bone, TextAnchor.MiddleCenter, true, "title", false); t0.font = FHead; LE(t0, 540, 80); }
-            var tabsBg = Img(p.transform, new Color(0, 0, 0, 0.35f), RoundS, "tabs"); LE(tabsBg, 552, 72); HList(tabsBg, 8, 5, TextAnchor.MiddleCenter);
+            else { Kicker(p.transform, L("TÀI KHOẢN / BACKROOMS", "ACCOUNT / BACKROOMS"), 552); var t0 = Txt(p.transform, "THE DEADLY MONKEY", 52, Bone, TextAnchor.MiddleLeft, true, "title", false); t0.font = FHead; LE(t0, 552, 62); var rl = Img(p.transform, new Color(0.55f, 0.45f, 0.26f, 0.7f), null, "rule"); LE(rl, 552, 2); } // bản 37: đầu bảng theo bộ UI Only
+            var tabsBg = Img(p.transform, new Color(0, 0, 0, 0), RoundS, "tabs"); LE(tabsBg, 552, 72); HList(tabsBg, 12, 4, TextAnchor.MiddleCenter);
             tLogin = OptArt(tabsBg.transform, T("Đăng nhập"), 24, 266, 62, () => ATab(true)); tReg = OptArt(tabsBg.transform, T("Tạo tài khoản"), 24, 266, 62, () => ATab(false));
             // đăng nhập
             aLogin = New("login", p.transform); VList(aLogin, 12, 0, TextAnchor.UpperCenter); LE(aLogin, 552, -1);
@@ -266,14 +266,14 @@ namespace TDM.Client
         void BuildMenu18()
         {
             var s = Scr("menu", false, 1400, 820);
-            var shade = Img(s, new Color(0.055f, 0.05f, 0.04f, 0.9f), FadeR, "shade"); shade.raycastTarget = false; var sr = shade.rectTransform; sr.anchorMin = Vector2.zero; sr.anchorMax = new Vector2(0.55f, 1); sr.offsetMin = sr.offsetMax = Vector2.zero;
+            var shade = Img(s, new Color(0.055f, 0.05f, 0.04f, 0.92f), FadeR, "shade"); shade.raycastTarget = false; var sr = shade.rectTransform; sr.anchorMin = Vector2.zero; sr.anchorMax = new Vector2(0.55f, 1); sr.offsetMin = new Vector2(-700, -700); sr.offsetMax = new Vector2(0, 700); // tràn ra vùng tai thỏ
             // nhãn tuổi góc trên trái
             var ab = UiArt.Get("lobby/m_18.png");
-            var age = Img(s, ab ? Color.white : new Color(0.08f, 0.09f, 0.1f, 0.9f), ab ? ab : RoundS, "age"); age.preserveAspect = true; age.raycastTarget = false; At(age.rectTransform, 0, 1, 76, 72, 36, -26, 0, 1);
+            var age = Img(s, ab ? Color.white : new Color(0.08f, 0.09f, 0.1f, 0.9f), ab ? ab : RoundS, "age"); age.preserveAspect = true; age.raycastTarget = false; At(age.rectTransform, 1, 1, 58, 54, -36, -20, 1, 1); // bản 37: nhãn tuổi góc trên phải như mẫu (trước ở góc trái, đè lên dòng chữ đầu cột)
             mAge = Txt(age.transform, ab ? "" : Net.AgeLabel, 26, Bone, TextAnchor.MiddleCenter, true, "t", false); Fill(mAge.rectTransform); mAge.font = FHead; mAge.raycastTarget = false;
             if (ab) mAge = null;
             // thanh trên phải: Cấp, chuối, + Nạp
-            var tr = LChip(s, 470, 74); At(tr.rectTransform, 1, 1, 470, 74, -36, -26, 1, 1); HList(tr, 12, 16, TextAnchor.MiddleRight); tr.raycastTarget = false;
+            var tr = LChip(s, 470, 74); At(tr.rectTransform, 1, 1, 470, 74, -36, -86, 1, 1); HList(tr, 12, 16, TextAnchor.MiddleRight); tr.raycastTarget = false;
             var lv = Txt(tr.transform, "", 26, Bone, TextAnchor.MiddleRight, true, "lv", false); lv.font = FHead; LE(lv, -1, 64, 1); lv.horizontalOverflow = HorizontalWrapMode.Overflow; walletTexts.Add(lv);
             if (UiArt.Get("nap/bar.png")) BananaBar(tr.transform, 220); // bản 24: thanh đếm chuối của bạn, "+" mở Nạp chuối
             else

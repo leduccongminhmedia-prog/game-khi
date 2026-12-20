@@ -39,6 +39,7 @@ namespace TDM.Core
         public bool ground, hasWall, climbing, alive = true, escaped; public bool airDashed; // bản 20: đã lao / lướt một lần trong lần nhảy này
         public float netFoe = -1; // chơi online: máy chủ gửi khoảng cách tới đối thủ gần nhất (để tim đập, không lộ vị trí)
         public bool netHide; // chơi online: máy chủ không cho thấy nhân vật này (sau tường)
+        public float pushT; // bản 37: thời gian đang đẩy vào tường (để bắt đầu trèo)
         public float climbCd, gait, stride, landT, landV, stamina = 100, health = 100, escapeBar, mashAcc;
         public int arms = 2, carry, limb, killK, boostN, lv = 99; // lv: cấp người chơi (bản 14 mở dần tính năng); bot = 99
         public Char grabbedBy, holding;

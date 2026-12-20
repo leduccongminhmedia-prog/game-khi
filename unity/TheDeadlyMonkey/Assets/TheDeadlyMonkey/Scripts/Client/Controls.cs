@@ -21,7 +21,7 @@ namespace TDM.Client
             if (Platform.Touch) { softLock = on; return; }
             Cursor.lockState = on ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = !on;
         }
-        static bool rmbHeld;
+        static bool rmbHeld, lmbCarry;
         // bản 33: giữ / bấm nhanh khi đang cầm xác (chuột phải và nút Tóm cảm ứng)
         static float carryDownT = -1; const float CARRY_TAP = 0.22f;
         public static void CarryDown() { carryDownT = Time.unscaledTime; }
@@ -49,10 +49,12 @@ namespace TDM.Client
                 bool overUi = UnityEngine.EventSystems.EventSystem.current != null && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject();
                 if (!Locked && Input.GetMouseButtonDown(0) && !overUi) { Lock(true); return; }
                 // chuột trái: chém hoặc đấm (quái đang cầm khỉ thì giết); chuột phải: khỉ bắn ná, quái tóm khỉ / đổi tay cầm
-                if (Locked && Input.GetMouseButtonDown(0)) Attack(G, cam);
-                // bản 33: quái đang cầm xác / cánh tay: giữ chuột phải = giơ món đang cầm theo hướng nhìn, bấm nhanh rồi thả = ném
+                // bản 37: quái đang cầm xác / cánh tay: giữ chuột trái = giơ món đang cầm theo hướng nhìn, bấm nhanh chuột trái = chém như thường
+                //   (chuột phải vẫn như cũ: giữ = giơ, bấm nhanh = ném)
                 bool carryNow = p.monster && p.limb != 0 && p.alive;
-                if (Input.GetMouseButtonDown(1)) { if (Locked && carryNow) CarryDown(); else if (Locked) Primary(G, cam); else rmbHeld = true; }
+                if (Locked && Input.GetMouseButtonDown(0)) { if (carryNow) { CarryDown(); lmbCarry = true; } else Attack(G, cam); }
+                if (Input.GetMouseButtonUp(0) && lmbCarry) { lmbCarry = false; bool quick = carryDownT >= 0 && Time.unscaledTime - carryDownT < CARRY_TAP; carryDownT = -1; if (quick && Locked) Attack(G, cam); }
+                if (Input.GetMouseButtonDown(1)) { if (Locked && carryNow) { CarryDown(); lmbCarry = false; } else if (Locked) Primary(G, cam); else rmbHeld = true; }
                 if (Input.GetMouseButtonUp(1)) { rmbHeld = false; if (carryDownT >= 0) CarryUp(carryNow); }
                 if (Locked || rmbHeld)
                 {

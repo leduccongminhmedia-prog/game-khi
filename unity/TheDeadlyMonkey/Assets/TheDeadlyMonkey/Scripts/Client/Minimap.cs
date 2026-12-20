@@ -36,7 +36,7 @@ namespace TDM.Client
             var o = mapMe.gameObject.AddComponent<Outline>(); o.effectColor = new Color(0, 0, 0, 0.8f);
             // khung sắt có đinh tán đè lên mép bản đồ
             var fr = UiArt.Get("hud/map_frame.png");
-            if (fr) { frame.color = new Color(0.05f, 0.045f, 0.04f, 0.85f); frame.sprite = Round; frame.type = Image.Type.Sliced; var fi = Img(frame.transform, Color.white, fr, "frame"); fi.raycastTarget = false; Fill(fi.rectTransform, -14, -14, -14, -14); }
+            if (fr) { frame.color = new Color(0.05f, 0.045f, 0.04f, 0.85f); frame.sprite = Round; frame.type = Image.Type.Sliced; var fi = Img(frame.transform, Color.white, fr, "frame"); fi.type = Image.Type.Sliced; fi.pixelsPerUnitMultiplier = 2f; fi.raycastTarget = false; Fill(fi.rectTransform, -6, -6, -6, -6); }
         }
 
         static Sprite mapArrow;

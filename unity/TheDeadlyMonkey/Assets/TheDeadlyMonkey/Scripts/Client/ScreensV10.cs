@@ -116,6 +116,12 @@ namespace TDM.Client
         }
         static Sprite EndArt(string n) => UiArt.Get("end/" + n + ".png");
         static Sprite EndArtL(string n) => I18n.En ? (UiArt.Get("end/" + n + "_blank.png") ?? EndArt(n)) : (EndArt(n) ?? UiArt.Get("end/" + n + "_blank.png"));
+        // bản 37: khung thẻ kiểu mới (tối viền vàng) thay các ảnh màn kết thúc / giới thiệu vai cũ
+        static Image KCard(Transform p, string name, float w, float h, bool on = false)
+        {
+            var sp = UiArt.Get(on ? "kit2/card_on.png" : "kit2/card.png");
+            var im = Img(p, sp ? Color.white : Theme.Card2, sp ? sp : Round, name, false); im.type = Image.Type.Sliced; if (w > 0 || h > 0) LE(im, w, h, -1, -1, w, h); return im;
+        }
         static Image ArtImg(Transform p, Sprite s, string name, float w, float h, bool ray = false)
         {
             var im = Img(p, Color.white, s, name, ray); im.preserveAspect = true; if (w > 0 || h > 0) LE(im, w, h, -1, -1, w, h); return im;
@@ -150,12 +156,12 @@ namespace TDM.Client
             eSum = New("sum", p); HList(eSum, 14, 0, TextAnchor.MiddleCenter); LE(eSum, -1, 158);
             var cols = New("cols", p); HList(cols, 18, 0, TextAnchor.UpperCenter); LE(cols, -1, -1, -1, 1);
             // trái: khung phần thưởng chuối
-            var rw = ArtImg(cols, EndArtL("reward"), "reward", 560, 410); rw.preserveAspect = false;
-            if (I18n.En) BoxTxt(rw.transform, "Banana reward", FHead, 30, Cv.Hex(0xf2e2a0), 0.21f, 0.09f, 0.62f, 0.215f, TextAnchor.MiddleLeft);
+            var rwS = EndArtL("reward"); var rw = rwS ? ArtImg(cols, rwS, "reward", 560, 410) : KCard(cols, "reward", 560, 410); rw.preserveAspect = false;
+            if (I18n.En || !rwS) { var rh = BoxTxt(rw.transform, L("<color=#FFCB43>|</color>  PHẦN THƯỞNG CHUỐI", "<color=#FFCB43>|</color>  BANANA REWARD"), FHead, 30, Cv.Hex(0xFFCB43), 0.07f, 0.06f, 0.93f, 0.2f, TextAnchor.MiddleLeft); rh.supportRichText = true; }
             eRewardBody = New("body", rw.transform); var rb = eRewardBody; rb.anchorMin = new Vector2(0.08f, 0.08f); rb.anchorMax = new Vector2(0.92f, 0.74f); rb.offsetMin = rb.offsetMax = Vector2.zero;
             VList(rb, 6, 6, TextAnchor.UpperLeft);
             var gr = New("gain", rb); HList(gr, 12, 0, TextAnchor.MiddleLeft); LE(gr, -1, 76);
-            { var es = UiArt.Get("nap/ic_medium.png"); if (es) ArtImg(gr, es, "banana", 76, 68); } // bản 24: hình chuối của bộ Nạp chuối
+            { var es = UiArt.Get("nap/ic_medium.png") ?? UiArt.Get("hud/banana.png"); if (es) ArtImg(gr, es, "banana", 76, 68); } // bản 24: hình chuối của bộ Nạp chuối
             eGain = StatNum(gr, Theme.Gold, 64); LE(eGain, 200, 72); eGain.alignment = TextAnchor.MiddleLeft;
             eWallet = HeadTxt(gr, "", 24, Theme.Mut, TextAnchor.MiddleLeft); LE(eWallet, 0, 60, 1);
             eLv = New("lv", rb); VList(eLv, 4); LE(eLv, -1, 58);
@@ -166,9 +172,10 @@ namespace TDM.Client
             eLvBar = Img(lb.transform, Theme.Gold, Round, "fill"); Fill(eLvBar.rectTransform);
             eStats = New("lines", rb); VList(eStats, 2); LE(eStats, -1, -1, -1, 1);
             // phải: bảng kết quả
-            var tb = ArtImg(cols, EndArtL("table"), "table", 760, 410); tb.preserveAspect = false; LE(tb, 0, 410, 1, -1, 520, 410);
-            if (I18n.En) { var hy0 = 0.13f; var hy1 = 0.25f; BoxTxt(tb.transform, "Name", FHead, 24, Theme.Ink, 0.12f, hy0, 0.4f, hy1, TextAnchor.MiddleLeft); BoxTxt(tb.transform, "Role", FHead, 24, Theme.Ink, 0.42f, hy0, 0.53f, hy1); BoxTxt(tb.transform, "Result", FHead, 24, Theme.Ink, 0.55f, hy0, 0.7f, hy1); BoxTxt(tb.transform, "Time alive", FHead, 24, Theme.Ink, 0.72f, hy0, 0.9f, hy1); }
-            var tv = New("rows", tb.transform); tv.anchorMin = new Vector2(0.065f, 0.075f); tv.anchorMax = new Vector2(0.935f, 0.745f); tv.offsetMin = tv.offsetMax = Vector2.zero;
+            var tbS = EndArtL("table"); var tb = tbS ? ArtImg(cols, tbS, "table", 760, 410) : KCard(cols, "table", 760, 410); tb.preserveAspect = false; LE(tb, 0, 410, 1, -1, 520, 410);
+            if (!tbS) { var hy0 = 0.08f; var hy1 = 0.2f; var hc = Cv.Hex(0xFFCB43); BoxTxt(tb.transform, L("Tên", "Name"), FHead, 24, hc, 0.08f, hy0, 0.4f, hy1, TextAnchor.MiddleLeft); BoxTxt(tb.transform, L("Vai", "Role"), FHead, 24, hc, 0.42f, hy0, 0.53f, hy1); BoxTxt(tb.transform, L("Kết quả", "Result"), FHead, 24, hc, 0.55f, hy0, 0.7f, hy1); BoxTxt(tb.transform, L("Thời gian sống", "Time alive"), FHead, 24, hc, 0.72f, hy0, 0.93f, hy1); var ln = Img(tb.transform, new Color(0.55f, 0.45f, 0.26f, 0.6f), null, "rule"); var lr0 = ln.rectTransform; lr0.anchorMin = new Vector2(0.06f, 0.79f); lr0.anchorMax = new Vector2(0.94f, 0.79f); lr0.sizeDelta = new Vector2(0, 2); ln.gameObject.AddComponent<LayoutElement>().ignoreLayout = true; }
+            else if (I18n.En) { var hy0 = 0.13f; var hy1 = 0.25f; BoxTxt(tb.transform, "Name", FHead, 24, Theme.Ink, 0.12f, hy0, 0.4f, hy1, TextAnchor.MiddleLeft); BoxTxt(tb.transform, "Role", FHead, 24, Theme.Ink, 0.42f, hy0, 0.53f, hy1); BoxTxt(tb.transform, "Result", FHead, 24, Theme.Ink, 0.55f, hy0, 0.7f, hy1); BoxTxt(tb.transform, "Time alive", FHead, 24, Theme.Ink, 0.72f, hy0, 0.9f, hy1); }
+            var tv = New("rows", tb.transform); tv.anchorMin = new Vector2(0.065f, 0.075f); tv.anchorMax = new Vector2(0.935f, tbS ? 0.745f : 0.77f); tv.offsetMin = tv.offsetMax = Vector2.zero;
             eTableRows = Scroll(tv, out _); Fill((RectTransform)eTableRows.parent); VList(eTableRows, 0); Fit(eTableRows); eTable = eTableRows;
             // nút
             var row = New("btns", p); HList(row, 30, 0, TextAnchor.MiddleCenter); LE(row, -1, 104);
@@ -231,7 +238,7 @@ namespace TDM.Client
                 var pl = EndArt("btn_again_blank");
                 if (pl != null) { var im = ArtImg(eTitle, pl, "t", 150 * pl.rect.width / pl.rect.height, 150); var t = BoxTxt(im.transform, I18n.En ? "VICTORY" : "CHIẾN THẮNG", FNum, 90, Cv.Hex(0x2a1a0c), 0.16f, 0.12f, 0.84f, 0.88f); var o = t.gameObject.AddComponent<Shadow>(); o.effectColor = new Color(1, 0.85f, 0.5f, 0.5f); o.effectDistance = new Vector2(2, -2); return; }
             }
-            var tx = Txt(eTitle, won ? L("CHIẾN THẮNG", "VICTORY") : L("THẤT BẠI", "DEFEAT"), 96, won ? Theme.Gold : Theme.Blood2, TextAnchor.MiddleCenter, true, "t", false); tx.font = FNum; Outline(tx, 4); LE(tx, 900, 150);
+            var tx = Txt(eTitle, won ? L("CHIẾN THẮNG", "VICTORY") : L("THẤT BẠI", "DEFEAT"), 110, won ? Cv.Hex(0xFFCB43) : Cv.Hex(0xE5533D), TextAnchor.MiddleCenter, true, "t", false); tx.font = FHead; Outline(tx, 4); LE(tx, 900, 150);
         }
         void EndSum(int[] v)
         {
@@ -239,8 +246,7 @@ namespace TDM.Client
             for (int i = 0; i < 5; i++)
             {
                 var sp = EndArtL(CARD[i]); var col = Cv.Hex(CARD_COL[i]);
-                Graphic g = sp != null ? ArtImg(eSum, sp, "card", 262, 154) : (Graphic)Img(eSum, Theme.Card2, Round, "card");
-                if (sp == null) LE(g, 262, 154);
+                Graphic g = sp != null ? ArtImg(eSum, sp, "card", 262, 154) : (Graphic)KCard(eSum, "card", 262, 154);
                 var lab = CARD_LAB[i];
                 if (sp == null || I18n.En || EndArt(CARD[i]) == null) BoxTxt(g.transform, I18n.En ? CARD_EN[i] : CARD_VI[i], FHead, 30, col, lab[0] - 0.08f, lab[1], lab[2] + 0.08f, lab[3]);
                 // số: giữa thẻ, ngay trên nhãn
@@ -307,6 +313,11 @@ namespace TDM.Client
             Show("end");
         }
 
+        static Image KPanelImg(Transform p, string name, float w, float h)
+        {
+            var sp = UiArt.Get("lobby/panel.png");
+            var im = Img(p, sp ? Color.white : new Color(0, 0, 0, 0.6f), sp ? sp : Round, name, false); im.type = Image.Type.Sliced; LE(im, w, h); return im;
+        }
         // ================= màn giới thiệu vai
         Image rvIc, rvArrow, rvBanner, rvTagIm; Text rvRole, rvSub, rvTag; Image rvTitleIm; float rvT; RectTransform rvCol;
         void BuildReveal()
@@ -315,14 +326,13 @@ namespace TDM.Client
             rvCol = New("col", s); At(rvCol, 0.5f, 0.5f, 1100, 760); VList(rvCol, 12, 0, TextAnchor.MiddleCenter, false, true);
             rvArrow = ArtImg(rvCol, UiArt.Get("role/arrow.png"), "arrow", 150, 104); rvArrow.color = rvArrow.sprite ? Color.white : Color.clear;
             var bs = UiArt.Get("role/banner.png");
-            rvBanner = bs != null ? ArtImg(rvCol, bs, "banner", 880, 880 * bs.rect.height / bs.rect.width) : Img(rvCol, new Color(0, 0, 0, 0.6f), Round, "banner");
-            if (bs == null) LE(rvBanner, 880, 176);
+            rvBanner = bs != null ? ArtImg(rvCol, bs, "banner", 880, 880 * bs.rect.height / bs.rect.width) : KPanelImg(rvCol, "banner", 880, 176);
             rvTitleIm = Img(rvBanner.transform, Color.white, UiArt.Get("role/title_monster.png"), "tim"); rvTitleIm.preserveAspect = true;
             var tr = rvTitleIm.rectTransform; tr.anchorMin = new Vector2(0.07f, 0.2f); tr.anchorMax = new Vector2(0.93f, 0.8f); tr.offsetMin = tr.offsetMax = Vector2.zero;
             rvRole = BoxTxt(rvBanner.transform, "", FNum, 96, Theme.Gold, 0.06f, 0.16f, 0.94f, 0.84f);
             rvRole.resizeTextMaxSize = 96; StyleTitle(rvRole, Cv.Hex(0xf2d27a), Cv.Hex(0x9e6b24));
             var tg = UiArt.Get("role/banner.png");
-            rvTagIm = ArtImg(rvCol, UiArt.Get("role/tag_survival.png") ?? tg, "tag", 560, 88);
+            var tgS = UiArt.Get("role/tag_survival.png") ?? tg; rvTagIm = tgS ? ArtImg(rvCol, tgS, "tag", 560, 88) : KCard(rvCol, "tag", 560, 88, true);
             rvTag = BoxTxt(rvTagIm.transform, "", FHead, 44, Cv.Hex(0xd8d2c5), 0.06f, 0.14f, 0.94f, 0.86f); StyleTag(rvTag);
             var srow = New("srow", rvCol); HList(srow, 18, 0, TextAnchor.MiddleCenter); LE(srow, 1050, 150);
             rvIc = ArtImg(srow, null, "ic", 140, 140);
@@ -339,11 +349,11 @@ namespace TDM.Client
             var gr = rvRole.GetComponent<VGrad>(); gr.top = mon ? Cv.Hex(0xff6a5a) : Cv.Hex(0xf2d27a); gr.bottom = mon ? Cv.Hex(0x7a1012) : Cv.Hex(0x9e6b24); rvRole.SetVerticesDirty();
             // nhãn chế độ: ảnh "CHẾ ĐỘ SỐNG SÓT" của bạn; chế độ khác / tiếng Anh dùng tấm trơn + chữ
             var tagArt = UiArt.Get("role/tag_survival.png"); bool tagIsArt = m == "song" && !I18n.En && tagArt != null;
-            rvTagIm.sprite = tagIsArt ? tagArt : UiArt.Get("role/banner.png") ?? tagArt; rvTag.enabled = !tagIsArt;
+            var tagS = tagIsArt ? tagArt : UiArt.Get("role/banner.png") ?? tagArt; if (tagS) rvTagIm.sprite = tagS; rvTag.enabled = !tagIsArt;
             rvTag.text = Up(L("CHẾ ĐỘ " + Catalog.Mode(m).name.ToUpperInvariant(), (m == "song" ? "SURVIVAL" : m == "nhiem" ? "INFECTION" : "ESCAPE") + " MODE"));
             // biểu tượng: khỉ con thấy cửa thoát hiểm của bạn (mục tiêu); quái thấy biểu tượng chế độ
             var door = UiArt.Get("role/door.png");
-            rvIc.sprite = !mon && m != "nhiem" && door != null ? door : ModeIcon(m); rvIc.color = rvIc.sprite ? Color.white : Color.clear;
+            rvIc.sprite = !mon && m != "nhiem" && door != null ? door : ModeIcon(m); rvIc.color = rvIc.sprite ? (door != null && !mon && m != "nhiem" ? Color.white : Cv.Hex(0xFFCB43)) : Color.clear;
             string sub = mon
                 ? (m == "song" ? "Bắt hết khỉ trước khi chúng chạy ra. Canh cửa thoát và cầu dao." : m == "nhiem" ? "Bắt khỉ để biến chúng thành quái đi săn cùng bạn." : "Canh trạm điện và chìa khoá. Đừng để khỉ mang chìa tới cổng.")
                 : (m == "song" ? "Trốn đi, chui vào tủ khi bị đuổi. Bật cầu dao (giữ E) để cửa thoát mở sớm hơn; khỉ càng ít cửa càng mở sớm." : m == "nhiem" ? "Đừng để bị bắt, khỉ bị bắt sẽ hoá quái." : "Sửa trạm điện (giữ E; còn ít khỉ thì cần ít trạm hơn), rồi mang chìa khoá tới cổng.");
@@ -548,7 +558,7 @@ namespace TDM.Client
                     else if (!have && kind != "emo" && kind != "fx") R.TryOn(kind, id);
                     else R.TryOn(null, null);
                     RenderShop();
-                }, !have && (!lvOk || f.award != null || f.gift != null), f.price > 0 && !have ? f.price : 0, kind == "skin" ? SkinPerk(id) : null, sel && !on);
+                }, !have && (!lvOk || f.award != null || f.gift != null), f.price > 0 && !have ? f.price : 0, kind == "skin" ? SkinPerk(id) : null, sel);
                 if (id == "none" && card) { card.rectTransform.sizeDelta = new Vector2(120, 120); card.rectTransform.anchoredPosition = new Vector2(0, -36); }
                 if (sel)
                 {
@@ -662,10 +672,13 @@ namespace TDM.Client
         Image shDetCard;
         Image ShopCard(Sprite pic, string name, string sub, bool on, Color c, System.Action click, bool locked = false, int price = 0, string perk = null, bool sel = false)
         {
-            var d = HasKit ? ArtPanel(shList, "item", on ? new Color(0.62f, 0.22f, 0.2f, 1) : (Color?)null) : Img(shList, on ? new Color(0.35f, 0.06f, 0.07f, 0.95f) : Theme.Card2, Round, "item", true);
+            // bản 37: ô vừa bấm (đang xem / đang mặc thử) luôn vàng; ô đang mặc mà không chọn chỉ có viền vàng mờ và chữ "Đang mặc"
+            bool gold = HasKit2 ? sel : on;
+            var d = HasKit || HasKit2 ? ArtPanel(shList, "item", gold ? new Color(0.62f, 0.22f, 0.2f, 1) : (Color?)null) : Img(shList, on ? new Color(0.35f, 0.06f, 0.07f, 0.95f) : Theme.Card2, Round, "item", true);
             var b = d.gameObject.AddComponent<Button>(); b.targetGraphic = d; b.onClick.AddListener(() => { OnClickSfx(); click(); });
             d.gameObject.AddComponent<PressPop>();
-            if (on) { var o = d.gameObject.AddComponent<UnityEngine.UI.Outline>(); o.effectColor = Theme.Gold; o.effectDistance = new Vector2(3, -3); }
+            if (HasKit2) { if (sel) { var o = d.gameObject.AddComponent<UnityEngine.UI.Outline>(); o.effectColor = Cv.Hex(0xFFCB43); o.effectDistance = new Vector2(2, -2); } else if (on) { var o = d.gameObject.AddComponent<UnityEngine.UI.Outline>(); o.effectColor = new Color(1f, 0.8f, 0.26f, 0.45f); o.effectDistance = new Vector2(1.5f, -1.5f); } }
+            else if (on) { var o = d.gameObject.AddComponent<UnityEngine.UI.Outline>(); o.effectColor = Theme.Gold; o.effectDistance = new Vector2(3, -3); }
             // bản 33: ô đang chọn để xem / mặc thử: viền sáng trắng ngà, dày hơn
             else if (sel) { var o = d.gameObject.AddComponent<UnityEngine.UI.Outline>(); o.effectColor = new Color(1f, 0.95f, 0.8f, 0.95f); o.effectDistance = new Vector2(4, -4); d.color = Color.Lerp(d.color, Color.white, 0.12f); }
             var im = Img(d.transform, pic ? Color.white : c, pic ? pic : Circle, "pic"); im.preserveAspect = pic; At(im.rectTransform, 0.5f, 1, pic ? 170 : 110, pic ? 170 : 110, 0, pic ? -16 : -44);
@@ -720,11 +733,11 @@ namespace TDM.Client
             else { p = Panel(s, "panel"); At(p.rectTransform, 0.5f, 0.5f, 1500, 826); }
             var pr = p.rectTransform;
             // tiêu đề trên tấm biển giữa mép trên (tấm biển chiếm khoảng 30%..70% bề ngang, 0..12% bề cao của ảnh)
-            var tt = Txt(pr, L("NẠP CHUỐI", "TOP UP"), 62, Color.white, TextAnchor.MiddleCenter, true, "title", false); tt.raycastTarget = false;
+            var tt = Txt(pr, L("NẠP CHUỐI", "TOP UP"), 62, Color.white, TextAnchor.MiddleCenter, true, "title", false); tt.raycastTarget = false; tt.font = FHead;
             var ttr = tt.rectTransform; ttr.anchorMin = new Vector2(0.3f, 0.875f); ttr.anchorMax = new Vector2(0.7f, 1.0f); ttr.offsetMin = new Vector2(0, -6); ttr.offsetMax = new Vector2(0, 6);
             StyleTitle(tt, Cv.Hex(0xffe68a), Cv.Hex(0xd99a1e), 0.04f);
             // nút X góc phải trên (đè lên góc khung như ảnh mẫu)
-            var xsp = UiArt.Get("nap/close.png");
+            var xsp = UiArt.Get("nap/close.png") ?? UiArt.Get("lobby/close.png");
             var xb = Img(pr, xsp ? Color.white : Theme.Red, xsp ? xsp : Circle, "close", true); xb.preserveAspect = true; At(xb.rectTransform, 1, 1, 96, 96, 18, 22, 1, 1);
             var xbt = xb.gameObject.AddComponent<Button>(); xbt.targetGraphic = xb; xbt.onClick.AddListener(() => { OnClickSfx?.Invoke(); TopupBack(); }); xb.gameObject.AddComponent<PressPop>();
             // thanh đếm chuối dưới nút X
@@ -746,7 +759,7 @@ namespace TDM.Client
         // một thẻ gói: khung (xám / cam / vàng), tên, hình chuối, số chuối, quà tặng thêm, giá (bấm chỉ báo "Sắp có")
         void TopupCard(string frame, string name, string icon, string amount, string sub, Color subC, bool subPill, string price, string tag, Color tagC, bool ribbon, UnityEngine.Events.UnityAction buy)
         {
-            var fsp = UiArt.Get("nap/" + frame + ".png");
+            var fsp = UiArt.Get("nap/" + frame + ".png") ?? UiArt.Get(frame == "card_gold" ? "kit2/card_on.png" : "kit2/card.png"); // bản 37: khung thẻ kiểu mới
             var c = Img(tpList, fsp ? Color.white : Theme.Card, fsp ? fsp : RoundS, "card", false); LE(c, 254, 448, -1, -1, 254, 448);
             if (fsp) { c.type = Image.Type.Sliced; } // viền 9 mảnh: góc đinh tán giữ nguyên khi giãn
             var cr = c.rectTransform;

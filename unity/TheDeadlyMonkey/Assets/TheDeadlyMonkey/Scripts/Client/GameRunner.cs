@@ -30,6 +30,7 @@ namespace TDM.Client
         // ---------------- mở game
         void Awake()
         {
+            ShotArgs(); // bản 37: -tdmshots <thư mục> [-tdmmobile]: tự chụp từng màn rồi thoát (để kiểm tra giao diện)
             Platform.Init();
             Prefs.Fix(); I18n.Set(Prefs.lang);
             camera = Camera.main;
@@ -55,6 +56,7 @@ namespace TDM.Client
             EnterMenu();
             // bản 15: mở game xong là tới màn đăng nhập / đăng ký / khách, rồi đồng ý điều khoản, rồi vào menu
             CrashReport.Init(); ui.gateToHub = false; OpenOnline();
+            if (shotDir != null) StartCoroutine(ShotTour());
         }
 
         // ---------------- nút trên giao diện gọi vào đây
@@ -203,7 +205,15 @@ namespace TDM.Client
         public void StartTest(string mode, string map, string role)
         {
             if (!OfflineOk) return;
-            ui.CloseModal(); StartMatch(mode, null, map, role);
+            ui.CloseModal();
+            // bản 37: dựng map mất một lúc: hiện màn "Đang vào trận" (ảnh map, vòng quay) trước, đợi màn vẽ xong rồi mới dựng
+            string id = PickMap(map ?? Prefs.map);
+            ui.ShowLoading(id); StartCoroutine(StartSoon(mode, id, role));
+        }
+        IEnumerator StartSoon(string mode, string id, string role)
+        {
+            yield return null; yield return new WaitForEndOfFrame(); yield return null;
+            StartMatch(mode, null, id, role);
         }
         public void StartMatch(string mode, List<BotLook> bots, string map = null, string role = null)
         {
@@ -389,7 +399,9 @@ namespace TDM.Client
                 }
                 else { show.spin += show.spinV * dt; show.spinV *= Mathf.Exp(-dt * 3.2f); }
             }
-            cc.yaw = cc.pyaw = show.yaw0 + show.spin; mc.yaw = mc.pyaw = show.yaw0 + show.spin;
+            // bản 37: chỉ xoay con đang xem (đang chọn đồ khỉ con thì quái đứng sau giữ nguyên hướng, và ngược lại)
+            bool spinMon = show.focus == "quai";
+            cc.yaw = cc.pyaw = show.yaw0 + (spinMon ? 0 : show.spin); mc.yaw = mc.pyaw = show.yaw0 + (spinMon ? show.spin : 0);
             cc.emoteT -= dt; if (cc.emoteT < -6 - Random.value * 4) cc.emoteT = 2.4f;
             show.roarT -= dt; if (show.roarT <= 0) { show.roarT = 9 + Random.value * 6; if (show.mon.rig != null) show.mon.rig.roarFx = Rigged.ROAR_D; }
             var cp = camera.transform.position; var cubP = Cv.P(cc.pos);

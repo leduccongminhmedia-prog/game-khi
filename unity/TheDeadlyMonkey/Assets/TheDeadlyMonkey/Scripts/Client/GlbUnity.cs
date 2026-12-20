@@ -23,7 +23,7 @@ namespace TDM.Client
                 var t = new Texture2D(2, 2, TextureFormat.RGBA32, true);
                 if (t.LoadImage(m.images[i]))
                 {
-                    t.wrapMode = TextureWrapMode.Repeat; t.anisoLevel = Platform.Mobile ? 1 : 4;
+                    t.wrapMode = TextureWrapMode.Repeat; t.anisoLevel = Platform.Mobile ? 2 : 4; // bản 37: điện thoại mức Cao cũng lọc dị hướng được
                     // bản 24: điện thoại nén ảnh vân mô hình (ETC2/ASTC tuỳ máy) và bỏ bản sao trong RAM: ít bộ nhớ, đỡ băng thông GPU
                     // bản 27: chỉ nén khi hai cạnh là luỹ thừa của 2 (mọi tầng mipmap đều chia hết cho 4); ảnh 2048x1536 có tầng 8x6 làm ETC báo lỗi đỏ
                     if (Platform.Mobile) { if (CanCompress(t)) t.Compress(false); t.Apply(false, true); }

@@ -122,3 +122,65 @@ out("offline/survivor.jpg", hero(os.path.join(OFF, "Web/assets/survivor.png")))
 out("offline/random.jpg", hero(os.path.join(OFF, "Web/assets/empty.jpg")))
 g = Image.open(os.path.join(OFF, "Web/assets/grain.png")).convert("L"); gg = Image.new("RGBA", g.size, (255, 255, 255, 0)); gg.putalpha(g.point(lambda v: max(0, v - 120) // 3))
 out("offline/grain.png", gg)
+
+# ---------- bản 37: giao diện trong ván (nút cảm ứng, khung HUD, bản đồ nhỏ) theo cùng kiểu
+# biểu tượng nút lấy từ Tools/giao_dien_moi/hud_icons (nét trắng, đã tách khỏi bộ nút kim loại cũ)
+HERE = os.path.dirname(os.path.abspath(__file__)); ICONS = os.path.join(HERE, "hud_icons")
+GOLD_BTN = {"attack", "punch", "fire"}  # nút chính: đĩa vàng, biểu tượng tối
+def disc(n, gold=False, S=4, N=256):
+    W = N * S; g = Image.new("RGBA", (W, W)); d = ImageDraw.Draw(g); c = W / 2
+    def circ(r, **k): d.ellipse((c - r, c - r, c + r, c + r), **k)
+    if gold:
+        circ(W * 0.47, fill=(60, 42, 14, 235))
+        # đĩa vàng đổ dọc
+        gr = Image.new("RGBA", (1, W))
+        for y in range(W):
+            t = y / (W - 1); gr.putpixel((0, y), (int(255 - 30 * t), int(222 - 60 * t), int(120 - 70 * t), 255))
+        gr = gr.resize((W, W)); m = Image.new("L", (W, W)); ImageDraw.Draw(m).ellipse((c - W * 0.43, c - W * 0.43, c + W * 0.43, c + W * 0.43), fill=255)
+        g.paste(gr, (0, 0), m); d = ImageDraw.Draw(g)
+        d.ellipse((c - W * 0.40, c - W * 0.40, c + W * 0.40, c + W * 0.40), outline=(255, 236, 160, 200), width=S * 2)
+    else:
+        circ(W * 0.47, fill=(140, 116, 66, 255)); circ(W * 0.445, fill=(24, 22, 17, 225))
+        d.ellipse((c - W * 0.40, c - W * 0.40, c + W * 0.40, c + W * 0.40), outline=(96, 80, 48, 255), width=S * 2)
+    out_im = g.resize((N, N), Image.LANCZOS)
+    p = os.path.join(ICONS, n + ".png")
+    if os.path.exists(p):
+        ic = Image.open(p).convert("RGBA"); ic = ic.resize((int(N * 0.86), int(N * 0.86)), Image.LANCZOS)
+        if gold: ic = Image.merge("RGBA", (Image.new("L", ic.size, 34), Image.new("L", ic.size, 24), Image.new("L", ic.size, 10), ic.split()[3]))
+        else: ic = Image.merge("RGBA", (Image.new("L", ic.size, 245), Image.new("L", ic.size, 236), Image.new("L", ic.size, 214), ic.split()[3]))
+        o = (N - ic.width) // 2; out_im.alpha_composite(ic, (o, o))
+    return out_im
+TOUCH = ["attack", "punch", "jump", "roar", "grab", "lunge", "run", "wave", "view", "pause", "use", "release", "rip", "hand1", "hand2", "spec", "dash", "chat", "voice", "light", "smoke", "bandage", "hide", "ping", "skill_sense", "skill_invis", "skill_trap", "fire"]
+for n in TOUCH: out("touch2/" + n + ".png", disc(n, n in GOLD_BTN))
+# cần gạt: đế tối viền vàng có 4 mũi tên, núm vàng
+S = 4; N = 320; W = N * S; b = Image.new("RGBA", (W, W)); d = ImageDraw.Draw(b); c = W / 2
+d.ellipse((c - W * 0.48, c - W * 0.48, c + W * 0.48, c + W * 0.48), fill=(140, 116, 66, 230)); d.ellipse((c - W * 0.46, c - W * 0.46, c + W * 0.46, c + W * 0.46), fill=(18, 16, 12, 170))
+d.ellipse((c - W * 0.30, c - W * 0.30, c + W * 0.30, c + W * 0.30), outline=(96, 80, 48, 200), width=S * 2)
+for ang in range(4):
+    import math
+    a = ang * math.pi / 2; r0 = W * 0.40; tip = (c + math.cos(a) * (r0 + W * 0.03), c + math.sin(a) * (r0 + W * 0.03))
+    l = (c + math.cos(a) * r0 - math.sin(a) * W * 0.035, c + math.sin(a) * r0 + math.cos(a) * W * 0.035); r = (c + math.cos(a) * r0 + math.sin(a) * W * 0.035, c + math.sin(a) * r0 - math.cos(a) * W * 0.035)
+    d.polygon([tip, l, r], fill=(255, 203, 67, 230))
+out("touch2/stick_base.png", b.resize((N, N), Image.LANCZOS))
+N = 192; W = N * S; k = Image.new("RGBA", (W, W)); d = ImageDraw.Draw(k); c = W / 2
+d.ellipse((c - W * 0.47, c - W * 0.47, c + W * 0.47, c + W * 0.47), fill=(52, 38, 14, 240)); d.ellipse((c - W * 0.40, c - W * 0.40, c + W * 0.40, c + W * 0.40), fill=(246, 200, 82, 255))
+d.ellipse((c - W * 0.22, c - W * 0.22, c + W * 0.22, c + W * 0.22), outline=(200, 150, 50, 255), width=S * 3)
+out("touch2/stick_knob.png", k.resize((N, N), Image.LANCZOS))
+# khung HUD và khung bản đồ nhỏ (giữa trong suốt)
+out("hud/plate.png", rrect(160, 160, 12, (28, 25, 19, 236), (18, 16, 12, 236), (140, 116, 66, 255), 2, rivets=True))
+f = rrect(200, 200, 12, (0, 0, 0, 0), (0, 0, 0, 0), (170, 140, 80, 255), 3, rivets=True); out("hud/map_frame.png", f)
+ban = load(MAIN, "Icons/banana.png"); ban = Image.merge("RGBA", (Image.new("L", ban.size, 255), Image.new("L", ban.size, 203), Image.new("L", ban.size, 67), ban.split()[3]))
+out("hud/banana.png", ban)
+# thanh chuối (chuối, số, nút +): ô số 31%..79%, nút + 80%..95% như bản cũ để mã giữ nguyên
+bar = rrect(478, 150, 18, (24, 22, 17, 240), (16, 14, 11, 240), (140, 116, 66, 255), 3)
+bb = ban.resize((84, 84), Image.LANCZOS); bar.alpha_composite(bb, (40, 33))
+pl = rrect(70, 70, 10, (255, 214, 106, 255), (220, 160, 46, 255), (255, 230, 150, 255), 2); d = ImageDraw.Draw(pl)
+d.rectangle((32, 18, 38, 52), fill=(34, 24, 10, 255)); d.rectangle((18, 32, 52, 38), fill=(34, 24, 10, 255))
+bar.alpha_composite(pl, (int(478 * 0.875) - 35, 40)); out("nap/bar.png", bar)
+# nhãn 18+
+from PIL import ImageFont
+try: ft = ImageFont.truetype(os.path.join(OFF, "Web/assets/bold.ttf"), 76)
+except Exception: ft = ImageFont.load_default()
+ag = rrect(160, 150, 16, (26, 24, 20, 240), (18, 17, 14, 240), (120, 112, 96, 255), 3); d = ImageDraw.Draw(ag)
+tw = d.textbbox((0, 0), "18+", font=ft); d.text(((160 - (tw[2] - tw[0])) / 2 - tw[0], (150 - (tw[3] - tw[1])) / 2 - tw[1]), "18+", font=ft, fill=(245, 239, 225, 255))
+out("lobby/m_18.png", ag)

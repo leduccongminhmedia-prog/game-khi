@@ -17,7 +17,7 @@ namespace TDM.Client
         readonly Dictionary<string, RectTransform> scr = new Dictionary<string, RectTransform>();
         readonly Dictionary<RectTransform, RectTransform> scrIn = new Dictionary<RectTransform, RectTransform>();
         public string cur; public string from = "menu";
-        public const string Version = "36";
+        public const string Version = "37";
 
         public static Ui Me;
         public Ui(GameRunner r)
@@ -98,9 +98,10 @@ namespace TDM.Client
             var box = New("h2box", p); LE(box, -1, size + 30);
             var t = Txt(box, s.ToUpperInvariant() == s ? s : T(s).ToUpperInvariant(), size, Theme.Gold, TextAnchor.MiddleCenter, true, "h2", false); Fill(t.rectTransform, 0, 8, 0, 0);
             // tiêu đề kiểu kim loại: chữ khắc khuôn, đổ màu đồng từ trên xuống, viền tối và bóng đổ (thay cho vật liệu TextMeshPro)
-            t.font = FDisp; t.color = Color.white; var g = t.gameObject.AddComponent<VGrad>(); g.top = Cv.Hex(0xf7e3a1); g.bottom = Cv.Hex(0xa86b1e);
-            Outline(t, 3, 0.95f); var sh = t.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0, 0, 0, 0.7f); sh.effectDistance = new Vector2(3, -4);
-            var ln = Img(box, Theme.Blood2, FadeC, "rule"); var r = ln.rectTransform; r.anchorMin = new Vector2(0.15f, 0); r.anchorMax = new Vector2(0.85f, 0); r.sizeDelta = new Vector2(0, 3); r.anchoredPosition = new Vector2(0, 4);
+            // bản 37: tiêu đề kiểu mới: chữ đậm hẹp màu ngà, gạch dưới vàng mờ
+            t.font = FHead; t.color = Cv.Hex(0xF5EFE1);
+            var sh = t.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0, 0, 0, 0.7f); sh.effectDistance = new Vector2(2, -3);
+            var ln = Img(box, new Color(0.88f, 0.67f, 0.24f, 0.8f), FadeC, "rule"); var r = ln.rectTransform; r.anchorMin = new Vector2(0.15f, 0); r.anchorMax = new Vector2(0.85f, 0); r.sizeDelta = new Vector2(0, 3); r.anchoredPosition = new Vector2(0, 4);
             return t;
         }
         // ảnh tiêu đề theo ngôn ngữ; chưa có ảnh thì dùng chữ
@@ -108,7 +109,7 @@ namespace TDM.Client
         {
             var s = UiArt.Get(UiArt.Art(vi, en));
             if (s != null) { var im = Img(p, Color.white, s, "title"); im.preserveAspect = true; LE(im, s.rect.width * h / s.rect.height, h); return im; }
-            var t = Txt(p, text, (int)(h * 0.62f), c ?? Theme.Gold, TextAnchor.MiddleCenter, true, "title"); Outline(t, 3); LE(t, -1, h); return t;
+            var t = Txt(p, text, (int)(h * 0.62f), c ?? Cv.Hex(0xF5EFE1), TextAnchor.MiddleCenter, true, "title"); t.font = FHead; Outline(t, 3); LE(t, -1, h); return t;
         }
 
         // ---------------- menu
@@ -134,8 +135,8 @@ namespace TDM.Client
         class LBot { public string name, fur, vote; public float at; }
         readonly List<LBot> lbBots = new List<LBot>(); string lbMe; float lbT; bool lbDone = true, lbOpen; float lbWin = -1; string lbWinMode;
         Text lTimer, lCount; RectTransform lPlayers, lCards; readonly Dictionary<string, List<Button>> optRows = new Dictionary<string, List<Button>>();
-        static readonly string[] MODE_IC = { "song", "icon_song_sot", "nhiem", "icon_lay_nhiem", "thoat", "icon_chay_tron" };
-        public static Sprite ModeIcon(string m) { for (int i = 0; i < MODE_IC.Length; i += 2) if (MODE_IC[i] == m) return UiArt.Get("art/" + MODE_IC[i + 1] + ".png"); return null; }
+        // bản 37: biểu tượng chế độ lấy từ bộ Offline UI Kit (nét trắng, tô màu theo chỗ dùng)
+        public static Sprite ModeIcon(string m) => UiArt.Get("offline/ic_" + (m == "nhiem" ? "infect" : m == "thoat" ? "escape" : "survive") + ".png");
         static Color FurCol(string id) => Cv.Hex((int)Catalog.Find(Catalog.Fur, id).c);
         void BuildLobby()
         {
@@ -242,7 +243,7 @@ namespace TDM.Client
             foreach (var m in Catalog.Modes)
             {
                 string k = m.id; bool on = lbMe == k, win = lbWin >= 0 && lbWinMode == k;
-                var c = HasKit ? ArtPanel(lCards, "card-" + k, on ? new Color(0.62f, 0.22f, 0.2f, 1) : (Color?)null) : Panel(lCards, "card-" + k, on ? new Color(0.3f, 0.05f, 0.06f, 0.97f) : Theme.Card, true);
+                var c = HasKit || HasKit2 ? ArtPanel(lCards, "card-" + k, on ? new Color(0.62f, 0.22f, 0.2f, 1) : (Color?)null) : Panel(lCards, "card-" + k, on ? new Color(0.3f, 0.05f, 0.06f, 0.97f) : Theme.Card, true);
                 var bt = c.gameObject.AddComponent<Button>(); bt.targetGraphic = c;
                 bt.onClick.AddListener(() => { if (lbDone) return; Sfx.Play("vote"); lbMe = k; RenderLobby(); });
                 if (on || win) { var o = c.gameObject.AddComponent<Outline>(); o.effectColor = win ? Theme.Green : Theme.Gold; o.effectDistance = new Vector2(3, -3); }
@@ -284,27 +285,53 @@ namespace TDM.Client
             foreach (var (k, vi, en) in TouchKeys) { var r = I18n.En ? en : vi; if (r.Length > 0) l = l.Replace(k, r); }
             return l;
         }
+        // bản 37: Cách chơi theo bộ UI Only: bảng tối viền vàng, hàng tab vàng / tối, mỗi ý một thẻ có vạch vàng bên trái, nút XONG vàng
+        static readonly string[] HelpTabVi = { "Chế độ", "Làm khỉ", "Vật phẩm", "Làm quái", "Nhìn & nghe", "Online", "Đu xà & khác" }, HelpTabEn = { "Modes", "Monkey", "Items", "Monster", "See & hear", "Online", "Bars & more" };
+        int helpTab; RectTransform helpBody; Text helpHead; readonly List<Button> helpTabs = new List<Button>();
         void BuildHelp()
         {
             var s = Scr("help", true, 1300, 920);
-            var p = Panel(s, "panel"); At(p.rectTransform, 0.5f, 0.5f, 1240, 900); VList(p, 12, 28);
-            H2(p.transform, "Cách chơi", 44);
-            var sv = New("scroll", p.transform); LE(sv, -1, -1, -1, 1);
-            var content = Scroll(sv, out _); Fill((RectTransform)content.parent); VList(content, 10, 6); Fit(content);
-            var lines = I18n.En ? I18n.HelpEn : I18n.HelpVi; int at = 0;
+            var p = Panel(s, "panel"); At(p.rectTransform, 0.5f, 0.5f, 1240, 900);
+            var col = New("col", p.transform); Fill(col, 44, 36, 44, 34); VList(col, 12, 0);
+            var head = New("head", col); LE(head, -1, 96);
+            var hk = New("k", head); Fill(hk, 0, 0, 100, 0); VList(hk, 0, 0);
+            Kicker(hk, L("THƯ VIỆN / HƯỚNG DẪN", "LIBRARY / GUIDE"), 900);
+            var ht = Txt(hk, L("CÁCH CHƠI", "HOW TO PLAY"), 56, Cv.Hex(0xF5EFE1), TextAnchor.MiddleLeft, true, "title", false); ht.font = FHead; LE(ht, 900, 60);
+            var xs = UiArt.Get("lobby/close.png");
+            var xb = Img(head, xs ? Color.white : Theme.Card2, xs ? xs : RoundS, "x", true); At(xb.rectTransform, 1, 0.5f, 72, 72, 0, 0, 1, 0.5f);
+            var xbb = xb.gameObject.AddComponent<Button>(); xbb.targetGraphic = xb; xbb.onClick.AddListener(() => { OnClickSfx?.Invoke(); Show(from == "pause" ? "pause" : "menu"); }); xb.gameObject.AddComponent<PressPop>();
+            var rule = Img(col, new Color(0.55f, 0.45f, 0.26f, 0.7f), null, "rule"); LE(rule, -1, 2);
+            var tabs = New("tabs", col); HList(tabs, 10, 0); LE(tabs, -1, 58); helpTabs.Clear();
             for (int i = 0; i < I18n.HelpTitles.Length; i++)
             {
-                var card = Img(content, new Color(0.055f, 0.05f, 0.05f, 0.94f), Round, "sec"); VList(card, 8, 20); Fit(card); // bản 19: nền tối đặc cho dễ đọc
-                var h = Txt(card.transform, I18n.En ? I18n.HelpTitlesEn[i] : I18n.HelpTitles[i], 27, Theme.Gold, TextAnchor.MiddleLeft, true, "h", false); LE(h, -1, 38);
-                for (int k = 0; k < I18n.HelpCounts[i] && at < lines.Length; k++, at++)
-                {
-                    var line = HelpLine(lines[at]); if (line == null) continue;
-                    var t = Txt(card.transform, "•  " + Keys(line), 22, new Color(0.95f, 0.93f, 0.88f), TextAnchor.UpperLeft, false, "li", false); t.lineSpacing = 1.1f; LE(t, -1, -1);
-                }
+                int k = i; var b = Btn(tabs, L(i < HelpTabVi.Length ? HelpTabVi[i] : I18n.HelpTitles[i], i < HelpTabEn.Length ? HelpTabEn[i] : I18n.HelpTitlesEn[i]), () => { helpTab = k; RenderHelp(); }, "opt", 21, -1, 56, false);
+                LE(b, -1, 56, 1, -1, 100); var lt = Label(b); if (lt) { lt.horizontalOverflow = HorizontalWrapMode.Overflow; lt.resizeTextForBestFit = false; lt.font = FB; }
+                helpTabs.Add(b);
             }
-            var row = New("btns", p.transform); HList(row, 10, 0, TextAnchor.MiddleRight); LE(row, -1, 70);
-            var sp = New("sp", row); LE(sp, -1, -1, 1);
-            ImgBtn(row, "Xong", "Quay lại", () => Show(from == "pause" ? "pause" : "menu"), 186, 70);
+            helpHead = Txt(col, "", 26, Cv.Hex(0xFFCB43), TextAnchor.MiddleLeft, true, "sec", false); helpHead.font = FHead; LE(helpHead, -1, 40);
+            var sv = New("scroll", col); LE(sv, -1, -1, -1, 1);
+            helpBody = Scroll(sv, out _); Fill((RectTransform)helpBody.parent); VList(helpBody, 10, 2); Fit(helpBody);
+            var row = New("btns", col); HList(row, 10, 0, TextAnchor.MiddleRight); LE(row, -1, 80);
+            var nt = Txt(row, L("Chọn một mục để xem hướng dẫn.", "Pick a topic to read the guide."), 19, Ash, TextAnchor.MiddleLeft, false, "n", false); LE(nt, -1, 60, 1);
+            LBtn(row, "btn_gold", T("Xong").ToUpperInvariant() + "  »", 30, 280, 76, () => Show(from == "pause" ? "pause" : "menu"));
+            RenderHelp();
+        }
+        void RenderHelp()
+        {
+            if (!helpBody) return;
+            for (int i = 0; i < helpTabs.Count; i++) SetOn(helpTabs[i], i == helpTab);
+            helpHead.text = "<color=#FFCB43>|</color>  " + (I18n.En ? I18n.HelpTitlesEn[helpTab] : I18n.HelpTitles[helpTab]).ToUpperInvariant();
+            Clear(helpBody);
+            var lines = I18n.En ? I18n.HelpEn : I18n.HelpVi; int at = 0;
+            for (int i = 0; i < helpTab; i++) at += I18n.HelpCounts[i];
+            for (int k = 0; k < I18n.HelpCounts[helpTab] && at < lines.Length; k++, at++)
+            {
+                var line = HelpLine(lines[at]); if (line == null) continue;
+                var card = KCard(helpBody, "li", -1, -1); var cl = card.gameObject.AddComponent<HorizontalLayoutGroup>(); cl.padding = new RectOffset(0, 18, 14, 14); cl.spacing = 16; cl.childControlWidth = cl.childControlHeight = true; cl.childForceExpandWidth = false; cl.childForceExpandHeight = true;
+                LE(card, -1, -1);
+                var bar = Img(card.transform, Cv.Hex(0xE1AC3E), null, "bar"); LE(bar, 4, -1);
+                var t = Txt(card.transform, Keys(line), 22, Cv.Hex(0xF2EBDD), TextAnchor.UpperLeft, false, "li", false); t.lineSpacing = 1.1f; LE(t, -1, -1, 1);
+            }
         }
 
         // ---------------- cài đặt
@@ -370,25 +397,30 @@ namespace TDM.Client
             int qe = Prefs.qual < 0 ? Platform.AutoQuality() : Prefs.qual;
             for (int i = 0; i < oQual.Count; i++) SetOn(oQual[i], qe == i);
             for (int i = 0; i < oFps.Count; i++) SetOn(oFps[i], Prefs.fps == FPSV[i]);
-            if (oQualNote) oQualNote.text = (Prefs.qual < 0 ? L("Mức hình đang tự chọn theo máy. ", "Graphics level picked for your device. ") : "") + L("Máy yếu hoặc nóng: chọn Thấp và 30 khung hình.", "Weak or hot device: pick Low and 30 FPS.");
+            if (oQualNote) oQualNote.text = (Prefs.qual < 0 ? L("Mức hình đang tự chọn theo máy. ", "Graphics level picked for your device. ") : "") + QualDesc(qe) + " " + L("Máy yếu hoặc nóng: chọn Thấp và 30 khung hình.", "Weak or hot device: pick Low and 30 FPS.");
             SetOn(oLang[0], !I18n.En); SetOn(oLang[1], I18n.En);
         }
 
+        // bản 37: mỗi mức hình đổi gì (để thấy rõ không chỉ là sáng hơn)
+        static string QualDesc(int q) => q <= 0 ? L("Thấp: ảnh nửa độ nét, không khử răng cưa, nhìn gần, không bụi, không hậu kỳ.", "Low: half-res textures, no anti-aliasing, short view, no dust or post effects.")
+            : q == 1 ? L("Vừa: ảnh đủ nét, khử răng cưa nhẹ, 6 đèn gần, ít bụi.", "Medium: full textures, light anti-aliasing, 6 nearby lights, a little dust.")
+            : q == 2 ? L("Cao: lọc dị hướng (sàn xa nét), khử răng cưa x4, 10 đèn, đèn trần 3D, loá đèn nhẹ.", "High: anisotropic filtering, 4x anti-aliasing, 10 lights, 3D ceiling lamps, soft lamp glow.")
+            : L("Rất cao: khử răng cưa cao nhất, 16 đèn, nhìn xa nhất, nhiều bụi và đèn trần 3D hơn.", "Very high: max anti-aliasing, 16 lights, longest view, more dust and lamps.");
         // ---------------- tạm dừng
         void BuildPause()
         {
+            // bản 37: bảng tối viền vàng theo bộ giao diện mới (bỏ tấm bảng sắt cũ)
             var s = Scr("pause", true, 700, 860);
-            // tấm bảng vàng khung sắt của bạn làm nền; chưa có ảnh thì dùng khung tối như cũ
-            var pnl = UiArt.Get("plank/panel_tam_dung.png");
-            Graphic bgp = pnl != null ? Img(s, Color.white, pnl, "panel", true) : (Graphic)Panel(s, "panel");
-            At(bgp.rectTransform, 0.5f, 0.5f, 600, 830);
-            var col = New("col", bgp.transform); Fill(col, 50, 60, 50, 60); VList(col, 18, 0, TextAnchor.MiddleCenter, false, true);
-            TitleArt(col, "tam_dung", "paused", "TẠM DỪNG", 110);
-            var gap = New("gap", col); LE(gap, 10, 6);
-            PlankBtn(col, "pause_choi_tiep", null, "Chơi tiếp", () => R.Resume(), 470, 84);
-            PlankBtn(col, "pause_cai_dat", null, "Cài đặt", () => { from = "pause"; Show("settings"); }, 470, 84, "sec");
-            PlankBtn(col, "pause_cach_choi", null, "Cách chơi", () => { from = "pause"; Show("help"); }, 470, 84, "sec");
-            PlankBtn(col, "pause_ve_menu", null, "Về menu", () => R.ToMenu(), 470, 84, "red");
+            var bgp = Panel(s, "panel"); At(bgp.rectTransform, 0.5f, 0.5f, 620, 720);
+            var col = New("col", bgp.transform); Fill(col, 56, 50, 56, 44); VList(col, 16, 0, TextAnchor.UpperCenter, true, true);
+            Kicker(col, L("TRẬN ĐẤU / THE DEADLY MONKEY", "MATCH / THE DEADLY MONKEY"), 508);
+            var t = Txt(col, L("TẠM DỪNG", "PAUSED"), 84, Cv.Hex(0xF5EFE1), TextAnchor.MiddleLeft, true, "title", false); t.font = FHead; LE(t, 508, 96);
+            var rule = Img(col, new Color(0.55f, 0.45f, 0.26f, 0.7f), null, "rule"); LE(rule, 508, 2);
+            var gap = New("gap", col); LE(gap, 10, 8);
+            LBtn(col, "btn_gold", L("CHƠI TIẾP  »", "RESUME  »"), 34, 508, 88, () => R.Resume());
+            LBtn(col, "btn_steel", T("Cài đặt"), 28, 508, 78, () => { from = "pause"; Show("settings"); }, "ic_cai_dat");
+            LBtn(col, "btn_steel", T("Cách chơi"), 28, 508, 78, () => { from = "pause"; Show("help"); }, "ic_cach_choi");
+            LBtn(col, "btn_red", T("Về menu"), 28, 508, 78, () => R.ToMenu());
         }
 
         public static string Short(string s, int n) => string.IsNullOrEmpty(s) || n < 2 || s.Length <= n ? s : s.Substring(0, System.Math.Min(n - 1, s.Length)).TrimEnd() + "…"; // bản 34: không cắt quá độ dài chuỗi
@@ -401,9 +433,7 @@ namespace TDM.Client
         Text loadT;
         void BuildLoad()
         {
-            var s = Scr("load", false);
-            var bg = Img(s, Cv.Hex(0x060608), null, "bg", true); Fill(bg.rectTransform);
-            loadT = Txt(s, "Đang tải…", 30, Theme.Ink, TextAnchor.MiddleCenter, true, "t"); At(loadT.rectTransform, 0.5f, 0.5f, 1200, 80);
+            BuildLoad37(); // bản 37: màn chờ theo kiểu mới (UiV36.cs)
         }
         public void SetLoad(string text) { if (loadT) loadT.text = T(text); }
     }

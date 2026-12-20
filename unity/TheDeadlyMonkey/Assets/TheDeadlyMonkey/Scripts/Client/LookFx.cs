@@ -110,14 +110,15 @@ namespace TDM.Client
             // bản 24: điện thoại chỉ chạy lớp hậu kỳ ở mức Cao trở lên (Thấp / Vừa bỏ hẳn: đỡ một lượt vẽ cả màn hình)
             if (!post || q == 0 || (Platform.Mobile && q < 2)) { Graphics.Blit(src, dst); return; }
             float k = tense;
-            post.SetVector("_Grade", new Vector4(1.04f, 1.12f, 1.08f, q >= 2 ? 0.012f : 0.008f));
+            // bản 37: mức hình cao hơn không được sáng hơn: phơi sáng hạ bù cho phần loá sáng cộng thêm, chỉ đèn mới loá
+            post.SetVector("_Grade", new Vector4(q >= 2 ? 0.95f : 0.98f, 1.12f, 1.08f, q >= 2 ? 0.012f : 0.008f));
             post.SetVector("_Tint", new Vector4(0.86f, 0.92f, 1.04f, 1));   // vùng tối hơi lạnh
             post.SetVector("_Gain", new Vector4(1.06f, 1.0f, 0.86f, 1));    // vùng sáng vàng ấm kiểu Backrooms
             post.SetVector("_Vig", new Vector4(0.30f, 1.05f, k, Time.time));
             RenderTexture bloom = null;
             if (q >= 2)
             {
-                post.SetVector("_Threshold", new Vector4(0.78f, 0.5f, q >= 3 ? 0.55f : 0.45f, 0));
+                post.SetVector("_Threshold", new Vector4(0.88f, 0.5f, q >= 3 ? 0.32f : 0.26f, 0));
                 int iters = Platform.Mobile ? (q >= 3 ? 4 : 3) : q >= 3 ? 5 : 4, w = src.width / (Platform.Mobile ? 4 : 2), h = src.height / (Platform.Mobile ? 4 : 2); // điện thoại: loá sáng ở 1/4 độ phân giải, ít lượt hơn
                 var mips = new RenderTexture[iters];
                 var cur = RenderTexture.GetTemporary(w, h, 0, src.format); Graphics.Blit(src, cur, post, 0); mips[0] = cur;

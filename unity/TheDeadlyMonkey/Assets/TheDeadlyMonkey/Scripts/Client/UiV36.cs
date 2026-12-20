@@ -10,6 +10,9 @@ using static TDM.Client.UiKit;
 
 namespace TDM.Client
 {
+    // vòng quay của màn chờ
+    public class Spin : MonoBehaviour { public float speed = -300; void Update() { transform.Rotate(0, 0, speed * Time.unscaledDeltaTime); } }
+
     public partial class Ui
     {
         static readonly Color KGold = Cv.Hex(0xFFCB43), KInk = Cv.Hex(0xF5EFE1), KBg = Cv.Hex(0x0B0A08);
@@ -19,7 +22,7 @@ namespace TDM.Client
         Image offHero; Text offHeroName, offHeroDesc, offSum; Image offMuteIc;
 
         // mở màn Chơi offline (từ menu chính hoặc màn đăng nhập)
-        void OfflineModal()
+        public void OfflineModal()
         {
             if (!scr.ContainsKey("offline")) return;
             if (cur != "offline") offBack = cur ?? "menu";
@@ -30,18 +33,25 @@ namespace TDM.Client
         void BuildOffline36()
         {
             var s = Scr("offline", false, 1860, 1000);
-            var bg = Img(s, KBg, null, "bg", true); Fill(bg.rectTransform);
+            // nền phủ cả vùng tai thỏ / thanh vuốt (tràn ra ngoài vùng an toàn), hạt nhiễu rất nhẹ như mẫu
+            var bg = Img(s, KBg, null, "bg", true); Fill(bg.rectTransform, -700, -700, -700, -700);
             var gr = UiArt.Get("offline/grain.png");
-            if (gr) { var g = Img(s, new Color(1, 1, 1, 0.5f), gr, "grain"); g.type = Image.Type.Tiled; Fill(g.rectTransform); }
+            if (gr) { var g = Img(s, new Color(1, 1, 1, 0.16f), gr, "grain"); g.type = Image.Type.Tiled; Fill(g.rectTransform, -700, -700, -700, -700); }
 
             // ---- phải: ảnh vai (cao hết màn, rộng theo tỉ lệ 4:5), tên vai, mô tả, nút BẮT ĐẦU
             offHero = Img(s, Color.white, UiArt.Get("offline/hunter.jpg"), "hero"); var hr = offHero.rectTransform;
             hr.anchorMin = new Vector2(1, 0); hr.anchorMax = new Vector2(1, 1); hr.pivot = new Vector2(1, 0.5f); hr.sizeDelta = new Vector2(860, 0);
             var asp = offHero.gameObject.AddComponent<AspectRatioFitter>(); asp.aspectMode = AspectRatioFitter.AspectMode.HeightControlsWidth; asp.aspectRatio = 0.8f;
             if (!offHero.sprite) offHero.color = new Color(0, 0, 0, 0);
+            // mép trái ảnh tan vào nền (không thấy đường cắt), thêm lớp tối ở chân ảnh cho chữ dễ đọc
+            var fog = Img(offHero.transform, KBg, FadeR, "fog"); var fr = fog.rectTransform; fr.anchorMin = new Vector2(0, 0); fr.anchorMax = new Vector2(0.45f, 1); fr.offsetMin = new Vector2(-2, 0); fr.offsetMax = Vector2.zero;
+            var foot = Img(offHero.transform, new Color(KBg.r, KBg.g, KBg.b, 0.85f), FadeUp, "foot"); var ftr = foot.rectTransform; ftr.anchorMin = Vector2.zero; ftr.anchorMax = new Vector2(1, 0.42f); ftr.offsetMin = ftr.offsetMax = Vector2.zero;
             var side = New("side", s); At(side, 1, 0, 640, 360, -70, 56, 1, 0); VList(side, 6, 0, TextAnchor.LowerCenter);
-            offHeroName = Txt(side, "", 92, KInk, TextAnchor.MiddleCenter, true, "name", false); offHeroName.font = FHead; LE(offHeroName, 640, 104);
-            var ns = offHeroName.gameObject.AddComponent<Shadow>(); ns.effectColor = new Color(0.6f, 0.05f, 0.05f, 0.9f); ns.effectDistance = new Vector2(4, -4);
+            var nameBox = New("nameBox", side); LE(nameBox, 640, 110);
+            // ba vết cào đỏ chéo sau tên vai (như mẫu)
+            for (int i = 0; i < 3; i++) { var sc = Img(nameBox, new Color(0.78f, 0.1f, 0.08f, 0.85f), null, "scratch"); var r = sc.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f); r.sizeDelta = new Vector2(420 - i * 60, 5); r.anchoredPosition = new Vector2(30 + i * 14, -6 + i * 13); r.localRotation = Quaternion.Euler(0, 0, 14); }
+            offHeroName = Txt(nameBox, "", 92, KInk, TextAnchor.MiddleCenter, true, "name", false); offHeroName.font = FHead; Fill(offHeroName.rectTransform);
+            var ns = offHeroName.gameObject.AddComponent<Shadow>(); ns.effectColor = new Color(0, 0, 0, 0.85f); ns.effectDistance = new Vector2(3, -4);
             offHeroDesc = Txt(side, "", 24, KInk, TextAnchor.UpperCenter, false, "desc", false); LE(offHeroDesc, 600, 70); Outline(offHeroDesc, 2, 0.9f);
             var gap = New("gap", side); LE(gap, 10, 18);
             var act = UiArt.Get("offline/action.png");
@@ -51,9 +61,8 @@ namespace TDM.Client
             gb.onClick.AddListener(() => { OnClickSfx?.Invoke(); CloseModal(); R.StartTest(offMode, Prefs.map, offRole == "mon" ? "monster" : offRole == "cub" ? "monkey" : "random"); });
             var gt = Txt(go.transform, L("BẮT ĐẦU  »", "START  »"), 50, GoldInk, TextAnchor.MiddleCenter, true, "t", false); gt.font = FHead; Fill(gt.rectTransform);
 
-            // góc trên phải: nhãn tuổi + nút tắt / bật nhạc
+            // góc trên phải: nút tắt / bật nhạc (nhãn tuổi chung của game nằm cạnh)
             var tr = New("tr", s); At(tr, 1, 1, 300, 64, -40, -34, 1, 1); HList(tr, 12, 0, TextAnchor.MiddleRight);
-            var ab = UiArt.Get("lobby/m_18.png"); if (ab) { var ai = Img(tr, Color.white, ab, "age"); ai.preserveAspect = true; LE(ai, 64, 60); }
             var mb = SquareBtn(tr, null, 64, () => { Prefs.mus = Prefs.mus > 0.01f ? 0 : 0.6f; R.ApplyAudio(); R.PushSaveSoon(); PaintOff(); });
             offMuteIc = mb;
 
@@ -223,5 +232,38 @@ namespace TDM.Client
                 Btn(br, L("Xong", "Done"), CloseModal, "main", 24, 220, 62, false);
             }, 820);
         }
+
+        // ---------------- bản 37: màn chờ: nền tối, ảnh map sắp vào, tên map, vòng quay, dòng trạng thái
+        Image loadPic; Text loadMap; RectTransform loadSpin;
+        void BuildLoad37()
+        {
+            var s = Scr("load", false);
+            var bg = Img(s, KBg, null, "bg", true); Fill(bg.rectTransform, -700, -700, -700, -700);
+            var hold = New("picHold", s); Fill(hold, -300, -300, -300, -300); hold.gameObject.AddComponent<RectMask2D>();
+            loadPic = Img(hold, Color.white, null, "pic"); loadPic.color = new Color(1, 1, 1, 0);
+            var env = loadPic.gameObject.AddComponent<AspectRatioFitter>(); env.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; env.aspectRatio = 548f / 250f;
+            var dim = Img(s, new Color(KBg.r, KBg.g, KBg.b, 0.72f), null, "dim"); Fill(dim.rectTransform, -700, -700, -700, -700);
+            var col = New("col", s); At(col, 0.5f, 0.5f, 1100, 300); VList(col, 10, 0, TextAnchor.MiddleCenter);
+            var kick = Txt(col, "BACKROOMS / THE DEADLY MONKEY", 20, KGold, TextAnchor.MiddleCenter, true, "k", false); kick.font = FB; LE(kick, 1100, 30);
+            loadMap = Txt(col, "", 84, KInk, TextAnchor.MiddleCenter, true, "map", false); loadMap.font = FHead; LE(loadMap, 1100, 100); Outline(loadMap, 3, 0.9f);
+            var sp = New("spinRow", col); LE(sp, 1100, 70);
+            var ring = Img(sp, KGold, Circle, "spin"); At(ring.rectTransform, 0.5f, 0.5f, 46, 46);
+            var hole = Img(ring.transform, KBg, Circle, "hole"); Fill(hole.rectTransform, 6, 6, 6, 6);
+            var gapW = Img(ring.transform, KBg, null, "gap"); var gr = gapW.rectTransform; gr.anchorMin = new Vector2(0.5f, 0.5f); gr.anchorMax = new Vector2(1.05f, 1.05f); gr.offsetMin = gr.offsetMax = Vector2.zero;
+            ring.gameObject.AddComponent<Spin>().speed = -300; loadSpin = ring.rectTransform;
+            loadT = Txt(col, "Đang tải…", 28, KInk, TextAnchor.MiddleCenter, true, "t"); LE(loadT, 1100, 44);
+        }
+        // hiện màn chờ ngay (trước khi dựng map) để bấm Bắt đầu không bị khựng mà không thấy gì
+        public void ShowLoading(string mapId)
+        {
+            if (loadPic) { var sp = UiArt.Get("maps/" + mapId + ".jpg"); loadPic.sprite = sp; loadPic.color = sp ? Color.white : new Color(1, 1, 1, 0); }
+            if (loadMap) loadMap.text = MapData.Has(mapId) ? MapData.Name(mapId, I18n.En).ToUpperInvariant() : "";
+            if (loadT) loadT.text = L("Đang vào trận…", "Joining the match…");
+            Show("load");
+        }
+
+        // bản 37: dùng khi tự chụp màn hình kiểm tra (GameRunnerShots.cs)
+        public void ShotShopTab(string tab) { shTab = tab; shSub = tab == "vk" ? "vkw" : "dau"; shSelK = null; RenderShop(); }
+        public void ShotOffMore() => OffMoreModal();
     }
 }

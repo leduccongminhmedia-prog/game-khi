@@ -25,6 +25,15 @@ namespace TDM.Core
             c.mantleT = 0.3f; c.climbCd = 0.3f; c.vaultT = 0.6f; c.vaultX = -n.x; c.vaultZ = -n.z; c.vaultF = f; Sfx("climb", c.pos);
             return true;
         }
+        // bản 37: người chơi đứng dưới đất phải đẩy vào tường đủ WallPushT giây mới bắt đầu trèo (lỡ chạm tường không bị kéo lên);
+        // đang ở trên không (nhảy vào tường) thì bám ngay như cũ. Bot không đổi (bot trèo theo đường đi).
+        public const float WallPushT = 0.4f;
+        static bool WallPushGate(Char c, bool hasN, float into, float mag, float dt)
+        {
+            if (!c.isPlayer) return false;
+            if (hasN && mag > 0.1f && into > 0.5f) c.pushT += dt; else c.pushT = 0;
+            return c.ground && c.pushT < WallPushT;
+        }
         static void VaultCarry(Char c)
         {
             if (!(c.vaultT > 0) || c.ground || c.climbing) return;
@@ -91,6 +100,7 @@ namespace TDM.Core
             if (stick && !(kf < -0.1f && c.ground)) wantClimb = true;
             if (!wantClimb && c.wallJumpT > 0 && c.arms > 0 && hasN && !c.ground && c.climbCd <= 0 && c.hasBounce && -(c.bounceX * n.x + c.bounceZ * n.z) > 0.45f && c.pos.y < world.climbMax) { wantClimb = true; if (!c.climbing) c.autoGrip = true; }
             if (c.climbing && c.autoGrip && hasN && into > -0.5f) wantClimb = true;
+            if (WallPushGate(c, hasN, into, mag, dt) && !c.climbing) wantClimb = false; // bản 37: đứng dưới đất phải đẩy vào tường một lúc mới trèo
             if (wantClimb && !c.climbing && RealWall(c, n, 0.3f, 0.75f, 0.35f)) { c.climbing = true; c.vel.y = MathF.Max(c.vel.y, 0); }
             if (c.climbing)
             {
@@ -225,6 +235,7 @@ namespace TDM.Core
             bool stick = c.climbing && c.isPlayer && I.kf.HasValue && hasN && canHoldClimb;
             if (stick && !(kf < -0.1f && c.ground)) wantClimb = true;
             if (!wantClimb && c.isPlayer && c.wallJumpT > 0 && hasN && !c.ground && canHoldClimb && c.climbCd <= 0 && c.hasBounce && -(c.bounceX * n.x + c.bounceZ * n.z) > 0.45f && c.pos.y < world.climbMax) wantClimb = true;
+            if (WallPushGate(c, hasN, into, mag, dt) && !c.climbing) wantClimb = false; // bản 37: như khỉ
             if (wantClimb && !c.climbing && RealWall(c, n, 0.35f, 1.1f, 0.4f)) { c.climbing = true; c.vel.y = MathF.Max(c.vel.y, 0); Sfx("scrape", c.pos); }
             if (c.climbing)
             {

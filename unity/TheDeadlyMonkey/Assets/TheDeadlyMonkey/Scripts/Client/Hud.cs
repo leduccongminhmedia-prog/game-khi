@@ -281,7 +281,7 @@ namespace TDM.Client
             {
                 var cb = G.Carried(p);
                 if (cb != null) pr = Platform.Touch ? L("Đang cầm " + (cb.kind == 0 ? "xác" : "cánh tay") + " · Giữ Tóm: giơ theo hướng nhìn · Chạm nhanh Tóm: ném · Thả: đặt xuống", "Carrying " + (cb.kind == 0 ? "a body" : "an arm") + " · Hold Grab: raise where you look · Tap Grab: throw · Release: put down")
-                                                    : L("Đang cầm " + (cb.kind == 0 ? "xác" : "cánh tay") + " · Giữ chuột phải: giơ theo hướng nhìn · Bấm nhanh chuột phải: ném · Q: đặt xuống", "Carrying " + (cb.kind == 0 ? "a body" : "an arm") + " · Hold right click: raise where you look · Quick right click: throw · Q: put down");
+                                                    : L("Đang cầm " + (cb.kind == 0 ? "xác" : "cánh tay") + " · Giữ chuột trái: giơ theo hướng nhìn · Bấm nhanh chuột phải: ném · Q: đặt xuống", "Carrying " + (cb.kind == 0 ? "a body" : "an arm") + " · Hold left click: raise where you look · Quick right click: throw · Q: put down");
                 else if (pr == "" && G.BodyInReach(p) is Body nb) pr = Platform.Touch ? L("Bấm Tóm để nhặt " + (nb.kind == 0 ? "xác" : "cánh tay"), "Tap Grab to pick up the " + (nb.kind == 0 ? "body" : "arm")) : L("Chuột phải để nhặt " + (nb.kind == 0 ? "xác" : "cánh tay"), "Right click to pick up the " + (nb.kind == 0 ? "body" : "arm"));
             }
             HudTexts11(G, p, meMon, alive, ref pr, ref use); HudTexts14(G, p, meMon, alive, ref pr, ref use); HudTexts26(G, p, meMon, alive, ref pr, ref use); HudTexts27(G, p, meMon, alive, ref pr, ref use);

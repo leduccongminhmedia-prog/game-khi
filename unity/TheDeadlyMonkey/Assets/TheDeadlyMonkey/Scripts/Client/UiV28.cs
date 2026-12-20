@@ -35,7 +35,7 @@ namespace TDM.Client
         }
 
         // ---------------- Chơi thử offline: vai, chế độ, rồi "Tuỳ chọn thêm" (thu gọn sẵn), nút Bắt đầu to
-        static string offRole = "", offMode = "song"; // bản 36: màn Chơi offline mới ở UiV36.cs
+        static string offRole = "mon", offMode = "song"; // bản 36: màn Chơi offline mới ở UiV36.cs
         // ---------------- ảnh đại diện tròn (dùng ở sảnh và hồ sơ)
         public static RawImage AvatarCircle(Transform parent, float size, float ring = 3)
         {

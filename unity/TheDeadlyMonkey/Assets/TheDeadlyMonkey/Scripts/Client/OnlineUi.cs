@@ -529,8 +529,9 @@ namespace TDM.Client
             if (!toasts) return;
             // tấm sắt "khung thông báo góc phải" của bạn (cắt 9 mảnh nên dài ngắn đều giữ góc đinh tán)
             var ns = UiArt.Get("role/notice.png");
-            Image p = ns != null ? Img(toasts, Color.white, ns, "toast", true) : Panel(toasts, "toast", Theme.Card, true);
-            if (ns != null) p.type = Image.Type.Sliced;
+            var ps = ns ?? UiArt.Get("lobby/panel.png"); // bản 37: thông báo dùng khung tối viền vàng
+            Image p = ps != null ? Img(toasts, Color.white, ps, "toast", true) : Panel(toasts, "toast", Theme.Card, true);
+            if (ps != null) p.type = Image.Type.Sliced;
             VList(p, 6, 0); var vl = p.GetComponent<VerticalLayoutGroup>(); vl.padding = new RectOffset(30, 30, 20, 22); LE(p, -1, -1);
             var t = Txt(p.transform, text, 20, Cv.Hex(0xe6e1d3), TextAnchor.UpperLeft, false, "t", false); t.font = FHead; LE(t, -1, -1);
             var sh = t.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0, 0, 0, 0.8f); sh.effectDistance = new Vector2(1.5f, -2);

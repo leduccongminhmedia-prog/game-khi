@@ -9,7 +9,8 @@ namespace TDM.Client
     public static class Platform
     {
         // điện thoại / máy tính bảng (Android, iOS)
-        public static bool Mobile => UnityEngine.Device.Application.isMobilePlatform || BuildIsMobile; // bản Device: cũng đúng khi thử bằng Device Simulator
+        public static bool forceMobile; // bản 37: chạy với -tdmmobile để chụp thử giao diện điện thoại trên PC
+        public static bool Mobile => forceMobile || UnityEngine.Device.Application.isMobilePlatform || BuildIsMobile; // bản Device: cũng đúng khi thử bằng Device Simulator
         // bản 27: trong Unity (Editor) cửa sổ Game luôn là giao diện máy tính, kể cả khi dự án đang đặt nền tảng Android/iOS;
         // muốn thử giao diện điện thoại thì dùng Device Simulator hoặc bật menu The Deadly Monkey > Thử giao diện điện thoại trong Unity.
         // Bản build Windows không bao giờ có nút cảm ứng; chỉ bản build Android/iOS mới có.
@@ -107,7 +108,7 @@ namespace TDM.Client
                 int maxHz = Mathf.Max(30, Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value));
                 Application.targetFrameRate = fps > 0 ? Mathf.Min(fps, maxHz) : fps < 0 ? maxHz : (q == 0 ? 30 : 60);
                 QualitySettings.antiAliasing = q >= 3 ? 4 : q == 2 ? 2 : 0;
-                QualitySettings.anisotropicFiltering = q >= 3 ? AnisotropicFiltering.Enable : AnisotropicFiltering.Disable;
+                QualitySettings.anisotropicFiltering = q >= 3 ? AnisotropicFiltering.ForceEnable : q == 2 ? AnisotropicFiltering.Enable : AnisotropicFiltering.Disable; // bản 37: sàn, trần xa nét hơn ở mức Cao / Rất cao
                 QualitySettings.globalTextureMipmapLimit = q == 0 ? 1 : 0; // Thấp: ảnh nửa độ phân giải, đỡ bộ nhớ
                 QualitySettings.skinWeights = q >= 2 ? SkinWeights.FourBones : SkinWeights.TwoBones;
                 // vẽ ở độ phân giải thấp hơn màn hình (màn điện thoại rất dày điểm ảnh, giảm tải GPU nhiều nhất)
@@ -120,8 +121,8 @@ namespace TDM.Client
                 if (fps == 0) { QualitySettings.vSyncCount = 1; Application.targetFrameRate = -1; }
                 else { QualitySettings.vSyncCount = 0; Application.targetFrameRate = fps; }
                 QualitySettings.antiAliasing = q == 0 ? 0 : q == 1 ? 2 : q == 2 ? 4 : 8;
-                QualitySettings.anisotropicFiltering = q == 0 ? AnisotropicFiltering.Disable : q == 3 ? AnisotropicFiltering.ForceEnable : AnisotropicFiltering.Enable;
-                QualitySettings.globalTextureMipmapLimit = 0;
+                QualitySettings.anisotropicFiltering = q == 0 ? AnisotropicFiltering.Disable : q >= 2 ? AnisotropicFiltering.ForceEnable : AnisotropicFiltering.Enable;
+                QualitySettings.globalTextureMipmapLimit = q == 0 ? 1 : 0; // bản 37: PC mức Thấp cũng dùng ảnh nửa độ phân giải (thấy rõ khác biệt, nhẹ máy hơn)
                 QualitySettings.skinWeights = q == 0 ? SkinWeights.TwoBones : SkinWeights.FourBones;
             }
             if (cam)
