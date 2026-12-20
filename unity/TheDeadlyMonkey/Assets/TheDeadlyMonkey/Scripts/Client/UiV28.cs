@@ -35,46 +35,7 @@ namespace TDM.Client
         }
 
         // ---------------- Chơi thử offline: vai, chế độ, rồi "Tuỳ chọn thêm" (thu gọn sẵn), nút Bắt đầu to
-        static string offRole = "", offMode = "song"; static bool offMore;
-        void OfflineModal()
-        {
-            Modal(p =>
-            {
-                var h = HeadTxt(p, L("Chơi thử offline", "Offline test"), 32, Theme.Gold, TextAnchor.MiddleLeft); LE(h, -1, 46);
-                Note(p, L("Chơi với bot, không cần máy chủ. Không cộng chuối hay điểm.", "Play with bots, no server needed. No bananas or points."), 17, null, 28);
-                { var mo = new List<(string, string, string)>(); foreach (var d in MapData.All) mo.Add((d.id, d.name, d.nameEn)); mo.Add(("rnd", "Ngẫu nhiên", "Random"));
-                  Seg(p, L("Bản đồ", "Map"), mo.ToArray(), () => MapData.Has(Prefs.map) ? Prefs.map : "rnd", v => Prefs.map = v, 50, 15); } // bản 36: 5 map mới
-                Seg(p, L("Vai của bạn", "Your role"), new[] { ("", "Ngẫu nhiên", "Random"), ("mon", "Quái", "Monster"), ("cub", "Khỉ con", "Monkey cub") }, () => offRole, v => offRole = v);
-                var modes = new List<(string, string, string)>(); foreach (var m in Catalog.Modes) modes.Add((m.id, m.name, m.nameEn));
-                Action paintMons = null; RectTransform monsRow = null;
-                Seg(p, L("Chế độ", "Mode"), modes.ToArray(), () => offMode, v => { offMode = v; if (monsRow) monsRow.gameObject.SetActive(v == "song"); });
-
-                // tuỳ chọn thêm: một dòng tóm tắt bấm để mở / đóng
-                var tog = Img(p, new Color(1, 1, 1, 0.05f), RoundS, "more", true); LE(tog, -1, 46);
-                var tb = tog.gameObject.AddComponent<Button>(); tb.targetGraphic = tog; tb.transition = Selectable.Transition.None;
-                var tt = Txt(tog.transform, "", 18, Theme.Ink, TextAnchor.MiddleLeft, false, "t", false); Fill(tt.rectTransform, 16, 2, 16, 2);
-                var more = New("moreBox", p); VList(more, 8, 0);
-                string Sum() => (GameRunner.offTraitor == 1 ? L("Có phản bội", "Traitor") : L("Không phản bội", "No traitor")) + " · " + (GameRunner.offMons == 2 ? L("2 quái", "2 monsters") : L("1 quái", "1 monster"))
-                    + " · " + (string.IsNullOrEmpty(GameRunner.offChal) ? L("Luật thường", "Normal rules") : Game.ChallengeName(GameRunner.offChal, I18n.En));
-                void PaintMore() { tt.text = "<b>" + L("Tuỳ chọn thêm", "More options") + "</b>   <color=#a59a86>" + Sum() + "</color>" + "<color=#ffd23a>   " + (offMore ? L("Thu gọn", "Hide") : L("Mở", "Show")) + "</color>"; more.gameObject.SetActive(offMore); }
-                tb.onClick.AddListener(() => { OnClickSfx?.Invoke(); offMore = !offMore; PaintMore(); });
-                Seg(more, L("Khỉ phản bội", "Traitor cub"), new[] { ("0", "Không", "Off"), ("1", "Có 1 khỉ", "1 cub") }, () => GameRunner.offTraitor.ToString(), v => { GameRunner.offTraitor = v == "1" ? 1 : 0; PaintMore(); }, 46, 18);
-                var mr = New("mons", more); VList(mr, 0, 0); monsRow = mr;
-                paintMons = Seg(mr, L("Số quái", "Monsters"), new[] { ("1", "1 quái", "1"), ("2", "2 quái", "2") }, () => GameRunner.offMons.ToString(), v => { GameRunner.offMons = v == "2" ? 2 : 1; PaintMore(); }, 46, 18);
-                mr.gameObject.SetActive(offMode == "song");
-                var ch = new List<(string, string, string)> { ("", "Thường", "Normal") };
-                foreach (var k in new[] { "toi", "nhanh", "suong", "tay" }) ch.Add((k, Game.ChallengeName(k, false), Game.ChallengeName(k, true)));
-                Seg(more, L("Luật thử thách", "Challenge rule"), ch.ToArray(), () => GameRunner.offChal ?? "", v => { GameRunner.offChal = v; PaintMore(); }, 46, 16);
-                PaintMore();
-
-                var sp0 = New("gap", p); LE(sp0, -1, 4);
-                var br = Row(p, 70, 12);
-                Btn(br, "Đóng", CloseModal, "sec", 18, 140, 54);
-                var sp = New("sp", br); LE(sp, -1, -1, 1);
-                Btn(br, L("Bắt đầu", "Start"), () => R.StartTest(offMode, Prefs.map, offRole == "mon" ? "monster" : offRole == "cub" ? "monkey" : "random"), "main", 28, 320, 68, false);
-            }, 780);
-        }
-
+        static string offRole = "", offMode = "song"; // bản 36: màn Chơi offline mới ở UiV36.cs
         // ---------------- ảnh đại diện tròn (dùng ở sảnh và hồ sơ)
         public static RawImage AvatarCircle(Transform parent, float size, float ring = 3)
         {

@@ -34,6 +34,15 @@ Map dựng từ dữ liệu, không viết tay từng map nữa.
 3. Chạy `python3 Tools/tao_map_moi/tao_map.py <thư mục gói> .` (cần numpy). Công cụ sinh `Core/MapData.cs` (va chạm, trần, cầu thang, ban công, điểm xuất phát, trạm, lối ra) và chép mô hình sang `StreamingAssets/models/map-<mã>.glb`.
 4. Máy chủ, chọn map ở phòng riêng, chơi offline và màn bắt đầu tự đọc danh sách từ `MapData.All`, không cần sửa thêm.
 5. Chạy `Tools/chay_50_van` để bot chơi thử trên mọi map.
+6. Thẻ ảnh của map ở màn Chơi offline: `StreamingAssets/ui/maps/<mã>.jpg` (548 × 250). Thêm đường dẫn ảnh xem trước vào `packs` trong `Tools/giao_dien_moi/tao_giao_dien.py` rồi chạy lại.
+
+## 3b. Giao diện (bản 36)
+
+Ảnh giao diện lấy từ 4 bộ bạn gửi (Main UI, Offline UI Kit, UI Only, Settings UI). Chạy `python3 Tools/giao_dien_moi/tao_giao_dien.py <thư mục các bộ đã giải nén> .` (cần Pillow) để tạo lại toàn bộ ảnh trong `StreamingAssets/ui` (lobby/, kit/, kit2/, offline/, maps/).
+- Nút có chữ in sẵn (Chơi online, Chơi thử offline, Tủ đồ, Cách chơi, Cài đặt) chỉ dùng khi chơi tiếng Việt. Tiếng Anh dùng bản nền trơn cùng kích thước, chữ do game vẽ.
+- Nút vàng (`btn_gold`, `kit/plank_gold`) là nút chính, chữ tối. Nút tối viền vàng (`btn_steel`, `kit/plank_steel`) là nút phụ. Đỏ (`btn_red`) cho Chơi online và Xoá tài khoản.
+- Cách cắt 9 mảnh (giữ viền, góc) của từng ảnh nằm ở `UiArt.Border` trong `UiKit.cs`.
+- Màn Chơi offline nằm ở `UiV36.cs`.
 
 ## 4. Thêm chế độ chơi
 

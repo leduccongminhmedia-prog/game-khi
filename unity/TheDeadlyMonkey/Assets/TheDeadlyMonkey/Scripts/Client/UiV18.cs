@@ -43,7 +43,7 @@ namespace TDM.Client
         {
             var sp = UiArt.Get("lobby/opt_off.png");
             if (!sp) return Btn(p, label, onClick, "opt", size, w, h, false);
-            var im = Img(p, Color.white, sp, "opt", true); im.type = Image.Type.Sliced; LE(im, w, h);
+            var im = Img(p, Color.white, sp, "opt", true); im.type = Image.Type.Sliced; im.pixelsPerUnitMultiplier = sp.rect.height / Mathf.Max(40, h); LE(im, w, h);
             var b = im.gameObject.AddComponent<Button>(); b.targetGraphic = im;
             var cb = ColorBlock.defaultColorBlock; cb.normalColor = Color.white; cb.highlightedColor = new Color(1, 0.92f, 0.85f); cb.pressedColor = new Color(0.75f, 0.7f, 0.65f); cb.selectedColor = Color.white; b.colors = cb;
             if (onClick != null) b.onClick.AddListener(() => { OnClickSfx?.Invoke(); onClick(); });
@@ -85,7 +85,7 @@ namespace TDM.Client
             return r;
         }
         static Text SLabel(Transform p, string s, float w) { var t = Txt(p, s, 24, Bone, TextAnchor.MiddleLeft, false, "l"); LE(t, w, 34); return t; }
-        static Text SHead(Transform p, string s, float w) { var t = Txt(p, T(s).ToUpperInvariant(), 24, Ash, TextAnchor.MiddleLeft, true, "h", false); t.font = FHead; LE(t, w, 40); return t; }
+        static Text SHead(Transform p, string s, float w) { var t = Txt(p, "<color=#FFCB43>|</color>  " + T(s).ToUpperInvariant(), 24, Cv.Hex(0xFFCB43), TextAnchor.MiddleLeft, true, "h", false); t.font = FHead; LE(t, w, 40); return t; }
 
         // ---------------- Cài đặt
         void BuildSettings18()
@@ -101,7 +101,7 @@ namespace TDM.Client
             var xb = Img(head, xs ? Color.white : Theme.Card2, xs ? xs : RoundS, "x", true); At(xb.rectTransform, 1, 0.5f, 80, 80, 0, 0, 1, 0.5f);
             var xbb = xb.gameObject.AddComponent<Button>(); xbb.targetGraphic = xb; xbb.onClick.AddListener(() => { OnClickSfx?.Invoke(); CloseSettings18(); }); xb.gameObject.AddComponent<PressPop>();
             if (!xs) { var xt = Txt(xb.transform, "×", 50, Bone, TextAnchor.MiddleCenter, true, "x", false); Fill(xt.rectTransform); }
-            var rule = Img(p.transform, new Color(0.6f, 0.08f, 0.08f, 0.8f), FadeC, "rule"); var rr = rule.rectTransform; rr.anchorMin = new Vector2(0, 1); rr.anchorMax = new Vector2(1, 1); rr.pivot = new Vector2(0.5f, 1); rr.offsetMin = new Vector2(30, -126); rr.offsetMax = new Vector2(-30, -123);
+            var rule = Img(p.transform, new Color(0.55f, 0.45f, 0.26f, 0.7f), FadeC, "rule"); var rr = rule.rectTransform; rr.anchorMin = new Vector2(0, 1); rr.anchorMax = new Vector2(1, 1); rr.pivot = new Vector2(0.5f, 1); rr.offsetMin = new Vector2(30, -126); rr.offsetMax = new Vector2(-30, -123);
             // thân: cuộn được (phần Khác ở dưới cùng)
             var body = New("body", p.transform); body.anchorMin = Vector2.zero; body.anchorMax = Vector2.one; body.offsetMin = new Vector2(44, 120); body.offsetMax = new Vector2(-40, -140);
             var c = Scroll(body, out _); Fill((RectTransform)c.parent); VList(c, 16, 0); Fit(c);
@@ -162,7 +162,7 @@ namespace TDM.Client
             var cn = Txt(k, "Khi game gặp lỗi, gửi câu báo lỗi, bản game và loại máy về máy chủ để sửa. Không gửi gì khác.", 17, Ash, TextAnchor.MiddleLeft); LE(cn, -1, 26);
             var note = Txt(k, "Đã đăng nhập thì cài đặt lưu vào tài khoản. Chưa đăng nhập thì chỉ giữ tới khi tắt game.", 17, Ash, TextAnchor.MiddleLeft); LE(note, -1, 28);
             // XONG
-            var done = LBtn(p.transform, "btn_red", T("Xong").ToUpperInvariant(), 34, 300, 84, CloseSettings18);
+            var done = LBtn(p.transform, "btn_gold", T("Xong").ToUpperInvariant() + "  »", 34, 300, 84, CloseSettings18);
             At((RectTransform)done.transform, 1, 0, 300, 84, -40, 26, 1, 0);
             RefreshSettings();
         }
@@ -222,7 +222,7 @@ namespace TDM.Client
             var wS = UiArt.Get("lobby/ic_warn.png"); Image wI = null; if (wS) { wI = Img(eImg.transform, Color.white, wS, "w"); wI.preserveAspect = true; LE(wI, 26, 26); }
             aErrT = Txt(eImg.transform, "", 20, Bone, TextAnchor.MiddleCenter, false, "t", false); LE(aErrT, -1, 46); aErrT.horizontalOverflow = HorizontalWrapMode.Wrap;
             var aLogin2 = New("login2", p.transform); VList(aLogin2, 12, 0, TextAnchor.UpperCenter); LE(aLogin2, 552, -1);
-            LBtn(aLogin2, "btn_red", T("Đăng nhập").ToUpperInvariant(), 36, 552, 80, () => DoLogin());
+            LBtn(aLogin2, "btn_gold", T("Đăng nhập").ToUpperInvariant(), 36, 552, 80, () => DoLogin());
             LBtn(aLogin2, "btn_steel", T("Chơi bằng tài khoản khách"), 26, 552, 66, GuestModal);
             // bản 19: hai liên kết nhỏ: Quên mật khẩu? · Chơi thử offline (không cần máy chủ)
             var lk = New("links", aLogin2); HList(lk, 40, 0, TextAnchor.MiddleCenter); LE(lk, 552, 40);
@@ -251,7 +251,7 @@ namespace TDM.Client
             rEmail = LField(aOpt, null, T("Email (chỉ để lấy lại mật khẩu)"), 552, 58, false, 254); rEmail.contentType = InputField.ContentType.EmailAddress;
             rRef = LField(aOpt, null, L("Mã mời: tên đăng nhập người mời bạn", "Invite code: who invited you"), 552, 58, false, 16);
             Show(aOpt, false);
-            LBtn(aReg, "btn_red", T("Tạo tài khoản").ToUpperInvariant(), 32, 552, 70, () => DoRegister());
+            LBtn(aReg, "btn_gold", T("Tạo tài khoản").ToUpperInvariant(), 32, 552, 70, () => DoRegister());
             // chữ ẩn giữ lời nhắn và trạng thái (dải đỏ đọc từ đây)
             var hold = New("hold", p.transform); hold.gameObject.SetActive(false);
             aMsg = Txt(hold, "", 18, Theme.Green); aSt = Txt(hold, "", 18, Theme.Red);
@@ -266,7 +266,7 @@ namespace TDM.Client
         void BuildMenu18()
         {
             var s = Scr("menu", false, 1400, 820);
-            var shade = Img(s, new Color(0, 0, 0, 0.74f), FadeR, "shade"); shade.raycastTarget = false; var sr = shade.rectTransform; sr.anchorMin = Vector2.zero; sr.anchorMax = new Vector2(0.55f, 1); sr.offsetMin = sr.offsetMax = Vector2.zero;
+            var shade = Img(s, new Color(0.055f, 0.05f, 0.04f, 0.9f), FadeR, "shade"); shade.raycastTarget = false; var sr = shade.rectTransform; sr.anchorMin = Vector2.zero; sr.anchorMax = new Vector2(0.55f, 1); sr.offsetMin = sr.offsetMax = Vector2.zero;
             // nhãn tuổi góc trên trái
             var ab = UiArt.Get("lobby/m_18.png");
             var age = Img(s, ab ? Color.white : new Color(0.08f, 0.09f, 0.1f, 0.9f), ab ? ab : RoundS, "age"); age.preserveAspect = true; age.raycastTarget = false; At(age.rectTransform, 0, 1, 76, 72, 36, -26, 0, 1);
@@ -286,18 +286,21 @@ namespace TDM.Client
             }
             // cột trái
             var col = New("col", s); At(col, 0, 0.5f, 620, 10, 70, -36, 0, 0.5f); VList(col, 12, 0, TextAnchor.UpperLeft); Fit(col);
-            var lg = UiArt.Get("lobby/m_logo.png");
-            if (lg) { var li = Img(col, Color.white, lg, "logo"); li.preserveAspect = true; LE(li, 450, 450f * lg.rect.height / lg.rect.width); }
-            else { var t = Txt(col, "THE DEADLY\nMONKEY", 86, Bone, TextAnchor.MiddleLeft, true, "logo", false); t.font = FHead; LE(t, 560, 200); }
-            var g = New("g", col); LE(g, 10, 4);
+            // bản 36: đầu cột theo bộ Main UI: dòng nhỏ có vạch vàng, tên game chữ đậm hai dòng, câu giới thiệu
+            Kicker(col, "BACKROOMS / LEVEL 0", 600);
+            var t1 = Txt(col, "THE DEADLY", 70, Bone, TextAnchor.LowerLeft, true, "logo1", false); t1.font = FHead; LE(t1, 600, 74);
+            var t2 = Txt(col, "MONKEY", 112, Bone, TextAnchor.UpperLeft, true, "logo2", false); t2.font = FHead; LE(t2, 600, 112);
+            foreach (var tt in new[] { t1, t2 }) { var sh = tt.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0, 0, 0, 0.7f); sh.effectDistance = new Vector2(3, -4); }
+            var tag = Txt(col, L("Đu bằng hai tay, trốn khỏi Quái Khỉ, tìm cửa thoát.", "Swing with both hands, hide from the Monster, find the exit."), 24, Cv.Hex(0xCFC6B4), TextAnchor.MiddleLeft, false, "tag", false); LE(tag, 600, 40);
+            var g = New("g", col); LE(g, 10, 6);
             System.Action onl = () => { from = "menu"; gateToHub = true; R.OpenOnline(); };
-            ArtOrBtn(col, "m_online", "btn_red", L("CHƠI ONLINE", "PLAY ONLINE"), 40, 600, 104, onl, "ic_phong_cong_khai");
+            ArtOrBtn(col, "m_online", "btn_red", L("CHƠI ONLINE", "PLAY ONLINE"), 40, 600, 108, onl, "ic_online");
             mPlayNote = Txt(col, "", 21, Ash, TextAnchor.MiddleCenter, false, "playnote", false); LE(mPlayNote, 600, 30);
-            if (GameRunner.OfflineOk) ArtOrBtn(col, "m_offline", "btn_steel", L("CHƠI THỬ OFFLINE", "OFFLINE TEST"), 36, 600, 92, OfflineModal, null);
-            var tiles = New("tiles", col); HList(tiles, 24, 0, TextAnchor.MiddleLeft); LE(tiles, 600, 136);
-            MTile(tiles, "ic_tu_do", L("Tủ đồ", "Wardrobe"), () => { shTab = "khi"; Show("shop"); });
-            MTile(tiles, "ic_cach_choi", L("Cách chơi", "How to play"), () => { from = "menu"; Show("help"); });
-            MTile(tiles, "ic_cai_dat", L("Cài đặt", "Settings"), () => { from = "menu"; Show("settings"); });
+            if (GameRunner.OfflineOk) ArtOrBtn(col, "m_offline", "btn_amber", L("CHƠI THỬ OFFLINE", "OFFLINE TEST"), 36, 600, 108, OfflineModal, "ic_offline");
+            var tiles = New("tiles", col); HList(tiles, 24, 0, TextAnchor.MiddleLeft); LE(tiles, 600, 152);
+            MTile(tiles, "tu_do", L("Tủ đồ", "Wardrobe"), () => { shTab = "khi"; Show("shop"); });
+            MTile(tiles, "cach_choi", L("Cách chơi", "How to play"), () => { from = "menu"; Show("help"); });
+            MTile(tiles, "cai_dat", L("Cài đặt", "Settings"), () => { from = "menu"; Show("settings"); });
             // góc dưới phải: phiên bản; PC có nút Thoát; quản trị khi là admin
             var br = New("br", s); At(br, 1, 0, 700, 64, -36, 20, 1, 0); HList(br, 12, 0, TextAnchor.MiddleRight);
             mAdmin = LBtn(br, "btn_steel", T("Quản trị"), 20, 170, 56, () => Show("admin"));
@@ -317,15 +320,26 @@ namespace TDM.Client
             }
             else LBtn(p, plain, label, size, w, h, () => onClick(), icon);
         }
-        void MTile(Transform p, string icon, string label, System.Action onClick)
+        // bản 36: ô Tủ đồ / Cách chơi / Cài đặt theo bộ Main UI: tiếng Việt dùng ảnh có chữ, tiếng Anh dùng nền trơn + biểu tượng + chữ
+        void MTile(Transform p, string key, string label, System.Action onClick)
         {
-            var sp = UiArt.Get("lobby/tile.png");
-            var im = Img(p, sp ? Color.white : ChipBg, sp ? sp : RoundS, "tile", true); if (sp) im.type = Image.Type.Sliced; LE(im, 184, 138);
+            var full = I18n.En ? null : UiArt.Get("lobby/tile_" + key + ".png");
+            var sp = full ? full : UiArt.Get("lobby/tile.png");
+            var im = Img(p, sp ? Color.white : ChipBg, sp ? sp : RoundS, "tile", true); if (sp && !full) im.type = Image.Type.Sliced; im.preserveAspect = full; LE(im, 184, 143);
             var b = im.gameObject.AddComponent<Button>(); b.targetGraphic = im; im.gameObject.AddComponent<PressPop>();
+            var cb = ColorBlock.defaultColorBlock; cb.normalColor = Color.white; cb.highlightedColor = new Color(1, 0.94f, 0.8f); cb.pressedColor = new Color(0.75f, 0.7f, 0.65f); cb.selectedColor = Color.white; b.colors = cb;
             b.onClick.AddListener(() => { OnClickSfx?.Invoke(); onClick(); });
-            var ic = Img(im.transform, Bone, UiArt.Get("lobby/" + icon + ".png"), "ic"); ic.preserveAspect = true; ic.raycastTarget = false; At(ic.rectTransform, 0.5f, 1, 60, 60, 0, -20, 0.5f, 1);
-            var lab = Txt(im.transform, label, 23, Bone, TextAnchor.MiddleCenter, true, "l", false); lab.font = FB; lab.raycastTarget = false; At(lab.rectTransform, 0.5f, 0, 180, 34, 0, 16, 0.5f, 0);
+            if (full) return;
+            var ic = Img(im.transform, Bone, UiArt.Get("lobby/ic_" + key + ".png"), "ic"); ic.preserveAspect = true; ic.raycastTarget = false; At(ic.rectTransform, 0.5f, 1, 46, 46, 0, -26, 0.5f, 1);
+            var lab = Txt(im.transform, label, 23, Bone, TextAnchor.MiddleCenter, true, "l", false); lab.font = FB; lab.raycastTarget = false; At(lab.rectTransform, 0.5f, 0, 180, 34, 0, 22, 0.5f, 0);
             var ht = im.gameObject.AddComponent<HoverTint>(); ht.g = new Graphic[] { ic, lab }; ht.normal = Bone; ht.hot = Amber;
+        }
+        // dòng nhỏ chữ vàng có vạch đứng bên trái (đầu màn / đầu bảng theo bộ giao diện mới)
+        static void Kicker(Transform p, string s, float w)
+        {
+            var r = New("kicker", p); HList(r, 12, 0, TextAnchor.MiddleLeft); LE(r, w, 34);
+            var bar = Img(r, Cv.Hex(0xFFCB43), null, "bar"); LE(bar, 4, 30);
+            var t = Txt(r, s, 20, Cv.Hex(0xFFCB43), TextAnchor.MiddleLeft, true, "t", false); t.font = FB; LE(t, -1, 30, 1);
         }
         RectTransform loginExtra;
     }

@@ -24,7 +24,7 @@ namespace TDM.Client
 
     public partial class Ui
     {
-        static readonly Color Bone = Cv.Hex(0xECE8DF), Ash = Cv.Hex(0xA1A1AA), Amber = Cv.Hex(0xEAB308), ChipBg = new Color(0.043f, 0.051f, 0.059f, 0.78f);
+        static readonly Color Ink2 = Cv.Hex(0x1C140C), Bone = Cv.Hex(0xECE8DF), Ash = Cv.Hex(0xA1A1AA), Amber = Cv.Hex(0xEAB308), ChipBg = new Color(0.043f, 0.051f, 0.059f, 0.78f);
         RectTransform lobFriends; Text lobName, lobLv, lobBan, lobRank, lobNews, lobRoleT, lobFriendT, lobFriendN; Image lobRankDot, lobDailyDot; RectTransform lobFriendBadge; Button lobUpg; Text lobUpgT;
         bool lobDailyReady;
 
@@ -39,7 +39,8 @@ namespace TDM.Client
         {
             var sp = UiArt.Get("lobby/" + art + ".png");
             var im = Img(p, sp ? Color.white : (art == "btn_red" ? Cv.Hex(0x991B1B) : Cv.Hex(0x2b3036)), sp ? sp : RoundS, "lb-" + art, true);
-            if (sp) im.type = Image.Type.Sliced;
+            if (sp) { im.type = Image.Type.Sliced; im.pixelsPerUnitMultiplier = sp.rect.height / Mathf.Max(40, h); } // bản 36: viền ảnh co theo chiều cao nút
+            bool dark = art == "btn_gold" || art == "btn_amber"; // nền vàng: chữ tối, không bóng (theo bộ giao diện mới)
             LE(im, w, h);
             var b = im.gameObject.AddComponent<Button>(); b.targetGraphic = im;
             var cb = ColorBlock.defaultColorBlock; cb.normalColor = Color.white; cb.highlightedColor = new Color(1, 0.95f, 0.85f); cb.pressedColor = new Color(0.75f, 0.7f, 0.65f); cb.selectedColor = Color.white; cb.fadeDuration = 0.06f; b.colors = cb;
@@ -49,12 +50,12 @@ namespace TDM.Client
             var gs = new List<Graphic>();
             if (icon != null && UiArt.Get("lobby/" + icon + ".png"))
             {
-                var ic = Img(row, Bone, UiArt.Get("lobby/" + icon + ".png"), "ic"); ic.preserveAspect = true; LE(ic, h * 0.56f, h * 0.56f); gs.Add(ic);
+                var ic = Img(row, dark ? Ink2 : Bone, UiArt.Get("lobby/" + icon + ".png"), "ic"); ic.preserveAspect = true; LE(ic, h * 0.46f, h * 0.46f); gs.Add(ic);
             }
-            var t = Txt(row, label, size, Bone, TextAnchor.MiddleCenter, true, "t", false); t.font = FHead; t.horizontalOverflow = HorizontalWrapMode.Overflow; LE(t, -1, h);
-            var sh = t.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0, 0, 0, 0.75f); sh.effectDistance = new Vector2(2, -3);
+            var t = Txt(row, label, size, dark ? Ink2 : Bone, TextAnchor.MiddleCenter, true, "t", false); t.font = FHead; t.horizontalOverflow = HorizontalWrapMode.Overflow; LE(t, -1, h);
+            if (!dark) { var sh = t.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0, 0, 0, 0.75f); sh.effectDistance = new Vector2(2, -3); }
             gs.Add(t);
-            var ht = im.gameObject.AddComponent<HoverTint>(); ht.g = gs.ToArray(); ht.normal = Bone; ht.hot = Amber;
+            var ht = im.gameObject.AddComponent<HoverTint>(); ht.g = gs.ToArray(); ht.normal = dark ? Ink2 : Bone; ht.hot = dark ? Cv.Hex(0x5a3a08) : Amber;
             return b;
         }
         // ô vuông thanh dưới: biểu tượng + chữ

@@ -576,6 +576,7 @@ namespace TDM.Client
                 else if (state == St.Pause && ui.cur == "pause") Resume();
                 else if (ui.cur == "settings" || ui.cur == "help") ui.Show(ui.from == "pause" && state == St.Pause ? "pause" : "menu");
                 else if (ui.cur == "shop") { show.focus = "menu"; ui.Show("menu"); }
+                else if (ui.cur == "offline") ui.CloseOffline();
             }
         }
         void OnApplicationFocus(bool f) { if (!f && state == St.Play && !replaying) Pause(); }
