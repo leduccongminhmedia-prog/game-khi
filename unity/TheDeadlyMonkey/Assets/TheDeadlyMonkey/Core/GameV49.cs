@@ -111,8 +111,9 @@ namespace TDM.Core
             if (m.piggy != null) Unpiggy(m); if (m.piggyBy != null) Unpiggy(m.piggyBy);
             m.swing = -1; m.ceilT = 0; m.dashT = 0; m.emoteT = 0; m.workT = 0; if (m.hideIn >= 0) LeaveLocker(m, false);
         }
+        public bool CageShut { get { foreach (var c in chars) if (c.alive && c.jail) return true; return false; } }
         // cửa lồng Mất Điện: đóng khi có khỉ bên trong
-        void CageDoor49() { bool on = releaseT > 0 || chars.Any(c => c.alive && c.jail); foreach (var b in world.blockers) if (b.kind == 5) b.on = on; }
+        void CageDoor49() { bool on = releaseT > 0 || CageShut; foreach (var b in world.blockers) if (b.kind == 5) b.on = on; }
         V3 CageOut(int i)
         {
             // Mất Điện: ra bằng cửa phía +z; Noel: toả quanh lồng

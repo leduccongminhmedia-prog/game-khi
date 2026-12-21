@@ -101,6 +101,11 @@ namespace TDM.Client
             switch (m)
             {
                 case "song":
+                    hint = L("Bị bắt lần đầu thì vào lồng, bạn tới mở được. Bị bắt lần hai hoặc ngồi quá lâu là hoá quái.", "First catch: you are caged and friends can free you. Second catch, or too long inside: you turn.");
+                    return new[] { SD("r42:tram", "01", L("Nhặt quà", "Grab gifts"), L("Chạm vào là nhặt", "Touch to pick up")),
+                                   SD("room:up", "02", L("Mang về cây thông", "Bring to the tree"), L("Đủ quà là cửa mở", "Enough gifts open the exit")),
+                                   SD("r42:gate", "03", L("Cứu bạn, chạy ra", "Free friends, run"), touch ? L("Cạnh lồng: giữ nút Dùng", "By the cage: hold Use") : L("Cạnh lồng: giữ phím E", "By the cage: hold E")) };
+                case "duel":
                     hint = L("Không có lối thoát: chỉ cần còn sống khi hết giờ.", "There is no way out: just be alive when the clock runs out.");
                     return new[] { SD("room:box", "01", L("Trốn thật kỹ", "Stay hidden"), L("Chui tủ khi bị đuổi", "Hide in a locker")),
                                    SD("room:up", "02", L("Chạy và leo", "Run and climb"), L("Cắt đuôi Quái Khỉ", "Shake off the monster")),
@@ -111,9 +116,9 @@ namespace TDM.Client
                                    SD("off:water", "02", L("Ném sỏi dụ quái", "Throw stones to lure"), touch ? L("Nút Ném sỏi, có 5 viên", "Throw stone button, 5 stones") : L("Chuột phải, có 5 viên", "Right-click, 5 stones")),
                                    SD("r42:gate", "03", L("Về đích", "Reach the finish"), L("Bờ cuối hồ", "The far shore")) };
                 default:
-                    hint = L("Càng ít khỉ còn lại, càng ít trạm cần sửa. Sửa dở vẫn được giữ.", "The fewer cubs left, the fewer stations to fix. Progress is kept.");
+                    hint = L("Bạn bị nhốt trong lồng giữa sảnh: tới cửa lồng giữ nút Dùng để cứu. Bị bắt lần hai là hoá quái.", "Friends get caged in the hall: hold Use at the cage door to free them. Caught twice, you turn.");
                     return new[] { SD("r42:tram", "01", L("Sửa trạm điện", "Fix power stations"), useK),
-                                   SD("room:box", "02", L("Trốn vào tủ", "Hide in lockers"), L("Ở trong tối đa 15 giây", "15 seconds at most")),
+                                   SD("room:box", "02", L("Cứu bạn trong lồng", "Free caged friends"), touch ? L("Giữ nút Dùng 3 giây", "Hold Use for 3 seconds") : L("Giữ phím E 3 giây", "Hold E for 3 seconds")),
                                    SD("r42:gate", "03", L("Chạy ra cổng", "Run for a gate"), L("Đủ điện là cổng mở", "Power opens both gates")) };
             }
         }
@@ -131,7 +136,8 @@ namespace TDM.Client
                     b = SD("r42:guard", guard, L("Rình dưới hồ", "Lurk in the lake"), L("Trên đá thì không tóm được", "Cubs on stones are safe")); break;
                 default:
                     a = SD("r42:hunt", goal, L("Bắt hết khỉ", "Catch every monkey"), L("Trước khi chúng thoát", "Before they escape"), VRed, VPeach);
-                    b = SD("r42:guard", guard, L("Lùng khắp map", "Sweep the map"), L("Mở tủ, lật chỗ trốn", "Check lockers and hideouts")); break;
+                    b = m == "duel" ? SD("r42:guard", guard, L("Lùng khắp map", "Sweep the map"), L("Mở tủ, lật chỗ trốn", "Check lockers and hideouts"))
+                                    : SD("r42:guard", guard, L("Cây thông, quà, lồng", "Tree, gifts, cage"), L("Khỉ phải ghé những chỗ này", "Cubs must come here")); break;
             }
             string pk = p.infected ? "" : Catalog.Perk(p.skin, I18n.En), t3, s3;
             if (pk == "") { t3 = L("Lao vồ", "Lunge"); s3 = touch ? L("Bấm nút Lao", "Tap Lunge") : L("Phím C", "C key"); }
@@ -167,7 +173,8 @@ namespace TDM.Client
             vFrame.sprite = V(mon ? "frame_mon" : "frame_cub"); vFrame.color = vFrame.sprite ? Color.white : Color.clear;
             if (mon) VAt(vFrame.rectTransform, 206, 488, 1188, 168); else VAt(vFrame.rectTransform, 212, 492, 1176, 164);
             string hint = "";
-            var defs = mon ? MonSteps(p, m, touch) : CubSteps(m, touch, out hint);
+            string sm = m == "song" && !G.rules49 ? "duel" : m; // bản 49: đấu tay đôi vẫn luật cũ
+            var defs = mon ? MonSteps(p, sm, touch) : CubSteps(sm, touch, out hint);
             if (!mon && p.traitor) hint = L("Giúp quái bắt khỉ, đừng để lộ mặt.", "Help the monster, don't get found out.");
             float[] icX = mon ? new[] { 274f, 680, 1080 } : new[] { 282f, 675, 1058 };
             float[] tx = mon ? new[] { 324f, 730, 1130 } : new[] { 335f, 728, 1111 };
@@ -261,6 +268,8 @@ namespace TDM.Client
             if (c.monster) { st = c.infected ? L("Nhiễm", "Infected") : L("Quái", "Monster"); sc = c.infected ? VInf : VSalmon; ic = "ic_claw"; if (!c.alive) { st = L("Bị hạ", "Down"); } }
             else if (c.escaped) { st = L("Đã thoát", "Escaped"); sc = VBlue; ic = "ic_door"; }
             else if (!c.alive) { st = L("Đã bị bắt", "Caught"); ic = "ic_lock"; }
+            else if (c.turnT > 0) { st = L("Hoá quái!", "Turning!"); sc = VInf; ic = "ic_claw"; }
+            else if (c.jail) { st = L("Bị nhốt", "Caged"); sc = VGold; ic = "ic_lock"; }
             else if (c.grabbedBy != null) { st = L("Bị tóm!", "Grabbed!"); ic = "ic_claw"; }
             if (st == null) { var pu = VImg(lRows, V("ic_pulse"), VTeal, "pulse"); At(pu.rectTransform, 0, 1, 37, 21, 304, -my, 0.5f, 0.5f); return; }
             var t = VTxt(lRows, FInter, 17, sc, TextAnchor.MiddleRight); At(t.rectTransform, 0, 1, 150, 26, 286, -my, 1, 0.5f); t.text = st;

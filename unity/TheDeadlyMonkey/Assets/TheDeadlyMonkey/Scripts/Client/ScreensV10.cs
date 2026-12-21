@@ -307,8 +307,8 @@ namespace TDM.Client
                 bool big = c.monster && !c.infected;
                 string res; Color rc;
                 if (c.escaped) { res = "Đã thoát"; rc = Theme.Green; } else if (big) { res = "Bắt " + c.st.catches + " con"; rc = Theme.Gold; }
-                else if (c.infected) { res = "Bị nhiễm"; rc = Theme.Red; } else if (!c.alive) { res = "Bị bắt"; rc = Theme.Red; } else { res = "Còn sống"; rc = Theme.Green; }
-                TRow(new[] { c.name, T(big ? Catalog.MonsterName : c.traitor ? "Khỉ phản bội" : c.infected ? "Khỉ nhiễm" : "Khỉ"), T(res), big ? "" : Mmss(c.st.alive) }, rc, false, c.isPlayer);
+                else if (c.infected) { res = G.rules49 ? "Hoá quái" : "Bị nhiễm"; rc = Theme.Red; } else if (!c.alive) { res = "Bị bắt"; rc = Theme.Red; } else { res = "Còn sống"; rc = Theme.Green; }
+                TRow(new[] { c.name, T(big ? Catalog.MonsterName : c.traitor ? "Khỉ phản bội" : c.infected ? (G.rules49 ? "Khỉ quái" : "Khỉ nhiễm") : "Khỉ"), T(res), big ? "" : Mmss(c.st.alive) }, rc, false, c.isPlayer);
             }
             Show("end");
         }

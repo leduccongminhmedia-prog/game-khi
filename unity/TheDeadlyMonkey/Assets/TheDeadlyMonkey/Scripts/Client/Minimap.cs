@@ -131,6 +131,16 @@ namespace TDM.Client
                 var kp = G.keyBy != null ? G.keyBy.pos : G.keyP;
                 if (G.keyOn || G.keyBy != null) MapDot(Cv.Hex(0xffe14a), MapPos(w, kp.x, kp.z), 18);
             }
+            // bản 49: quà (chỉ khỉ thấy), cây thông, lồng (cam khi có bạn bị nhốt)
+            if (G.rules49)
+            {
+                if (G.mode == "song" && !G.exitsOpen)
+                {
+                    if (me == null || !me.monster) foreach (var g in G.gifts) if (g.st == 0) MapDot(Cv.Hex(0xff6fae), MapPos(w, g.p.x, g.p.z), 11);
+                    MapDot(Cv.Hex(0x3fd06a), MapPos(w, G.treeP.x, G.treeP.z), 17);
+                }
+                if (G.hasCage) { bool busy = G.InCage() > 0; MapDot(busy ? Cv.Hex(0xffa040) : new Color(0.55f, 0.58f, 0.62f, 0.9f), MapPos(w, G.cageP.x, G.cageP.z), busy ? 17 : 11); }
+            }
             var ex = w.markers.exit;
             for (int i = 0; i < ex.Count; i++)
             {

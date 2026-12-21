@@ -228,7 +228,7 @@ namespace TDM.Client
                 offMapName.text = MapData.Name(map, I18n.En);
                 offMapDesc.text = map == "undertow" ? L("Hồ ngập dài 240 m, nhảy qua đá về đích. Hai quái rình dưới nước.", "A 240 m flooded lake: hop the stones to the finish. Two monsters lurk in the water.")
                     : map == "blackout" ? L("Toà nhà mất điện: sửa trạm điện ở sàn trên để hai cổng mở. Quái bị nhốt trong lồng giữa sảnh.", "A building without power: repair the stations upstairs to open both gates. The monster starts caged in the hall.")
-                    : L("Hội trường Giáng Sinh nhiều tầng. Không có lối thoát: trốn tới hết giờ.", "A multi-level Christmas hall. No way out: hide until time runs out.");
+                    : L("Hội trường Giáng Sinh nhiều tầng. Mang quà về cây thông để mở cửa thoát.", "A multi-level Christmas hall. Bring gifts to the tree to open the exit.");
             }
             if (offMapBg && offMapBgId != map) { offMapBgId = map; var bs = UiArt.Get("maps/" + map + "_big.jpg") ?? UiArt.Get("maps/" + map + ".jpg"); offMapBg.sprite = bs; offMapBg.color = bs ? Color.white : new Color(1, 1, 1, 0); }
             foreach (var (id, pic, ring, tick) in offCards)

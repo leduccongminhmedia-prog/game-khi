@@ -40,10 +40,10 @@ namespace TDM.Client
             var p = G.player; bool m = p.monster;
             string obj = G.mode == "vuot" ? "Nhảy qua đá về đích. Quái dưới hồ chỉ nghe tiếng nước: ném sỏi (chuột phải) xuống nước để dụ nó đi chỗ khác."
                 : G.mode == "thoat" ? "Sửa đủ trạm điện (giữ E) để hai cổng có điện và mở, rồi chạy ra."
-                : "Trốn Quái Khỉ, sống tới hết giờ là thắng.";
+                : G.rules49 ? "Chạm vào hộp quà để nhặt, mang về cây thông ở sảnh giữa. Đủ quà là cửa thoát mở." : "Trốn Quái Khỉ, sống tới hết giờ là thắng.";
             string objEn = G.mode == "vuot" ? "Jump across the stones to the finish. The lake monsters only hear the water: throw stones (right-click) into the water to lure them away."
                 : G.mode == "thoat" ? "Repair enough power stations (hold E) to power both gates open, then run out."
-                : "Hide from the monster and survive until time runs out.";
+                : G.rules49 ? "Touch a gift to pick it up and bring it to the tree in the hall. Enough gifts open the exit." : "Hide from the monster and survive until time runs out.";
             string objT = obj.Replace("(giữ E)", "(giữ nút Sửa)").Replace("Giữ E", "Giữ nút Sửa").Replace("(chuột phải)", "(nút Ném sỏi)"), objEnT = objEn.Replace("(hold E)", "(hold Repair)").Replace("Hold E", "Hold Repair").Replace("(right-click)", "(Throw stone button)");
             tutSteps = m ? new[]
             {
@@ -58,8 +58,10 @@ namespace TDM.Client
                 new TutStep { vi = "Giữ Shift để chạy (tốn sức), C để lướt né.", en = "Hold Shift to run (uses stamina), C to dash.", viT = "Bấm nút Chạy để bật chạy, nút Lướt để né.", enT = "Tap Run to toggle running, Dash to dodge.", done = c => tutSprint > 0.6f, max = 8 },
                 new TutStep { vi = "Space để nhảy. Nhìn vào tường rồi Space để leo.", en = "Space to jump. Face a wall and press Space to climb.", viT = "Bấm Nhảy. Quay vào tường rồi Nhảy để leo.", enT = "Tap Jump. Face a wall and Jump to climb.", done = c => c.climbing, max = 8 },
                 new TutStep { vi = obj, en = objEn, viT = objT, enT = objEnT, max = 6 },
+                new TutStep { vi = "Bạn bị nhốt thì tới sát lồng, giữ E 3 giây để cứu. Bị bắt lần hai là hoá quái.", en = "If friends are caged, stand by the cage and hold E for 3 seconds. Caught twice, you turn.", viT = "Bạn bị nhốt thì tới sát lồng, giữ nút Dùng 3 giây để cứu. Bị bắt lần hai là hoá quái.", enT = "If friends are caged, stand by the cage and hold Use for 3 seconds. Caught twice, you turn.", max = 6 },
                 new TutStep { vi = "Viền đỏ và tim đập là quái đang gần. Bạn bị tóm thì đồng đội đấm quái 3 phát để cứu.", en = "Red edges and a heartbeat mean the monster is near. If a friend is grabbed, punch the monster 3 times.", viT = "Viền đỏ và tim đập là quái đang gần. Bạn bị tóm thì đồng đội đấm quái 3 phát để cứu.", enT = "Red edges and a heartbeat mean the monster is near. If a friend is grabbed, punch the monster 3 times.", max = 6 },
             };
+            if (!m && !G.rules49) { var l = new System.Collections.Generic.List<TutStep>(tutSteps); l.RemoveAt(4); tutSteps = l.ToArray(); } // bản 49: bước cứu bạn trong lồng chỉ có ở Noel và Mất Điện
             tutOn = true; tutI = -1; tutP0 = p.pos; NextTut(cam);
         }
         bool Moved(Char c, float d) => V3.Dist(c.pos.WithY(0), tutP0.WithY(0)) > d;

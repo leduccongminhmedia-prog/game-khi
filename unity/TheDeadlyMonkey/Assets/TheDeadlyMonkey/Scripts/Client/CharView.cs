@@ -18,7 +18,7 @@ namespace TDM.Client
         public World world; public Game G;
     }
 
-    public class CharView
+    public partial class CharView
     {
         public Char c; public string key; public Rigged rig; public RigView view; public GameObject root;
         public GameObject sling, stars, blob; Material blobMat;
@@ -467,7 +467,7 @@ namespace TDM.Client
             if (c.carried) rot = rot * Q.AxisX(0.5f);
             w.pos = pos; w.rot = rot;
             if (sling) sling.SetActive(c.gun != null);
-            if (stars) { stars.SetActive(c.stunT > 0); if (c.stunT > 0) stars.transform.Rotate(0, -dt * 5 * Mathf.Rad2Deg, 0, Space.Self); }
+            if (stars) { bool st = c.stunT > 0 && c.turnT <= 0; stars.SetActive(st); if (st) stars.transform.Rotate(0, -dt * 5 * Mathf.Rad2Deg, 0, Space.Self); }
             bool me = c == P && !x.demo;
             V3? held = null;
             if (c.holding != null && all.TryGetValue(c.holding.id, out var ho) && ho.rig != null) { var hp = ho.rig.wrap.pos; held = new V3(hp.x, hp.y + (c.holding.infected ? 0.9f : 0.72f), hp.z); }
@@ -480,12 +480,14 @@ namespace TDM.Client
             if (trail) trail.emitting = po.slash > 0.22f && po.slash < 0.72f;
             // bản 47: nhân vật sau lưng máy quay (hoặc rất xa) thì 2-4 khung mới dựng tư thế một lần (IK tay chân là phần tốn nhất), vẫn di chuyển mỗi khung
             poseAcc += dt; bool skipPose = false;
-            if (c != P && c.holding == null && c.grabbedBy == null && x.camFwd.sqrMagnitude > 0.5f)
+            if (c.turnT <= 0) TurnEnd(); else w.scale = new V3(1, 1, 1);
+            if (c != P && c.turnT <= 0 && c.holding == null && c.grabbedBy == null && x.camFwd.sqrMagnitude > 0.5f)
             {
                 var dv = cp - x.camPos; float d2 = dv.sqrMagnitude; int every = Vector3.Dot(dv, x.camFwd) < 0 && d2 > 25 ? 4 : d2 > 900 ? 2 : 1;
                 skipPose = every > 1 && (++poseTick % every) != 0;
             }
             if (!skipPose) { rig.Pose(c, vyaw, poseAcc, x.time, po); poseAcc = 0; }
+            if (c.turnT > 0) TurnPose(x.time); // bản 49: hoá quái
             StumpArms();
             // góc nhìn thứ nhất: thu nhỏ đầu của chính mình
             var hb = rig.Bone("Head"); if (hb != null) { if (headS < 0) headS = hb.scale.x; float hs = me && x.fp ? 0.001f : headS; hb.scale = new V3(hs, hs, hs); }

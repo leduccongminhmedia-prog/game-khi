@@ -11,16 +11,17 @@ namespace TDM.Client
 {
     public partial class GameRunner
     {
-        Views26 v26;
+        Views26 v26; Views49 v49; System.Func<int, CharView> viewF;
         public static int offTraitor, offMons = 1; // bảng chơi thử offline: có khỉ phản bội, số quái
-        void BuildViews26() { v26?.Destroy(); v26 = new Views26(); v26.Build(G, world, null); }
+        void BuildViews26() { v26?.Destroy(); v26 = new Views26(); v26.Build(G, world, null); v49?.Destroy(); v49 = new Views49(); v49.Build(G, null); }
         void TickViews26(float dt)
         {
             if (v26 == null || G == null) return;
             var viewer = G.player; if (replaying) viewer = G.chars.Find(c => c.monster);
             v26.Tick(G, dt, time, camera, viewer);
+            v49?.Tick(G, dt, time, viewF ??= View, props, cam.fpNow);
         }
-        void ClearViews26() { v26?.Destroy(); v26 = null; }
+        void ClearViews26() { v26?.Destroy(); v26 = null; v49?.Destroy(); v49 = null; }
 
         // ---------------- ghi ván offline để phát lại
         ReplayRec offRec; public string replayId;
@@ -142,6 +143,28 @@ namespace TDM.Client
                 case "haze": if (e.p.HasValue) Sfx.Play("hiss", e.p.Value); return true;
                 case "stone": { if (e.p.HasValue && e.dir.HasValue) props?.ThrowPebble(e.p.Value, e.dir.Value); var tv = View(e.id); if (tv?.rig != null) tv.rig.throwT = TDM.Rig.Rigged.THROW_D; } return true; // bản 44: sỏi ném dụ quái
                 case "splash": if (e.p.HasValue) { props?.Puff(e.p.Value, 0x8fb0c0, 0.35f, 0.25f, 0.35f, 0.5f, 0.5f); Sfx.Play("splash", e.p.Value); } return true;
+                // bản 49: nhốt lồng, cứu, hoá quái, quà
+                case "jail":
+                    if (e.p.HasValue) props?.Puff(e.p.Value, 0xd8cfb8, 0.7f, 1, 0.5f, 0.6f, 0.6f); if (e.a.HasValue) props?.Puff(e.a.Value, 0xd8cfb8, 0.6f, 1, 0.5f, 0.6f, 0.6f);
+                    if (P != null && e.id == P.id) { cam.init = false; cam.shake = Mathf.Max(cam.shake, 0.5f); ui.flash = 0.5f; Sfx.Play("lose"); if (Prefs.vib) Platform.Vibrate(); }
+                    ui.ForceList(G); return true;
+                case "free":
+                    if (e.p.HasValue) for (int i = 0; i < 4; i++) props?.Puff(e.p.Value + new V3(Mathf.Cos(i * 1.57f) * 1.6f, 0, Mathf.Sin(i * 1.57f) * 1.6f), 0x9be27a, 0.5f, 1, 0.6f, 0.6f, 0.8f);
+                    if (P != null && P.caught > 0 && !P.monster && e.p.HasValue && V3.Dist(P.pos, e.p.Value) < 8) cam.init = false;
+                    ui.ForceList(G); return true;
+                case "turn":
+                    {
+                        var c = Ch(e.id); if (c == null) return true; bool mine = P != null && c == P; float near = e.p.HasValue ? (camera.transform.position - Cv.P(e.p.Value)).magnitude : 99;
+                        if (e.s == 1) { if (e.p.HasValue) Sfx.Play("scream", e.p.Value); if (mine) { cam.deathT = 0; cam.init = false; ui.blood = 0; cam.shake = 0.4f; if (Prefs.vib) Platform.Vibrate(); } }
+                        else if (e.s == 2)
+                        {
+                            for (int i = 0; i < 7; i++) { float a = i * 0.9f; props?.Puff(new V3(c.pos.x + Mathf.Cos(a) * 0.5f, c.pos.y + 0.2f + i % 3 * 0.5f, c.pos.z + Mathf.Sin(a) * 0.5f), i % 2 == 0 ? 0x8fe05a : 0x1c2416, 0.5f, 1.1f, 0.7f, 0.85f, 0.4f); }
+                            if (e.p.HasValue) Sfx.Play("rip", e.p.Value); if (mine || near < 12) cam.shake = Mathf.Max(cam.shake, mine ? 0.7f : 0.3f); if (mine && Prefs.vib) Platform.Vibrate();
+                        }
+                        else if (mine) cam.init = false;
+                        ui.ForceList(G); return true;
+                    }
+                case "gift": if (e.p.HasValue) props?.Puff(e.p.Value, e.s == 2 ? 0xffe08a : 0xffffff, e.s == 2 ? 0.7f : 0.35f, 1, 0.5f, 0.6f, 0.5f); { var gv = View(e.id); if (e.s == 1 && gv?.rig != null) gv.rig.pickT = TDM.Rig.Rigged.PICK_D; } return true;
                 case "unstuck": if (e.p.HasValue) props?.Puff(e.p.Value, 0xffffff, 0.6f, 1.2f, 0.5f, 0.5f, 0.8f); return true;
             }
             return false;
