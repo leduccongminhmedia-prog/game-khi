@@ -36,6 +36,47 @@ namespace TDM.Client
         int Best(System.Func<MatStat, float> f) { int bi = -1; float bv = 0; foreach (var kv in stats) if (f(kv.Value) > bv && !IsLightMat(kv.Key)) { bv = f(kv.Value); bi = kv.Key; } return bi; }
         GltfModel glbRef; bool IsLightMat(int mi) => glbRef != null && mi >= 0 && mi < glbRef.mats.Count && LIGHT_MATS.Contains(glbRef.mats[mi].name);
 
+        // bản 48: nâng trần (def.Raise) giãn dải raiseA..raiseB; vật nhỏ trong dải (bóng đèn dây, biển, đèn ống...) không giãn mà dời nguyên khối
+        // theo tâm của nó. Khối = các tam giác nối nhau (kể cả đỉnh trùng vị trí). Trả về true nếu có khối dời; raw của khối đó được đặt bằng gp
+        // (dời đều) để FixUv không trượt ảnh.
+        const float RIGID_H = 1.5f;
+        static bool RigidSmall(MapData.Def def, V3[] raw, V3[] gp, int[] idx, int nt)
+        {
+            int n = raw.Length; bool any = false;
+            for (int v = 0; v < n && !any; v++) any = raw[v].y > def.raiseA && raw[v].y < def.raiseB;
+            if (!any) return false;
+            var par = new int[n]; for (int v = 0; v < n; v++) par[v] = v;
+            int F(int x) { while (par[x] != x) { par[x] = par[par[x]]; x = par[x]; } return x; }
+            void U(int a, int b) { a = F(a); b = F(b); if (a != b) par[a] = b; }
+            for (int t = 0; t < nt; t++)
+            {
+                int a = idx != null ? idx[t * 3] : t * 3, b = idx != null ? idx[t * 3 + 1] : t * 3 + 1, c = idx != null ? idx[t * 3 + 2] : t * 3 + 2;
+                if (a >= n || b >= n || c >= n) continue;
+                U(a, b); U(a, c);
+            }
+            var same = new Dictionary<(int, int, int), int>();
+            for (int v = 0; v < n; v++)
+            {
+                var key = ((int)System.MathF.Round(raw[v].x * 1000), (int)System.MathF.Round(raw[v].y * 1000), (int)System.MathF.Round(raw[v].z * 1000));
+                if (same.TryGetValue(key, out int o)) U(v, o); else same[key] = v;
+            }
+            var lo = new Dictionary<int, float>(); var hi = new Dictionary<int, float>();
+            for (int v = 0; v < n; v++)
+            {
+                int r = F(v); float y = raw[v].y;
+                lo[r] = lo.TryGetValue(r, out float l) ? System.MathF.Min(l, y) : y; hi[r] = hi.TryGetValue(r, out float h) ? System.MathF.Max(h, y) : y;
+            }
+            bool moved = false;
+            for (int v = 0; v < n; v++)
+            {
+                int r = F(v); float l = lo[r], h = hi[r];
+                if (h - l >= RIGID_H || h <= def.raiseA || l >= def.raiseB) continue;
+                float cy = (l + h) * 0.5f, d = def.Raise(cy) - cy;
+                gp[v].y = raw[v].y + d; raw[v] = gp[v]; moved = true;
+            }
+            return moved;
+        }
+
         // tường kéo cao: toạ độ ảnh theo chiều cao chạy tiếp (độ dốc của u, v theo y lấy từ các mặt đứng)
         static void FixUv(V3[] raw, V3[] gp, Vector2[] vu, int[] idx, int nt)
         {

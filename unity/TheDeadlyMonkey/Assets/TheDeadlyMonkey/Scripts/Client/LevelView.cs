@@ -167,8 +167,10 @@ namespace TDM.Client
                         u0 = Mathf.Min(u0, vu[v].x); u1 = Mathf.Max(u1, vu[v].x); w0 = Mathf.Min(w0, vu[v].y); w1 = Mathf.Max(w1, vu[v].y);
                     }
                     var idx = prim.idx; int nt = idx != null ? idx.Length / 3 : n / 3;
+                    var uvRaw = raw; // bản 48: vật nhỏ trong dải nâng trần dời nguyên khối, ảnh không trượt
+                    if (moved && def.Raised) { var rc = (V3[])raw.Clone(); if (RigidSmall(def, rc, gp, idx, nt)) uvRaw = rc; }
                     // ảnh lặp (giấy dán tường, gạch...): giữ mật độ ảnh theo chiều cao, không kéo giãn hoa văn
-                    if (moved && prim.uv != null && (u1 - u0 > 1.2f || w1 - w0 > 1.2f)) FixUv(raw, gp, vu, idx, nt);
+                    if (moved && prim.uv != null && (u1 - u0 > 1.2f || w1 - w0 > 1.2f)) FixUv(uvRaw, gp, vu, idx, nt);
                     for (int v = 0; v < n; v++)
                     {
                         var P = Cv.P(gp[v]); pos.Add(P);
