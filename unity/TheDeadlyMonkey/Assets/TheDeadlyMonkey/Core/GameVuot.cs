@@ -91,8 +91,7 @@ namespace TDM.Core
         }
         void Doom(Char c)
         {
-            c.vDoom = true;
-            Feed(c.name + " rơi xuống nước quá lâu! " + Catalog.MonsterName + " lao tới…", "bad");
+            c.vDoom = true; // bản 43b: không báo chữ khi chạm nước (bạn muốn bỏ mọi thông báo kiểu này)
         }
         // quái đang lao: bay thẳng tới khỉ (bỏ qua va chạm), tới nơi thì giết. Trả về true nếu bước này quái đã được di chuyển.
         bool RushStep(Char m, float dt)

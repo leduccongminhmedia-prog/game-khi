@@ -148,7 +148,7 @@ namespace TDM.Core
             if (best.gun != null) DropGun(best);
             Sfx("grab", best.pos);
             Feed(c.name + " tóm được " + best.name + "!", "bad");
-            if (best.isPlayer) Banner(best.id, "BỊ TÓM RỒI, KHÔNG THOÁT ĐƯỢC NỮA!");
+            // bản 43b: chữ "BỊ TÓM RỒI…" đã có sẵn giữa màn hình (Hud), không hiện thêm biểu ngữ trùng
             return true;
         }
         // cầm khỉ mà bấm chuột trái: chọn đòn theo góc nhìn lúc bấm (máy chủ cũng tính y hệt từ góc nhìn gửi lên).

@@ -87,11 +87,13 @@ namespace TDM.Client
             // bản 21: quái lông đen (Mõm Quỷ, đen) có màu lông gần như 0 nên dưới đèn vẫn đen thui: nâng lông lên nâu sẫm (chỉ một lần cho vật liệu dùng chung)
             string skinId = big && ModelLib.userMonster == null ? (ModelLib.Get("monster-" + (c.skin ?? "maw")) != null ? c.skin ?? "maw" : "maw") : null;
             bool darkFur = skinId == "maw" || skinId == "black";
+            bool lake = skinId == "underhollow" || skinId == "mako"; // bản 43b: hai quái Vượt nước đứng dưới hồ tối: sáng thêm cho rõ dáng
             foreach (var r in v.root.GetComponentsInChildren<Renderer>(true)) foreach (var mt in r.sharedMaterials)
             {
                 if (!mt || !mt.HasProperty("_Rim") || mt.GetFloat("_Rim") > 0) continue;
                 mt.SetFloat("_Rim", big ? 0.55f : 0.22f);
                 string mn = mt.name.ToLowerInvariant();
+                if (lake) { var lc = mt.GetVector("_Color"); mt.SetVector("_Color", new Vector4(lc.x * 2.2f, lc.y * 2.2f, lc.z * 2.2f, lc.w)); mt.SetFloat("_Rim", 0.8f); }
                 if (darkFur && (mn.StartsWith("tufts") || mn.StartsWith("fur") || mn.StartsWith("leather"))) { var col = mt.GetVector("_Color"); mt.SetVector("_Color", new Vector4(col.x * 2.6f, col.y * 2.1f, col.z * 1.7f, col.w)); }
             }
             // bản 33: đeo phụ kiện trên đỉnh đầu thì cất mũ thợ mỏ, phụ kiện ở cổ thì cất khăn sao (không đè lên nhau)

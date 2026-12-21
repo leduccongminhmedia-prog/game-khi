@@ -18,7 +18,7 @@ namespace TDM.Client
     public class LoadBar : MonoBehaviour
     {
         public RectTransform seg; float t;
-        void OnEnable() { t = 0; }
+        void OnEnable() { t = 0; if (seg) { seg.anchorMin = new Vector2(0, 0); seg.anchorMax = new Vector2(0, 1); seg.offsetMin = seg.offsetMax = Vector2.zero; } }
         void Update() { t += Time.unscaledDeltaTime; if (!seg) return; float x = Mathf.Repeat(t * 0.55f, 1.35f) - 0.35f; seg.anchorMin = new Vector2(Mathf.Clamp01(x), 0); seg.anchorMax = new Vector2(Mathf.Clamp01(x + 0.35f), 1); seg.offsetMin = seg.offsetMax = Vector2.zero; }
     }
 
@@ -48,7 +48,7 @@ namespace TDM.Client
             var bg = Img(s, KBg, null, "bg", true); Fill(bg.rectTransform, -700, -700, -700, -700);
             // bản 39: nền là ảnh map đang chọn (đổi ngay khi bấm thẻ map), phủ tối cho chữ dễ đọc
             var mh = New("mapBgHold", s); Fill(mh, -160, -160, -160, -160); // bản 39b: trước tràn 700 mỗi bên nên ảnh bị phóng ~1,8 lần (vỡ hạt); giờ chỉ tràn qua vùng tai thỏ mh.gameObject.AddComponent<RectMask2D>();
-            offMapBg = Img(mh, Color.white, null, "mapBg"); offMapBg.color = new Color(1, 1, 1, 0);
+            offMapBg = Img(mh, Color.white, null, "mapBg"); offMapBg.color = new Color(1, 1, 1, 0); offMapBgId = null; // bản 43b: dựng lại màn thì vẽ lại nền (lần đầu mở bị nền đen)
             var mf = offMapBg.gameObject.AddComponent<AspectRatioFitter>(); mf.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; mf.aspectRatio = 16f / 9f; offMapBg.gameObject.AddComponent<SlowZoom>();
             var md = Img(s, new Color(KBg.r, KBg.g, KBg.b, 0.42f), null, "mapDim"); Fill(md.rectTransform, -700, -700, -700, -700); md.raycastTarget = false;
             var ml = Img(s, new Color(KBg.r, KBg.g, KBg.b, 0.45f), FadeR, "mapDimL"); var mlr = ml.rectTransform; mlr.anchorMin = Vector2.zero; mlr.anchorMax = new Vector2(0.55f, 1); mlr.offsetMin = new Vector2(-700, -700); mlr.offsetMax = new Vector2(0, 700); ml.raycastTarget = false;
@@ -156,7 +156,7 @@ namespace TDM.Client
         }
         RectTransform UwCard(Transform col)
         {
-            var frame = Img(col, Cv.Hex(0x1A1813), RoundS, "map:mode", false); LE(frame, 1060, 2 * 150 + 14);
+            var frame = Img(col, Cv.Hex(0x1A1813), RoundS, "map:mode", false); LE(frame, 1060, 2 * 150 + 14); offMapPicId = null; // bản 43b: dựng lại màn thì vẽ lại ảnh map (lần đầu mở đang hiện nhầm Undertow)
             var ring = frame.gameObject.AddComponent<Outline>(); ring.effectDistance = new Vector2(3, -3); ring.effectColor = KGold;
             var mask = New("mask", frame.transform); Fill(mask, 3, 3, 3, 3); mask.gameObject.AddComponent<RectMask2D>();
             var pic = Img(mask, Color.white, UiArt.Get("maps/undertow_big.jpg") ?? UiArt.Get("maps/undertow.jpg"), "pic"); offMapPic = pic; var af = pic.gameObject.AddComponent<AspectRatioFitter>(); af.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; af.aspectRatio = 16f / 9f;
@@ -294,7 +294,8 @@ namespace TDM.Client
             loadTip = Txt(col, "", 26, new Color(KInk.r, KInk.g, KInk.b, 0.8f), TextAnchor.UpperLeft, false, "tip", false); LE(loadTip, 1400, 40);
             // thanh chờ + trạng thái
             var barBg = Img(s, new Color(1, 1, 1, 0.12f), null, "bar"); var br = barBg.rectTransform; br.anchorMin = new Vector2(0, 0); br.anchorMax = new Vector2(1, 0); br.pivot = new Vector2(0.5f, 0); br.offsetMin = new Vector2(90, 84); br.offsetMax = new Vector2(-90, 90);
-            var seg = Img(barBg.transform, KGold, null, "seg"); barBg.gameObject.AddComponent<LoadBar>().seg = seg.rectTransform; loadSpin = barBg.rectTransform;
+            var seg = Img(barBg.transform, KGold, null, "seg"); { var sr0 = seg.rectTransform; sr0.anchorMin = Vector2.zero; sr0.anchorMax = new Vector2(0.001f, 1); sr0.offsetMin = sr0.offsetMax = Vector2.zero; } // bản 43b: trước khung đầu là ô vuông vàng to
+            barBg.gameObject.AddComponent<LoadBar>().seg = seg.rectTransform; loadSpin = barBg.rectTransform;
             loadT = Txt(s, "Đang tải…", 24, KInk, TextAnchor.MiddleRight, true, "t"); At(loadT.rectTransform, 1, 0, 900, 40, -90, 98, 1, 0);
         }
         // hiện màn chờ ngay (trước khi dựng map) để bấm Bắt đầu không bị khựng mà không thấy gì
