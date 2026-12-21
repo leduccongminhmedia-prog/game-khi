@@ -299,7 +299,7 @@ namespace TDM.Client
             SetA(w42T, 0); w42Bar.gameObject.SetActive(false);
             // bản 44: số sỏi còn lại + cách ném (Vượt nước)
             st44T = VTxt(hc, FHead, touch ? 30 : 28, VGold, TextAnchor.MiddleCenter); st44T.name = "stones44";
-            At(st44T.rectTransform, 0.5f, 0f, 900, 44, 0, touch ? 40 : 150); Outline(st44T, 2); st44T.raycastTarget = false;
+            At(st44T.rectTransform, 0.5f, 0f, 900, 44, 0, touch ? 112 : 150); // bản 46b: điện thoại: đặt trên thanh Sức / chuối (trước bị đè) Outline(st44T, 2); st44T.raycastTarget = false;
             st44Touch = touch; st44T.gameObject.SetActive(false);
         }
         Text st44T; bool st44Touch; int st44N = -1;

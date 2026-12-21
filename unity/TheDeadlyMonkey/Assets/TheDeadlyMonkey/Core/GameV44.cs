@@ -111,6 +111,7 @@ namespace TDM.Core
                 if (!IsHunter(m) || !m.bot) continue;
                 float d = Hyp2(m.pos.x - at.x, m.pos.z - at.z);
                 if (m.holding != null) { why.Append(m.name).Append(": dang cam khi; "); continue; }
+                if (m.vCheck != null && m.vCheckT > 0) { why.Append(m.name).Append(": dang canh sau khi; "); continue; } // bản 46b: đang canh đá sau lưng khỉ thì không bị sỏi dụ đi
                 if (m.vIgnoreT > 0) { why.Append(m.name).Append(": vua bi lua, bo qua; "); continue; } // bản 45: quái quen trò ném sỏi liên tục
                 bool scare = m.vRush != null && m.vScare && !m.vRush.vDoom && m.vFaceT <= 0;
                 if (m.vRush != null && !scare) { why.Append(m.name).Append(": dang lao giet; "); continue; }

@@ -57,7 +57,7 @@ namespace TDM.Client
             var r1 = New("r1", bar.transform); HList(r1, 12, 0, TextAnchor.MiddleLeft); LE(r1, -1, 56);
             layName = Txt(r1, "", 21, Theme.Gold, TextAnchor.MiddleLeft, true, "n", false); LE(layName, 240, 50);
             var box = New("sz", r1); HList(box, 6, 0, TextAnchor.MiddleLeft); LE(box, -1, 54, 1);
-            laySize = Slider(box, 50, 200, 100, v => { if (laySel == null) return; var g = Get(laySel); g.z = Mathf.Round(v / 5) * 5; if (laySel == "age") g.z = Mathf.Max(AGE_MIN, g.z); layEdit[laySel] = g; PlaceLay(laySel); });
+            laySize = Slider(box, 50, 200, 100, v => { if (laySel == null) return; var g = Get(laySel); g.z = Mathf.Round(v / 5) * 5; if (laySel == "age") g.z = Mathf.Max(AGE_MIN, g.z); layEdit[laySel] = g; PlaceLay(laySel); if (layName) layName.text = T(LayLabel.TryGetValue(laySel, out var l2) ? l2 : laySel) + "  " + Mathf.RoundToInt(Get(laySel).z) + "%"; }); // bản 46b: số % chạy theo thanh kéo
             var r2 = New("r2", bar.transform); HList(r2, 12, 0, TextAnchor.MiddleCenter); LE(r2, -1, 64);
             Btn(r2, "Về mặc định", () => { layEdit.Clear(); foreach (var k in layPics.Keys) PlaceLay(k); SelLay(laySel); }, "sec", 19, 220, 56);
             Btn(r2, "Huỷ", () => Show("settings"), "sec", 19, 160, 56);
