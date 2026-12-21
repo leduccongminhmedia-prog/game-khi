@@ -24,9 +24,8 @@ namespace TDM.Core
 
         public static bool Jailed(Char c) => c.jail;
         public int InCage() { int n = 0; foreach (var c in chars) if (c.alive && c.jail && c.turnT <= 0) n++; return n; }
-        // số khỉ phải thoát để phe khỉ thắng: một phần ba, ít nhất 1
-        public int NeedEscape() => rules49 ? NeedEscapeOf(startCubs) : 1;
-        public static int NeedEscapeOf(int cubs) => Math.Max(1, cubs / 3);
+        // số khỉ phải thoát để phe khỉ thắng: một phần ba (hai quái: một phần tư), ít nhất 1
+        public int NeedEscape() => rules49 ? Math.Max(1, startCubs / (chars.Count - startCubs >= 2 ? 4 : 3)) : 1;
         // sàn chính của map: sảnh dưới (0 m) hoặc tầng chính (Noel 7,2 m, Mất Điện 6 m)
         static bool OnFloor(World w, float y, float tol = 0.5f) => y < tol || (w.src != null && w.src.floor > 0 && MathF.Abs(y - w.src.floor) < tol);
 
@@ -63,7 +62,7 @@ namespace TDM.Core
                     if (at.Count > 0) { int i = 0; foreach (var m in chars) if (m.monster) { m.pos = at[0] + new V3(i * 1.6f, 0.05f, 0); m.yaw = MathF.Atan2(cub.pos.x - m.pos.x, cub.pos.z - m.pos.z); i++; } }
                 }
                 int cubs = Math.Max(1, chars.Count(c => !c.monster));
-                needGifts = Clamp(cubs - 1 - 2 * (chars.Count(c => c.monster) - 1), 3, 8); // hai quái thì bớt quà
+                needGifts = Clamp(cubs - 1 - 3 * (chars.Count(c => c.monster) - 1), 3, 8); // hai quái thì bớt quà
                 // quà rải quanh sảnh giữa, đủ xa cây để phải chạy, không xa tới mức cả ván chỉ đi bộ
                 var gp = Spread(nav, monkeyReach, needGifts + 3, 13, k => OnFloor(world, nav.Y[k]) && nav.HEAD[k] > 2.2f && nav.ok[k] == 1 && Hyp2(nav.X[k] - treeP.x, nav.Z[k] - treeP.z) is float d && d > 24 && d < 66);
                 foreach (var p in gp) gifts.Add(new Gift { id = gifts.Count, p = p });
@@ -95,8 +94,8 @@ namespace TDM.Core
             int n = InCage() - 1; m.pos = cageP + new V3((n % 3 - 1) * cageHx * 0.55f, 0.06f, (n / 3 % 2 == 0 ? 0.35f : -0.35f) * cageHz); m.prev = m.pos; m.yaw = 0;
             m.ai.path = null; m.ai.mode = "idle"; m.ai.target = null; m.ai.task = null;
             foreach (var h in chars) h.ai.mem.Remove(m.id);
-            // vừa nhốt xong một con thì quái phải nghỉ tay một lúc: những con đứng cạnh kịp chạy
-            if (by != null) { float cd = CATCH_CD + (startCubs <= 5 ? CATCH_FEW : 0); by.grabCd = MathF.Max(by.grabCd, cd); by.slashCd = MathF.Max(by.slashCd, cd); by.lungeCd = MathF.Max(by.lungeCd, cd); }
+            // vừa nhốt xong một con thì quái phải nghỉ tay một lúc: những con đứng cạnh kịp chạy (ít khỉ, hoặc Noel có hai quái: nghỉ lâu hơn)
+            if (by != null) { float cd = CATCH_CD + (startCubs <= 5 || mode == "song" && opts.monsters >= 2 ? CATCH_FEW : 0); by.grabCd = MathF.Max(by.grabCd, cd); by.slashCd = MathF.Max(by.slashCd, cd); by.lungeCd = MathF.Max(by.lungeCd, cd); }
             CageDoor49();
             Sfx("cage", cageP); Push(new Ev("jail") { id = m.id, by = by != null ? by.id : -1, p = from, a = m.pos });
             Feed((by != null ? by.name : "Quái") + " nhốt " + m.name + " vào lồng! Tới lồng cứu bạn.", "bad");
