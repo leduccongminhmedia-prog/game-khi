@@ -116,6 +116,11 @@ namespace TDM.Client
             post.SetVector("_Grade", new Vector4(q >= 2 ? 0.95f : 0.98f, 1.12f, 1.08f, q >= 2 ? 0.012f : 0.008f));
             post.SetVector("_Tint", new Vector4(0.86f, 0.92f, 1.04f, 1));   // vùng tối hơi lạnh
             post.SetVector("_Gain", new Vector4(1.06f, 1.0f, 0.86f, 1));    // vùng sáng vàng ấm kiểu Backrooms
+            if (level != null && level.baked) // bản 49: map đã nướng sáng có sẵn tương phản và màu đèn: bớt vàng gắt, vùng tối hơi lạnh nhẹ
+            {
+                post.SetVector("_Grade", new Vector4(q >= 2 ? 1.02f : 1.04f, 1.04f, 0.86f, q >= 2 ? 0.010f : 0.007f));
+                post.SetVector("_Tint", new Vector4(0.95f, 0.99f, 1.04f, 1)); post.SetVector("_Gain", new Vector4(1.01f, 1.0f, 0.97f, 1));
+            }
             post.SetVector("_Vig", new Vector4(0.30f, 1.05f, k, Time.time));
             RenderTexture bloom = null;
             if (q >= 2)

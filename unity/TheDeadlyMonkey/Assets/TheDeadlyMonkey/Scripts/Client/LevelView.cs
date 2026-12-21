@@ -99,7 +99,7 @@ namespace TDM.Client
                 me.SetVertices(kv.Value.p); me.SetNormals(kv.Value.nr); me.SetUVs(0, kv.Value.uv); me.SetColors(kv.Value.c); me.SetTriangles(kv.Value.t, 0); me.RecalculateBounds();
                 var part = new GameObject("m" + kv.Key); part.transform.SetParent(go.transform, false);
                 part.AddComponent<MeshFilter>().sharedMesh = me; var r = part.AddComponent<MeshRenderer>();
-                var mat = gfx.Mat(kv.Key, true); mat.SetFloat("_Lit", 1); Layer(mat, mat.name); r.sharedMaterial = mat; r.shadowCastingMode = ShadowCastingMode.Off;
+                var mat = gfx.Mat(kv.Key, true); if (baked) Bake(mat); else mat.SetFloat("_Lit", 1); Layer(mat, mat.name); r.sharedMaterial = mat; r.shadowCastingMode = ShadowCastingMode.Off;
             }
             Dyn[n.name] = go.transform;
         }
@@ -109,15 +109,23 @@ namespace TDM.Client
         static readonly Dictionary<string, int> LAYER = new Dictionary<string, int> {
             ["B_iron"] = 1, ["B_Rug"] = 1, ["B_green"] = 1, ["B_Mint"] = 1, ["B_Amber"] = 1, ["B_cloth"] = 1, ["B_brass"] = 1, ["B_Tube"] = 1,
             ["B_paint"] = 2, ["B_red"] = 2, ["B_Red"] = 2, ["B_edge"] = 2, ["B_blood"] = 2,
-            ["B_black"] = 3 };
+            ["B_black"] = 3, ["B_decal"] = 4 };
         static void Layer(Material mat, string mname)
         {
             if (!mat || mname == null || !LAYER.TryGetValue(mname, out int k)) return;
             mat.SetFloat("_OffsetF", -1f * k); mat.SetFloat("_OffsetU", -2f * k);
         }
+        // bản 49: map Mất Điện đã nướng sáng (Tools/tao_map_moi/nuong_sang.py): ánh sáng, bóng nằm trong màu đỉnh, lưu chia đôi để chỗ gần đèn sáng được hơn 1
+        public bool baked; const float BAKE_SCALE = 2f;
+        void Bake(Material mat)
+        {
+            if (!mat || mat.GetFloat("_Baked") > 0.5f) return; // vật liệu dùng chung giữa phần tĩnh và cổng / cánh lồng: chỉ nhân một lần
+            mat.SetFloat("_Lit", 0); mat.SetFloat("_Baked", 1); var c = mat.GetVector("_Color"); mat.SetVector("_Color", new Vector4(c.x * BAKE_SCALE, c.y * BAKE_SCALE, c.z * BAKE_SCALE, c.w));
+        }
         void AddGlb(GltfModel glb, ModelGfx gfx)
         {
             glbRef = glb; Dyn.Clear();
+            baked = false; if (src != null && src.own) foreach (var gm in glb.meshes) foreach (var pr in gm.prims) baked |= pr.col != null;
             var sceneRoot = glb.Instantiate(out var _); sceneRoot.UpdateWorld();
             var buckets = new Dictionary<int, List<(GPrim, M4)>>(); var order = new List<int>();
             bool own = src != null && src.own;
@@ -136,7 +144,7 @@ namespace TDM.Client
             }
             Walk(sceneRoot);
             PrepMovers(); PrepDoors();
-            const int MAXV = 1000000; bool uw = src != null && (src.id == "undertow" || src.own); // bản 43: Mất Điện cũng chưa nướng sáng
+            const int MAXV = 1000000; bool uw = src != null && (src.id == "undertow" || src.own); // bản 43: Mất Điện bản cũ chưa nướng sáng (bản 49 đã nướng: baked)
             foreach (var mi in order)
             {
                 string mname = mi >= 0 && mi < glb.mats.Count ? glb.mats[mi].name : "";
@@ -147,7 +155,7 @@ namespace TDM.Client
                 {
                     if (tris.Count == 0) return;
                     if (isLight) GatherLights(pos, tris);
-                    var mat = gfx.Mat(mi, true); mat.SetFloat("_Lit", uw ? 1 : 0); if (src != null && src.own) Layer(mat, mname); // ánh sáng đã nằm sẵn trong màu đỉnh / ảnh (Undertow chưa nướng sáng: dùng ánh sáng bán cầu)
+                    var mat = gfx.Mat(mi, true); if (baked) Bake(mat); else mat.SetFloat("_Lit", uw ? 1 : 0); if (src != null && src.own) Layer(mat, mname); // ánh sáng đã nằm sẵn trong màu đỉnh / ảnh (Undertow chưa nướng sáng: dùng ánh sáng bán cầu)
                     if (uw && mname == "Water") mat = Mats.Water() ?? mat; // bản 42: mặt nước gợn + phản chiếu thay cho màu gần đen
                     if (uw && mname == "buoy") mat.SetColor("_EmissionColor", Color.black); // phao không tự phát sáng trắng
                     foreach (var me in Chunks("map-" + mi + "-" + part, pos, nrm, uv, col, tris)) Add(me.name, me, mat);

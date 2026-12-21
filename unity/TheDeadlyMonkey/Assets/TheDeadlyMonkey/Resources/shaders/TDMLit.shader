@@ -23,6 +23,7 @@ Shader "TDM/Lit"
         _OffsetF ("Offset factor", Float) = 0
         _OffsetU ("Offset units", Float) = 0
         _Pools ("Light pools", Float) = 1
+        _Baked ("Baked map light (vertex color)", Float) = 0
         _FpClip ("First-person self clip radius", Float) = 0
     }
     SubShader
@@ -43,7 +44,8 @@ Shader "TDM/Lit"
             #include "UnityCG.cginc"
             sampler2D _MainTex; float4 _MainTex_ST;
             float4 _Color, _EmissionColor;
-            float _Metallic, _Lit, _VCol, _ToneMap, _Fog, _Cutoff, _BaseBand, _Rim, _FpClip; // bản 34: góc nhìn thứ nhất bỏ phần thân mình sát máy quay
+            float _Metallic, _Lit, _VCol, _ToneMap, _Fog, _Cutoff, _BaseBand, _Rim, _FpClip, _Baked, _TDM_BakeDim; // bản 49: _TDM_BakeDim 0..1 làm tối ánh sáng nướng sẵn khi có sự kiện mất điện
+            // bản 34: góc nhìn thứ nhất bỏ phần thân mình sát máy quay
             float4 _TDM_Sky, _TDM_Ground, _TDM_FogColor, _TDM_FogParams; // fog: near, far, bật(1/0)
             // bản 14: vũng sáng dưới các đèn trần gần máy quay (xyz vị trí, w cường độ; số đèn theo mức hình)
             float4 _TDM_Lights[16]; float _TDM_LightN, _Pools; float4 _TDM_Pool; float4 _TDM_Lamp; // bản 16: ánh sáng nhẹ quanh máy quay (mất điện vẫn thấy nhân vật) // x nền tối, y độ sáng thêm, z 1/R²
@@ -84,6 +86,7 @@ Shader "TDM/Lit"
                     float3 irr = lerp(_TDM_Ground.rgb, _TDM_Sky.rgb, 0.5 * n.y + 0.5);
                     c = c * (1 - _Metallic) * irr + c * _Metallic * irr * 0.3;
                 }
+                if (_Baked > 0.5) c *= 1 - _TDM_BakeDim;
                 if (_TDM_LightN > 0.5 && _Pools > 0.5)
                 {
                     float3 pn = normalize(i.wn) * (facing > 0 ? 1 : -1); float acc = 0;
