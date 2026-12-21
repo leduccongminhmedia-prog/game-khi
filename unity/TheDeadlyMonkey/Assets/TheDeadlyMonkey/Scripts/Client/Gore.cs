@@ -615,7 +615,7 @@ namespace TDM.Client
         {
             dt = Mathf.Min(dt, 0.05f); t += dt; const float G = 18;
             if (world != null) Phys.Build(world);
-            Phys.Step(dt);
+            PerfProbe.Mark("movers"); Phys.Step(dt); PerfProbe.Mark("vat_ly_unity"); // bản 48: tách thời gian vật lý khỏi phần xác
             foreach (var h in halves)
             {
                 var tr = h.g.transform;

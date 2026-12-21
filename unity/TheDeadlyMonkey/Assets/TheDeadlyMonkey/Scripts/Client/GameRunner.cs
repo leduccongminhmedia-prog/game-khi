@@ -690,9 +690,9 @@ namespace TDM.Client
                 case "fear": if (P != null && e.id == P.id) { cam.shake = Mathf.Max(cam.shake, 0.45f); ui.flash = Mathf.Max(ui.flash, 0.3f); if (Prefs.vib) Platform.Vibrate(); } break;
                 case "hit": { var hc = Ch(e.id); if (hc != null && hc.monster && views.TryGetValue(hc.id, out var hv) && hv.rig != null) hv.rig.flinch = Mathf.Max(hv.rig.flinch, 0.6f); }
                     if (P != null && e.id == P.id) { ui.flash = 0.5f; if (Prefs.vib) Platform.Vibrate(); } else if (P != null && P.holding != null && P.holding.id == e.id) cam.shake = Mathf.Max(cam.shake, 0.12f); break;
-                case "kill": KillFx(e, P); break;
-                case "shred": ShredFx(e, P); break;
-                case "crush": case "slam": case "splat": SmashFx(e, P); break;
+                case "kill": PerfProbe.Mark("su_kien"); KillFx(e, P); PerfProbe.Mark("ev_giet"); break;
+                case "shred": PerfProbe.Mark("su_kien"); ShredFx(e, P); PerfProbe.Mark("ev_xe_xac"); break;
+                case "crush": case "slam": case "splat": PerfProbe.Mark("su_kien"); SmashFx(e, P); PerfProbe.Mark("ev_dap_nat"); break;
                 case "throw": if (P != null && e.id == P.id) { cam.shake = Mathf.Max(cam.shake, 0.35f); ui.flash = 0.25f; } break;
                 case "bodyPick": case "bodyDrop": { var mv = View(e.id); if (mv?.rig != null) { if (e.type == "bodyPick") mv.rig.snatchT = Rigged.SNATCH_D; else mv.rig.openT = Rigged.OPEN_D; } break; }
                 case "bodyThrow": { var mv = View(e.id); if (mv?.rig != null) mv.rig.openT = Rigged.OPEN_D; if (P != null && e.id == P.id) cam.shake = Mathf.Max(cam.shake, 0.15f); break; }
