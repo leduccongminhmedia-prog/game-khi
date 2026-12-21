@@ -13,7 +13,7 @@ namespace TDM.Client
     {
         public float blood, flash;
         UiZoom hcZoom; // bản 23
-        RectTransform hud, hFeed, hArrow, hBot, tagsRoot; bool listOpen = true;
+        RectTransform hud, hFeed, hArrow, hBot, tagsRoot; bool listOpen = true; CanvasGroup hudCg;
         Image hBlood, hVig, hModeIc, hStam, hCross, hObjBg; Text hKillIc;
         Text hMode, hTime, hObj, hBanner, hPrompt, hEscW, hSpec, hArrowT;
         Chip cArms, cStam, cAmmo, cLunge, cRoar, cDash, cCoins;
@@ -193,6 +193,8 @@ namespace TDM.Client
             TickTut(G, cam, dt);
             TickHud11(G, cam, p, dt, alive, meMon, tc); TickHud14(G, p, dt, alive); TickWater42(G, p, dt, alive);
             if (alive) Show(hSpec, false);
+            // bản 44d: lúc cận mặt quái (Vượt nước) ẩn hết giao diện để thấy trọn mặt quái
+            if (hud) { if (!hudCg) hudCg = hud.GetComponent<CanvasGroup>() ?? hud.gameObject.AddComponent<CanvasGroup>(); float ha = cam.faceT > 0 ? 0 : 1; if (hudCg.alpha != ha) hudCg.alpha = ha; }
         }
         float hudTxtT, vibT;
         // phần chữ của HUD (gọi 10 lần mỗi giây)

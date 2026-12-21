@@ -364,6 +364,7 @@ namespace TDM.Core
                 {
                     var b = cs[j]; if (!b.alive || b.escaped || b.grabbedBy != null || b.thrown || b.hideIn >= 0 || b.piggyBy != null) continue;
                     if (a.holding == b || b.holding == a) continue;
+                    if (Vuot && a.monster != b.monster) continue; // bản 44d: Vượt nước: quái không đẩy được khỉ trên bờ xuống nước
                     float dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, R = a.r + b.r;
                     if (MathF.Abs(dx) > R || MathF.Abs(dz) > R) continue;
                     float ya = a.pos.y + a.r * 2 + a.h, yb = b.pos.y + b.r * 2 + b.h;

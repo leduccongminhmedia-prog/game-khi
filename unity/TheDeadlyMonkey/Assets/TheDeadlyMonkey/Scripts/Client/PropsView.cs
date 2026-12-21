@@ -412,7 +412,9 @@ namespace TDM.Client
             for (int i = 0; i < bins.Count && i < G.bins.Count; i++)
             {
                 var b = G.bins[i]; float k = b.pulse > 0 ? b.pulse / 0.6f : 0;
-                bins[i].beam.SetColor("_Color", Cv.Hex(0x5ad06e, 0.14f + 0.06f * Mathf.Sin(t * 2 + i) + k * 0.5f)); bins[i].ring.localScale = Vector3.one * (1 + k * 0.6f);
+                // bản 44d: cột sáng mờ dần khi máy quay tới gần (đứng trong cột thì không phủ xanh nửa màn)
+                float near = 1; var mc = Camera.main; if (mc) { var cp = Cv.V(mc.transform.position); near = Mathf.Clamp01((Mathf.Sqrt((cp.x - b.p.x) * (cp.x - b.p.x) + (cp.z - b.p.z) * (cp.z - b.p.z)) - 1.2f) / 5f); }
+                bins[i].beam.SetColor("_Color", Cv.Hex(0x5ad06e, (0.14f + 0.06f * Mathf.Sin(t * 2 + i) + k * 0.5f) * near)); bins[i].ring.localScale = Vector3.one * (1 + k * 0.6f);
             }
             for (int i = 0; i < coins.Count && i < G.coins.Count; i++)
             {
