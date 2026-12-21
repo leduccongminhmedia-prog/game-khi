@@ -291,7 +291,7 @@ namespace TDM.Client
         // Dựng từ hộp va chạm: mặt đứng của mọi khối cao chạm trần; chia mỗi mặt thành đoạn 1 m, bỏ đoạn bị khối khác che.
         void BuildGrooves(ModelGfx gfx)
         {
-            if (src == null || src.coll.Count == 0) return;
+            if (src == null || src.coll.Count == 0 || src.own) return; // bản 44b: map tự có nẹp viền riêng (Mất Điện): không thêm rãnh, tránh chồng mặt nhấp nháy
             int mCeil = Best(s => s.ceilN), mWall = Best(s => s.wallN); if (mWall < 0) return; if (mCeil < 0) mCeil = mWall;
             Color Avg(Color c, float n) => n > 0 ? new Color(c.r / n, c.g / n, c.b / n, 1) : Color.white;
             var sC = St(mCeil); var sW = St(mWall);
