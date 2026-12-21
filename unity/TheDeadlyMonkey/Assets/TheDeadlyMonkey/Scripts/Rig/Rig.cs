@@ -261,16 +261,28 @@ namespace TDM.Rig
             if (pb != null && bm != null) { wrap.UpdateWorld(); var lm = pb.WorldToLocal(bm.WorldPos()); if (lm.Length > 1e-5f) ax = lm.Normalized; }
             weapAxisL[sd] = ax;
         }
+        readonly float[] upAng = new float[2]; readonly bool[] upInit = new bool[2]; float poseDt = 1 / 60f;
         void UprightWeapon(int sd, Q wrapQ)
         {
-            if (FlatGrip || OldGrip || weapons.Count == 0 || grip[sd] < 0.5f || weapAxisL[sd].Length < 0.5f) return;
+            if (FlatGrip || OldGrip || weapons.Count == 0 || grip[sd] < 0.5f || weapAxisL[sd].Length < 0.5f) { upInit[sd] = false; upAng[sd] = 0; return; }
             var C = bones[PALM[sd]]; var q = C.WorldQuat();
             var ax = q.Rotate(weapAxisL[sd]).Normalized; var d = q.Rotate(weapDirL[sd]);
             var up = new V3(0, 1, 0) + wrapQ.Rotate(new V3(0, 0, 1)) * 0.35f;
-            var t = up - ax * V3.Dot(up, ax); if (t.Length < 0.25f) return; t = t.Normalized;
-            var dp = d - ax * V3.Dot(d, ax); if (dp.Length < 1e-3f) return; dp = dp.Normalized;
-            float ang = MathF.Atan2(V3.Dot(V3.Cross(dp, t), ax), V3.Dot(dp, t));
-            SetWorldQuat(C, (Q.AxisAngle(ax, ang) * q).Normalized);
+            // bản 48: trước đây khi cẳng tay gần thẳng đứng (tay vung lúc chạy) thì bỏ hẳn phần dựng đứng vũ khí, khung sau lại dựng: vũ khí giật qua lại.
+            // Giờ độ dựng giảm dần theo độ nghiêng (không bật / tắt đột ngột) và góc xoay được làm mượt theo thời gian.
+            var t = up - ax * V3.Dot(up, ax); float tl = t.Length;
+            var dp = d - ax * V3.Dot(d, ax); float dl = dp.Length;
+            float want = 0;
+            if (tl > 0.08f && dl > 1e-3f)
+            {
+                t = t * (1 / tl); dp = dp * (1 / dl);
+                float wgt = MathX.Clamp((tl - 0.08f) / 0.17f, 0, 1); wgt = wgt * wgt * (3 - 2 * wgt);
+                want = MathF.Atan2(V3.Dot(V3.Cross(dp, t), ax), V3.Dot(dp, t)) * wgt;
+            }
+            float da = want - upAng[sd]; while (da > MathF.PI) da -= 2 * MathF.PI; while (da < -MathF.PI) da += 2 * MathF.PI;
+            upAng[sd] += da * (upInit[sd] ? kexp(22, poseDt) : 1); upInit[sd] = true;
+            if (MathF.Abs(upAng[sd]) < 1e-4f) return;
+            SetWorldQuat(C, (Q.AxisAngle(ax, upAng[sd]) * q).Normalized);
         }
 
         void ResetBones() { foreach (var r in rest) { r.b.rot = r.q; r.b.pos = r.p; } }
@@ -333,7 +345,7 @@ namespace TDM.Rig
         public void Pose(Char c, float yaw, float dt, float time, PoseOpts o)
         {
             o ??= new PoseOpts();
-            dt = MathF.Min(dt, 0.05f);
+            dt = MathF.Min(dt, 0.05f); poseDt = dt;
             ResetBones();
             yankT = MathF.Max(0, yankT - dt); hurtT = MathF.Max(0, hurtT - dt); reachT = MathF.Max(0, reachT - dt);
             snatchT = MathF.Max(0, snatchT - dt); openT = MathF.Max(0, openT - dt); pickT = MathF.Max(0, pickT - dt); throwT = MathF.Max(0, throwT - dt);
