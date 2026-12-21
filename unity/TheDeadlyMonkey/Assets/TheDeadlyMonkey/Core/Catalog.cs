@@ -13,7 +13,7 @@ namespace TDM.Core
             new ModeDef { id = "song", name = "Sống sót", nameEn = "Survival", time = 300, door = 100, desc = "Bật đủ 3 cầu dao là cửa thoát mở ngay, rồi chạy ra. Không kịp thì cửa tự mở khi còn 100 giây.", descEn = "Flip all 3 breakers and the exit opens at once, then run out. Otherwise it opens by itself with 100 seconds left." },
             new ModeDef { id = "nhiem", name = "Lây nhiễm", nameEn = "Infection", time = 240, desc = "Khỉ bị bắt hoá thành quái và đi săn cùng. Còn một con sống đến hết giờ là thắng.", descEn = "Caught cubs turn into monsters and hunt too. One cub alive at the end wins." },
             new ModeDef { id = "thoat", name = "Chạy trốn", nameEn = "Escape", time = 360, desc = "Sửa 4 trạm điện, tìm chìa khoá mang tới cổng, rồi chạy ra ngoài.", descEn = "Fix 4 power stations, bring the key to a gate, then run out." },
-            new ModeDef { id = "vuot", name = "Vượt nước", nameEn = "Undertow", time = 240, desc = "Nhảy qua đá về đích. Chạm nước có 0,75 giây leo lên, chậm là Quái Khỉ lao tới giết.", descEn = "Hop the stones to the finish. Touch the water and you have 0.75 s to climb out, or the monster strikes." },
+            new ModeDef { id = "vuot", name = "Vượt nước", nameEn = "Undertow", time = 240, desc = "Nhảy qua đá về đích. Chạm nước là Quái Khỉ lao tới ngay: có 0,75 giây leo lên đá, chậm là bị giết.", descEn = "Hop the stones to the finish. Touch the water and the monster charges at once: you have 0.75 s to climb out, or it kills you." },
         };
         public static ModeDef Mode(string id) { foreach (var m in Modes) if (m.id == id) return m; return Modes[0]; }
 

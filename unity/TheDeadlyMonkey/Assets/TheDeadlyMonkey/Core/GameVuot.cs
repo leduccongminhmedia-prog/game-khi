@@ -91,6 +91,11 @@ namespace TDM.Core
             if (!IsPrey(c) || c.grabbedBy != null) { m.vRush = null; return false; }
             var tgt = new V3(c.pos.x, c.pos.y, c.pos.z); var d = tgt - m.pos; float L = d.Length;
             m.yaw = MathF.Atan2(d.x, d.z); m.vel = V3.Zero; m.climbing = false;
+            if (m.vScare && !c.vDoom && L <= m.r + c.r + 1.3f && InWater(c))
+            {
+                // khỉ còn dưới nước: quái đứng chờ sát bên (giữ mục tiêu), hết 0,75 giây là ra đòn ngay
+                m.vel = V3.Zero; m.lungeT = 0.2f; return true;
+            }
             if (m.vScare && !c.vDoom && L <= m.r + c.r + 1.3f)
             {
                 // lao dọa: dừng sát bên khỉ đã lên bờ, đứng gầm một chút, không tóm ngay
