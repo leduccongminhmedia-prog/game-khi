@@ -29,7 +29,7 @@ namespace TDM.Core
             if (challenge == "toi" || challenge == "suong") { gevKind = challenge == "toi" ? "blackout" : "fog"; gevT = 1e6f; }
             // bộ đàm (2 cái) và trang sổ tay (2 trang khác nhau mỗi ván) rải chỗ khỉ tới được
             var avoid = pickups.Select(p => p.p).ToList();
-            var spots = Spread(nav, monkeyReach, 4, 18, k => nav.Y[k] < 0.5f && avoid.All(q => Hyp2(nav.X[k] - q.x, nav.Z[k] - q.z) > 6));
+            var spots = Spread(nav, monkeyReach, 4, 18, k => OnFloor(world, nav.Y[k]) && avoid.All(q => Hyp2(nav.X[k] - q.x, nav.Z[k] - q.z) > 6));
             var pg = new List<int>(); for (int i = 0; i < Lore.Count; i++) pg.Add(i);
             for (int i = 0; i < spots.Count; i++)
             {
@@ -52,7 +52,7 @@ namespace TDM.Core
                     if (bad || m.inp.jump || (m.bot && m.stamina > 80 && m.fearT <= 0 && c.piggyT > 4)) Unpiggy(c);
                     else { m.stamina = MathF.Min(100, m.stamina + 18 * dt); Tick(ref m.fearT, dt); m.tired = m.stamina < 20 && m.tired; c.dashCd = MathF.Max(c.dashCd, 0.3f); }
                 }
-                if (!c.alive || c.escaped || c.grabbedBy != null || c.hideIn >= 0) continue;
+                if (!c.alive || c.escaped || c.grabbedBy != null || c.hideIn >= 0 || c.jail || c.turnT > 0) continue;
                 if (!c.monster)
                 {
                     // đi qua bộ đàm / trang sổ tay là nhặt

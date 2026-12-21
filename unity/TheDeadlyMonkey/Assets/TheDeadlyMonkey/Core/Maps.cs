@@ -77,7 +77,7 @@ namespace TDM.Core
         public static MapSource Build(string id)
         {
             var d = Get(id); System.Func<float, float> R = d.Raise; // bản 48: va chạm nâng theo cùng hàm với mô hình
-            var S = new MapSource { name = d.name, id = d.id, ceil = R(d.ceil), climbMax = R(d.top), wallH = R(d.ceil), water = d.water, wet = d.wet, route = d.route, own = d.own, release = d.release, repair = d.repair };
+            var S = new MapSource { name = d.name, id = d.id, ceil = R(d.ceil), climbMax = R(d.top), wallH = R(d.ceil), water = d.water, wet = d.wet, route = d.route, own = d.own, floor = R(d.floor), release = d.release, repair = d.repair };
             for (int i = 0; i + 3 < d.lockers.Length; i += 4) S.markers.lockers.Add(new float[] { d.lockers[i], R(d.lockers[i + 1]), d.lockers[i + 2], d.lockers[i + 3] });
             for (int i = 0; i + 5 < d.lifts.Length; i += 6) S.markers.lifts.Add(new float[] { d.lifts[i], R(d.lifts[i + 1]), d.lifts[i + 2], d.lifts[i + 3], R(d.lifts[i + 4]), d.lifts[i + 5] });
             void box(float[] a, int i) { if (a[i + 2] - a[i] > 0.01f && a[i + 3] - a[i + 1] > 0.01f && a[i + 5] - a[i + 4] > 0.01f) S.coll.Add(new Box(new V3(a[i], R(a[i + 4]), a[i + 1]), new V3(a[i + 2], R(a[i + 5]), a[i + 3]))); }

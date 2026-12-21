@@ -196,7 +196,7 @@ namespace TDM.Core
                     {
                         if (!IsPrey(c) || c.grabbedBy != null || c.hideIn >= 0 || !c.inp.use) continue;
                         if (c.traitor) { if (Hyp2(c.pos.x - s.p.x, c.pos.z - s.p.z) < 1.9f && MathF.Abs(c.pos.y - s.p.y) < 1.5f) { s.who++; c.workT = 0.2f; } continue; } // bản 26: kẻ phản bội làm bộ sửa
-                        if (Hyp2(c.pos.x - s.p.x, c.pos.z - s.p.z) < 1.9f && MathF.Abs(c.pos.y - s.p.y) < 1.5f) { s.prog += dt / (brk ? Tuning.BreakerHold : world.src != null && world.src.repair > 0 ? world.src.repair : 9); s.who++; c.st.tasks += dt; c.workT = 0.2f; }
+                        if (Hyp2(c.pos.x - s.p.x, c.pos.z - s.p.z) < 1.9f && MathF.Abs(c.pos.y - s.p.y) < 1.5f) { s.prog += dt / (brk ? Tuning.BreakerHold : world.src != null && world.src.repair > 0 ? world.src.repair * REPAIR_K : 9); s.who++; c.st.tasks += dt; c.workT = 0.2f; }
                     }
                     if (s.who > 0 && Rng.F() < dt * 3) Sfx("work", s.p);
                     if (s.prog >= 1)
@@ -321,7 +321,8 @@ namespace TDM.Core
             var live = chars.Where(c => IsPrey(c) && !c.traitor).ToList();
             string win = null, why = "";
             if (idleT > Tuning.IdleEnd && live.Count > 0) { win = "monkey"; why = "Quái đứng yên quá lâu nên ngủ gật"; }
-            if (live.Count == 0) { if (escaped > 0) { win = "monkey"; why = escaped + " khỉ đã thoát ra ngoài"; } else { win = "monster"; why = "Tất cả khỉ đã bị bắt"; } }
+            if (win == null && End49(live, ref win, ref why)) { }
+            else if (live.Count == 0) { if (escaped > 0) { win = "monkey"; why = escaped + " khỉ đã thoát ra ngoài"; } else { win = "monster"; why = "Tất cả khỉ đã bị bắt"; } }
             else if (win == null && left <= 0)
             {
                 if (mode == "thoat" || mode == "vuot") { win = escaped > 0 ? "monkey" : "monster"; why = escaped > 0 ? "Hết giờ, " + escaped + " khỉ đã thoát" : "Hết giờ mà chưa con khỉ nào thoát được"; }

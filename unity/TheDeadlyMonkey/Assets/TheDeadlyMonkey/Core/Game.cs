@@ -127,14 +127,14 @@ namespace TDM.Core
                 if (H != null && mi2 >= 0) { monster2.uid = H[mi2].uid; monster2.name = H[mi2].name; monster2.skin = H[mi2].skin ?? "maw"; monster2.weap = H[mi2].weap ?? "saw"; monster2.fx = H[mi2].fx ?? "base"; }
                 else { monster2.skin = Rng.Pick(Catalog.BotSkins); monster2.weap = Rng.Pick(Catalog.BotWeaps); }
                 var p2 = M.monster.Count > 1 ? M.monster[1] : mSpawn;
-                int k2 = nav.Nearest(mSpawn.WithY(0.5f), 8);
-                if (M.monster.Count <= 1) { var near = nav.Flood(k2, Agent.Monster, 6, 400).list; var far = near.Where(k => Hyp2(nav.X[k] - mSpawn.x, nav.Z[k] - mSpawn.z) > 2.5f && nav.Y[k] < 0.5f).ToList(); if (far.Count > 0) { int kk = far[0]; p2 = new V3(nav.X[kk], nav.Y[kk] + 0.1f, nav.Z[kk]); } }
+                int k2 = nav.Nearest(mSpawn.WithY(mSpawn.y + 0.5f), 8);
+                if (M.monster.Count <= 1) { var near = nav.Flood(k2, Agent.Monster, 6, 400).list; var far = near.Where(k => Hyp2(nav.X[k] - mSpawn.x, nav.Z[k] - mSpawn.z) > 2.5f && OnFloor(w, nav.Y[k])).ToList(); if (far.Count > 0) { int kk = far[0]; p2 = new V3(nav.X[kk], nav.Y[kk] + 0.1f, nav.Z[kk]); } }
                 if (mode == "vuot") { monster2.skin = VuotSkin2; monster2.weap = "none"; monster2.name = "Cá Mập Khỉ"; p2 = VuotSpawn2(mSpawn); }
                 monster2.pos = p2; monster2.yaw = monster.yaw;
             }
-            int startNode = nav.Nearest((M.monkey.Count > 0 ? M.monkey[0] : V3.Zero).WithY(0.5f), 8);
+            int startNode = nav.Nearest((M.monkey.Count > 0 ? M.monkey[0].WithY(M.monkey[0].y + 0.5f) : new V3(0, 0.5f, 0)), 8);
             var monkeyReach = nav.ReachSet(startNode, Agent.Monkey);
-            var spawns = M.monkey.Count >= n - 1 ? M.monkey : M.monkey.Concat(Spread(nav, monkeyReach, n, 2, k => nav.Y[k] < 0.5f)).ToList();
+            var spawns = M.monkey.Count >= n - 1 ? M.monkey : M.monkey.Concat(Spread(nav, monkeyReach, n, 2, k => OnFloor(w, nav.Y[k]))).ToList();
             var names = Catalog.Names.ToList(); Rng.Shuffle(names);
             int bi = 0;
             int nCubs = n - (monster2 != null ? 2 : 1);
@@ -164,7 +164,7 @@ namespace TDM.Core
             var guns = (M.gun.Count > 0 ? M.gun : Spread(nav, monkeyReach, Tuning.Sling.max, 22)).Take(Tuning.Sling.max);
             foreach (var p in guns) pickups.Add(new Pickup { p = p, on = true, ammo = Tuning.Sling.ammo });
             // thùng gom chuối: dưới sàn, cách xa nhau
-            foreach (var p in Spread(nav, monkeyReach, Tuning.BinN, 26, k => nav.Y[k] < 0.5f && nav.HEAD[k] > 2.4f)) bins.Add(new Bin { p = p });
+            foreach (var p in Spread(nav, monkeyReach, Tuning.BinN, 26, k => OnFloor(w, nav.Y[k]) && nav.HEAD[k] > 2.4f)) bins.Add(new Bin { p = p });
             // chuối
             float area = (w.play.max.x - w.play.min.x) * (w.play.max.z - w.play.min.z);
             int nCoin = Clamp((int)MathF.Round(area / 95), 46, 120);
@@ -174,7 +174,7 @@ namespace TDM.Core
             if (mode == "thoat")
             {
                 // bản 43: Trốn thoát: mọi trạm của map (Mất Điện có 6), sửa đủ số cần (1–2 khỉ: 2, 3 khỉ: 3, từ 4: 4) là hai cổng có điện và mở; không còn chìa khoá
-                var mReach = nav.ReachSet(nav.Nearest(mSpawn.WithY(0.5f), 8), Agent.Monster);
+                var mReach = nav.ReachSet(nav.Nearest(mSpawn.WithY(mSpawn.y + 0.5f), 8), Agent.Monster);
                 var tp = M.task.ToList();
                 if (tp.Count < 4) tp.AddRange(Spread(nav, mReach, 4 - tp.Count, 14, k => monkeyReach[k] != 0));
                 foreach (var p in tp) tasks.Add(new TaskStation { p = p });
@@ -182,7 +182,7 @@ namespace TDM.Core
             }
             foreach (var b in w.blockers) if (b.kind == 5) b.on = releaseT > 0; // bản 46: cửa lồng quái
             if (vu) { InitVuot(); Init38(); foreach (var c in chars) if (!c.monster) c.yaw = MathF.PI; }
-            else { Init11(nav, monkeyReach); Init26(nav, monkeyReach); Init27(nav, monkeyReach); Init38(); }
+            else { Init11(nav, monkeyReach); Init26(nav, monkeyReach); Init27(nav, monkeyReach); Init38(); Init49(nav, monkeyReach); }
             foreach (var c in chars) { int k = nav.Nearest(c.pos.WithY(c.pos.y + 0.5f), 6); if (k >= 0) c.pos.y = MathF.Max(c.pos.y, nav.Y[k] + 0.02f); }
             var md = Catalog.Mode(mode);
             // bản 45: bỏ dòng giới thiệu chế độ đầu ván (thanh mục tiêu ở trên đã nói)
@@ -206,7 +206,7 @@ namespace TDM.Core
         public static V3 Eye(Char c) => new V3(c.pos.x, c.pos.y + c.r * 2 + c.h * 0.85f, c.pos.z);
         public static V3 Fwd(Char c) => new V3(MathF.Sin(c.yaw), 0, MathF.Cos(c.yaw));
         public static bool IsHunter(Char c) => c.alive && c.monster;
-        public static bool IsPrey(Char c) => c.alive && !c.escaped && !c.monster && !c.thrown;
+        public static bool IsPrey(Char c) => c.alive && !c.escaped && !c.monster && !c.thrown && !c.jail && c.turnT <= 0;
         void Push(Ev e) => ev.Add(e);
         void Sfx(string n, V3? p) => ev.Add(new Ev("sfx") { n = n, p = p });
         public void Feed(string text, string cls) => ev.Add(new Ev("feed") { text = text, cls = cls });
@@ -253,9 +253,10 @@ namespace TDM.Core
             foreach (var c in chars)
             {
                 if (!c.alive || c.escaped || c.thrown || c.hideIn >= 0) continue;
+                if (c.jail || c.turnT > 0) { if (c.bot) AiJail(c, dt); continue; } // bản 49
                 if (c.bot) { if (Vuot) { if (c.monster) AiVuotHunter(c, dt); else AiVuotMonkey(c, dt); } else if (c.monster) { AiHunter(c, dt); LiftSteer(c); } else AiMonkey(c, dt); }
             }
-            Step11(dt); Step14(dt); Step15(dt); Step26(dt); Step38(dt); Step27(dt);
+            Step11(dt); Step14(dt); Step15(dt); Step26(dt); Step38(dt); Step27(dt); Step49(dt);
             foreach (var c in chars)
             {
                 if (!c.alive || c.escaped) continue;
@@ -268,6 +269,7 @@ namespace TDM.Core
                 if (c.vRush != null && RushStep(c, dt)) continue; // bản 42: quái đang lao tới khỉ rơi nước
                 if (c.vLureGo && LureStep(c, dt)) continue; // bản 44: quái lao tới chỗ sỏi rơi xuống nước
                 if (c.isPlayer) Buffer(c, dt);
+                if (c.jail || c.turnT > 0) { c.climbCd = 0.3f; c.inp.jump = c.inp.lunge = c.inp.fire = c.inp.grab = c.inp.slash = c.inp.roar = c.inp.drop = false; c.jumpBuf = 0; } // bản 49: trong lồng chỉ đi lại, đang hoá quái thì đứng yên
                 if (Vuot) { if (!c.monster) CtlVuot(c, dt); else CtlVuotHunter(c, dt); }
                 else if (!c.monster) CtlMonkey(c, dt); else CtlHunter(c, dt);
                 // chuột trái: quái chém (trúng khỉ là nát xác), khỉ đấm vào không khí
@@ -309,7 +311,7 @@ namespace TDM.Core
             TickCrates(dt); TickMovers(dt); Post26(dt); Post27(dt);
             Flights(dt);
             Items(dt);
-            Post11();
+            Post11(); Post49();
             foreach (var c in chars) c.inp.ClearEdges();
             CheckEnd();
         }
@@ -366,7 +368,7 @@ namespace TDM.Core
                 for (int j = i + 1; j < cs.Count; j++)
                 {
                     var b = cs[j]; if (!b.alive || b.escaped || b.grabbedBy != null || b.thrown || b.hideIn >= 0 || b.piggyBy != null) continue;
-                    if (a.holding == b || b.holding == a) continue;
+                    if (a.jail != b.jail) continue; if (a.holding == b || b.holding == a) continue;
                     if (Vuot && a.monster != b.monster) continue; // bản 44d: Vượt nước: quái không đẩy được khỉ trên bờ xuống nước
                     float dx = b.pos.x - a.pos.x, dz = b.pos.z - a.pos.z, R = a.r + b.r;
                     if (MathF.Abs(dx) > R || MathF.Abs(dz) > R) continue;

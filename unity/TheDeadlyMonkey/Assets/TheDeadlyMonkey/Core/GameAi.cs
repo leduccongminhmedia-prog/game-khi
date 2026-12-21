@@ -171,10 +171,12 @@ namespace TDM.Core
                     if (d < 1.7f) { I.use = true; c.yaw += AngD(c.yaw, MathF.Atan2(s.p.x - c.pos.x, s.p.z - c.pos.z)) * 0.2f; }
                     else { I.x = (s.p.x - c.pos.x) / d; I.z = (s.p.z - c.pos.z) / d; }
                 }
+                else if (ai.mode == "cage" && CanFree(c)) { }
                 else if (ai.mode != "idle") { ai.mode = "idle"; ai.idleT = Rng.F(1, 4); }
                 else if (c.ground && c.emoteT <= 0 && Rng.F() < dt * 0.06f) I.emote = true;
             }
             if (ai.mode == "gun") I.use = true;
+            Bot49(c);
         }
         (Char th, float td, bool vis) ThreatInfo(Char c, Diff P)
         {
@@ -208,6 +210,7 @@ namespace TDM.Core
                 if (ai.mode != "flee" || ai.path == null || (++ai.fleeT) > 3) { ai.fleeT = 0; ChooseFlee(c, th, node); }
                 return;
             }
+            if (Think49(c, th, td)) return; // bản 49: cứu bạn trong lồng, nhặt quà
             if (Think26(c, th, td)) return; // bản 26: thang máy, nắp cống, thẻ thang máy
             if (exitsOpen && !c.traitor)
             {
@@ -407,8 +410,8 @@ namespace TDM.Core
                     if (ai.hasNoise) { int k = nav.NearReachable(ai.reach, ai.noiseP); ai.hasNoise = false; if (k >= 0) GoTo(c, k, "patrol"); }
                     else if (ai.path == null || ai.mode == "chase")
                     {
-                        int goal = -1;
-                        if (mode == "thoat" || mode == "song")
+                        int goal = Patrol49(c);
+                        if (goal < 0 && (mode == "thoat" || mode == "song"))
                         {
                             var pts = exitsOpen ? OpenExitList().Select(e => e.p).ToList() : tasks.Where(s => !s.done && s.prog > 0.05f).Select(s => s.p).ToList();
                             if (pts.Count > 0 && Rng.F() < 0.6f) goal = nav.NearReachable(ai.reach, Rng.Pick(pts));

@@ -44,7 +44,7 @@ namespace TDM.Core
         public List<Deco> deco = new List<Deco>();
         public List<float[]> ceilRects = new List<float[]>();
         public Markers markers = new Markers();
-        public float climbMax = float.PositiveInfinity, ceil;
+        public float climbMax = float.PositiveInfinity, ceil, floor;
         public Box play, bounds;
         public float wallH;
         public string id = "";

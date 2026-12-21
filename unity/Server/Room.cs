@@ -31,9 +31,9 @@ public class Room
     public readonly List<ChatRec> chat = new();
     // ván đang chơi
     public Game G; public Dictionary<long, Char> byUid = new();
-    class InBox { public V3 lastPos; public bool hasPos; public int burst; public float burstT; public Proto.NetIn cur = Proto.SanitizeInput(null); public Inp one = new(); public bool any; public int mash; public float mashT; public float actT, yaw; public bool warned; }
+    class InBox { public V3 lastPos; public bool hasPos, jail; public int burst; public float burstT; public Proto.NetIn cur = Proto.SanitizeInput(null); public Inp one = new(); public bool any; public int mash; public float mashT; public float actT, yaw; public bool warned; }
     readonly Dictionary<long, InBox> inputs = new(); readonly Dictionary<long, string> role0 = new();
-    readonly Dictionary<int, float> seen = new(); readonly Dictionary<long, string> lastMv = new(); /* bản 38: đồ dời được gửi lần trước */ readonly Dictionary<long, (string coins, string picks, string bods, string crates, string sn, float snT)> last = new();
+    readonly Dictionary<int, float> seen = new(); readonly Dictionary<long, string> lastMv = new(), lastGf = new(); /* bản 38: đồ dời được gửi lần trước */ readonly Dictionary<long, (string coins, string picks, string bods, string crates, string sn, float snT)> last = new();
     public ReplayRec rec; // bản 26: ghi ván để phát lại
     readonly List<Ev> pendingEv = new(); readonly HashSet<long> afk = new();
     float endT, acc; int snapK; bool rewarded;
@@ -168,7 +168,7 @@ public class Room
         int players = duel ? 2 : Math.Min(12, Math.Max(PLAYERS, humans.Count + mons));
         var g = new Game(world, new GameOpts { mode = mode, diff = diff, players = players, humans = humans, monsterIdx = mi, monsterIdx2 = mi2, monsters = mons, time = duel ? 180 : priv ? rTime : 0, lowGore = Hub.Region.lowGore, events = !duel, duel = duel, traitor = !duel && priv && rTraitor && mode != "nhiem" && mode != "vuot", challenge = duel ? null : chal });
         rec = new ReplayRec(g);
-        byUid.Clear(); inputs.Clear(); role0.Clear(); afk.Clear(); seen.Clear(); last.Clear(); lastMv.Clear(); pendingEv.Clear();
+        byUid.Clear(); inputs.Clear(); role0.Clear(); afk.Clear(); seen.Clear(); last.Clear(); lastMv.Clear(); lastGf.Clear(); pendingEv.Clear();
         foreach (var c in g.chars) if (c.uid != null && long.TryParse(c.uid, out long id)) { byUid[id] = c; role0[id] = c.Kind; inputs[id] = new InBox(); }
         G = g; state = "play"; count = -1; acc = 0; snapK = 0; endT = 0; rewarded = false;
         foreach (var m in ms) m.vote = null;
@@ -187,7 +187,7 @@ public class Room
             ["door"] = me != null && me.monster ? G.door : -1,
             ["lk"] = G.lockers.Select(l => (object)new object[] { Proto.R3(l.p.x), Proto.R3(l.p.y), Proto.R3(l.p.z), Proto.R3(l.yaw) }).ToList(), ["sc"] = G.startCubs,
         }.Also(o => Proto26.Init(o, G)));
-        last.Remove(m.user.id); lastMv.Remove(m.user.id);
+        last.Remove(m.user.id); lastMv.Remove(m.user.id); lastGf.Remove(m.user.id);
     }
     void TakeBack(long uid, Conn conn)
     {
@@ -286,9 +286,9 @@ public class Room
             if (box.hasPos && c.alive && !c.escaped && c.hideIn < 0 && c.grabbedBy == null)
             {
                 float d = V3.Dist(c.pos, box.lastPos);
-                if (d > MAXV / Proto.TICK && d < 50) Anomaly(uid, $"di chuyển {d * Proto.TICK:0} m/giây");
+                if (c.jail == box.jail && c.turnT <= 0 && d > MAXV / Proto.TICK && d < 50) Anomaly(uid, $"di chuyển {d * Proto.TICK:0} m/giây");
             }
-            box.lastPos = c.pos; box.hasPos = true;
+            box.lastPos = c.pos; box.hasPos = c.alive; box.jail = c.jail; // bản 49: vào / ra lồng, đứng dậy từ xác là dịch chuyển hợp lệ
         }
     }
     void CheckAfk()
@@ -298,7 +298,7 @@ public class Room
         {
             if (!byUid.TryGetValue(uid, out var c) || !c.isPlayer) { box.actT = G.t; continue; }
             // không tính lúc còn đếm ngược thả quái, lúc bị tóm, lúc đang trốn trong tủ hay đã chết/thoát
-            if (!c.alive || c.escaped || c.grabbedBy != null || c.hideIn >= 0 || G.releaseT > 0) { box.actT = G.t; box.warned = false; continue; }
+            if (!c.alive || c.escaped || c.grabbedBy != null || c.hideIn >= 0 || c.jail || c.turnT > 0 || G.releaseT > 0) { box.actT = G.t; box.warned = false; continue; }
             float idle = G.t - box.actT;
             if (idle >= AFK[1]) (kick ??= new()).Add(uid);
             else if (idle >= AFK[0] && !box.warned)
@@ -322,6 +322,7 @@ public class Room
     bool VisibleTo(Char v, Char c)
     {
         if (v == null || !v.alive || v.escaped || c == v || !c.alive || c.escaped) return true;
+        if (c.jail || c.turnT > 0) return true; // bản 49: ai cũng thấy khỉ trong lồng và khỉ đang hoá quái
         if (!v.monster && c.monster)
         {
             // khỉ không còn thấy quái xuyên tường: chỉ nhận vị trí quái khi có đường nhìn (hoặc vừa thấy, hoặc đang bị tóm)
@@ -379,6 +380,7 @@ public class Room
         var bins = new StringBuilder("["); for (int i = 0; i < G.bins.Count; i++) { if (i > 0) bins.Append(','); Json.Num(bins, MathF.Round(G.bins[i].pulse * 100) / 100); }
         bins.Append(']');
         var crates = G.crates.Count > 0 ? Proto26.Crates(G) : null;
+        var gf = G.gifts.Count > 0 ? Proto26.Gifts(G) : null; // bản 49
         var movers = G.movers.Count > 0 ? Proto26.Movers(G) : null; // bản 38
         var sb = new StringBuilder(2048);
         foreach (var m in members.Values)
@@ -405,6 +407,7 @@ public class Room
             // bản 26: thùng gỗ (gửi khi đổi), vệt mùi cho quái (nửa giây một lần), các trạng thái nhỏ khác
             if (L.crates != crates) { sb.Append(",\"cr\":").Append(crates); L.crates = crates; }
             if (movers != null && (!lastMv.TryGetValue(m.user.id, out var lm) || lm != movers)) { sb.Append(",\"mv\":").Append(movers); lastMv[m.user.id] = movers; }
+            if (gf != null && (!lastGf.TryGetValue(m.user.id, out var lg) || lg != gf)) { sb.Append(",\"gf\":").Append(gf); lastGf[m.user.id] = gf; }
             if (v.monster && G.t - L.snT > 0.5f) { L.snT = G.t; var sn = Proto26.Scents(G, v.pos); if (sn != L.sn) { sb.Append(",\"sn\":").Append(sn); L.sn = sn; } }
             Proto26.WriteG(sb, G, v, false);
             last[m.user.id] = L;
@@ -430,8 +433,8 @@ public class Room
         var table = G.chars.OrderBy(Rank).ThenByDescending(c => c.st.alive).Select(c =>
         {
             bool big = c.monster && !c.infected;
-            var res = c.escaped ? ("Đã thoát", "g") : big ? ("Bắt " + c.st.catches + " con", "y") : c.infected ? ("Bị nhiễm", "b") : !c.alive ? ("Bị bắt", "b") : ("Còn sống", "g");
-            return (object)new JObj { ["id"] = c.id, ["uid"] = c.uid != null ? long.Parse(c.uid) : 0, ["name"] = c.name, ["role"] = big ? Catalog.MonsterName : c.traitor ? "Khỉ phản bội" : c.infected ? "Khỉ nhiễm" : "Khỉ", ["res"] = res.Item1, ["cls"] = res.Item2, ["alive"] = big ? "" : MathX.MMSS(c.st.alive) };
+            var res = c.escaped ? ("Đã thoát", "g") : big ? ("Bắt " + c.st.catches + " con", "y") : c.infected ? (G.rules49 ? "Hoá quái" : "Bị nhiễm", "b") : !c.alive ? ("Bị bắt", "b") : ("Còn sống", "g");
+            return (object)new JObj { ["id"] = c.id, ["uid"] = c.uid != null ? long.Parse(c.uid) : 0, ["name"] = c.name, ["role"] = big ? Catalog.MonsterName : c.traitor ? "Khỉ phản bội" : c.infected ? (G.rules49 ? "Khỉ quái" : "Khỉ nhiễm") : "Khỉ", ["res"] = res.Item1, ["cls"] = res.Item2, ["alive"] = big ? "" : MathX.MMSS(c.st.alive) };
         }).ToList();
         // bản 14: sự kiện của quản trị nhân chuối; điểm hạng và bảng tuần chỉ tính ở phòng công khai (phòng riêng tự đặt luật nên không tính)
         double mult = hub.EventMult(); string wk = Hub.Week();
