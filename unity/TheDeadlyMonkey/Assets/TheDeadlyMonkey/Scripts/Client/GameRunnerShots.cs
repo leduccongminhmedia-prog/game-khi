@@ -66,6 +66,30 @@ namespace TDM.Client
             }
             File.AppendAllText(Path.Combine(shotDir, file), sb.ToString());
         }
+        // bản 44c: tìm vật che màn (mảng xanh trong suốt): mọi renderer đang thấy mà phủ lớn trên màn, hoặc trong suốt, hoặc sát máy quay
+        void DumpCover(string label)
+        {
+            var sb = new System.Text.StringBuilder(); var ct = camera.transform; sb.AppendLine($"{label}: cam {ct.position} fwd {ct.forward}");
+            foreach (var r in FindObjectsByType<Renderer>(FindObjectsInactive.Exclude))
+            {
+                if (!r || !r.enabled || !r.gameObject.activeInHierarchy || !r.isVisible) continue;
+                var b = r.bounds; float d = Mathf.Sqrt(b.SqrDistance(ct.position));
+                float x0 = 1, x1 = 0, y0 = 1, y1 = 0; int front = 0;
+                for (int i = 0; i < 8; i++)
+                {
+                    var c = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
+                    var v = camera.WorldToViewportPoint(c); if (v.z <= 0) continue; front++;
+                    x0 = Mathf.Min(x0, v.x); x1 = Mathf.Max(x1, v.x); y0 = Mathf.Min(y0, v.y); y1 = Mathf.Max(y1, v.y);
+                }
+                float cov = front == 0 ? 0 : Mathf.Clamp01(Mathf.Min(x1, 1) - Mathf.Max(x0, 0)) * Mathf.Clamp01(Mathf.Min(y1, 1) - Mathf.Max(y0, 0));
+                var m = r.sharedMaterial; int q = m ? m.renderQueue : 0; bool tr = q >= 2450;
+                if (!(tr && cov > 0.05f) && !(d < 2.5f && cov > 0.2f)) continue;
+                string col = m && m.HasProperty("_Color") ? ColorUtility.ToHtmlStringRGBA(m.GetColor("_Color")) : "-";
+                var path = r.name; var t = r.transform.parent; for (int k = 0; k < 3 && t; k++, t = t.parent) path = t.name + "/" + path;
+                sb.AppendLine($"  {path} mat {(m ? m.name : "-")} shader {(m ? m.shader.name : "-")} queue {q} color {col} dist {d:0.0} phu {cov:0.00} size {b.size}");
+            }
+            File.AppendAllText(Path.Combine(shotDir, "che_man.txt"), sb.ToString());
+        }
         // chụp màn hình bằng ReadPixels (không cần module ScreenCapture)
         IEnumerator Grab(string name)
         {
@@ -143,7 +167,7 @@ namespace TDM.Client
                     // bản 44: ném sỏi xuống nước: chụp lúc sỏi đang bay và lúc quái lao tới chỗ sỏi rơi
                     {
                         G.releaseT = 0; cam.yaw = Mathf.PI; cam.pitch = -0.15f; yield return new WaitForSecondsRealtime(0.3f);
-                        G.TestThrow(p, new V3(0.15f, 0.25f, -1f).Normalized); int n0 = p.stones;
+                        var td = G.WaterThrowDir(p, new V3(0.15f, 0.25f, -1f).Normalized); cam.yaw = Mathf.Atan2(td.x, td.z); yield return null; G.TestThrow(p, td); int n0 = p.stones;
                         yield return new WaitForSecondsRealtime(0.25f); yield return Grab(tag + "c2_nem_soi");
                         float w2 = Time.realtimeSinceStartup; Char lm = null;
                         while (lm == null && Time.realtimeSinceStartup - w2 < 3) { foreach (var c in G.chars) if (c.monster && c.vLure != null) lm = c; yield return null; }
@@ -151,7 +175,7 @@ namespace TDM.Client
                         System.IO.File.AppendAllText(Path.Combine(shotDir, "doc.txt"), $"nem soi: con {n0} vien, quai bi du {(lm != null ? lm.name : "khong")}\n");
                     }
                     // thả quái, đặt mình xuống nước và giữ yên (stunT) để thấy cảnh báo đếm giờ rồi cú lao của quái
-                    G.releaseT = 0; p.pos = new V3(6.5f, -0.5f, -3.5f); p.vel = V3.Zero; p.vWetT = 0; p.vDoom = false; p.stunT = 2.5f; cam.yaw = Mathf.PI; cam.pitch = -0.2f;
+                    G.releaseT = 0; p.pos = new V3(6.5f, -0.5f, -3.5f); p.vel = V3.Zero; p.vWetT = 0; p.vDoom = false; p.vFaced = false; foreach (var mm in G.chars) if (mm.monster) { mm.vRush = null; mm.vScare = false; mm.vFaceT = 0; } p.stunT = 2.5f; cam.yaw = Mathf.PI; cam.pitch = -0.2f;
                     yield return new WaitForSecondsRealtime(0.3f); yield return Grab(tag + "d_duoi_nuoc"); // Shot chờ 0,6 giây: quá 0,75 giây mất rồi
                     float w0 = Time.realtimeSinceStartup; while (p.vWetT < Game.VuotGrace + 0.08f && p.alive && Time.realtimeSinceStartup - w0 < 3) yield return null;
                     yield return Grab(tag + "e_quai_lao_toi");
@@ -203,7 +227,7 @@ namespace TDM.Client
             {
                 var st = d.stairs; float cx = (st[0] + st[2]) / 2;
                 bool lowA = st[5] > 0; float z0 = lowA ? st[1] - 2.5f : st[3] + 2.5f, dz = lowA ? 1 : -1;
-                Put(cx, 0.05f, z0, 0, dz); yield return new WaitForSecondsRealtime(1.2f); yield return Grab(tag + "g_cau_thang");
+                Put(cx, 0.05f, z0, 0, dz); yield return new WaitForSecondsRealtime(1.2f); yield return Grab(tag + "g_cau_thang"); DumpCover(tag + "g_cau_thang");
             }
             if (G.movers.Count > 0)
             {
@@ -238,7 +262,7 @@ namespace TDM.Client
                 Put(-43, 6.05f, 0, -1, 0); yield return new WaitForSecondsRealtime(0.8f); yield return Grab(tag + "n_cong_dong");
                 G.ForceOpenExits(); yield return new WaitForSecondsRealtime(2.6f); yield return Grab(tag + "o_cong_mo");
                 Put(-11, 0.05f, -3, 0, 1); Controls.stick = new Vector2(0, 0.8f); yield return new WaitForSecondsRealtime(2.5f); Controls.stick = Vector2.zero;
-                yield return Grab(tag + "p_len_doc"); System.IO.File.AppendAllText(Path.Combine(shotDir, "doc.txt"), $"len doc: y {p.pos.y:0.00} z {p.pos.z:0.00} con song {p.alive}\n");
+                yield return Grab(tag + "p_len_doc"); DumpCover(tag + "p_len_doc"); System.IO.File.AppendAllText(Path.Combine(shotDir, "doc.txt"), $"len doc: y {p.pos.y:0.00} z {p.pos.z:0.00} con song {p.alive}\n");
                 G.releaseT = 0.05f; yield return new WaitForSecondsRealtime(1.6f);
                 yield return GrabFrom(tag + "k_long_quai", Cv.P(new V3(0, 4.5f, 9.5f)), Cv.P(new V3(0, 1.2f, 0)), 60);
             }

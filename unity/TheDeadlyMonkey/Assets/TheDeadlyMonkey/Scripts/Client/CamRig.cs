@@ -93,9 +93,9 @@ namespace TDM.Client
                 faceT -= dt; var m = G.chars[faceBy];
                 var f = new V3(Mathf.Sin(m.yaw), 0, Mathf.Cos(m.yaw)); float k = Mathf.Clamp01(1 - faceT / 0.95f);
                 var face = new V3(m.pos.x, m.pos.y + m.r * 2 + m.h * 0.9f + 0.1f, m.pos.z) + f * 0.25f;
-                var at = face + f * (2.1f - 0.8f * k); // máy quay lao sát vào mặt
+                var at = face + f * (3.0f - 0.9f * k); // máy quay lao sát vào mặt (bản 44c: lùi ra 2,1 m để không cắt mất mặt quái to)
                 float s = 0.06f + 0.1f * k; at = new V3(at.x + Rnd() * s, at.y + Rnd() * s, at.z + Rnd() * s);
-                SetNear(0.03f); LookAt(at, face); Fov(48, dt * 3); init = false;
+                SetNear(0.05f); LookAt(at, face); Fov(56, dt * 3); init = false;
                 if (faceT <= 0) faceBy = -1;
                 return;
             }

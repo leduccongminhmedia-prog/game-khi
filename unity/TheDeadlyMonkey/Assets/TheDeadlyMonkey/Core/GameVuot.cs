@@ -66,6 +66,8 @@ namespace TDM.Core
                     if (!c.vDoom && c.vWetT > lim) Doom(c);
                 }
                 else if (c.ground) c.vWetT = 0;
+                // bản 44c: cờ "đã cận mặt" chỉ giữ trong lúc quái đang dí mặt / đang cầm; thoát được thì lần sau vẫn có cảnh cận mặt
+                if (c.vFaced && c.grabbedBy == null && !chars.Any(m => m.vRush == c && m.vFaceT > 0)) c.vFaced = false;
                 // về đích: đứng trên bến cuối
                 var ex = world.markers.exit; if (!c.vDoom && ex.Count > 0 && c.ground && c.pos.z < ex[0].p.z + 0.2f && c.pos.y > Water + 0.2f) { Escape26(c, " đã về đích!"); Sfx("finish", c.pos); continue; }
             }

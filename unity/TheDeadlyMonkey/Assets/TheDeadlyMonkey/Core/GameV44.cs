@@ -40,6 +40,29 @@ namespace TDM.Core
         }
 
         public void TestThrow(Char c, V3 dir) { c.throwCd = 0; ThrowStone(c, dir); } // chỉ dùng cho bộ chụp ảnh thử
+        // bộ chụp ảnh thử: tìm hướng ném mà sỏi rơi xuống nước (không trúng đá), ưu tiên hướng gần "want"
+        public V3 WaterThrowDir(Char c, V3 want)
+        {
+            V3 best = want; float bs = -1e9f;
+            for (int a = 0; a < 24; a++)
+                for (int e = 0; e < 3; e++)
+                {
+                    float yaw = a * MathF.PI / 12, up = 0.15f + e * 0.2f;
+                    var d = new V3(MathF.Sin(yaw), up, MathF.Cos(yaw)).Normalized;
+                    var p = new V3(c.pos.x, c.pos.y + c.r + c.h + 0.1f, c.pos.z) + new V3(d.x, 0, d.z) * 0.35f; var v = d * VuotThrowSpeed + new V3(0, VuotThrowUp, 0);
+                    bool wet = false;
+                    for (int k = 0; k < 300; k++)
+                    {
+                        var np = p + v * DT; v.y -= Tuning.Gravity * DT; var sg = np - p; float L = sg.Length;
+                        if (L > 1e-5f && world.RayHit(p, sg * (1 / L), L) < L && np.y > Water) break;
+                        if (np.y <= Water) { wet = true; break; }
+                        p = np;
+                    }
+                    if (!wet) continue;
+                    float sc = d.x * want.x + d.z * want.z; if (sc > bs) { bs = sc; best = d; }
+                }
+            return best;
+        }
         void StepStones(float dt)
         {
             if (!Vuot) return;
