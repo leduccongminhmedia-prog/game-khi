@@ -234,6 +234,7 @@ namespace TDM.Client
             if (opts.monsters >= 2) opts.players = Mathf.Max(opts.players, 11);
             if (map != null && !string.IsNullOrEmpty(offChal)) opts.challenge = offChal; // bản 27: thử luật thử thách tuần offline
             G = new Game(world, opts); demo = false;
+            AudioMgr.I?.Preload(mapNow, System.Linq.Enumerable.Select(G.chars, c => Catalog.WSound(c.weap))); // bản 48
             monName = bots != null && bots.Count > 0 && G.player != null && !G.player.monster ? bots[bots.Count - 1].name : null;
             acc = 0; HideShow();
             foreach (var c in G.chars) AddView(c);
@@ -255,6 +256,7 @@ namespace TDM.Client
             ClearMatch();
             UseMap(Json.S(init.GetValueOrDefault("map"))); // máy chủ chọn map
             RG = new RemoteGame(world, init); G = RG.G; demo = false; online = true;
+            AudioMgr.I?.Preload(mapNow, System.Linq.Enumerable.Select(G.chars, c => Catalog.WSound(c.weap))); // bản 48
             monName = null; acc = 0; sendT = 0; HideShow();
             foreach (var c in G.chars) AddView(c);
             props = new PropsView(); props.Build(G, world, null); BuildViews26();
@@ -543,7 +545,7 @@ namespace TDM.Client
                 DrawChars(dt); PerfProbe.Mark("nhan_vat");
                 props?.Tick(G, dt, time); PerfProbe.Mark("do_vat"); TickViews26(dt); PerfProbe.Mark("views26"); level?.TickMovers(G, dt); PerfProbe.Mark("movers");
                 if (state != St.Pause) gore.Tick(dt);
-                bodiesV.Tick(G, gore, View, dt); PerfProbe.Mark("gore+xac");
+                PerfProbe.Mark("gore"); bodiesV.Tick(G, gore, View, dt); PerfProbe.Mark("xac");
                 bool fpWanted = Prefs.fp && !demo && !replaying && (state == St.Play || state == St.Pause) && G.player != null && G.player.alive && !G.player.escaped && !(cam.deathT > 0);
                 cam.Place(G, dt, time, demo, fpWanted, world, CeilFor, View, bodiesV.CorpseOf(G.player != null ? G.player.id : -1) ?? gore.LastCenter());
                 PerfProbe.Mark("camera");
@@ -670,7 +672,9 @@ namespace TDM.Client
             foreach (var e in G.ev)
             {
                 if (e.to >= 0 && (P == null || e.to != P.id)) continue;
+                if (PerfProbe.On) PerfProbe.Mark("su_kien");
                 try { One(e, P); } catch (System.Exception ex) { Debug.LogException(ex); }
+                if (PerfProbe.On) PerfProbe.Mark("ev_" + e.type); // bản 48: đo từng loại sự kiện
             }
             G.ev.Clear();
         }
@@ -690,9 +694,9 @@ namespace TDM.Client
                 case "fear": if (P != null && e.id == P.id) { cam.shake = Mathf.Max(cam.shake, 0.45f); ui.flash = Mathf.Max(ui.flash, 0.3f); if (Prefs.vib) Platform.Vibrate(); } break;
                 case "hit": { var hc = Ch(e.id); if (hc != null && hc.monster && views.TryGetValue(hc.id, out var hv) && hv.rig != null) hv.rig.flinch = Mathf.Max(hv.rig.flinch, 0.6f); }
                     if (P != null && e.id == P.id) { ui.flash = 0.5f; if (Prefs.vib) Platform.Vibrate(); } else if (P != null && P.holding != null && P.holding.id == e.id) cam.shake = Mathf.Max(cam.shake, 0.12f); break;
-                case "kill": PerfProbe.Mark("su_kien"); KillFx(e, P); PerfProbe.Mark("ev_giet"); break;
-                case "shred": PerfProbe.Mark("su_kien"); ShredFx(e, P); PerfProbe.Mark("ev_xe_xac"); break;
-                case "crush": case "slam": case "splat": PerfProbe.Mark("su_kien"); SmashFx(e, P); PerfProbe.Mark("ev_dap_nat"); break;
+                case "kill": KillFx(e, P); break;
+                case "shred": ShredFx(e, P); break;
+                case "crush": case "slam": case "splat": SmashFx(e, P); break;
                 case "throw": if (P != null && e.id == P.id) { cam.shake = Mathf.Max(cam.shake, 0.35f); ui.flash = 0.25f; } break;
                 case "bodyPick": case "bodyDrop": { var mv = View(e.id); if (mv?.rig != null) { if (e.type == "bodyPick") mv.rig.snatchT = Rigged.SNATCH_D; else mv.rig.openT = Rigged.OPEN_D; } break; }
                 case "bodyThrow": { var mv = View(e.id); if (mv?.rig != null) mv.rig.openT = Rigged.OPEN_D; if (P != null && e.id == P.id) cam.shake = Mathf.Max(cam.shake, 0.15f); break; }

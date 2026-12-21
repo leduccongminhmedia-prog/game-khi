@@ -30,6 +30,8 @@ namespace TDM.EditorTools
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             PlayerSettings.runInBackground = false;
             // tối ưu chung PC + điện thoại (chỉ đặt khi còn giá trị mặc định, đổi tay sau này thì giữ ý bạn)
+            // bản 48: dọn rác bộ nhớ từng chút mỗi khung thay vì dừng cả game một lần (các cú giật 15-30 ms rải rác)
+            if (!PlayerSettings.gcIncremental) PlayerSettings.gcIncremental = true;
             if (PlayerSettings.meshDeformation == MeshDeformation.CPU) PlayerSettings.meshDeformation = MeshDeformation.GPU; // khung xương tính trên GPU: bớt việc cho CPU (quan trọng trên điện thoại)
             // điện thoại: game chơi màn ngang
             PlayerSettings.allowedAutorotateToPortrait = false; PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;

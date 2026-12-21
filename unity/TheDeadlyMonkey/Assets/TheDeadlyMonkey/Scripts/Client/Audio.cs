@@ -72,17 +72,39 @@ namespace TDM.Client
         AudioSource Loop(AudioClip c, float v) { var s = gameObject.AddComponent<AudioSource>(); s.clip = c; s.loop = true; s.volume = v; s.playOnAwake = false; s.spatialBlend = 0; s.Play(); return s; }
         // bản 27: tiếng tự tổng hợp được giữ lại theo (tên, độ to làm tròn 1/8, 2 biến thể) thay vì tổng hợp lại mỗi bước chân
         readonly Dictionary<string, AudioClip> synthCache = new Dictionary<string, AudioClip>();
+        // bản 48: giữ theo (tên, 2 biến thể) ở độ to tối đa, độ to thật chỉnh bằng âm lượng nguồn: ít bản phải tổng hợp hơn 8 lần,
+        // và các tiếng hay gặp trong ván được tổng hợp sẵn dần dần lúc ở menu (trước đây tổng hợp ngay lúc có sự kiện: giật)
         void PlaySynth(string n, float v)
         {
-            int q = Mathf.Clamp(Mathf.RoundToInt(v * 8), 1, 8); string key = n + "#" + q + "#" + Random.Range(0, 2);
-            if (!synthCache.TryGetValue(key, out var clip))
-            {
-                var data = Synth(n, q / 8f); if (data == null || data.Length == 0) return;
-                if (synthCache.Count > 260) { foreach (var c in synthCache.Values) if (c) Destroy(c); synthCache.Clear(); }
-                clip = Clip("sfxc", data); synthCache[key] = clip;
-            }
-            var s = Src(); s.clip = clip; s.volume = 0.8f; s.pitch = 1; s.time = 0; s.Play();
-            voices.Add(new Voice { src = s, start = AudioSettings.dspTime, end = AudioSettings.dspTime + clip.samples / (double)SR + 0.02, v = 0.8f, fo = 0, muff = nextMuff });
+            int q = Mathf.Clamp(Mathf.RoundToInt(v * 8), 1, 8);
+            var clip = SynthClip(n, Random.Range(0, 2)); if (!clip) return;
+            float g = 0.8f * q / 8f;
+            var s = Src(); s.clip = clip; s.volume = g; s.pitch = 1; s.time = 0; s.Play();
+            voices.Add(new Voice { src = s, start = AudioSettings.dspTime, end = AudioSettings.dspTime + clip.samples / (double)SR + 0.02, v = g, fo = 0, muff = nextMuff });
+        }
+        AudioClip SynthClip(string n, int variant)
+        {
+            string key = n + "#" + variant;
+            if (synthCache.TryGetValue(key, out var clip)) return clip;
+            var data = Synth(n, 1f); if (data == null || data.Length == 0) { synthCache[key] = null; return null; }
+            clip = Clip("sfxc", data); synthCache[key] = clip; return clip;
+        }
+        static readonly string[] WARM = { "hit", "grab", "free", "leap", "push", "climb", "swipe", "slash", "lunge", "roar", "stun", "hitcub", "thump", "split", "bite",
+            "pick", "coin", "bank", "work", "task", "locker", "break", "shoot", "out", "emote", "flash", "smoke", "bandage", "infect", "escape", "gate", "bell" };
+        int warmI;
+        void WarmSynth()
+        {
+            if (!lastMenu || warmI >= WARM.Length * 2) return; // chỉ làm lúc ở menu, mỗi khung một tiếng
+            int i = warmI++; SynthClip(WARM[i / 2], i % 2);
+        }
+        // bản 48: nạp sẵn tiếng tệp của map (Mất Điện, Vượt nước) và tiếng vũ khí của các nhân vật lúc dựng ván; trước đây nạp + giải nén lần đầu phát (giật tới ~40 ms)
+        public void Preload(string mapId, IEnumerable<string> weapSounds)
+        {
+            void Load(string key, string path) { if (snd.ContainsKey(key)) return; var c = Resources.Load<AudioClip>(path); if (!c) return; snd[key] = c; if (c.loadState != AudioDataLoadState.Loaded) c.LoadAudioData(); }
+            if (mapId == "blackout") foreach (var f in new[] { "lift", "cage", "alarm", "gate", "escape", "power", "open", "close", "check" }) Load("bo_" + f, "snd/bo/" + f);
+            else foreach (var f in new[] { "lift", "cage", "alarm", "check" }) Load("bo_" + f, "snd/bo/" + f);
+            if (mapId == "undertow") foreach (var f in new[] { "splash1", "splash2", "splash3", "wade1", "wade2", "wade3", "finish" }) Load("uw_" + f, "snd/uw/" + f);
+            if (weapSounds != null) foreach (var w in weapSounds) if (!string.IsNullOrEmpty(w)) foreach (var sfx in new[] { "_atk", "_hit", "_equip" }) Load("w_" + w + sfx, "snd/weap/" + w + sfx);
         }
         static AudioClip Clip(string n, float[] d) { var c = AudioClip.Create(n, Mathf.Max(1, d.Length), 1, SR, false); c.SetData(d, 0); return c; }
         public void SetVol(float v) { vol = v; AudioListener.volume = v; }
@@ -180,6 +202,7 @@ namespace TDM.Client
         }
         void Update()
         {
+            WarmSynth();
             double now = AudioSettings.dspTime;
             for (int i = voices.Count - 1; i >= 0; i--)
             {
