@@ -93,7 +93,7 @@ namespace TDM.Client
                 if (!mt || !mt.HasProperty("_Rim") || mt.GetFloat("_Rim") > 0) continue;
                 mt.SetFloat("_Rim", big ? 0.55f : 0.22f);
                 string mn = mt.name.ToLowerInvariant();
-                if (lake) { var lc = mt.GetVector("_Color"); mt.SetVector("_Color", new Vector4(lc.x * 2.2f, lc.y * 2.2f, lc.z * 2.2f, lc.w)); mt.SetFloat("_Rim", 0.8f); }
+                if (lake) { float lk = skinId == "mako" ? 2.2f : 1.0f; var lc = mt.GetVector("_Color"); mt.SetVector("_Color", new Vector4(lc.x * lk, lc.y * lk, lc.z * lk, lc.w)); mt.SetFloat("_Rim", skinId == "mako" ? 0.8f : 0.6f); } // bản 43c: Underhollow giữ màu gốc (nhân 2,2 thì trắng bệch)
                 if (darkFur && (mn.StartsWith("tufts") || mn.StartsWith("fur") || mn.StartsWith("leather"))) { var col = mt.GetVector("_Color"); mt.SetVector("_Color", new Vector4(col.x * 2.6f, col.y * 2.1f, col.z * 1.7f, col.w)); }
             }
             // bản 33: đeo phụ kiện trên đỉnh đầu thì cất mũ thợ mỏ, phụ kiện ở cổ thì cất khăn sao (không đè lên nhau)
