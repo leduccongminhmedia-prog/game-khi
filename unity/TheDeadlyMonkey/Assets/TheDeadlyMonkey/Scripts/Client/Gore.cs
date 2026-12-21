@@ -110,21 +110,35 @@ namespace TDM.Client
             foreach (var (smr, name) in cub.view.skinned)
             {
                 if (!smr || !smr.enabled || (skip != null && skip.IsMatch(name))) continue;
-                var me = new Mesh(); smr.BakeMesh(me, true);
+                // bản 48: lưới chụp dùng lại; uv / màu / tam giác / vật liệu không đổi theo tư thế nên giữ theo từng lưới gốc (trước đây mỗi lần xé xác đọc lại hết)
+                if (!bakeMesh) bakeMesh = new Mesh { name = "bake" };
+                var me = bakeMesh; smr.BakeMesh(me, true);
                 var tr = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
-                var v = me.vertices; var n = me.normals; var b = new Baked { smr = smr, wp = new Vector3[v.Length], wn = new Vector3[v.Length], uv = me.uv, col = me.colors, mats = smr.sharedMaterials };
-                if (b.uv != null && b.uv.Length == 0) b.uv = null; if (b.col != null && b.col.Length == 0) b.col = null;
-                for (int i = 0; i < v.Length; i++)
+                var st = StaticOf(smr, me);
+                me.GetVertices(bakeV); me.GetNormals(bakeN); int nv = bakeV.Count;
+                var b = new Baked { smr = smr, wp = new Vector3[nv], wn = new Vector3[nv], uv = st.uv, col = st.col, mats = st.mats, subs = st.subs, opaque = st.opaque };
+                for (int i = 0; i < nv; i++)
                 {
-                    b.wp[i] = tr.MultiplyPoint3x4(v[i]); b.wn[i] = n.Length > i ? tr.MultiplyVector(n[i]).normalized : Vector3.up;
+                    b.wp[i] = tr.MultiplyPoint3x4(bakeV[i]); b.wn[i] = bakeN.Count > i ? tr.MultiplyVector(bakeN[i]).normalized : Vector3.up;
                     if (first) { box = new Bounds(b.wp[i], Vector3.zero); first = false; } else box.Encapsulate(b.wp[i]);
                 }
-                b.subs = new int[me.subMeshCount][]; b.opaque = new bool[me.subMeshCount];
-                for (int s = 0; s < me.subMeshCount; s++) { b.subs[s] = me.GetTriangles(s); var mt = s < b.mats.Length ? b.mats[s] : null; b.opaque[s] = mt && mt.renderQueue < 2450 && mt.GetFloat("_Cutoff") < 0; }
-                Object.Destroy(me); list.Add(b);
+                list.Add(b);
             }
             if (!was) cub.root.SetActive(false);
             return list;
+        }
+        static Mesh bakeMesh; static readonly List<Vector3> bakeV = new List<Vector3>(), bakeN = new List<Vector3>();
+        class MeshStatic { public Vector2[] uv; public Color[] col; public int[][] subs; public bool[] opaque; public Material[] mats; public Mesh src; }
+        static readonly Dictionary<SkinnedMeshRenderer, MeshStatic> statics = new Dictionary<SkinnedMeshRenderer, MeshStatic>();
+        static MeshStatic StaticOf(SkinnedMeshRenderer smr, Mesh baked)
+        {
+            if (statics.TryGetValue(smr, out var st) && st.src == smr.sharedMesh) return st;
+            if (statics.Count > 400) { var dead = new List<SkinnedMeshRenderer>(); foreach (var k in statics.Keys) if (!k) dead.Add(k); foreach (var k in dead) statics.Remove(k); }
+            st = new MeshStatic { src = smr.sharedMesh, uv = baked.uv, col = baked.colors, mats = smr.sharedMaterials };
+            if (st.uv != null && st.uv.Length == 0) st.uv = null; if (st.col != null && st.col.Length == 0) st.col = null;
+            st.subs = new int[baked.subMeshCount][]; st.opaque = new bool[baked.subMeshCount];
+            for (int s = 0; s < baked.subMeshCount; s++) { st.subs[s] = baked.GetTriangles(s); var mt = s < st.mats.Length ? st.mats[s] : null; st.opaque[s] = mt && mt.renderQueue < 2450 && mt.GetFloat("_Cutoff") < 0; }
+            statics[smr] = st; return st;
         }
         // một mảnh: các tam giác (đỉnh thế giới) nhóm theo vật liệu
         class Piece { public readonly Dictionary<Material, (List<Vector3> p, List<Vector3> n, List<Vector2> u, List<Color> c, bool op)> by = new Dictionary<Material, (List<Vector3>, List<Vector3>, List<Vector2>, List<Color>, bool)>(); public int count; }
@@ -142,10 +156,21 @@ namespace TDM.Client
         Piece[] Split(List<Baked> baked, int K, System.Func<Vector3, int> own)
         {
             var ps = new Piece[K]; for (int k = 0; k < K; k++) ps[k] = new Piece();
+            var ents = new (List<Vector3> p, List<Vector3> n, List<Vector2> u, List<Color> c, bool op)[K]; var has = new bool[K];
             foreach (var b in baked) for (int s = 0; s < b.subs.Length; s++)
                 {
-                    var I = b.subs[s];
-                    for (int t = 0; t + 2 < I.Length; t += 3) { int k = own((b.wp[I[t]] + b.wp[I[t + 1]] + b.wp[I[t + 2]]) / 3f); AddTri(ps[k], b, s, I[t], I[t + 1], I[t + 2]); }
+                    var I = b.subs[s]; var m = s < b.mats.Length ? b.mats[s] : null; if (!m) continue;
+                    System.Array.Clear(has, 0, K); // bản 48: tra từ điển vật liệu một lần cho mỗi (lưới con, mảnh) thay vì mỗi tam giác
+                    for (int t = 0; t + 2 < I.Length; t += 3)
+                    {
+                        int k = own((b.wp[I[t]] + b.wp[I[t + 1]] + b.wp[I[t + 2]]) / 3f);
+                        if (!has[k])
+                        {
+                            var P = ps[k]; if (!P.by.TryGetValue(m, out var e)) { e = (new List<Vector3>(), new List<Vector3>(), new List<Vector2>(), new List<Color>(), b.opaque[s]); P.by[m] = e; }
+                            ents[k] = e; has[k] = true;
+                        }
+                        var en = ents[k]; AddV(en, b, I[t]); AddV(en, b, I[t + 1]); AddV(en, b, I[t + 2]); ps[k].count += 3;
+                    }
                 }
             return ps;
         }
