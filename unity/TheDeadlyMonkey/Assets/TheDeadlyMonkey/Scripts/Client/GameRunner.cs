@@ -319,7 +319,7 @@ namespace TDM.Client
             try
             {
                 v.SetVisible(true); v.SetXray("none");
-                ctx.dt = 0.016f; ctx.time = 0; ctx.al = 1; ctx.player = null; ctx.demo = true; ctx.world = world; ctx.G = G; ctx.camPos = camera.transform.position;
+                ctx.dt = 0.016f; ctx.time = 0; ctx.al = 1; ctx.player = null; ctx.demo = true; ctx.world = world; ctx.G = G; ctx.camPos = camera.transform.position; ctx.camFwd = Vector3.zero;
                 v.Draw(ctx, views);
                 gore.Shred(v, new V3(0, 0, 1)); gore.Kill(v, new V3(1, 0, 0), new Transform[] { null, null }, new V3(0, 0, 1));
             }
@@ -444,7 +444,7 @@ namespace TDM.Client
             show.roarT -= dt; if (show.roarT <= 0) { show.roarT = 9 + Random.value * 6; if (show.mon.rig != null && ui.cur != "onl" && ui.cur != "room") show.mon.rig.roarFx = Rigged.ROAR_D; } // bản 42: sảnh online không gầm (đứng thẳng lên trông như lơ lửng)
             var cp = camera.transform.position; var cubP = Cv.P(cc.pos);
             float look = Mathf.Atan2(-(cp.x - cubP.x), cp.z - cubP.z); // về toạ độ three
-            ctx.dt = dt; ctx.time = time; ctx.al = 1; ctx.fogFar = 1e9f; ctx.camPos = cp; ctx.world = world; ctx.G = null; ctx.revealT = 0; ctx.fp = false;
+            ctx.dt = dt; ctx.time = time; ctx.al = 1; ctx.fogFar = 1e9f; ctx.camPos = cp; ctx.camFwd = Vector3.zero; ctx.world = world; ctx.G = null; ctx.revealT = 0; ctx.fp = false;
             ctx.player = cc; ctx.demo = false; ctx.camYaw = look; ctx.camPitch = 0;
             // bản 38: trong tủ đồ chỉ hiện con đang xem (xem đồ khỉ con thì ẩn quái đứng sau, và ngược lại)
             bool hideMon = inShop && show.focus == "khi", hideCub = inShop && show.focus == "quai";
@@ -576,7 +576,7 @@ namespace TDM.Client
         void DrawChars(float dt)
         {
             ctx.dt = dt; ctx.time = time; ctx.al = Mathf.Clamp01(acc / Game.DT);
-            ctx.fogFar = 78; ctx.camPos = camera.transform.position; ctx.player = G.player; ctx.demo = demo;
+            ctx.fogFar = 78; ctx.camPos = camera.transform.position; ctx.camFwd = camera.transform.forward; ctx.player = G.player; ctx.demo = demo;
             ctx.fp = cam.fpNow; ctx.camYaw = cam.yaw; ctx.camPitch = cam.pitch; ctx.revealT = G.revealT; ctx.world = world; ctx.G = G;
             foreach (var c in G.chars)
             {

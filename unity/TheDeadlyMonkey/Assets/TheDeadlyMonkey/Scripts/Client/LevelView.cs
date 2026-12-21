@@ -105,8 +105,9 @@ namespace TDM.Client
         }
         // bản 44b: map Mất Điện có nhiều mặt chồng khít lên nhau (bậc thang bê tông + nẹp sắt + viền sơn, thân máy + nhãn):
         // máy vẽ không biết mặt nào ở trên nên nhấp nháy. Đẩy lớp chi tiết lên trước bằng độ lệch chiều sâu theo vật liệu.
+        // bản 47: B_Rug: mép sàn ban công (tấm thảm dày 0,4 m) trùng mặt với đỉnh tường giấy 5 cm, nhìn từ dưới bị nhấp nháy
         static readonly Dictionary<string, int> LAYER = new Dictionary<string, int> {
-            ["B_iron"] = 1, ["B_green"] = 1, ["B_Mint"] = 1, ["B_Amber"] = 1, ["B_cloth"] = 1, ["B_brass"] = 1, ["B_Tube"] = 1,
+            ["B_iron"] = 1, ["B_Rug"] = 1, ["B_green"] = 1, ["B_Mint"] = 1, ["B_Amber"] = 1, ["B_cloth"] = 1, ["B_brass"] = 1, ["B_Tube"] = 1,
             ["B_paint"] = 2, ["B_red"] = 2, ["B_Red"] = 2, ["B_edge"] = 2, ["B_blood"] = 2,
             ["B_black"] = 3 };
         static void Layer(Material mat, string mname)
@@ -146,12 +147,10 @@ namespace TDM.Client
                 {
                     if (tris.Count == 0) return;
                     if (isLight) GatherLights(pos, tris);
-                    var me = new Mesh { name = "map-" + mi + "-" + part }; if (pos.Count > 65000) me.indexFormat = IndexFormat.UInt32;
-                    me.SetVertices(pos); me.SetNormals(nrm); me.SetUVs(0, uv); me.SetColors(col); me.SetTriangles(tris, 0); me.RecalculateBounds();
                     var mat = gfx.Mat(mi, true); mat.SetFloat("_Lit", uw ? 1 : 0); if (src != null && src.own) Layer(mat, mname); // ánh sáng đã nằm sẵn trong màu đỉnh / ảnh (Undertow chưa nướng sáng: dùng ánh sáng bán cầu)
                     if (uw && mname == "Water") mat = Mats.Water() ?? mat; // bản 42: mặt nước gợn + phản chiếu thay cho màu gần đen
                     if (uw && mname == "buoy") mat.SetColor("_EmissionColor", Color.black); // phao không tự phát sáng trắng
-                    Add(me.name, me, mat);
+                    foreach (var me in Chunks("map-" + mi + "-" + part, pos, nrm, uv, col, tris)) Add(me.name, me, mat);
                     pos.Clear(); nrm.Clear(); uv.Clear(); col.Clear(); tris.Clear(); part++;
                 }
                 foreach (var (prim, W) in buckets[mi])
@@ -191,6 +190,38 @@ namespace TDM.Client
                 Flush();
             }
             BuildMovers(gfx); BuildRooms(gfx); BuildGrooves(gfx);
+        }
+        // bản 47: vật liệu nhiều tam giác (sàn, tường, lan can... cả map một lưới) chia theo ô 32 m để máy quay bỏ qua phần ngoài khung nhìn / ngoài tầm xa
+        // (trước cả map vẽ hết mỗi khung dù chỉ thấy một góc). Vật liệu ít tam giác giữ một lưới cho ít lệnh vẽ.
+        const int CHUNK_MIN_TRIS = 12000; const float CHUNK_M = 32f;
+        static IEnumerable<Mesh> Chunks(string name, List<Vector3> pos, List<Vector3> nrm, List<Vector2> uv, List<Color> col, List<int> tris)
+        {
+            Mesh Make(string nm, List<Vector3> p, List<Vector3> n, List<Vector2> u, List<Color> c, List<int> t)
+            {
+                var me = new Mesh { name = nm }; if (p.Count > 65000) me.indexFormat = IndexFormat.UInt32;
+                me.SetVertices(p); me.SetNormals(n); me.SetUVs(0, u); me.SetColors(c); me.SetTriangles(t, 0); me.RecalculateBounds(); return me;
+            }
+            if (tris.Count / 3 < CHUNK_MIN_TRIS) { yield return Make(name, pos, nrm, uv, col, tris); yield break; }
+            var groups = new Dictionary<(int, int), List<int>>();
+            for (int i = 0; i + 2 < tris.Count; i += 3)
+            {
+                var ctr = (pos[tris[i]] + pos[tris[i + 1]] + pos[tris[i + 2]]) / 3f;
+                var key = (Mathf.FloorToInt(ctr.x / CHUNK_M), Mathf.FloorToInt(ctr.z / CHUNK_M));
+                if (!groups.TryGetValue(key, out var g)) groups[key] = g = new List<int>();
+                g.Add(tris[i]); g.Add(tris[i + 1]); g.Add(tris[i + 2]);
+            }
+            var map = new int[pos.Count]; int stamp = 0; var seen = new int[pos.Count];
+            foreach (var kv in groups)
+            {
+                stamp++;
+                var p = new List<Vector3>(); var n = new List<Vector3>(); var u = new List<Vector2>(); var c = new List<Color>(); var t = new List<int>(kv.Value.Count);
+                foreach (int v in kv.Value)
+                {
+                    if (seen[v] != stamp) { seen[v] = stamp; map[v] = p.Count; p.Add(pos[v]); n.Add(nrm[v]); u.Add(uv[v]); c.Add(col[v]); }
+                    t.Add(map[v]);
+                }
+                yield return Make(name + "-" + kv.Key.Item1 + "_" + kv.Key.Item2, p, n, u, c, t);
+            }
         }
         // gom tâm các mặt đèn theo ô 1,6 m thành từng bóng đèn (vũng sáng cho LookFx)
         void GatherLights(List<Vector3> pos, List<int> tris)

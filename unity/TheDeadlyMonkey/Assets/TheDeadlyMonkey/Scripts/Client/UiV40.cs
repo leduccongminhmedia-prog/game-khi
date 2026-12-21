@@ -466,11 +466,34 @@ namespace TDM.Client
             if (caretPositionInternal > n) caretPositionInternal = n; if (caretSelectPositionInternal > n) caretSelectPositionInternal = n;
             if (caretPositionInternal < 0) caretPositionInternal = 0; if (caretSelectPositionInternal < 0) caretSelectPositionInternal = 0;
         }
+        // bản 47: tự đọc hàng phím. Trước: một phím xoá lùi của bộ gõ tiếng Việt (Unikey xoá cả chữ rồi gõ lại) ném lỗi thì bị bỏ,
+        // các chữ gõ lại vẫn vào nên chữ bị lặp ("admin" thành "adminadmin"). Giờ xoá lùi tự làm (luôn đúng chỗ), phím lỗi không làm mất các phím sau.
+        readonly Event ev = new Event();
         public override void OnUpdateSelected(UnityEngine.EventSystems.BaseEventData e)
         {
-            Clamp();
-            try { base.OnUpdateSelected(e); }
-            catch (ArgumentOutOfRangeException) { caretPositionInternal = caretSelectPositionInternal = (text ?? "").Length; UpdateLabel(); }
+            if (!isFocused) return;
+            bool used = false;
+            while (Event.PopEvent(ev))
+            {
+                if (ev.rawType == EventType.KeyDown)
+                {
+                    used = true; Clamp();
+                    if (ev.keyCode == KeyCode.Backspace && !ev.control && !ev.command && !ev.alt && !readOnly && string.IsNullOrEmpty(Input.compositionString))
+                    {
+                        string s0 = text ?? ""; int a0 = Mathf.Clamp(Mathf.Min(caretPositionInternal, caretSelectPositionInternal), 0, s0.Length), b0 = Mathf.Clamp(Mathf.Max(caretPositionInternal, caretSelectPositionInternal), 0, s0.Length);
+                        if (a0 == b0 && a0 > 0) a0--;
+                        if (b0 > a0) { text = s0.Remove(a0, b0 - a0); caretPositionInternal = caretSelectPositionInternal = Mathf.Min(a0, (text ?? "").Length); }
+                        continue;
+                    }
+                    EditState st = EditState.Continue;
+                    try { st = KeyPressed(ev); }
+                    catch (ArgumentOutOfRangeException) { caretPositionInternal = caretSelectPositionInternal = (text ?? "").Length; }
+                    if (st == EditState.Finish) { DeactivateInputField(); break; }
+                }
+                else if ((ev.type == EventType.ValidateCommand || ev.type == EventType.ExecuteCommand) && ev.commandName == "SelectAll") { SelectAll(); used = true; }
+            }
+            if (used) UpdateLabel();
+            e.Use();
         }
     }
 

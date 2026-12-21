@@ -16,8 +16,10 @@ namespace TDM.Core
             bool far = md == "exit";
             if (s < 0 || node < 0 || (!far && c.ai.bad.TryGetValue(node, out float bt) && bt > t)) { c.ai.path = null; return false; }
             if (pathIt > 7000) return true;
+            // bản 47: quái tìm đường tới chỗ nó không đi tới được (khỉ trên gờ cao...) thì A* duyệt hết 36 000 ô (~25 ms, giật hình): xem vùng đi tới trước
+            var rch = c.ai.reach; if (!far && c.monster && rch != null && rch.Length == nav.N && rch[node] == 0 && rch[s] != 0) { c.ai.bad[node] = t + 4; c.ai.path = null; return false; }
             if (far) { if (farStep == t) { c.ai.path = null; return false; } farStep = t; }
-            var p = nav.FindPath(s, node, AgentOf(c), far ? 60000 : nav.N > 80000 ? 36000 : 14000, far ? 1.9f : 1); // bản 31: map Kho Chứa hành lang dài, đường vòng xa cần tìm sâu hơn
+            var p = nav.FindPath(s, node, AgentOf(c), far ? 60000 : nav.N > 80000 ? 36000 : 14000, far ? 1.9f : md == "chase" ? 1 : 1.6f); // bản 47: ngoài lúc đuổi khỉ, tìm đường kiểu "tham" (A* nặng 1,6): ít ô hơn nhiều, đường gần như nhau // bản 31: map Kho Chứa hành lang dài, đường vòng xa cần tìm sâu hơn
             pathIt += nav.lastIters;
             if (p == null && !far) c.ai.bad[node] = t + 4;
             var ai = c.ai;
@@ -81,7 +83,7 @@ namespace TDM.Core
             I.use = false; I.x = I.z = 0; I.sprint = false;
             if (c.grabbedBy != null) return;
             ai.t -= dt;
-            if (ai.t <= 0 && thinks < 2) { thinks++; ai.t = P.think * Rng.F(0.8f, 1.2f); ThinkMonkey(c, P); }
+            if (ai.t <= 0 && thinks < 1) { thinks++; ai.t = P.think * Rng.F(0.8f, 1.2f); ThinkMonkey(c, P); } // bản 47: mỗi nhịp chỉ 1 khỉ máy suy tính (trước 2): bớt giật khung
             if (ai.mode == "rescue")
             {
                 var h = ai.target; ai.rescueT -= dt;
@@ -258,7 +260,7 @@ namespace TDM.Core
             else return;
             if (ai.path != null) return;
             // đi dạo / tìm chỗ cao để trốn
-            var fl = nav.Flood(node, AgentOf(c), 28, 2200);
+            var fl = nav.Flood(node, AgentOf(c), 22, 1100); // bản 47: đi dạo loang ít ô hơn (trước 28 / 2200): nhẹ hơn một nửa
             var cand = fl.list;
             if (cand.Count == 0) return;
             int goal = Rng.Pick(cand);
@@ -271,12 +273,15 @@ namespace TDM.Core
             ai.path = Nav.PathFrom(fl, goal); ai.goal = goal; ai.pi = 0; ai.mode = "wander"; ai.stuckT = 0; ai.lastP = c.pos; ai.chkT = 0; ai.pk = -1;
             if (ai.path.Count == 0) ai.path = null;
         }
+        readonly List<(float x, float z)> fleeLk = new List<(float x, float z)>();
         void ChooseFlee(Char c, Char th, int node)
         {
             var ai = c.ai; var nav = world.nav;
             var fl = nav.Flood(node, c.arms > 0 ? Agent.Monkey : Agent.MonkeyNoArm, 24, 2600);
             float dNow = Hyp2(th.pos.x - c.pos.x, th.pos.z - c.pos.z);
             var others = chars.Where(o => o != c && IsPrey(o) && o.ai.hasGoalP).ToList();
+            // bản 47: tính sẵn chỗ đứng trước các tủ trống (trước tính lại cho từng ô trong vùng loang: hàng chục nghìn lần mỗi lần nghĩ)
+            fleeLk.Clear(); foreach (var l in lockers) if (l.who < 0 && l.cd <= 0 && !l.Broken) { var f = LockerFront(l); fleeLk.Add((f.x, f.z)); }
             int best = -1; float bs = -1e9f;
             foreach (int k in fl.list)
             {
@@ -292,7 +297,7 @@ namespace TDM.Core
                 if (cos > 0.4f) s -= 15 * cos;
                 foreach (var o in others) if (Hyp2(o.ai.goalP.x - nav.X[k], o.ai.goalP.z - nav.Z[k]) < 3) s -= 5;
                 // bản 13: chạy về phía tủ trống còn xa quái thì có chỗ trốn
-                foreach (var l in lockers) if (l.who < 0 && l.cd <= 0 && !l.Broken) { var f = LockerFront(l); if (Hyp2(f.x - nav.X[k], f.z - nav.Z[k]) < 1.6f && dTh > 7) { s += 7; break; } }
+                if (dTh > 7) foreach (var f in fleeLk) if (Hyp2(f.x - nav.X[k], f.z - nav.Z[k]) < 1.6f) { s += 7; break; }
                 s += Rng.F(2);
                 if (s > bs) { bs = s; best = k; }
             }

@@ -13,7 +13,7 @@ namespace TDM.Client
 {
     public class DrawCtx
     {
-        public float dt, time, al = 1, fogFar = 1e9f; public Vector3 camPos;
+        public float dt, time, al = 1, fogFar = 1e9f; public Vector3 camPos, camFwd; // bản 47: camFwd để bớt dựng tư thế nhân vật sau lưng máy quay
         public Char player; public bool demo, fp; public float camYaw, camPitch; public float revealT;
         public World world; public Game G;
     }
@@ -462,7 +462,7 @@ namespace TDM.Client
                 if (rollT > 0) { rollT -= dt; float k = MathX.Clamp(1 - rollT / rollD, 0, 1); Tumble(ref pos, ref rot, vyaw, Mathf.PI * 2 * k * (2 - k), (c.r + c.h * 0.5f) * 0.6f); }
             }
             // bản 27: quái bò trên trần thì lộn ngược, chân bám trần; khỉ được cõng thì ngả người ra trước bám vai bạn
-            ceilK += ((c.ceilT > 0 ? 1 : 0) - ceilK) * Mathf.Min(1, dt * 10);
+            ceilK += ((c.monster && c.ceilT > 0 ? 1 : 0) - ceilK) * Mathf.Min(1, dt * 10);
             if (ceilK > 0.01f) { rot = rot * Q.AxisAngle(new V3(0, 0, 1), Mathf.PI * ceilK); pos.y += (c.r * 2 + c.h) * ceilK; }
             if (c.carried) rot = rot * Q.AxisX(0.5f);
             w.pos = pos; w.rot = rot;
@@ -478,7 +478,14 @@ namespace TDM.Client
             po.rip = c.ripT > 0 && c.slashT <= 0 ? c.ripT / 1.1f : 0; po.slash = c.slashT > 0 ? 1 - c.slashT / (c.monster ? 0.5f : 0.32f) : 0;
             po.lookAt = me ? (V3?)null : Watch(all);
             if (trail) trail.emitting = po.slash > 0.22f && po.slash < 0.72f;
-            rig.Pose(c, vyaw, dt, x.time, po);
+            // bản 47: nhân vật sau lưng máy quay (hoặc rất xa) thì 2-4 khung mới dựng tư thế một lần (IK tay chân là phần tốn nhất), vẫn di chuyển mỗi khung
+            poseAcc += dt; bool skipPose = false;
+            if (c != P && c.holding == null && c.grabbedBy == null && x.camFwd.sqrMagnitude > 0.5f)
+            {
+                var dv = cp - x.camPos; float d2 = dv.sqrMagnitude; int every = Vector3.Dot(dv, x.camFwd) < 0 && d2 > 25 ? 4 : d2 > 900 ? 2 : 1;
+                skipPose = every > 1 && (++poseTick % every) != 0;
+            }
+            if (!skipPose) { rig.Pose(c, vyaw, poseAcc, x.time, po); poseAcc = 0; }
             StumpArms();
             // góc nhìn thứ nhất: thu nhỏ đầu của chính mình
             var hb = rig.Bone("Head"); if (hb != null) { if (headS < 0) headS = hb.scale.x; float hs = me && x.fp ? 0.001f : headS; hb.scale = new V3(hs, hs, hs); }
@@ -514,12 +521,14 @@ namespace TDM.Client
             return r;
         }
         // khỉ mất tay: thu nhỏ xương cánh tay, đặt mỏm vai đỏ máu
+        float poseAcc; int poseTick;
+        static readonly string[] ARM_N = { "ArmL", "ArmR" };
         void StumpArms()
         {
             if (c.monster) return;
             for (int i = 0; i < 2; i++)
             {
-                string sd = i == 0 ? "L" : "R"; var A = rig.Bone("Arm" + sd); if (A == null) continue;
+                var A = rig.Bone(ARM_N[i]); if (A == null) continue; // bản 47: không ghép chuỗi mỗi khung
                 bool lost = i == 0 ? c.arms < 2 : c.arms < 1;
                 if (armS < 0) armS = A.scale.x;
                 float s = lost ? 0.001f : armS; A.scale = new V3(s, s, s);

@@ -71,7 +71,10 @@ namespace TDM.Core
             c.jumpBuf = MathF.Max(0, c.jumpBuf - dt); c.coyote = MathF.Max(0, c.coyote - dt); c.kickCd = MathF.Max(0, c.kickCd - dt); c.groundT = c.ground ? c.groundT + dt : 0;
             if (I.jump) c.jumpBuf = MV.buffer;
             if (c.ground) c.coyote = MV.coyote;
-            if (c.stunT > 0) { if (c.swing >= 0) { c.swing = -1; c.swingCd = 0.8f; } if (c.ground) { float f = MathF.Exp(-5 * dt); c.vel.x *= f; c.vel.z *= f; } c.climbing = false; return; }
+            if (c.stunT > 0) { if (c.swing >= 0) { c.swing = -1; c.swingCd = 0.8f; } if (c.ceilT > 0) ReleaseCeil(c, false); if (c.ground) { float f = MathF.Exp(-5 * dt); c.vel.x *= f; c.vel.z *= f; } c.climbing = false; return; }
+            // bản 47: đu trần bằng hai tay
+            if (c.ceilT > 0) { CeilStep(c, dt, mx, mz, mag, I.sprint && c.stamina > 0); return; }
+            if (TryCeil(c)) { CeilStep(c, dt, mx, mz, mag, false); return; }
             // bản 14: đang đu xà / vừa bay tới gần xà thì bám
             if (c.swing >= 0) { SwingStep(c, dt, mx, mz, mag); return; }
             if (TryGrabBar(c)) { c.st.swings++; SwingStep(c, dt, mx, mz, mag); return; }

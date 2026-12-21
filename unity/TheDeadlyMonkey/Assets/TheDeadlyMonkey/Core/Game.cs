@@ -238,7 +238,7 @@ namespace TDM.Core
             thinks = 0; pathIt = 0;
             foreach (var c in chars) { c.prev = c.pos; c.pyaw = c.yaw; c.pgait = c.gait; }
             if (releaseT > 0) { releaseT -= dt; if (releaseT <= 0) { if (world.src != null && world.src.own) Sfx("cage", chars[0].pos); foreach (var b in world.blockers) if (b.kind == 5) b.on = false; Banner(-1, Catalog.MonsterName.ToUpperInvariant() + " ĐÃ ĐƯỢC THẢ!"); Sfx("roar", chars[0].pos); Push(new Ev("roar") { id = chars[0].id }); } }
-            reachT -= dt; if (reachT <= 0) { reachT = 1; UpdateReach(); }
+            reachT -= dt; if (reachT <= 0) { reachT = 1; if (!Vuot) UpdateReach(); } // bản 47: Vượt nước không dùng vùng quái đi tới (trước tính lại mỗi giây, giật ~10 ms)
             if (revealT > 0) revealT -= dt;
             bellT -= dt;
             if (bellT <= 0 && Vuot) bellT = Tuning.BellEvery; // bản 42: Vượt nước không có chuông
@@ -263,7 +263,7 @@ namespace TDM.Core
                 Tick(ref c.roarCd, dt); Tick(ref c.fearT, dt); Tick(ref c.spotT, dt); Tick(ref c.roarT, dt); Tick(ref c.workT, dt); Tick(ref c.fireCd, dt); Tick(ref c.invulnT, dt); Tick(ref c.climbCd, dt); Tick(ref c.leapT, dt); Tick(ref c.mantleT, dt);
                 Tick(ref c.emoteT, dt); Tick(ref c.ripT, dt); Tick(ref c.slashT, dt); Tick(ref c.slashCd, dt); Tick(ref c.wallJumpT, dt); Tick(ref c.vaultT, dt);
                 Tick(ref c.dashT, dt); Tick(ref c.dashCd, dt); Tick(ref c.flipT, dt); Tick(ref c.tauntCd, dt); Tick(ref c.climbBoostT, dt); Tick(ref c.glideT, dt); Tick(ref c.ripCd, dt); Tick(ref c.rescueT, dt); Tick(ref c.grabT, dt);
-                if (c.grabbedBy != null || c.thrown || c.hideIn >= 0 || c.piggyBy != null) continue;
+                if (c.grabbedBy != null || c.thrown || c.hideIn >= 0 || c.piggyBy != null) { c.ceilT = 0; continue; }
                 if (c.vRush != null && RushStep(c, dt)) continue; // bản 42: quái đang lao tới khỉ rơi nước
                 if (c.vLureGo && LureStep(c, dt)) continue; // bản 44: quái lao tới chỗ sỏi rơi xuống nước
                 if (c.isPlayer) Buffer(c, dt);
@@ -281,7 +281,7 @@ namespace TDM.Core
             foreach (var c in chars)
             {
                 if (!c.alive || c.escaped || c.grabbedBy != null || c.thrown || c.hideIn >= 0 || c.piggyBy != null || c.vRush != null || c.vLureGo) continue;
-                if (!c.climbing && c.swing < 0) c.vel.y -= Tuning.Gravity * dt * (c.glideT > 0 ? 0.35f : 1);
+                if (!c.climbing && c.swing < 0 && c.ceilT <= 0) c.vel.y -= Tuning.Gravity * dt * (c.glideT > 0 ? 0.35f : 1);
                 if (c.vel.y < -20) c.vel.y = -20;
                 int sub = Math.Min(4, (int)MathF.Ceiling(c.vel.Length * dt / (c.r * 0.7f)));
                 if (sub > 1) for (int i = 1; i < sub; i++) { c.pos += c.vel * (dt / sub); world.Collide(c); }
