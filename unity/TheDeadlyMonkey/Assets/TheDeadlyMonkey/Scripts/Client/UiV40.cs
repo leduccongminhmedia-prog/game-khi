@@ -469,6 +469,30 @@ namespace TDM.Client
         // bản 47: tự đọc hàng phím. Trước: một phím xoá lùi của bộ gõ tiếng Việt (Unikey xoá cả chữ rồi gõ lại) ném lỗi thì bị bỏ,
         // các chữ gõ lại vẫn vào nên chữ bị lặp ("admin" thành "adminadmin"). Giờ xoá lùi tự làm (luôn đúng chỗ), phím lỗi không làm mất các phím sau.
         readonly Event ev = new Event();
+        // bản 48: bộ gõ tiếng Việt có sẵn của Windows (Telex/VNI của Microsoft) giữ cả từ trong "chuỗi đang gõ" tới khi xác nhận;
+        // Unity hay chèn từ đó hai lần (lỗi đã biết của Unity với bộ gõ Microsoft), nhất là khi bấm sang ô khác.
+        // Ô chỉ nhận chữ không dấu (tên đăng nhập, mật khẩu, mã phòng, ngày tháng) tắt hẳn bộ gõ khi đang gõ;
+        // ô có dấu (chat, tên hiển thị) gỡ bản lặp nếu ngay sau lúc xác nhận chữ xuất hiện "từ+từ" mà trước đó không có.
+        bool ascii; string comp = "", compPre = "", dup; float dupT;
+        protected override void Start()
+        {
+            base.Start();
+            ascii = contentType == ContentType.Password || inputType == InputType.Password || (characterLimit > 0 && characterLimit <= 16);
+        }
+        protected override void LateUpdate()
+        {
+            if (ascii && isFocused && Input.imeCompositionMode != IMECompositionMode.Off) Input.imeCompositionMode = IMECompositionMode.Off;
+            base.LateUpdate();
+            string c = isFocused ? (Input.compositionString ?? "") : "";
+            if (c.Length > 0) { if (comp.Length == 0) compPre = text ?? ""; comp = c; }
+            else if (comp.Length > 0) { dup = comp.Length >= 2 ? comp : null; dupT = Time.unscaledTime; comp = ""; }
+            if (dup == null) return;
+            if (Time.unscaledTime - dupT > 0.5f) { dup = null; return; }
+            string s = text ?? "", dd = dup + dup;
+            if (compPre.Contains(dd) || !s.Contains(dd)) return;
+            while (s.Contains(dd)) s = s.Replace(dd, dup);
+            text = s; if (isFocused) caretPositionInternal = caretSelectPositionInternal = s.Length;
+        }
         public override void OnUpdateSelected(UnityEngine.EventSystems.BaseEventData e)
         {
             if (!isFocused) return;

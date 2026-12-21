@@ -87,7 +87,7 @@ namespace TDM.Client
         {
             int mem = SystemInfo.systemMemorySize, gmem = SystemInfo.graphicsMemorySize, cores = SystemInfo.processorCount;
             if (Mobile) return Mathf.Max(0, (mem < 3500 || cores < 6 ? 0 : mem < 6500 ? 1 : 2) - AutoDrop);
-            return gmem < 1500 ? 1 : gmem < 4000 ? 2 : 3;
+            return gmem < 1500 ? 1 : gmem < 8000 ? 2 : 3; // bản 48: đo map Noel: mức Rất cao (khử răng cưa 8x, 16 đèn) làm GPU mất ~16 ms/khung trên card 4-6 GB, nên tự chọn chỉ lên Cao
         }
         // q: 0 Thấp, 1 Vừa, 2 Cao, 3 Rất cao (-1 = tự chọn). fps: 0 tự động, -1 không giới hạn, hoặc 30/60/90/120
         public static int CurQ = 2; // bản 14: mức hình đang dùng (để LookFx bật / tắt hiệu ứng)
@@ -120,7 +120,7 @@ namespace TDM.Client
                 // PC: tự động = theo tần số màn hình (vSync); chọn số cụ thể hoặc không giới hạn thì tắt vSync
                 if (fps == 0) { QualitySettings.vSyncCount = 1; Application.targetFrameRate = -1; }
                 else { QualitySettings.vSyncCount = 0; Application.targetFrameRate = fps; }
-                QualitySettings.antiAliasing = q == 0 ? 0 : q == 1 ? 2 : q == 2 ? 4 : 8;
+                QualitySettings.antiAliasing = q == 0 ? 0 : q == 1 ? 2 : 4; // bản 48: Rất cao dùng 4x thay 8x (8x tốn GPU gấp đôi mà nhìn gần như không khác)
                 QualitySettings.anisotropicFiltering = q == 0 ? AnisotropicFiltering.Disable : q >= 2 ? AnisotropicFiltering.ForceEnable : AnisotropicFiltering.Enable;
                 QualitySettings.globalTextureMipmapLimit = q == 0 ? 1 : 0; // bản 37: PC mức Thấp cũng dùng ảnh nửa độ phân giải (thấy rõ khác biệt, nhẹ máy hơn)
                 QualitySettings.skinWeights = q == 0 ? SkinWeights.TwoBones : SkinWeights.FourBones;

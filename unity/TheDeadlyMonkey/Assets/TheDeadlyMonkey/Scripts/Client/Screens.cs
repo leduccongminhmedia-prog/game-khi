@@ -404,8 +404,8 @@ namespace TDM.Client
         // bản 37: mỗi mức hình đổi gì (để thấy rõ không chỉ là sáng hơn)
         static string QualDesc(int q) => q <= 0 ? L("Thấp: ảnh nửa độ nét, không khử răng cưa, nhìn gần, không bụi, không hậu kỳ.", "Low: half-res textures, no anti-aliasing, short view, no dust or post effects.")
             : q == 1 ? L("Vừa: ảnh đủ nét, khử răng cưa nhẹ, 6 đèn gần, ít bụi.", "Medium: full textures, light anti-aliasing, 6 nearby lights, a little dust.")
-            : q == 2 ? L("Cao: lọc dị hướng (sàn xa nét), khử răng cưa x4, 10 đèn, đèn trần 3D, loá đèn nhẹ.", "High: anisotropic filtering, 4x anti-aliasing, 10 lights, 3D ceiling lamps, soft lamp glow.")
-            : L("Rất cao: khử răng cưa cao nhất, 16 đèn, nhìn xa nhất, nhiều bụi và đèn trần 3D hơn.", "Very high: max anti-aliasing, 16 lights, longest view, more dust and lamps.");
+            : q == 2 ? L("Cao: lọc dị hướng (sàn xa nét), khử răng cưa x4, 9 đèn, đèn trần 3D, loá đèn nhẹ.", "High: anisotropic filtering, 4x anti-aliasing, 9 lights, 3D ceiling lamps, soft lamp glow.")
+            : L("Rất cao: khử răng cưa x4, 12 đèn, nhìn xa nhất, nhiều bụi và đèn trần 3D hơn.", "Very high: 4x anti-aliasing, 12 lights, longest view, more dust and lamps.");
         // ---------------- tạm dừng
         void BuildPause()
         {

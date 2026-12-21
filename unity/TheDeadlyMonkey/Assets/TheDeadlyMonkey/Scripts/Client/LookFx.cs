@@ -1,5 +1,5 @@
 // Bản 14: phần nhìn hiện đại hơn nhưng vẫn nhẹ, gắn theo mức hình Thấp / Vừa / Cao / Rất cao.
-// - Vũng sáng dưới đèn trần (shader TDM/Lit tự tính, không dùng đèn Unity): Thấp tắt, Vừa 6 đèn, Cao 10, Rất cao 16 đèn gần nhất.
+// - Vũng sáng dưới đèn trần (shader TDM/Lit tự tính, không dùng đèn Unity): Thấp tắt, Vừa 6 đèn, Cao 9, Rất cao 12 đèn gần nhất (bản 48: bớt từ 10/16).
 // - Hậu kỳ (shader Hidden/TDM/Post): Thấp tắt; Vừa chỉnh màu + viền tối + hạt; Cao thêm bloom; Rất cao bloom kỹ hơn.
 // - Bụi lơ lửng quanh máy quay ở Vừa (ít) / Cao / Rất cao. Cuối ván (căng thẳng) màu nhạt đi, viền đỏ, khu mất điện.
 using System.Collections.Generic;
@@ -35,7 +35,7 @@ namespace TDM.Client
             // bản 24: lớp hậu kỳ là thành phần riêng, tắt hẳn khi không dùng (còn OnRenderImage là máy quay luôn vẽ qua một ảnh trung gian)
             bool wantPost = post && q > 0 && !(Platform.Mobile && q < 2);
             if (postC && postC.enabled != wantPost) postC.enabled = wantPost;
-            int n = !inGame || level == null || level.lights.Count == 0 ? 0 : q == 0 ? 0 : q == 1 ? 6 : q == 2 ? 10 : 16;
+            int n = !inGame || level == null || level.lights.Count == 0 ? 0 : q == 0 ? 0 : q == 1 ? 6 : q == 2 ? 9 : 12; // bản 48: bớt đèn tính trên từng điểm ảnh (Noel nghẽn ở GPU)
             Shader.SetGlobalFloat(idN, n);
             { var cp0 = transform.position; Shader.SetGlobalVector(idLamp, new Vector4(cp0.x, cp0.y + 0.3f, cp0.z, inGame ? lamp : 0.12f)); }
             // bản 16: đổi map (Tầng 0 ↔ Kho tối ↔ map nhỏ) thì bỏ danh sách đèn cũ, tránh chỉ số đèn của map trước (lỗi LookFx.cs:73)

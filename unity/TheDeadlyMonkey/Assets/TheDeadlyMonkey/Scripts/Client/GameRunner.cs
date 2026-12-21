@@ -486,7 +486,7 @@ namespace TDM.Client
         void Update()
         {
             float dt = Mathf.Min(0.1f, Time.unscaledDeltaTime); time += dt;
-            float rdt = Time.unscaledDeltaTime;
+            float rdt = Time.unscaledDeltaTime; PerfProbe.Begin(mapNow);
             if (dt > 0) fpsAvg = Mathf.Lerp(fpsAvg, 1 / Mathf.Max(1e-4f, rdt), 0.05f);
             ftWorst = Mathf.Max(ftWorst, rdt);
             Keys();
@@ -498,6 +498,7 @@ namespace TDM.Client
             }
             AutoQualityDrop(dt);
             if (state == St.Boot) return;
+            PerfProbe.Mark("dau");
             SyncSave(dt);
             Net.Pump();
             if (netWired)
@@ -507,6 +508,7 @@ namespace TDM.Client
                 Voice.Tick(canTalk, canTalk && (Input.GetKey(KeyCode.B) || Controls.voiceHeld));
             }
             if (ui.cur == "lobby") ui.TickLobby(dt);
+            PerfProbe.Mark("mang+sanh");
             if (replaying) TickReplay(dt);
             else if (online && RG != null && G != null)
             {
@@ -522,6 +524,7 @@ namespace TDM.Client
                 acc += dt; int n = 0;
                 while (acc >= Game.DT && n < 4) { if (state == St.Play) Controls.Feed(G, cam, true); G.Step(Game.DT); acc -= Game.DT; n++; }
                 if (n == 4) acc = 0;
+                PerfProbe.Mark("mo_phong");
                 if (n > 0) RecStep();
                 Events();
                 if (!demo && G.over && state == St.Play && G.t - G.overAt > 2.6f) EndScreen();
@@ -533,23 +536,27 @@ namespace TDM.Client
                   if (Mathf.Ceil(r0) != Mathf.Ceil(revealT) && revealT > 0 && revealT < 3) Sfx.Play("count");
                   if (revealT <= 0) { Sfx.Play("go"); BeginPlay(); } }
             }
+            PerfProbe.Mark("su_kien");
             if (G != null)
             {
                 if (online) acc = Game.DT; // ván online: vị trí đã nội suy sẵn
-                DrawChars(dt);
-                props?.Tick(G, dt, time); TickViews26(dt); level?.TickMovers(G, dt);
+                DrawChars(dt); PerfProbe.Mark("nhan_vat");
+                props?.Tick(G, dt, time); PerfProbe.Mark("do_vat"); TickViews26(dt); PerfProbe.Mark("views26"); level?.TickMovers(G, dt); PerfProbe.Mark("movers");
                 if (state != St.Pause) gore.Tick(dt);
-                bodiesV.Tick(G, gore, View, dt);
+                bodiesV.Tick(G, gore, View, dt); PerfProbe.Mark("gore+xac");
                 bool fpWanted = Prefs.fp && !demo && !replaying && (state == St.Play || state == St.Pause) && G.player != null && G.player.alive && !G.player.escaped && !(cam.deathT > 0);
                 cam.Place(G, dt, time, demo, fpWanted, world, CeilFor, View, bodiesV.CorpseOf(G.player != null ? G.player.id : -1) ?? gore.LastCenter());
+                PerfProbe.Mark("camera");
             }
             else if (state == St.Menu) TickShow(dt);
-            level?.Tick(time, G != null ? G.Tension : 0);
+            level?.Tick(time, G != null ? G.Tension : 0); PerfProbe.Mark("map_tick");
             LookFx.level = level; LookFx.inGame = G != null; LookFx.tense = G != null ? G.Tension : 0;
             if (G != null && state == St.Play && !replaying) ui.TickHud(G, cam, dt, Danger(), Controls.Locked || ui.chatOpen);
+            PerfProbe.Mark("hud");
             TickTele(dt); TickWeak(dt); TickFear(dt);
-            TickV15(dt);
+            TickV15(dt); PerfProbe.Mark("tele+v15");
             if (G != null) ui.Tags(G, cam, state == St.Play && !replaying);
+            PerfProbe.Mark("tags");
             if (AudioMgr.I)
             {
                 AudioMgr.I.listener = Cv.V(camera.transform.position);
@@ -559,6 +566,7 @@ namespace TDM.Client
                 AudioMgr.I.Tension(G != null ? Danger() : 0, G == null || state != St.Play, hl > 0.15f || (G?.player != null && G.player.monster)); // bản 39: mình là quái thì không có tiếng gầm nền (giết khỉ không nghe gầm)
                 AudioMgr.I.Held(hl);
             }
+            PerfProbe.Mark("am_thanh");
         }
         // tiếng khỉ con hét khi đang bị cầm: lấy con gần tai nhất
         float HeldLoud()
