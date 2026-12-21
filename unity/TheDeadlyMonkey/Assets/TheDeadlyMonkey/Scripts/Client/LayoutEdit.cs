@@ -41,7 +41,7 @@ namespace TDM.Client
             {
                 if (!tDef.TryGetValue(n, out var d)) continue;
                 string name = n;
-                var im = Img(s, Color.white, n == "stick" ? (UiArt.Get("touch2/stick_base.png") ?? Circle) : n == "age" ? (UiArt.Get("lobby/m_18.png") ?? Round) : n == "skill" ? TS("skill_sense") : TS(d.art), "e-" + n, true); // bản 46: nút Kỹ năng không có ảnh "skill" riêng, dùng ảnh Đánh hơi im.preserveAspect = true;
+                var im = Img(s, Color.white, n == "stick" ? (UiArt.Get("touch2/stick_base.png") ?? Circle) : n == "age" ? (UiArt.Get("lobby/m_18.png") ?? Round) : n == "skill" ? TS("skill_sense") : TS(d.art), "e-" + n, true); im.preserveAspect = true; // bản 46: nút Kỹ năng không có ảnh "skill" riêng, dùng ảnh Đánh hơi
                 if (!im.sprite) im.sprite = Circle;
                 At(im.rectTransform, d.ax, d.ay, d.size, d.size, 0, 0, 0.5f, 0.5f);
                 var lb = Txt(im.transform, LayLabel.TryGetValue(n, out var ll) ? ll : n, 18, Theme.Ink, TextAnchor.UpperCenter, true);

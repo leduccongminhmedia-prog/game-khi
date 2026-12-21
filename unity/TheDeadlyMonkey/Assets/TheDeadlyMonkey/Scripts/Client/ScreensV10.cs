@@ -494,7 +494,7 @@ namespace TDM.Client
             if (shSubRow) shSubRow.gameObject.SetActive(shTab == "tp" || shTab == "vk");
             for (int i = 0; i < shSubs.Count; i++) { shSubs[i].gameObject.SetActive(SubOf(shTab, SUBS[i * 2])); SetOn(shSubs[i], SUBS[i * 2] == shSub); }
             int subG = shTab == "tp" ? SubGroup(shSub) : -1;
-            R.SetFocus(shTab == "vk" || shTab == "quai" ? "quai" : "khi"); // bản 46: tab Vệt lướt xem trên khỉ con (lướt thử) R.RefreshShow();
+            R.SetFocus(shTab == "vk" || shTab == "quai" ? "quai" : "khi"); R.RefreshShow(); // bản 46: tab Vệt lướt xem trên khỉ con (lướt thử)
             Clear(shList);
             int lv = Prefs.Lv;
             // bản 14: tủ đồ và cửa hàng là một: đồ đã có thì bấm để mặc, chưa có thì hiện giá. Không khoá theo cấp.
