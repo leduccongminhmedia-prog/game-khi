@@ -38,13 +38,13 @@ namespace TDM.Client
             tutOn = false; tutBox.gameObject.SetActive(false);
             if (Prefs.tut || G.player == null) return;
             var p = G.player; bool m = p.monster;
-            string obj = G.mode == "vuot" ? "Nhảy qua đá về đích. Đứng trên đá là an toàn, rơi xuống nước là quái dưới hồ vồ."
+            string obj = G.mode == "vuot" ? "Nhảy qua đá về đích. Quái dưới hồ chỉ nghe tiếng nước: ném sỏi (chuột phải) xuống nước để dụ nó đi chỗ khác."
                 : G.mode == "thoat" ? "Sửa đủ trạm điện (giữ E) để hai cổng có điện và mở, rồi chạy ra."
                 : "Trốn Quái Khỉ, sống tới hết giờ là thắng.";
-            string objEn = G.mode == "vuot" ? "Jump across the stones to the finish. On the stones you are safe; fall in and the lake monsters strike."
+            string objEn = G.mode == "vuot" ? "Jump across the stones to the finish. The lake monsters only hear the water: throw stones (right-click) into the water to lure them away."
                 : G.mode == "thoat" ? "Repair enough power stations (hold E) to power both gates open, then run out."
                 : "Hide from the monster and survive until time runs out.";
-            string objT = obj.Replace("(giữ E)", "(giữ nút Sửa)").Replace("Giữ E", "Giữ nút Sửa"), objEnT = objEn.Replace("(hold E)", "(hold Repair)").Replace("Hold E", "Hold Repair");
+            string objT = obj.Replace("(giữ E)", "(giữ nút Sửa)").Replace("Giữ E", "Giữ nút Sửa").Replace("(chuột phải)", "(nút Ném sỏi)"), objEnT = objEn.Replace("(hold E)", "(hold Repair)").Replace("Hold E", "Hold Repair").Replace("(right-click)", "(Throw stone button)");
             tutSteps = m ? new[]
             {
                 new TutStep { vi = "Đi bằng W A S D, rê chuột để nhìn.", en = "Move with W A S D, move the mouse to look.", viT = "Kéo cần gạt bên trái để đi, vuốt bên phải để nhìn.", enT = "Drag the left stick to move, swipe on the right to look.", done = c => Moved(c, 5) && tutYawSum > 0.8f },

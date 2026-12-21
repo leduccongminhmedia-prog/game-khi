@@ -208,6 +208,7 @@ namespace TDM.Core
             sb.Append(c.gun != null ? c.gun.ammo : 0).Append(','); Json.Num(sb, R2(c.escapeBar)); sb.Append(','); Json.Num(sb, MathF.Round(foe));
             sb.Append(',').Append(c.item).Append(','); Json.Num(sb, R2(c.pingCd)); sb.Append(','); Json.Num(sb, R2(c.hideT));
             sb.Append(','); Json.Num(sb, R2(c.skillCd)); // bản 15: hồi kỹ năng quái
+            sb.Append(',').Append(c.stones); // bản 44: số sỏi còn lại (Vượt nước)
             sb.Append(']');
         }
         // sự kiện: V3 -> {x,y,z,_v:1}; không gửi trường 'to'

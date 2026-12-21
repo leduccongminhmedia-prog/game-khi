@@ -180,6 +180,7 @@ namespace TDM.Client
                 P.netFoe = me.Count >= 8 ? Json.F(me[7]) : -1;
                 if (me.Count >= 11) { P.item = Json.I(me[8]); P.pingCd = Json.F(me[9]); P.hideT = Json.F(me[10]); }
                 if (me.Count >= 12) P.skillCd = Json.F(me[11]);
+                if (me.Count >= 13) P.stones = Json.I(me[12]);
             }
             var ev = Json.A(m.GetValueOrDefault("ev"));
             if (ev != null) foreach (var e in ev)

@@ -22,6 +22,9 @@ namespace TDM.Client
         class Fx { public GameObject go; public Material m; public float t, d, a; public bool puff, pooled; public Vector3 s0; }
         // bản 27: khói bụi dùng lại (không tạo vật thể và vật liệu mới mỗi lần, đỡ giật do dọn rác trên điện thoại)
         readonly Stack<Fx> puffPool = new Stack<Fx>();
+        // bản 44: sỏi khỉ ném (Vượt nước): chỉ để nhìn, máy chủ / mô phỏng quyết định chỗ rơi
+        class Pebble { public Transform t; public V3 p, v; public float life; }
+        readonly List<Pebble> pebbles = new List<Pebble>(); Material pebbleMat;
         readonly List<Gate> gates = new List<Gate>(); readonly List<Station> stations = new List<Station>(); readonly List<Pick> picks = new List<Pick>();
         readonly List<BinV> bins = new List<BinV>(); readonly List<GameObject> coins = new List<GameObject>();
         readonly List<Fx> fx = new List<Fx>();
@@ -356,6 +359,26 @@ namespace TDM.Client
             var s = Part("bulb", root.transform, sphere, Glow(0xffffff, 0.9f, true), Cv.P(p)); s.transform.localScale = Vector3.one * 0.35f;
             fx.Add(new Fx { go = s, m = s.GetComponent<MeshRenderer>().sharedMaterial, d = 0.25f, a = 0.9f, puff = true, s0 = s.transform.localScale });
         }
+        public void ThrowPebble(V3 p, V3 v)
+        {
+            if (pebbles.Count > 24) return;
+            if (!pebbleMat) pebbleMat = Mats.Lit(Cv.Hex(0x8c8478));
+            var go = Part("pebble", root.transform, sphere, pebbleMat, Cv.P(p)); go.transform.localScale = new Vector3(0.13f, 0.1f, 0.12f);
+            pebbles.Add(new Pebble { t = go.transform, p = p, v = v });
+        }
+        void TickPebbles(Game G, float dt)
+        {
+            float wy = G.Water;
+            for (int i = pebbles.Count - 1; i >= 0; i--)
+            {
+                var b = pebbles[i]; b.life += dt;
+                var np = b.p + b.v * dt; b.v.y -= Tuning.Gravity * dt;
+                var seg = np - b.p; float L = seg.Length; bool end = b.life > 5 || np.y <= wy;
+                if (!end && L > 1e-5f && G.world.RayHit(b.p, seg * (1 / L), L) < L) end = true;
+                if (end) { Object.Destroy(b.t.gameObject); pebbles.RemoveAt(i); continue; }
+                b.p = np; b.t.localPosition = Cv.P(np); b.t.Rotate(400 * dt, 260 * dt, 0, Space.Self);
+            }
+        }
         public void Dash(V3 p) => Puff(p, 0xd8cfb8, 0.45f, 0.5f, 0.45f, 0.45f, 0.35f);
         public void Tracer(V3 a, V3 b, bool hit)
         {
@@ -463,6 +486,7 @@ namespace TDM.Client
                 if (LevelView.Dyn.TryGetValue("Cell_CageL", out var cl) && cl) cl.localRotation = Quaternion.Euler(0, 98 * cageK, 0);
                 if (LevelView.Dyn.TryGetValue("Cell_CageR", out var cr) && cr) cr.localRotation = Quaternion.Euler(0, -98 * cageK, 0);
             }
+            if (pebbles.Count > 0) TickPebbles(G, dt);
             for (int i = fx.Count - 1; i >= 0; i--)
             {
                 var f = fx[i]; f.t += dt; float k = f.t / f.d;

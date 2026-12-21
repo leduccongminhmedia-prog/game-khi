@@ -45,6 +45,7 @@ namespace TDM.Core
             Regate();
             var R = world.src?.route; int nr = 0; if (R != null) for (int i = 4; i < R.Length; i += 5) nr = Math.Max(nr, (int)R[i - 1] + 1);
             int k = 0;
+            InitStones(); // bản 44: mỗi khỉ con 5 viên sỏi
             foreach (var c in chars) { c.vWetT = 0; c.vDoom = false; c.vFaced = false; c.vFaceT = 0; c.vRush = null; c.vScare = false; c.vRoute = nr > 0 ? k++ % nr : -1; c.vIdx = 0; c.stamina = 100; }
         }
 
@@ -52,6 +53,7 @@ namespace TDM.Core
         void StepVuot(float dt)
         {
             if (!Vuot) return;
+            StepStones(dt);
             foreach (var c in chars)
             {
                 if (c.monster || !IsPrey(c) || c.grabbedBy != null) continue;
@@ -75,7 +77,7 @@ namespace TDM.Core
                 Char best = null; float bd = 1e9f;
                 foreach (var m in chars) { if (!IsHunter(m) || m.vRush != null || m.holding != null) continue; float d = V3.Dist(m.pos, c.pos); if (d < bd) { bd = d; best = m; } }
                 if (best == null) continue;
-                best.vRush = c; best.stunT = 0; best.climbing = false;
+                best.vRush = c; best.stunT = 0; best.climbing = false; ClearLure(best);
                 Sfx("roar", best.pos); Push(new Ev("roar") { id = best.id });
             }
         }
@@ -87,7 +89,7 @@ namespace TDM.Core
             Char best = null; float bd = 1e9f;
             foreach (var m in chars) { if (!IsHunter(m) || m.vRush != null || m.holding != null || m.isPlayer) continue; float d = V3.Dist(m.pos, c.pos); if (d < bd) { bd = d; best = m; } }
             if (best == null) return;
-            best.vRush = c; best.vScare = true; best.stunT = 0; best.climbing = false;
+            best.vRush = c; best.vScare = true; best.stunT = 0; best.climbing = false; ClearLure(best);
             Sfx("roar", best.pos); Push(new Ev("roar") { id = best.id });
         }
         // cận mặt: quái quay mặt vào khỉ, khỉ đứng sững, gầm thẳng vào mặt rồi mới ra đòn
@@ -146,6 +148,7 @@ namespace TDM.Core
             if (I.jump) c.jumpBuf = MV.buffer;
             if (c.ground) c.coyote = MV.coyote;
             c.climbing = false; c.stamina = 100; c.tired = false;
+            if (I.fire && c.gun == null) ThrowStone(c, I.aim); // bản 44: chuột phải / nút Ném sỏi
             if (c.stunT > 0) { if (c.ground) { float f = MathF.Exp(-5 * dt); c.vel.x *= f; c.vel.z *= f; } return; }
             if (mag > 0.1f && !(c.isPlayer && I.face.HasValue && I.fp)) c.yaw += AngD(c.yaw, MathF.Atan2(mx, mz)) * MathF.Min(1, 12 * dt);
             if (c.isPlayer && I.fp && I.face.HasValue) c.yaw += AngD(c.yaw, I.face.Value) * MathF.Min(1, 16 * dt);
@@ -214,7 +217,8 @@ namespace TDM.Core
         // ---------------- bot khỉ: đi theo tuyến đá, tới mép thì nhảy
         void AiVuotMonkey(Char c, float dt)
         {
-            var I = c.inp; I.x = I.z = 0; I.sprint = true; I.jump = false;
+            var I = c.inp; I.x = I.z = 0; I.sprint = true; I.jump = false; I.fire = false;
+            BotThrow(c);
             var R = world.src?.route; if (R == null || R.Length < 10 || c.vRoute < 0 || c.grabbedBy != null) return;
             int n = R.Length / 5;
             // điểm hiện tại: điểm gần nhất của tuyến mình ở phía trước (chỉ tiến)
@@ -277,7 +281,8 @@ namespace TDM.Core
                 if (cd < d && cd > 1e-3f) { I.x = cx / cd; I.z = cz / cd; }
             }
         }
-        // ---------------- bot quái: đi theo khỉ gần nhất (dưới nước hay trên đá đều được), sát thì tóm
+        // ---------------- bot quái (bản 44): không nhìn thấy khỉ, chỉ lần theo tiếng nước.
+        // Nghe sỏi rơi thì lao tới rình; khỉ đang lội gần thì đuổi; còn lại đi lòng vòng khúc hồ của mình.
         void AiVuotHunter(Char c, float dt)
         {
             var I = c.inp; I.x = I.z = 0; I.sprint = true; I.grab = false; I.slash = false;
@@ -288,15 +293,26 @@ namespace TDM.Core
                 c.ai.atkT -= dt; if (c.ai.atkT <= 0) { c.ai.atkT = 0.4f; I.slash = true; } return;
             }
             c.ai.atkT = Rng.F(0.4f, 0.9f);
-            Char best = null; float bd = 1e9f;
-            // bản 43: mỗi quái canh khỉ gần mình nhất, nhưng không rời xa khúc hồ của mình quá 60 m (hai quái không dồn một chỗ)
             float home = c.id == 0 ? world.markers.monster.Count > 0 ? world.markers.monster[0].z : c.pos.z : VuotSpawn2(c.pos).z;
-            foreach (var m in chars) { if (!IsPrey(m) || m.grabbedBy != null) continue; float d = Hyp2(m.pos.x - c.pos.x, m.pos.z - c.pos.z) + (MathF.Abs(m.pos.z - home) > 60 ? 80 : 0); if (d < bd) { bd = d; best = m; } }
-            if (best == null) return;
-            float dx = best.pos.x - c.pos.x, dz = best.pos.z - c.pos.z, l = Hyp2(dx, dz); if (l < 1e-4f) return;
-            I.x = dx / l; I.z = dz / l;
-            if (l < c.r + best.r + 2.2f && !InWater(best)) { I.x = I.z = 0; return; } // khỉ trên đá: đứng chờ dưới nước, không tóm
-            if (l < c.r + best.r + 0.9f && MathF.Abs(best.pos.y - c.pos.y) < 1.6f && c.grabCd <= 0 && InWater(best)) I.grab = true;
+            // khỉ đang ở dưới nước gần đó: nghe tiếng lội, đuổi theo
+            Char best = null; float bd = VuotHearCub;
+            foreach (var m in chars) { if (!IsPrey(m) || m.grabbedBy != null || !InWater(m)) continue; float d = Hyp2(m.pos.x - c.pos.x, m.pos.z - c.pos.z); if (d < bd) { bd = d; best = m; } }
+            if (best != null)
+            {
+                ClearLure(c);
+                float dx = best.pos.x - c.pos.x, dz = best.pos.z - c.pos.z, l = Hyp2(dx, dz); if (l < 1e-4f) return;
+                I.x = dx / l; I.z = dz / l;
+                if (l < c.r + best.r + 0.9f && MathF.Abs(best.pos.y - c.pos.y) < 1.6f && c.grabCd <= 0) I.grab = true;
+                return;
+            }
+            // vừa lao tới chỗ sỏi rơi: đứng rình, đảo mắt quanh
+            if (c.vLure != null)
+            {
+                c.vLureT -= dt; c.yaw += dt * 1.4f * MathF.Sin(c.vLureT * 2.3f);
+                if (c.vLureT <= 0) ClearLure(c);
+                return;
+            }
+            Wander(c, dt, home, I);
         }
     }
 }

@@ -438,6 +438,7 @@ namespace TDM.Client
                 // bản 26: thùng, tường mỏng, nắp cống, khoá, khói, nước
                 // bản 27: tim đập (hai nhịp trầm)
                 case "heart": return Render(0.45f, o => { Tone(o, 0, 0.11f, W.Sine, 0.5f * v, 62, 40); Nz(o, 0, 0.05f, 0.1f * v, 140, 1, FT.Low); Tone(o, 0.17f, 0.13f, W.Sine, 0.38f * v, 55, 36); });
+                case "clack": return Render(0.18f, o => { Tone(o, 0, 0.05f, W.Square, 0.09f * v, 1900, 1200); Tone(o, 0.045f, 0.04f, W.Square, 0.05f * v, 1500, 1000); Nz(o, 0, 0.08f, 0.08f * v, 3000, 1, FT.Band, 2500); });
                 case "throw": return Render(0.35f, o => { Nz(o, 0, 0.25f, 0.18f * v, 900, 1, FT.Band, 1400); Tone(o, 0, 0.2f, W.Sine, 0.08f * v, 260, 140); });
                 case "crash": return Render(0.9f, o => { for (int i = 0; i < 5; i++) Crack(o, i * 0.05f + Random.value * 0.03f, 0.3f * Mathf.Max(v, 0.3f)); Nz(o, 0, 0.5f, 0.3f * v, 800, 0.8f, FT.Low); Tone(o, 0, 0.3f, W.Sine, 0.35f * v, 80, 40); });
                 case "wallbreak": return Render(1.3f, o => { for (int i = 0; i < 8; i++) Crack(o, i * 0.06f + Random.value * 0.05f, 0.32f * Mathf.Max(v, 0.3f)); Nz(o, 0, 1.1f, 0.3f * v, 500, 0.7f, FT.Low); Tone(o, 0, 0.6f, W.Sine, 0.45f * v, 55, 28); });

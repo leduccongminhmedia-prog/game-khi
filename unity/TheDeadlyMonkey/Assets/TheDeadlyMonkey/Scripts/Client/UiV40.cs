@@ -162,7 +162,7 @@ namespace TDM.Client
                 : mode == "vuot" ? L("Quái do máy điều khiển, rình dưới hồ.", "The monsters are bots lurking in the lake.")
                 : L("Bắt hết khỉ trước khi hết giờ.", "Catch every cub before time runs out.");
             return mode == "thoat" ? L("Sửa đủ trạm điện để hai cổng có điện và mở ra, rồi chạy ra ngoài. Quái bị nhốt trong lồng 18 giây đầu.", "Repair enough power stations to power both gates open, then run out. The monster is caged for the first 18 seconds.")
-                : mode == "vuot" ? L("Nhảy qua đá tới đích. Đứng trên đá là an toàn, rơi xuống nước là hai quái dưới hồ lao tới vồ.", "Jump across the stones to the finish. On the stones you are safe; fall in and the two lake monsters rush in.")
+                : mode == "vuot" ? L("Nhảy qua đá tới đích. Hai quái dưới hồ chỉ nghe tiếng nước: rơi xuống là bị vồ, ném sỏi xuống nước để dụ chúng đi.", "Jump across the stones to the finish. The lake monsters only hear the water: fall in and they strike, throw stones in to lure them away.")
                 : L("Không có lối thoát. Trốn Quái Khỉ, còn sống khi hết giờ là thắng.", "There is no way out. Hide from the monster; be alive when time runs out and you win.");
         }
         void BuildRoomModes(Transform mid)

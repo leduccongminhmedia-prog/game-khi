@@ -1,0 +1,135 @@
+// Bản 44: Vượt nước, sỏi dụ quái.
+// Quái dưới hồ không nhìn thấy khỉ: nó chỉ định hướng bằng tiếng nước (khỉ chạm nước, sỏi rơi xuống nước).
+// Mỗi khỉ con có VuotStones viên sỏi, chuột phải (điện thoại: nút Ném sỏi) ném theo hướng nhìn.
+// Sỏi rơi xuống nước: quái rảnh gần nhất trong tầm nghe lao tới chỗ đó, đứng rình một lúc rồi mới đi tiếp.
+// Sỏi trúng đá / bờ: chỉ kêu "cạch", không dụ được quái.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using static TDM.Core.MathX;
+
+namespace TDM.Core
+{
+    public class Stone { public V3 p, v; public int by; public float t; }
+
+    public partial class Game
+    {
+        public const int VuotStones = 5;
+        public const float VuotThrowCd = 0.8f, VuotThrowSpeed = 15f, VuotThrowUp = 3.2f, VuotHear = 60f, VuotLureWait = 2.6f, VuotHearCub = 14f;
+        public readonly List<Stone> stonesFly = new List<Stone>();
+
+        void InitStones()
+        {
+            stonesFly.Clear();
+            foreach (var c in chars) { c.stones = c.monster ? 0 : VuotStones; c.throwCd = 0; c.vLure = null; c.vLureGo = false; c.vLureT = 0; c.vWandT = 0; }
+        }
+
+        // khỉ ném sỏi theo hướng nhắm (người chơi: hướng camera; bot: hướng tự chọn)
+        void ThrowStone(Char c, V3? aim)
+        {
+            if (c.stones <= 0 || c.throwCd > 0 || c.grabbedBy != null || !IsPrey(c)) return;
+            V3 d;
+            if (aim.HasValue) d = aim.Value;
+            else d = new V3(MathF.Sin(c.yaw), 0.3f, MathF.Cos(c.yaw));
+            float l = d.Length; if (l < 1e-3f) return; d = d * (1 / l);
+            var p = new V3(c.pos.x, c.pos.y + c.r + c.h + 0.1f, c.pos.z) + new V3(d.x, 0, d.z) * 0.35f;
+            var v = d * VuotThrowSpeed + new V3(0, VuotThrowUp, 0);
+            c.stones--; c.throwCd = VuotThrowCd;
+            stonesFly.Add(new Stone { p = p, v = v, by = c.id });
+            Sfx("throw", c.pos); Push(new Ev("stone") { id = c.id, p = p, dir = v });
+        }
+
+        public void TestThrow(Char c, V3 dir) { c.throwCd = 0; ThrowStone(c, dir); } // chỉ dùng cho bộ chụp ảnh thử
+        void StepStones(float dt)
+        {
+            if (!Vuot) return;
+            foreach (var c in chars) if (c.throwCd > 0) c.throwCd = MathF.Max(0, c.throwCd - dt);
+            float wy = Water;
+            for (int i = stonesFly.Count - 1; i >= 0; i--)
+            {
+                var s = stonesFly[i]; s.t += dt;
+                var np = s.p + s.v * dt; s.v.y -= Tuning.Gravity * dt;
+                var seg = np - s.p; float L = seg.Length;
+                if (L > 1e-5f)
+                {
+                    float h = world.RayHit(s.p, seg * (1 / L), L);
+                    if (h < L)
+                    {
+                        var hp = s.p + seg * (h / L);
+                        if (hp.y > wy + 0.02f) { Sfx("clack", hp); stonesFly.RemoveAt(i); continue; } // trúng đá / bờ: không dụ được
+                        np = hp;
+                    }
+                }
+                if (np.y <= wy)
+                {
+                    // điểm sỏi chạm mặt nước
+                    float k = MathF.Abs(np.y - s.p.y) > 1e-4f ? Cl01((s.p.y - wy) / (s.p.y - np.y)) : 1;
+                    var at = s.p + (np - s.p) * k; at.y = wy;
+                    Sfx("splash", at); Push(new Ev("splash") { p = at });
+                    Lure(at);
+                    stonesFly.RemoveAt(i); continue;
+                }
+                s.p = np;
+                if (s.t > 5 || s.p.y < wy - 30) stonesFly.RemoveAt(i);
+            }
+        }
+        static float Cl01(float x) => x < 0 ? 0 : x > 1 ? 1 : x;
+
+        // tiếng sỏi rơi nước: quái máy rảnh gần nhất (trong tầm nghe) lao tới chỗ đó
+        void Lure(V3 at)
+        {
+            if (releaseT > 0) return;
+            Char best = null; float bd = VuotHear;
+            foreach (var m in chars)
+            {
+                if (!IsHunter(m) || !m.bot || m.vRush != null || m.holding != null) continue;
+                float d = Hyp2(m.pos.x - at.x, m.pos.z - at.z); if (d < bd) { bd = d; best = m; }
+            }
+            if (best == null) return;
+            // đáy hồ ngay dưới chỗ sỏi rơi
+            float probe = world.RayHit(new V3(at.x, at.y + 0.3f, at.z), V3.Down, 30f);
+            float fy = probe < 30f ? at.y + 0.3f - probe : best.pos.y;
+            best.vLure = new V3(at.x, fy, at.z); best.vLureGo = true; best.vLureT = VuotLureWait; best.stunT = 0; best.climbing = false;
+            Sfx("growl", best.pos); Push(new Ev("roar") { id = best.id });
+        }
+        // quái đang lao tới chỗ sỏi: bay thẳng (như cú lao khi khỉ chạm nước), tới nơi thì đứng rình
+        bool LureStep(Char m, float dt)
+        {
+            if (m.vLure == null || m.vRush != null) { m.vLureGo = false; return false; }
+            var d = m.vLure.Value - m.pos; float L = d.Length;
+            if (L < 0.5f) { m.vLureGo = false; m.vel = V3.Zero; return true; }
+            m.yaw = MathF.Atan2(d.x, d.z); m.vel = V3.Zero; m.climbing = false;
+            float step = MathF.Min(L, VuotScare * dt); m.pos += d * (step / L); m.lungeT = 0.2f;
+            return true;
+        }
+        // quái bị tiếng khỉ chạm nước gọi đi: bỏ chỗ sỏi đang rình
+        static void ClearLure(Char m) { m.vLure = null; m.vLureGo = false; m.vLureT = 0; }
+
+        // bot khỉ: khi quái ở gần thì ném sỏi ra xa (về phía sau / sang bên) để kéo quái đi
+        void BotThrow(Char c)
+        {
+            if (c.stones <= 0 || c.throwCd > 0 || !c.ground || InWater(c) || releaseT > 0) return;
+            Char near = null; float nd = 20f;
+            foreach (var m in chars) { if (!IsHunter(m)) continue; float d = Hyp2(m.pos.x - c.pos.x, m.pos.z - c.pos.z); if (d < nd) { nd = d; near = m; } }
+            if (near == null || Rng.F() > 0.02f) return;
+            // ném về phía sau tuyến (đích ở phía -z) và lệch sang bên, xa khỏi chỗ mình sắp nhảy
+            float sx = near.pos.x > c.pos.x ? -1 : 1;
+            var a = new V3(sx * Rng.F(0.3f, 0.8f), 0.35f, 1f); float l = a.Length; a = a * (1 / l);
+            c.inp.fire = true; c.inp.aim = a;
+        }
+
+        // quái máy đi lòng vòng quanh khúc hồ của mình khi không nghe thấy gì
+        void Wander(Char c, float dt, float homeZ, Inp I)
+        {
+            c.vWandT -= dt;
+            float hx = world.markers.monster.Count > 0 ? world.markers.monster[0].x : c.pos.x;
+            if (c.vWandT <= 0 || Hyp2(c.vWand.x - c.pos.x, c.vWand.z - c.pos.z) < 1.2f)
+            {
+                c.vWandT = Rng.F(5f, 9f);
+                c.vWand = new V3(hx + Rng.F(-9f, 9f), c.pos.y, homeZ + Rng.F(-22f, 22f));
+            }
+            float dx = c.vWand.x - c.pos.x, dz = c.vWand.z - c.pos.z, l = Hyp2(dx, dz); if (l < 1e-3f) return;
+            I.x = dx / l * 0.7f; I.z = dz / l * 0.7f; I.sprint = false;
+        }
+    }
+}

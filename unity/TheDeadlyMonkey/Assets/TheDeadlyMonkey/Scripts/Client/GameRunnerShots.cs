@@ -140,6 +140,16 @@ namespace TDM.Client
                 var p = G?.player;
                 if (p != null && p.alive && !online)
                 {
+                    // bản 44: ném sỏi xuống nước: chụp lúc sỏi đang bay và lúc quái lao tới chỗ sỏi rơi
+                    {
+                        G.releaseT = 0; cam.yaw = Mathf.PI; cam.pitch = -0.15f; yield return new WaitForSecondsRealtime(0.3f);
+                        G.TestThrow(p, new V3(0.15f, 0.25f, -1f).Normalized); int n0 = p.stones;
+                        yield return new WaitForSecondsRealtime(0.25f); yield return Grab(tag + "c2_nem_soi");
+                        float w2 = Time.realtimeSinceStartup; Char lm = null;
+                        while (lm == null && Time.realtimeSinceStartup - w2 < 3) { foreach (var c in G.chars) if (c.monster && c.vLure != null) lm = c; yield return null; }
+                        yield return new WaitForSecondsRealtime(0.6f); yield return Grab(tag + "c3_quai_toi_cho_soi");
+                        System.IO.File.AppendAllText(Path.Combine(shotDir, "doc.txt"), $"nem soi: con {n0} vien, quai bi du {(lm != null ? lm.name : "khong")}\n");
+                    }
                     // thả quái, đặt mình xuống nước và giữ yên (stunT) để thấy cảnh báo đếm giờ rồi cú lao của quái
                     G.releaseT = 0; p.pos = new V3(6.5f, -0.5f, -3.5f); p.vel = V3.Zero; p.vWetT = 0; p.vDoom = false; p.stunT = 2.5f; cam.yaw = Mathf.PI; cam.pitch = -0.2f;
                     yield return new WaitForSecondsRealtime(0.3f); yield return Grab(tag + "d_duoi_nuoc"); // Shot chờ 0,6 giây: quá 0,75 giây mất rồi

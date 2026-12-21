@@ -106,9 +106,9 @@ namespace TDM.Client
                                    SD("room:up", "02", L("Chạy và leo", "Run and climb"), L("Cắt đuôi Quái Khỉ", "Shake off the monster")),
                                    SD("room:clock", "03", L("Sống tới cuối", "Survive"), L("Hết giờ là thắng", "Last until time is up")) };
                 case "vuot":
-                    hint = L("Hai quái rình dưới hồ. Đứng trên đá là an toàn.", "Two monsters lurk in the lake. On the stones you are safe.");
+                    hint = L("Hai quái dưới hồ không nhìn thấy, chỉ nghe tiếng nước. Ném sỏi xuống nước để kéo chúng đi chỗ khác.", "The two lake monsters cannot see, they only hear the water. Throw stones into the water to pull them away.");
                     return new[] { SD("room:up", "01", L("Nhảy qua đá", "Hop the stones"), jumpK),
-                                   SD("off:water", "02", L("Đừng chạm nước", "Stay out of the water"), L("Rơi xuống là bị vồ", "Fall in and they strike")),
+                                   SD("off:water", "02", L("Ném sỏi dụ quái", "Throw stones to lure"), touch ? L("Nút Ném sỏi, có 5 viên", "Throw stone button, 5 stones") : L("Chuột phải, có 5 viên", "Right-click, 5 stones")),
                                    SD("r42:gate", "03", L("Về đích", "Reach the finish"), L("Bờ cuối hồ", "The far shore")) };
                 default:
                     hint = L("Càng ít khỉ còn lại, càng ít trạm cần sửa. Sửa dở vẫn được giữ.", "The fewer cubs left, the fewer stations to fix. Progress is kept.");
@@ -297,11 +297,27 @@ namespace TDM.Client
             w42Fill = Img(w42Bar.transform, VRed, RoundS, "fill"); var fr = w42Fill.rectTransform; fr.anchorMin = Vector2.zero; fr.anchorMax = Vector2.one; fr.pivot = new Vector2(0, 0.5f); fr.offsetMin = fr.offsetMax = Vector2.zero;
             w42T.raycastTarget = w42Bar.raycastTarget = w42Fill.raycastTarget = false;
             SetA(w42T, 0); w42Bar.gameObject.SetActive(false);
+            // bản 44: số sỏi còn lại + cách ném (Vượt nước)
+            st44T = VTxt(hc, FHead, touch ? 30 : 28, VGold, TextAnchor.MiddleCenter); st44T.name = "stones44";
+            At(st44T.rectTransform, 0.5f, 0f, 900, 44, 0, touch ? 40 : 150); Outline(st44T, 2); st44T.raycastTarget = false;
+            st44Touch = touch; st44T.gameObject.SetActive(false);
         }
+        Text st44T; bool st44Touch; int st44N = -1;
         void TickWater42(Game G, Char p, float dt, bool alive)
         {
             // bản 42: máy tính đang khoá chuột khi chơi nên không bấm được vào bảng: phím Tab mở / thu gọn bảng Người chơi
             if (!Platform.Touch && l42 && Input.GetKeyDown(KeyCode.Tab) && tutTabFrame != Time.frameCount && !(EventSystem.current && EventSystem.current.currentSelectedGameObject && EventSystem.current.currentSelectedGameObject.GetComponent<InputField>())) ListOpen(!listOpen);
+            if (st44T)
+            {
+                bool on = G.Vuot && alive && p != null && !p.monster && !p.escaped;
+                if (st44T.gameObject.activeSelf != on) st44T.gameObject.SetActive(on);
+                if (on && p.stones != st44N)
+                {
+                    st44N = p.stones;
+                    st44T.text = st44N > 0 ? (st44Touch ? L("Sỏi: " + st44N + " · bấm Ném sỏi để dụ quái", "Stones: " + st44N + " · tap Throw stone to lure") : L("Sỏi: " + st44N + " · chuột phải ném xuống nước để dụ quái", "Stones: " + st44N + " · right-click into the water to lure"))
+                                           : L("Hết sỏi", "No stones left");
+                }
+            }
             // bản 43: bỏ hẳn thông báo đếm giây khi chạm nước (bạn thấy không cần): chỉ giữ ẩn
             if (!w42T) return;
             if (w42Bar.gameObject.activeSelf) { SetA(w42T, 0); w42Bar.gameObject.SetActive(false); }

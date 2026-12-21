@@ -12,7 +12,7 @@ namespace TDM.Core
         {
             new ModeDef { id = "song", name = "Sống sót", nameEn = "Survival", time = 300, door = 100, desc = "Trốn Quái Khỉ đến hết giờ. Khỉ con nào còn sống khi hết giờ là thắng.", descEn = "Hide from the monster until time runs out. Every cub still alive at the end wins." },
             new ModeDef { id = "thoat", name = "Trốn thoát", nameEn = "Escape", time = 330, desc = "Sửa đủ trạm điện để cổng có điện và mở ra, rồi chạy ra ngoài. Quái bị nhốt trong lồng 18 giây đầu.", descEn = "Repair enough power stations to power the gates open, then run out. The monster is caged for the first 18 seconds." },
-            new ModeDef { id = "vuot", name = "Vượt nước", nameEn = "Undertow", time = 240, desc = "Nhảy qua đá về đích. Đứng trên đá là an toàn; rơi xuống nước là hai con quái dưới hồ lao tới vồ.", descEn = "Hop the stones to the finish. On the stones you are safe; fall into the water and the two lake monsters rush in for the kill." },
+            new ModeDef { id = "vuot", name = "Vượt nước", nameEn = "Undertow", time = 240, desc = "Nhảy qua đá về đích. Hai quái dưới hồ chỉ nghe tiếng nước: rơi xuống là bị vồ, ném sỏi xuống nước để dụ chúng đi chỗ khác.", descEn = "Hop the stones to the finish. The two lake monsters only hear the water: fall in and they strike, throw stones into the water to lure them away." },
         };
         public static ModeDef Mode(string id) { foreach (var m in Modes) if (m.id == id) return m; return Modes[0]; }
 

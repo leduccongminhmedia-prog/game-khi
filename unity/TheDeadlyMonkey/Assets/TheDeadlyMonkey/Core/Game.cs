@@ -263,6 +263,7 @@ namespace TDM.Core
                 Tick(ref c.dashT, dt); Tick(ref c.dashCd, dt); Tick(ref c.flipT, dt); Tick(ref c.tauntCd, dt); Tick(ref c.climbBoostT, dt); Tick(ref c.glideT, dt); Tick(ref c.ripCd, dt); Tick(ref c.rescueT, dt); Tick(ref c.grabT, dt);
                 if (c.grabbedBy != null || c.thrown || c.hideIn >= 0 || c.piggyBy != null) continue;
                 if (c.vRush != null && RushStep(c, dt)) continue; // bản 42: quái đang lao tới khỉ rơi nước
+                if (c.vLureGo && LureStep(c, dt)) continue; // bản 44: quái lao tới chỗ sỏi rơi xuống nước
                 if (c.isPlayer) Buffer(c, dt);
                 if (Vuot) { if (!c.monster) CtlVuot(c, dt); else CtlVuotHunter(c, dt); }
                 else if (!c.monster) CtlMonkey(c, dt); else CtlHunter(c, dt);
@@ -277,7 +278,7 @@ namespace TDM.Core
             // vật lý: di chuyển, tách nhau, rồi va chạm tường
             foreach (var c in chars)
             {
-                if (!c.alive || c.escaped || c.grabbedBy != null || c.thrown || c.hideIn >= 0 || c.piggyBy != null || c.vRush != null) continue;
+                if (!c.alive || c.escaped || c.grabbedBy != null || c.thrown || c.hideIn >= 0 || c.piggyBy != null || c.vRush != null || c.vLureGo) continue;
                 if (!c.climbing && c.swing < 0) c.vel.y -= Tuning.Gravity * dt * (c.glideT > 0 ? 0.35f : 1);
                 if (c.vel.y < -20) c.vel.y = -20;
                 int sub = Math.Min(4, (int)MathF.Ceiling(c.vel.Length * dt / (c.r * 0.7f)));
@@ -287,7 +288,7 @@ namespace TDM.Core
             Separate();
             foreach (var c in chars)
             {
-                if (!c.alive || c.escaped || c.grabbedBy != null || c.thrown || c.hideIn >= 0 || c.piggyBy != null || c.vRush != null) continue;
+                if (!c.alive || c.escaped || c.grabbedBy != null || c.thrown || c.hideIn >= 0 || c.piggyBy != null || c.vRush != null || c.vLureGo) continue;
                 bool wasG = c.ground; float vy = c.vel.y;
                 world.Collide(c);
                 if (!wasG && c.ground && vy < -3) { c.landT = 0.22f; c.landV = MathF.Min(1, -vy / 14); if (c.monster && vy < -7) Sfx("thud", c.pos); else if (vy < -6) Sfx("land", c.pos); }

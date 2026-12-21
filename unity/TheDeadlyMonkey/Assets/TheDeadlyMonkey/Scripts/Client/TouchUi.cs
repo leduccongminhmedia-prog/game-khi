@@ -138,7 +138,7 @@ namespace TDM.Client
         static readonly Dictionary<string, string[]> TLAB = new Dictionary<string, string[]>
         {
             ["attack"] = new[] { "Tấn công", "Attack" }, ["punch"] = new[] { "Đấm", "Punch" }, ["jump"] = new[] { "Nhảy", "Jump" }, ["grab"] = new[] { "Tóm", "Grab" },
-            ["pickbody"] = new[] { "Nhặt xác", "Pick body" }, ["hand1"] = new[] { "Cầm 1 tay", "1 hand" }, ["hand2"] = new[] { "Cầm 2 tay", "2 hands" }, ["pickarm"] = new[] { "Nhặt tay", "Pick arm" }, ["throw"] = new[] { "Ném", "Throw" }, ["putdown"] = new[] { "Đặt xuống", "Put down" }, ["fire"] = new[] { "Bắn", "Shoot" }, ["lunge"] = new[] { "Lao", "Lunge" },
+            ["pickbody"] = new[] { "Nhặt xác", "Pick body" }, ["hand1"] = new[] { "Cầm 1 tay", "1 hand" }, ["hand2"] = new[] { "Cầm 2 tay", "2 hands" }, ["pickarm"] = new[] { "Nhặt tay", "Pick arm" }, ["throw"] = new[] { "Ném", "Throw" }, ["stone"] = new[] { "Ném sỏi", "Throw stone" }, ["putdown"] = new[] { "Đặt xuống", "Put down" }, ["fire"] = new[] { "Bắn", "Shoot" }, ["lunge"] = new[] { "Lao", "Lunge" },
             ["dash"] = new[] { "Lướt", "Dash" }, ["roar"] = new[] { "Gầm", "Roar" }, ["release"] = new[] { "Thả", "Release" },
             ["drop"] = new[] { "Bỏ ná", "Drop" }, ["spec"] = new[] { "Đổi người", "Switch" }, ["use"] = new[] { "Nhặt · Sửa", "Use" },
             ["wave"] = new[] { "Vẫy tay", "Wave" }, ["view"] = new[] { "Góc nhìn", "View" }, ["pause"] = new[] { "", "" }, ["chat"] = new[] { "Chat", "Chat" }, ["voice"] = new[] { "Nói", "Talk" },
@@ -317,9 +317,9 @@ namespace TDM.Client
             Show(tJump, free);
             // nút phụ: quái tóm khỉ hoặc nhặt xác; khỉ có ná thì bắn
             Body near = mon && free && !hold && carry == null ? G.BodyInReach(p) : null;
-            bool prim = free && ((mon && !hold) || (mon && hold && p.killK == 0 && G.mode != "nhiem") || (!mon && p.gun != null)); // đang cầm xác mà có khỉ gần: Tóm bỏ xác, tóm khỉ; bản 28: đang cầm khỉ thì nút này đổi 1 tay / 2 tay
+            bool prim = free && ((mon && !hold) || (mon && hold && p.killK == 0 && G.mode != "nhiem") || (!mon && p.gun != null) || (!mon && G.Vuot && p.stones > 0)); // bản 44: Vượt nước: nút Ném sỏi; đang cầm xác mà có khỉ gần: Tóm bỏ xác, tóm khỉ; bản 28: đang cầm khỉ thì nút này đổi 1 tay / 2 tay
             Show(tPrim, prim);
-            if (prim) { if (!mon) TSet(tPrim, "fire"); else if (hold) TSet(tPrim, p.hand2 ? "hand1" : "hand2"); else if (carry != null && !G.CubInReach(p)) TSet(tPrim, "grab", "throw"); else if (near != null && !G.CubInReach(p)) TSet(tPrim, "grab", near.kind == 0 ? "pickbody" : "pickarm"); else TSet(tPrim, "grab"); }
+            if (prim) { if (!mon && p.gun == null) TSet(tPrim, "grab", "stone"); else if (!mon) TSet(tPrim, "fire"); else if (hold) TSet(tPrim, p.hand2 ? "hand1" : "hand2"); else if (carry != null && !G.CubInReach(p)) TSet(tPrim, "grab", "throw"); else if (near != null && !G.CubInReach(p)) TSet(tPrim, "grab", near.kind == 0 ? "pickbody" : "pickarm"); else TSet(tPrim, "grab"); }
             // thả: quái buông khỉ / đặt xác xuống; khỉ bỏ ná
             bool rel = free && ((hold && p.killK == 0) || carry != null || (!mon && p.gun != null));
             Show(tRelease, rel);
