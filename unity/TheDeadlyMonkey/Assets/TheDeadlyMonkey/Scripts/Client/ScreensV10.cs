@@ -701,7 +701,7 @@ namespace TDM.Client
                 var xi = Img(pr, Color.white, xg, "done", true); xi.preserveAspect = true; At(xi.rectTransform, 0.5f, 0, 290, 104, 0, 64, 0.5f, 0.5f);
                 var xbb = xi.gameObject.AddComponent<Button>(); xbb.targetGraphic = xi; xbb.onClick.AddListener(() => { OnClickSfx?.Invoke(); TopupBack(); }); xi.gameObject.AddComponent<PressPop>();
             }
-            else { var db = ImgBtn(pr, "Xong", "Xong", TopupBack, 240, 84); var dle = db.gameObject.GetComponent<LayoutElement>() ?? db.gameObject.AddComponent<LayoutElement>(); dle.ignoreLayout = true; At((RectTransform)db.transform, 0.5f, 0, 240, 84, 0, 64, 0.5f, 0.5f); }
+            else { var db = ImgBtn(pr, "Xong", "Xong", TopupBack, 240, 84); if (!db.gameObject.TryGetComponent(out LayoutElement dle)) dle = db.gameObject.AddComponent<LayoutElement>(); dle.ignoreLayout = true; At((RectTransform)db.transform, 0.5f, 0, 240, 84, 0, 64, 0.5f, 0.5f); }
         }
         void TopupBack() => Show(from == "shop" ? "shop" : from == "onl" ? "onl" : "menu");
         // một thẻ gói: khung (xám / cam / vàng), tên, hình chuối, số chuối, quà tặng thêm, giá (bấm chỉ báo "Sắp có")

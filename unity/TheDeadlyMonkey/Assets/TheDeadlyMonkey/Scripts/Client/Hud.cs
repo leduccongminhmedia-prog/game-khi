@@ -193,8 +193,8 @@ namespace TDM.Client
             TickTut(G, cam, dt);
             TickHud11(G, cam, p, dt, alive, meMon, tc); TickHud14(G, p, dt, alive); TickWater42(G, p, dt, alive);
             if (alive) Show(hSpec, false);
-            // bản 44d: lúc cận mặt quái (Vượt nước) ẩn hết giao diện để thấy trọn mặt quái
-            if (hud) { if (!hudCg) hudCg = hud.GetComponent<CanvasGroup>() ?? hud.gameObject.AddComponent<CanvasGroup>(); float ha = cam.faceT > 0 ? 0 : 1; if (hudCg.alpha != ha) hudCg.alpha = ha; }
+            // bản 44d: lúc cận mặt quái (Vượt nước) ẩn hết giao diện để thấy trọn mặt quái (Unity: GetComponent trả null giả nên dùng TryGetComponent, không dùng ??)
+            if (hud) { if (!hudCg && !hud.TryGetComponent(out hudCg)) hudCg = hud.gameObject.AddComponent<CanvasGroup>(); float ha = cam.faceT > 0 ? 0 : 1; if (hudCg.alpha != ha) hudCg.alpha = ha; }
         }
         float hudTxtT, vibT;
         // phần chữ của HUD (gọi 10 lần mỗi giây)
