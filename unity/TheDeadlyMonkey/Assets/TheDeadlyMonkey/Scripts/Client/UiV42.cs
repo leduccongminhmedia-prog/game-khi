@@ -4,6 +4,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using TDM.Core;
 using static TDM.Client.UiKit;
 using Char = TDM.Core.Char;
@@ -230,6 +231,7 @@ namespace TDM.Client
             lChipQ = VTxt(lChip, FInter, 20, VCream); VAt(lChipQ.rectTransform, 172, 17, 70, 32);
             var cv = VImg(lChip, V("ic_chev"), VCream); VAt(cv.rectTransform, 241, 27, 20, 13);
             var cb = chip.gameObject.AddComponent<Button>(); cb.transition = Selectable.Transition.None; cb.onClick.AddListener(() => ListOpen(true));
+            if (!touch) { var kb = Img(chip.transform, new Color(0, 0, 0, 0.55f), RoundS, "tabKey"); kb.raycastTarget = false; At(kb.rectTransform, 0, 0.5f, 52, 30, -10, 0, 1, 0.5f); var kt = VTxt(kb.transform, FInter, 15, VSoft, TextAnchor.MiddleCenter); Fill(kt.rectTransform); kt.text = "Tab"; } // máy tính: gợi ý phím mở bảng
             // bảng mở rộng
             lPanelBg = Img(l42, Color.white, V("list_panel"), "panel", true); lPanel = lPanelBg.rectTransform; At(lPanel, ax, 1, 352, 558, 0, 0, ax, 1);
             if (lPanelBg.sprite) { lPanelBg.type = Image.Type.Sliced; lPanelBg.pixelsPerUnitMultiplier = 2; } else { lPanelBg.sprite = RoundS; lPanelBg.type = Image.Type.Sliced; lPanelBg.color = new Color(0.1f, 0.09f, 0.07f, 0.92f); }
@@ -306,6 +308,8 @@ namespace TDM.Client
         }
         void TickWater42(Game G, Char p, float dt, bool alive)
         {
+            // bản 42: máy tính đang khoá chuột khi chơi nên không bấm được vào bảng: phím Tab mở / thu gọn bảng Người chơi
+            if (!Platform.Touch && l42 && Input.GetKeyDown(KeyCode.Tab) && tutTabFrame != Time.frameCount && !(EventSystem.current && EventSystem.current.currentSelectedGameObject && EventSystem.current.currentSelectedGameObject.GetComponent<InputField>())) ListOpen(!listOpen);
             if (!w42T) return;
             bool on = false; float lim = Game.VuotGrace;
             if (G.mode == "vuot" && alive && p != null && !p.monster && !p.escaped && p.grabbedBy == null)

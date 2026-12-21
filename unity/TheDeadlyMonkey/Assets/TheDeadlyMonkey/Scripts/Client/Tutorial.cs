@@ -13,7 +13,7 @@ namespace TDM.Client
     {
         class TutStep { public string vi, en, viT, enT; public System.Func<Char, bool> done; public float max = 8; }
         Image tutBox, tutBar; Text tutTxt, tutN, tutSkip; Button tutSkipBtn;
-        TutStep[] tutSteps; int tutI = -1; float tutT, tutYaw0, tutYawSum, tutSprint; V3 tutP0; bool tutOn;
+        TutStep[] tutSteps; int tutI = -1; float tutT, tutYaw0, tutYawSum, tutSprint; V3 tutP0; bool tutOn; int tutTabFrame = -1;
 
         bool tutTouch; // bản 19: theo đúng kiểu HUD đã dựng (có nút chạm thì chữ hướng dẫn nói về nút chạm)
         void BuildTut(RectTransform parent, bool touch)
@@ -87,7 +87,7 @@ namespace TDM.Client
         {
             if (!tutOn || tutSteps == null || tutI < 0) return;
             var p = G.player; if (p == null || !p.alive || p.escaped || G.over) { tutOn = false; tutBox.gameObject.SetActive(false); return; }
-            if (!Platform.Touch && Input.GetKeyDown(KeyCode.Tab)) { EndTut(); return; }
+            if (!Platform.Touch && Input.GetKeyDown(KeyCode.Tab)) { tutTabFrame = Time.frameCount; EndTut(); return; }
             tutT += dt;
             if (cam != null) { tutYawSum += Mathf.Abs(Mathf.DeltaAngle(tutYaw0 * Mathf.Rad2Deg, cam.yaw * Mathf.Rad2Deg)) * Mathf.Deg2Rad; tutYaw0 = cam.yaw; }
             if (p.inp != null && p.inp.sprint && (p.vel.x * p.vel.x + p.vel.z * p.vel.z) > 9) tutSprint += dt;
