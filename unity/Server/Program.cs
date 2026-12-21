@@ -27,6 +27,13 @@ Log(Mailer.On ? "Gửi email: bật" : "Gửi email: tắt (chưa đặt SMTP_HO
     var cf = Path.Combine(dataDir, "content.json");
     if (!File.Exists(cf)) { File.WriteAllText(cf, TDM.Core.Content.Export()); Log("Đã ghi bản mẫu", cf, "(sửa rồi khởi động lại máy chủ)"); }
     var cerr = TDM.Core.Content.Apply(File.ReadAllText(cf));
+    // bản 44g: tệp cũ (bản 1): cất sang content_cu_v<n>.json, ghi lại tệp mới giữ nguyên đồ / giá đã sửa, phần chế độ lấy theo mã
+    if (cerr == null && TDM.Core.Json.TryParse(File.ReadAllText(cf), out var cro) && TDM.Core.Content.FileVersion(cro) < TDM.Core.Content.VERSION)
+    {
+        var old = Path.Combine(dataDir, "content_cu_v" + TDM.Core.Content.FileVersion(cro) + ".json"); File.Copy(cf, old, true);
+        File.WriteAllText(cf, TDM.Core.Content.Export()); cerr = TDM.Core.Content.Apply(File.ReadAllText(cf));
+        Log("Nâng content.json lên bản", TDM.Core.Content.VERSION.ToString(), "(tệp cũ cất ở", old + ")");
+    }
     if (cerr != null) { Log("LỖI:", cerr, "Dùng nội dung mặc định."); TDM.Core.Content.Apply(TDM.Core.Content.Export()); }
     else Log("Nội dung:", cf);
 }

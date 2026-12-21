@@ -11,7 +11,7 @@ namespace TDM.Core
 {
     public static class Content
     {
-        public const int VERSION = 1;
+        public const int VERSION = 2; // bản 44g: 2 = ba chế độ mới của bản 43 (tên, mô tả, thời gian của bản 1 đã cũ)
         public static string Raw; // nội dung đang dùng (máy chủ gửi đi)
 
         public static string Apply(string json)
@@ -23,6 +23,7 @@ namespace TDM.Core
         {
             if (!(root is JObj r)) return;
             var modes = Json.A(r.GetValueOrDefault("modes"));
+            if (FileVersion(r) < 2) modes = null; // bản 44g: phần chế độ của tệp cũ (Chạy trốn, Bật đủ 3 cầu dao, 210 giây) bỏ qua, dùng của mã
             if (modes != null) foreach (var x in modes)
                 {
                     if (!(x is JObj m)) continue; var id = Json.S(m.GetValueOrDefault("id")); var d = Array.Find(Catalog.Modes, k => k.id == id); if (d == null) continue; // chế độ mới cần thêm luật trong mã
@@ -36,6 +37,7 @@ namespace TDM.Core
             var names = Json.A(r.GetValueOrDefault("botNames"));
             if (names != null && names.Count >= 4) { var l = new List<string>(); foreach (var n in names) if (n is string s && s.Length > 0 && s.Length <= 16) l.Add(s); if (l.Count >= 4) Catalog.Names = l.ToArray(); }
         }
+        public static int FileVersion(object root) => root is JObj r && Json.IsNum(r.GetValueOrDefault("version")) ? Json.I(r["version"]) : 1;
         static Item[] Items(JObj r, string key, Item[] cur)
         {
             var a = Json.A(r.GetValueOrDefault(key)); if (a == null) return cur;
