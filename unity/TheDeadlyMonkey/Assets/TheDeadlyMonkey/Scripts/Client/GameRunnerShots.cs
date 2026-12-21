@@ -172,7 +172,7 @@ namespace TDM.Client
                         float w2 = Time.realtimeSinceStartup; Char lm = null;
                         while (lm == null && Time.realtimeSinceStartup - w2 < 3) { foreach (var c in G.chars) if (c.monster && c.vLure != null) lm = c; yield return null; }
                         yield return new WaitForSecondsRealtime(0.6f); yield return Grab(tag + "c3_quai_toi_cho_soi");
-                        System.IO.File.AppendAllText(Path.Combine(shotDir, "doc.txt"), $"nem soi: con {n0} vien, quai bi du {(lm != null ? lm.name : "khong")}\n");
+                        System.IO.File.AppendAllText(Path.Combine(shotDir, "doc.txt"), $"nem soi: con {n0} vien, quai bi du {(lm != null ? lm.name : "khong")} ({G.lureWhy})\n");
                     }
                     // thả quái, đặt mình xuống nước và giữ yên (stunT) để thấy cảnh báo đếm giờ rồi cú lao của quái
                     G.releaseT = 0; p.pos = new V3(6.5f, -0.5f, -3.5f); p.vel = V3.Zero; p.vWetT = 0; p.vDoom = false; p.vFaced = false; foreach (var mm in G.chars) if (mm.monster) { mm.vRush = null; mm.vScare = false; mm.vFaceT = 0; } p.stunT = 2.5f; cam.yaw = Mathf.PI; cam.pitch = -0.2f;

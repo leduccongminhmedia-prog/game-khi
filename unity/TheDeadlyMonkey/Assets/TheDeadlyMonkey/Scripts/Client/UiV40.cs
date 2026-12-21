@@ -277,7 +277,7 @@ namespace TDM.Client
                 string ttl = Json.S(p.GetValueOrDefault("title"));
                 var sub = new List<string>(); if (isH) sub.Add(L("Chủ phòng", "Host")); if (me) sub.Add(L("Bạn", "You")); if (ttl != null) sub.Add("« " + Esc(TitleL(ttl)) + " »");
                 if (VoiceSpeaking(id)) sub.Add(L("đang nói", "talking")); if (mutes.Contains(id)) sub.Add(L("đã tắt tiếng", "muted"));
-                if (v != null && priv) sub.Add(L("chọn ", "picked ") + (I18n.En ? Catalog.Mode(v).nameEn : Catalog.Mode(v).name));
+                if (v != null) sub.Add(L("chọn ", "picked ") + (I18n.En ? Catalog.Mode(v).nameEn : Catalog.Mode(v).name));
                 var stt = Txt(col, string.Join(" · ", sub), 17, isH ? RY : RSoft, TextAnchor.MiddleLeft, false, "s", false); LE(stt, -1, 24);
                 SignalBars(r.transform, VoiceSpeaking(id));
                 if (!me) { var b = r.gameObject.AddComponent<Button>(); b.targetGraphic = r; b.transition = Selectable.Transition.None; long pid = id; b.onClick.AddListener(() => { OnClickSfx?.Invoke(); PersonMenu(pid, name); }); }
@@ -295,9 +295,9 @@ namespace TDM.Client
                     var sb = sl.gameObject.AddComponent<Button>(); sb.targetGraphic = sl; sb.onClick.AddListener(() => { OnClickSfx?.Invoke(); InviteModal(); });
                 }
             }
-            // thẻ chế độ: phòng công khai luôn chơi Sống sót; phòng riêng thì chủ phòng chọn
+            // thẻ chế độ: phòng riêng thì chủ phòng chọn; bản 44f: phòng công khai thì mọi người bầu, thẻ sáng là chế độ đang nhiều phiếu nhất
             string shown = "song"; int best = 0;
-            if (priv) foreach (var kv in votes) if (kv.Value > best) { best = kv.Value; shown = kv.Key; }
+            foreach (var kv in votes) if (kv.Value > best) { best = kv.Value; shown = kv.Key; }
             if (priv && myVote != null && isHost) shown = myVote;
             rShownMode = shown;
             foreach (var m in Catalog.Modes)
@@ -306,10 +306,10 @@ namespace TDM.Client
                 bool on = m.id == shown;
                 c.frame.sprite = RS(on ? "mode_on" : "mode") ?? c.frame.sprite; c.name.color = on ? RY : RInk;
                 c.dot.sprite = RS(on ? "dot_on" : "dot") ?? c.dot.sprite; Show(c.tick, on);
-                c.tag.text = priv ? n + (I18n.En ? (n == 1 ? " vote" : " votes") : " phiếu") : on ? L("Cố định", "Fixed") : L("Phòng riêng", "Private only");
-                c.b.interactable = priv && isHost && st == "lobby"; c.cg.alpha = priv || on ? 1 : 0.5f;
+                c.tag.text = n + (I18n.En ? (n == 1 ? " vote" : " votes") : " phiếu");
+                c.b.interactable = (!priv || isHost) && st == "lobby"; c.cg.alpha = 1;
             }
-            rModeNote.text = !priv ? L("Phòng công khai luôn chơi Sống sót. Tạo phòng riêng để đổi chế độ và luật.", "Public rooms always play Survival. Make a private room to change the mode and rules.")
+            rModeNote.text = !priv ? L("Bấm một thẻ để bầu chế độ. Chế độ nhiều phiếu nhất sẽ được chơi (Vượt nước tối đa 6 người).", "Tap a card to vote. The mode with the most votes is played (Undertow: 6 players max).")
                 : isHost ? L("Bấm một thẻ để chọn chế độ cho cả phòng.", "Tap a card to pick the mode for the whole room.") : L("Chủ phòng chọn chế độ và luật chơi.", "The host picks the mode and the rules.");
             PaintRole40(); PaintQuick();
             Show(rChatIn.transform.parent, Net.Adult);

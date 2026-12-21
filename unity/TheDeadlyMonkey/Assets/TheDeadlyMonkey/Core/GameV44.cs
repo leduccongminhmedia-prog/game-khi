@@ -15,7 +15,7 @@ namespace TDM.Core
     public partial class Game
     {
         public const int VuotStones = 5;
-        public const float VuotThrowCd = 0.8f, VuotThrowSpeed = 15f, VuotThrowUp = 3.2f, VuotHear = 60f, VuotLureWait = 2.6f, VuotHearCub = 14f;
+        public const float VuotThrowCd = 0.8f, VuotThrowSpeed = 15f, VuotThrowUp = 3.2f, VuotHear = 80f, VuotLureWait = 2.6f, VuotHearCub = 14f;
         public readonly List<Stone> stonesFly = new List<Stone>();
 
         void InitStones()
@@ -99,20 +99,29 @@ namespace TDM.Core
         static float Cl01(float x) => x < 0 ? 0 : x > 1 ? 1 : x;
 
         // tiếng sỏi rơi nước: quái máy rảnh gần nhất (trong tầm nghe) lao tới chỗ đó
+        public string lureWhy = ""; // bản 44f: lý do lần dụ gần nhất (ghi vào ảnh thử)
         void Lure(V3 at)
         {
-            if (releaseT > 0) return;
-            Char best = null; float bd = VuotHear;
+            if (releaseT > 0) { lureWhy = "quai con bi nhot"; return; }
+            // ưu tiên quái rảnh; không có thì lấy quái đang lao dọa (khỉ đã lên bờ / chưa hết giờ): cú lao dọa chỉ để hù
+            Char best = null; float bd = VuotHear; bool busy = false; var why = new System.Text.StringBuilder();
             foreach (var m in chars)
             {
-                if (!IsHunter(m) || !m.bot || m.vRush != null || m.holding != null) continue;
-                float d = Hyp2(m.pos.x - at.x, m.pos.z - at.z); if (d < bd) { bd = d; best = m; }
+                if (!IsHunter(m) || !m.bot) continue;
+                float d = Hyp2(m.pos.x - at.x, m.pos.z - at.z);
+                if (m.holding != null) { why.Append(m.name).Append(": dang cam khi; "); continue; }
+                bool scare = m.vRush != null && m.vScare && !m.vRush.vDoom && m.vFaceT <= 0;
+                if (m.vRush != null && !scare) { why.Append(m.name).Append(": dang lao giet; "); continue; }
+                if (d >= VuotHear) { why.Append(m.name).Append($": xa {d:0} m; "); continue; }
+                if (best == null || (busy && !scare) || ((busy == scare) && d < bd)) { best = m; bd = d; busy = scare; }
             }
-            if (best == null) return;
+            if (best == null) { lureWhy = why.ToString(); return; }
+            if (busy) { best.vRush = null; best.vScare = false; }
             // đáy hồ ngay dưới chỗ sỏi rơi
             float probe = world.RayHit(new V3(at.x, at.y + 0.3f, at.z), V3.Down, 30f);
             float fy = probe < 30f ? at.y + 0.3f - probe : best.pos.y;
             best.vLure = new V3(at.x, fy, at.z); best.vLureGo = true; best.vLureT = VuotLureWait; best.stunT = 0; best.climbing = false;
+            lureWhy = best.name + (busy ? " (bo cu lao doa)" : "") + $" cach {bd:0} m";
             Sfx("growl", best.pos); Push(new Ev("roar") { id = best.id });
         }
         // quái đang lao tới chỗ sỏi: bay thẳng (như cú lao khi khỉ chạm nước), tới nơi thì đứng rình

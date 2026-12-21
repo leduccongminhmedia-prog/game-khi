@@ -93,9 +93,12 @@ public class Room
     public void Vote(long uid, string mode)
     {
         if (!members.TryGetValue(uid, out var m) || state != "lobby" || !Proto.MODE_IDS.Contains(mode)) return;
-        // bản 14: chỉ phòng riêng mới chọn chế độ, và chủ phòng chọn; phòng công khai luôn chơi Sống sót
-        if (!priv || uid != host) return;
-        foreach (var x in members.Values) x.vote = null;
+        // phòng riêng: chủ phòng chọn chế độ. Bản 44f: phòng công khai: mỗi người bầu một phiếu, chế độ nhiều phiếu nhất được chơi
+        if (priv)
+        {
+            if (uid != host) return;
+            foreach (var x in members.Values) x.vote = null;
+        }
         m.vote = mode;
         Sync();
     }
@@ -113,6 +116,12 @@ public class Room
         if (ms.Count == 0) { count = -1; return; }
         string mode = "song";
         if (priv && host != null && members.TryGetValue(host.Value, out var hm) && hm.vote != null) mode = hm.vote;
+        if (!priv)
+        {
+            // bản 44f: phòng công khai: chế độ nhiều phiếu nhất (bằng phiếu thì bốc thăm trong số đó), chưa ai bầu thì Sống sót
+            var tally = ms.Where(m => m.vote != null && Proto.MODE_IDS.Contains(m.vote)).GroupBy(m => m.vote).Select(g => (id: g.Key, n: g.Count())).ToList();
+            if (tally.Count > 0) { int top = tally.Max(t => t.n); var tops = tally.Where(t => t.n == top).ToList(); mode = tops[Random.Shared.Next(tops.Count)].id; }
+        }
         var humans = ms.Select(m => { var s = m.user.save; return new HumanSlot { uid = m.user.id.ToString(), name = m.user.display, fur = s.fur, hat = s.hat, scarf = s.scarf, acc = s.acc, sling = s.sling, skin = s.skin, weap = s.weap, fx = s.fx, lv = Progress.Level(m.user.coins) }; }).ToList();
         // bản 43: còn 3 chế độ; Vượt nước tối đa 6 người (6 khỉ con + 2 quái máy): phòng đông hơn thì chơi Sống sót
         if (!Proto.MODE_IDS.Contains(mode)) mode = "song";
