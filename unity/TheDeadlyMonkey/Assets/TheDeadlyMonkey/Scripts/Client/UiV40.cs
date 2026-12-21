@@ -249,7 +249,8 @@ namespace TDM.Client
             if (counting) { int sec = Mathf.Max(0, Json.I(cnt)); rTimeT.text = (sec / 60).ToString("00") + ":" + (sec % 60).ToString("00"); }
             else rStateT.text = st == "playing" ? L("Ván đang chơi, đợi ván sau", "A match is in progress, wait for the next one") : isHost ? L("Bấm Bắt đầu khi đủ người", "Press Start when everyone is here") : L("Đợi chủ phòng bắt đầu", "Waiting for the host to start");
             Show(rStart, priv && isHost && st == "lobby");
-            rCountT.text = pl.Count + " / " + Proto.ROOM_MAX;
+            int cap = Json.IsNum(room.GetValueOrDefault("max")) ? Json.I(room["max"]) : Proto.ROOM_MAX; // bản 45: phòng chọn Vượt nước chỉ 6 chỗ
+            rCountT.text = pl.Count + " / " + cap;
             // chân trang: loại phòng, khoá, thử thách, bản đồ
             var info = new List<string> { priv ? L("PHÒNG RIÊNG", "PRIVATE ROOM") : L("PHÒNG CÔNG KHAI", "PUBLIC ROOM") };
             if (Json.B(room.GetValueOrDefault("locked"))) info.Add(L("CÓ KHOÁ", "LOCKED"));
@@ -282,7 +283,7 @@ namespace TDM.Client
                 SignalBars(r.transform, VoiceSpeaking(id));
                 if (!me) { var b = r.gameObject.AddComponent<Button>(); b.targetGraphic = r; b.transition = Selectable.Transition.None; long pid = id; b.onClick.AddListener(() => { OnClickSfx?.Invoke(); PersonMenu(pid, name); }); }
             }
-            int free = Mathf.Max(0, Proto.ROOM_MAX - pl.Count);
+            int free = Mathf.Max(0, cap - pl.Count);
             for (int i = 0; i < free; i += 4)
             {
                 var row = New("slots", rPlayers); LE(row, -1, 56); HList(row, 10, 0, TextAnchor.MiddleLeft, true).childForceExpandHeight = true;
@@ -307,7 +308,9 @@ namespace TDM.Client
                 c.frame.sprite = RS(on ? "mode_on" : "mode") ?? c.frame.sprite; c.name.color = on ? RY : RInk;
                 c.dot.sprite = RS(on ? "dot_on" : "dot") ?? c.dot.sprite; Show(c.tick, on);
                 c.tag.text = n + (I18n.En ? (n == 1 ? " vote" : " votes") : " phiếu");
-                c.b.interactable = (!priv || isHost) && st == "lobby"; c.cg.alpha = 1;
+                bool full = m.id == "vuot" && pl.Count > Game.VuotCubs; // bản 45: Vượt nước tối đa 6 người
+                if (full) c.tag.text = L("Tối đa " + Game.VuotCubs + " người", "Max " + Game.VuotCubs + " players");
+                c.b.interactable = (!priv || isHost) && st == "lobby" && !full; c.cg.alpha = full ? 0.5f : 1;
             }
             rModeNote.text = !priv ? L("Bấm một thẻ để bầu chế độ. Chế độ nhiều phiếu nhất sẽ được chơi (Vượt nước tối đa 6 người).", "Tap a card to vote. The mode with the most votes is played (Undertow: 6 players max).")
                 : isHost ? L("Bấm một thẻ để chọn chế độ cho cả phòng.", "Tap a card to pick the mode for the whole room.") : L("Chủ phòng chọn chế độ và luật chơi.", "The host picks the mode and the rules.");

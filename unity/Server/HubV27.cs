@@ -38,7 +38,7 @@ public partial class Hub
             Room best = null;
             foreach (var r in rooms.Values)
             {
-                if (r.priv || r.chal != k || r.state != "lobby" || r.Size >= Proto.ROOM_MAX || r.members.Keys.Any(id => Blocked(id, u.id))) continue;
+                if (r.priv || r.chal != k || r.state != "lobby" || r.Size >= r.Cap || r.members.Keys.Any(id => Blocked(id, u.id))) continue;
                 if (best == null || r.Size > best.Size) best = r;
             }
             if (best == null) { best = new Room(this, false) { chal = k }; rooms[best.code] = best; }

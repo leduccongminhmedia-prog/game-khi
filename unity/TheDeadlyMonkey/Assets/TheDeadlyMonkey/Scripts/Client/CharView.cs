@@ -485,7 +485,7 @@ namespace TDM.Client
             { bool fpMe = me && x.fp; float want = fpMe ? FP_CLIP * rig.H : 0; if (Mathf.Abs(want - fpClip) > 1e-3f) SetFpClip(want); } // bản 34: thân / đầu của chính mình không che màn hình ở góc nhìn thứ nhất
             if (c.holding != null && (Catalog.WMain(c.weap) == "saw" || Catalog.WMain(c.weap) == "auger") && c.monster && !c.infected) { sawT -= dt; if (sawT <= 0) { sawT = 0.9f + Random.value * 0.6f; Sfx.Play("saw", c.pos + new V3(0, 1.5f, 0)); } }
             if (rig.roarFx > 0) rig.roarFx -= dt;
-            DashTick(dt, c.dashT > 0 || c.lungeT > 0);
+            DashTick(dt, c.dashT > 0 || (c.lungeT > 0 && c.skin != "underhollow" && c.skin != "mako")); // bản 45: quái Vượt nước lao không để vệt bóng đỏ
             if (grabFx > 0) grabFx -= dt;
             rig.wrap.UpdateWorld();
             view.Sync();

@@ -182,7 +182,7 @@ namespace TDM.Core
             else { Init11(nav, monkeyReach); Init26(nav, monkeyReach); Init27(nav, monkeyReach); Init38(); }
             foreach (var c in chars) { int k = nav.Nearest(c.pos.WithY(c.pos.y + 0.5f), 6); if (k >= 0) c.pos.y = MathF.Max(c.pos.y, nav.Y[k] + 0.02f); }
             var md = Catalog.Mode(mode);
-            Feed(md.name + ": " + md.desc, "sys");
+            // bản 45: bỏ dòng giới thiệu chế độ đầu ván (thanh mục tiêu ở trên đã nói)
             UpdateReach();
         }
         public Diff DiffFor(Char c) => (!c.monster) == (role == "monkey") ? ND : D;

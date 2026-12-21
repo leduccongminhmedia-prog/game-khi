@@ -21,7 +21,7 @@ namespace TDM.Core
         void InitStones()
         {
             stonesFly.Clear();
-            foreach (var c in chars) { c.stones = c.monster ? 0 : VuotStones; c.throwCd = 0; c.vLure = null; c.vLureGo = false; c.vLureT = 0; c.vWandT = 0; }
+            foreach (var c in chars) { c.stones = c.monster ? 0 : VuotStones; c.throwCd = 0; c.vLure = null; c.vLureGo = false; c.vLureT = 0; c.vWandT = 0; c.vCheck = null; c.vCheckT = 0; c.vIgnoreT = 0; }
         }
 
         // khỉ ném sỏi theo hướng nhắm (người chơi: hướng camera; bot: hướng tự chọn)
@@ -110,6 +110,7 @@ namespace TDM.Core
                 if (!IsHunter(m) || !m.bot) continue;
                 float d = Hyp2(m.pos.x - at.x, m.pos.z - at.z);
                 if (m.holding != null) { why.Append(m.name).Append(": dang cam khi; "); continue; }
+                if (m.vIgnoreT > 0) { why.Append(m.name).Append(": vua bi lua, bo qua; "); continue; } // bản 45: quái quen trò ném sỏi liên tục
                 bool scare = m.vRush != null && m.vScare && !m.vRush.vDoom && m.vFaceT <= 0;
                 if (m.vRush != null && !scare) { why.Append(m.name).Append(": dang lao giet; "); continue; }
                 if (d >= VuotHear) { why.Append(m.name).Append($": xa {d:0} m; "); continue; }
@@ -120,6 +121,7 @@ namespace TDM.Core
             // đáy hồ ngay dưới chỗ sỏi rơi
             float probe = world.RayHit(new V3(at.x, at.y + 0.3f, at.z), V3.Down, 30f);
             float fy = probe < 30f ? at.y + 0.3f - probe : best.pos.y;
+            best.vCheck = null; best.vCheckT = 0;
             best.vLure = new V3(at.x, fy, at.z); best.vLureGo = true; best.vLureT = VuotLureWait; best.stunT = 0; best.climbing = false;
             lureWhy = best.name + (busy ? " (bo cu lao doa)" : "") + $" cach {bd:0} m";
             Sfx("growl", best.pos); Push(new Ev("roar") { id = best.id });

@@ -63,7 +63,7 @@ namespace TDM.Core
         public Char piggy, piggyBy; public bool carried, carrying, radio; public float piggyT, ceilT, ceilY, dropT, lureCd; public readonly System.Collections.Generic.List<int> pages = new System.Collections.Generic.List<int>();
         // bản 42: Vượt nước: đã ở dưới nước bao lâu, đã quá giờ (quái sắp tới), quái đang lao tới khỉ nào, tuyến đá của bot và điểm đang đứng
         public float vWetT, vWait; public bool vDoom, vMiss, vScare, vFaced; public float vFaceT; public float liftT; public int liftIdx = -1; public Char vRush; public int vRoute = -1, vIdx;
-        public int stones; public float throwCd; public V3? vLure; public bool vLureGo; public float vLureT, vWandT; public V3 vWand; // bản 44: sỏi ném dụ quái (Vượt nước)
+        public V3? vCheck; public float vCheckT, vIgnoreT, vPaceT; public int vPace; public int stones; public float throwCd; public V3? vLure; public bool vLureGo; public float vLureT, vWandT; public V3 vWand; // bản 44: sỏi ném dụ quái (Vượt nước)
         public Inp inp = new Inp(); public AiState ai = new AiState(); public Stats st = new Stats();
     }
 

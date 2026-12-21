@@ -107,7 +107,7 @@ namespace TDM.Client
                 var row = New("in", ri.transform); Fill(row, 22, 0, 22, 0); var hl = HList(row, 14, 0, TextAnchor.MiddleLeft); hl.childForceExpandWidth = false;
                 var mk = UiArt.Get("offline/ic_monkey.png"); if (mk) { var mi = Img(row, KGold, mk, "ic"); mi.preserveAspect = true; LE(mi, 36, 36); }
                 var t1 = Txt(row, L("Khỉ con", "Monkey cub"), 26, KGold, TextAnchor.MiddleLeft, true, "t", false); t1.font = FB; t1.horizontalOverflow = HorizontalWrapMode.Overflow; LE(t1, -1, 60);
-                var t2 = Txt(row, L("Ai cũng là khỉ con. Hai quái dưới hồ do máy điều khiển.", "Everyone is a cub. The two lake monsters are bots."), 21, KInk, TextAnchor.MiddleLeft, false, "s", false); t2.horizontalOverflow = HorizontalWrapMode.Overflow; LE(t2, -1, 60, 1);
+                // bản 45: bỏ dòng giải thích (bạn muốn bỏ kiểu chữ này)
                 ri.gameObject.SetActive(false);
             }
             OffOpt(rr, "", true, "random", L("Ngẫu nhiên", "Random"));

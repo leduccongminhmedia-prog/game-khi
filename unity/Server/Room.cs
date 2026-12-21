@@ -44,10 +44,18 @@ public class Room
         do { code = new string(Enumerable.Range(0, 5).Select(_ => CODE_CH[Random.Shared.Next(CODE_CH.Length)]).ToArray()); } while (hub.rooms.ContainsKey(code));
     }
     public int Size => members.Count;
+    // bản 45: chế độ phòng đang nghiêng về (phòng riêng: chủ phòng chọn; công khai: nhiều phiếu nhất), Vượt nước tối đa 6 người
+    public string CurMode()
+    {
+        if (priv) return host != null && members.TryGetValue(host.Value, out var hm) && hm.vote != null ? hm.vote : "song";
+        var t = members.Values.Where(m => m.vote != null).GroupBy(m => m.vote).Select(g => (id: g.Key, n: g.Count())).OrderByDescending(x => x.n).ToList();
+        return t.Count > 0 && (t.Count == 1 || t[0].n > t[1].n) ? t[0].id : "song";
+    }
+    public int Cap => CurMode() == "vuot" ? Game.VuotCubs : Proto.ROOM_MAX;
     public JObj Info()
     {
         var pl = members.Values.Select(m => (object)new JObj { ["id"] = m.user.id, ["name"] = m.user.display, ["av"] = m.user.avatarVer, ["vote"] = m.vote, ["voice"] = m.user.agegrp == "adult", ["inGame"] = G != null && byUid.ContainsKey(m.user.id), ["title"] = hub.TitleOf(m.user) }).ToList();
-        return new JObj("room") { ["code"] = code, ["priv"] = priv, ["host"] = host, ["state"] = state, ["count"] = count < 0 ? null : (object)(int)MathF.Ceiling(count), ["players"] = pl, ["max"] = Proto.ROOM_MAX, ["locked"] = pass != null, ["duel"] = duel, ["chal"] = chal, ["rules"] = priv ? new JObj { ["time"] = rTime, ["map"] = rMap, ["monsters"] = rMons, ["traitor"] = rTraitor } : null };
+        return new JObj("room") { ["code"] = code, ["priv"] = priv, ["host"] = host, ["state"] = state, ["count"] = count < 0 ? null : (object)(int)MathF.Ceiling(count), ["players"] = pl, ["max"] = Cap, ["vuotMax"] = Game.VuotCubs, ["locked"] = pass != null, ["duel"] = duel, ["chal"] = chal, ["rules"] = priv ? new JObj { ["time"] = rTime, ["map"] = rMap, ["monsters"] = rMons, ["traitor"] = rTraitor } : null };
     }
     public void Broadcast(JObj msg, Func<Member, bool> filter = null)
     {
@@ -59,7 +67,7 @@ public class Room
 
     public string Join(User user, Conn conn)
     {
-        if (members.Count >= Proto.ROOM_MAX && !members.ContainsKey(user.id)) return "Phòng đã đủ " + Proto.ROOM_MAX + " người.";
+        if (members.Count >= Cap && !members.ContainsKey(user.id)) return Cap < Proto.ROOM_MAX ? "Phòng đang chọn Vượt nước, đã đủ " + Cap + " người." : "Phòng đã đủ " + Proto.ROOM_MAX + " người.";
         members.TryGetValue(user.id, out var old);
         members[user.id] = new Member { user = user, conn = conn, vote = old?.vote };
         conn.room = this;
@@ -90,17 +98,18 @@ public class Room
     }
     public void Close() { if (G != null) { GiveWorld(G.world); G = null; } hub.rooms.Remove(code); }
 
-    public void Vote(long uid, string mode)
+    public string Vote(long uid, string mode)
     {
-        if (!members.TryGetValue(uid, out var m) || state != "lobby" || !Proto.MODE_IDS.Contains(mode)) return;
+        if (!members.TryGetValue(uid, out var m) || state != "lobby" || !Proto.MODE_IDS.Contains(mode)) return null;
+        if (mode == "vuot" && members.Count > Game.VuotCubs) return "Vượt nước tối đa " + Game.VuotCubs + " người, phòng đang có " + members.Count + " người.";
         // phòng riêng: chủ phòng chọn chế độ. Bản 44f: phòng công khai: mỗi người bầu một phiếu, chế độ nhiều phiếu nhất được chơi
         if (priv)
         {
-            if (uid != host) return;
+            if (uid != host) return null;
             foreach (var x in members.Values) x.vote = null;
         }
         m.vote = mode;
-        Sync();
+        Sync(); return null;
     }
     public string Start(long uid)
     {

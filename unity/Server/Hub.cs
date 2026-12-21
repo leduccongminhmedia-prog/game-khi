@@ -339,7 +339,7 @@ public partial class Hub
                 double bestScore = double.MaxValue;
                 foreach (var r in rooms.Values)
                 {
-                    if (r.priv || r.chal != null || r.state != "lobby" || r.Size >= Proto.ROOM_MAX || r.members.Keys.Any(id => Blocked(id, u.id))) continue;
+                    if (r.priv || r.chal != null || r.state != "lobby" || r.Size >= r.Cap || r.members.Keys.Any(id => Blocked(id, u.id))) continue;
                     double gap = Math.Abs(r.AvgRp() - u.rp), score = Math.Max(0, gap - 150) / 50.0 - r.Size;
                     if (gap > 600) continue; // lệch quá xa thì mở phòng mới
                     if (score < bestScore) { bestScore = score; best = r; }
@@ -389,7 +389,7 @@ public partial class Hub
             ["room.vote"] = (c, m) =>
             {
                 var u = Need(c); if (c.room == null) Fail("Bạn chưa ở trong phòng."); var mode = m.GetValueOrDefault("mode") as string;
-                if (!Proto.MODE_IDS.Contains(mode)) Fail("Chế độ không có."); c.room.Vote(u.id, mode); return new JObj();
+                if (!Proto.MODE_IDS.Contains(mode)) Fail("Chế độ không có."); var ve = c.room.Vote(u.id, mode); if (ve != null) Fail(ve); return new JObj();
             },
             ["room.start"] = (c, m) => { var u = Need(c); if (c.room == null) Fail("Bạn chưa ở trong phòng."); var e = c.room.Start(u.id); if (e != null) Fail(e); return new JObj(); },
             ["room.invite"] = (c, m) =>

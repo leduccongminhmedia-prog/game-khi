@@ -79,7 +79,7 @@ namespace TDM.Core
                 Char best = null; float bd = 1e9f;
                 foreach (var m in chars) { if (!IsHunter(m) || m.vRush != null || m.holding != null) continue; float d = V3.Dist(m.pos, c.pos); if (d < bd) { bd = d; best = m; } }
                 if (best == null) continue;
-                best.vRush = c; best.stunT = 0; best.climbing = false; ClearLure(best);
+                best.vRush = c; best.stunT = 0; best.climbing = false; ClearLure(best); best.vCheck = null; best.vCheckT = 0;
                 Sfx("roar", best.pos); Push(new Ev("roar") { id = best.id });
             }
         }
@@ -91,7 +91,7 @@ namespace TDM.Core
             Char best = null; float bd = 1e9f;
             foreach (var m in chars) { if (!IsHunter(m) || m.vRush != null || m.holding != null || m.isPlayer) continue; float d = V3.Dist(m.pos, c.pos); if (d < bd) { bd = d; best = m; } }
             if (best == null) return;
-            best.vRush = c; best.vScare = true; best.stunT = 0; best.climbing = false; ClearLure(best);
+            best.vRush = c; best.vScare = true; best.stunT = 0; best.climbing = false; ClearLure(best); best.vCheck = null; best.vCheckT = 0;
             Sfx("roar", best.pos); Push(new Ev("roar") { id = best.id });
         }
         // cận mặt: quái quay mặt vào khỉ, khỉ đứng sững, gầm thẳng vào mặt rồi mới ra đòn
@@ -121,13 +121,13 @@ namespace TDM.Core
             {
                 // lao dọa: dừng sát bên khỉ đã lên bờ, đứng gầm một chút, không tóm ngay
                 m.vRush = null; m.vScare = false; m.vel = V3.Zero; m.ground = false; m.grabCd = MathF.Max(m.grabCd, 1.6f); m.stunT = 0.5f;
-                return true;
+                StartCheck(m, c); return true;
             }
             if (L <= m.r + c.r + 0.35f && !InWater(c) && !c.vDoom)
             {
                 // khỉ đã lên đá: không tóm được, quái thôi lao
                 m.vRush = null; m.vScare = false; m.vel = V3.Zero; m.grabCd = MathF.Max(m.grabCd, 1.6f); m.stunT = 0.5f;
-                return true;
+                StartCheck(m, c); return true;
             }
             if (L <= m.r + c.r + 0.35f && !c.vFaced) { Face(m, c); return true; }
             if (m.vFaceT > 0) { m.vFaceT -= dt; m.vel = V3.Zero; c.vel = V3.Zero; c.stunT = MathF.Max(c.stunT, 0.2f); if (m.vFaceT > 0) return true; }
@@ -283,19 +283,20 @@ namespace TDM.Core
                 if (cd < d && cd > 1e-3f) { I.x = cx / cd; I.z = cz / cd; }
             }
         }
-        // ---------------- bot quái (bản 44): không nhìn thấy khỉ, chỉ lần theo tiếng nước.
-        // Nghe sỏi rơi thì lao tới rình; khỉ đang lội gần thì đuổi; còn lại đi lòng vòng khúc hồ của mình.
+        // ---------------- bot quái (bản 45): không nhìn thấy khỉ, lần theo tiếng nước và tiếng bước trên đá.
+        // Khỉ chạm nước mà leo kịp: quái ở lại đá phía sau khỉ, đi qua đi lại canh. Nghe sỏi rơi thì lao tới rình (ném liên tục thì quen, bỏ qua).
+        // Đông khỉ: hai quái chia hai khúc hồ. Còn ít khỉ: hai quái dồn lại kẹp đám khỉ còn lại (một con trước, một con sau).
         void AiVuotHunter(Char c, float dt)
         {
             var I = c.inp; I.x = I.z = 0; I.sprint = true; I.grab = false; I.slash = false;
             if (!c.infected && releaseT > 0) return;
+            if (c.vIgnoreT > 0) c.vIgnoreT -= dt;
             if (c.holding != null)
             {
                 if (!c.holding.vFaced) { c.holding.vFaced = true; c.ai.atkT = VuotFace; Sfx("roar", c.pos); Push(new Ev("roar") { id = c.id }); Push(new Ev("face") { id = c.holding.id, by = c.id }); }
                 c.ai.atkT -= dt; if (c.ai.atkT <= 0) { c.ai.atkT = 0.4f; I.slash = true; } return;
             }
             c.ai.atkT = Rng.F(0.4f, 0.9f);
-            float home = c.id == 0 ? world.markers.monster.Count > 0 ? world.markers.monster[0].z : c.pos.z : VuotSpawn2(c.pos).z;
             // khỉ đang ở dưới nước gần đó: nghe tiếng lội, đuổi theo
             Char best = null; float bd = VuotHearCub;
             foreach (var m in chars) { if (!IsPrey(m) || m.grabbedBy != null || !InWater(m)) continue; float d = Hyp2(m.pos.x - c.pos.x, m.pos.z - c.pos.z); if (d < bd) { bd = d; best = m; } }
@@ -307,14 +308,69 @@ namespace TDM.Core
                 if (l < c.r + best.r + 0.9f && MathF.Abs(best.pos.y - c.pos.y) < 1.6f && c.grabCd <= 0) I.grab = true;
                 return;
             }
-            // vừa lao tới chỗ sỏi rơi: đứng rình, đảo mắt quanh
+            // vừa lao tới chỗ sỏi rơi: đứng rình, đảo mắt quanh; không thấy gì thì một lúc sau bỏ qua tiếng sỏi
             if (c.vLure != null)
             {
                 c.vLureT -= dt; c.yaw += dt * 1.4f * MathF.Sin(c.vLureT * 2.3f);
-                if (c.vLureT <= 0) ClearLure(c);
+                if (c.vLureT <= 0) { ClearLure(c); c.vIgnoreT = VuotLureIgnore; }
                 return;
             }
-            Wander(c, dt, home, I);
+            // canh khỉ vừa thoát nước: đứng ở đá phía sau khỉ, đi qua đi lại
+            if (c.vCheckT > 0 && c.vCheck != null) { CheckStep(c, dt, I); return; }
+            int alive = chars.Count(m => IsPrey(m) && !m.monster);
+            V3 home = Home(c, alive);
+            // nghe tiếng bước / tiếp đất trên đá gần đó: ra rình dưới nước ngay phía trước khỉ (chỗ nó sắp nhảy qua)
+            Char step = null; float sd = VuotHearStep;
+            foreach (var m in chars)
+            {
+                if (!IsPrey(m) || m.grabbedBy != null || m.monster) continue;
+                if (alive >= VuotSplit && MathF.Abs(m.pos.z - home.z) > VuotZone) continue; // đông khỉ: chỉ lo khúc hồ của mình
+                float d = Hyp2(m.pos.x - c.pos.x, m.pos.z - c.pos.z); if (d < sd) { sd = d; step = m; }
+            }
+            if (step != null)
+            {
+                var ahead = new V3(step.pos.x + MathF.Sin(c.id * 1.7f) * 1.5f, c.pos.y, step.pos.z - VuotAhead);
+                float dx = ahead.x - c.pos.x, dz = ahead.z - c.pos.z, l = Hyp2(dx, dz);
+                if (l > 0.8f) { I.x = dx / l; I.z = dz / l; }
+                else { var f = step.pos - c.pos; c.yaw = MathF.Atan2(f.x, f.z); }
+                return;
+            }
+            Wander(c, dt, home.z, I);
+        }
+        public const float VuotLureIgnore = 6f, VuotHearStep = 22f, VuotAhead = 5f, VuotZone = 60f, VuotCheck = 7f; public const int VuotSplit = 4;
+        // chỗ quái canh: đông khỉ thì mỗi con một khúc hồ; còn ít thì dồn về đám khỉ còn lại, con đầu đứng chặn phía trước, con sau bám phía sau
+        V3 Home(Char c, int alive)
+        {
+            float z0 = world.markers.monster.Count > 0 ? world.markers.monster[0].z : c.pos.z;
+            float own = c.id == 0 ? z0 : VuotSpawn2(c.pos).z;
+            if (alive >= VuotSplit || alive == 0) return new V3(c.pos.x, c.pos.y, own);
+            float sz = 0; int n = 0; foreach (var m in chars) if (IsPrey(m) && !m.monster) { sz += m.pos.z; n++; }
+            float mid = sz / n, k = Clamp01f((VuotSplit - alive) / (float)(VuotSplit - 1)); // càng ít khỉ càng dồn sát
+            float target = mid + (c.id == 0 ? 6f : -8f); // đích ở phía -z: con thứ hai chặn phía trước
+            return new V3(c.pos.x, c.pos.y, own + (target - own) * (0.5f + 0.5f * k));
+        }
+        static float Clamp01f(float x) => x < 0 ? 0 : x > 1 ? 1 : x;
+        // bắt đầu canh: điểm ngay sau lưng khỉ (phía bến xuất phát, +z), trên đá hoặc dưới nước
+        public int checksN; // số lần quái ở lại canh (thống kê cho bộ chạy thử)
+        void StartCheck(Char m, Char c)
+        {
+            if (!m.bot) return;
+            checksN++;
+            m.vCheck = new V3(c.pos.x, c.pos.y, c.pos.z + 2.4f); m.vCheckT = VuotCheck; m.vPace = 0; m.vPaceT = 0; ClearLure(m);
+        }
+        void CheckStep(Char c, float dt, Inp I)
+        {
+            c.vCheckT -= dt; c.vPaceT -= dt;
+            // khỉ đang canh nhảy sang đá khác (gần): dời chỗ canh theo, vẫn đứng sau lưng nó
+            Char near = null; float nd = 9f;
+            foreach (var m in chars) { if (!IsPrey(m) || m.monster || m.grabbedBy != null) continue; float d = Hyp2(m.pos.x - c.vCheck.Value.x, m.pos.z - (c.vCheck.Value.z - 2.4f)); if (d < nd) { nd = d; near = m; } }
+            if (near != null && near.ground && !InWater(near)) c.vCheck = new V3(near.pos.x, near.pos.y, near.pos.z + 2.4f);
+            if (c.vPaceT <= 0) { c.vPace = c.vPace == 0 ? 1 : -c.vPace; c.vPaceT = Rng.F(1.2f, 1.9f); }
+            var tgt = new V3(c.vCheck.Value.x + c.vPace * 1.8f, c.pos.y, c.vCheck.Value.z);
+            float dx = tgt.x - c.pos.x, dz = tgt.z - c.pos.z, l = Hyp2(dx, dz);
+            if (l > 0.4f) { I.x = dx / l; I.z = dz / l; I.sprint = l > 3; }
+            if (near != null && l < 1.2f) { var f = near.pos - c.pos; c.yaw = MathF.Atan2(f.x, f.z); }
+            if (c.vCheckT <= 0) c.vCheck = null;
         }
     }
 }
