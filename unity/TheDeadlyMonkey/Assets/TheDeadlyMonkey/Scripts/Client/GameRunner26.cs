@@ -140,7 +140,7 @@ namespace TDM.Client
                 case "card": return true;
                 case "lock": if (e.p.HasValue) props?.Puff(e.p.Value.WithY(e.p.Value.y + 1.5f), 0xff3030, 0.4f, 0.4f, 0.5f, 0.7f, 0.4f); return true;
                 case "haze": if (e.p.HasValue) Sfx.Play("hiss", e.p.Value); return true;
-                case "stone": if (e.p.HasValue && e.dir.HasValue) props?.ThrowPebble(e.p.Value, e.dir.Value); return true; // bản 44: sỏi ném dụ quái
+                case "stone": { if (e.p.HasValue && e.dir.HasValue) props?.ThrowPebble(e.p.Value, e.dir.Value); var tv = View(e.id); if (tv?.rig != null) tv.rig.throwT = TDM.Rig.Rigged.THROW_D; } return true; // bản 44: sỏi ném dụ quái
                 case "splash": if (e.p.HasValue) { props?.Puff(e.p.Value, 0x8fb0c0, 0.35f, 0.25f, 0.35f, 0.5f, 0.5f); Sfx.Play("splash", e.p.Value); } return true;
                 case "unstuck": if (e.p.HasValue) props?.Puff(e.p.Value, 0xffffff, 0.6f, 1.2f, 0.5f, 0.5f, 0.8f); return true;
             }

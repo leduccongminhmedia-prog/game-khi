@@ -45,8 +45,8 @@ namespace TDM.Rig
         static float RoarEnv(float t) { float f = t / 0.1f; int i = (int)f; if (i < 0) return 0; if (i >= ROAR_ENV.Length - 1) return 0; return lerp(ROAR_ENV[i], ROAR_ENV[i + 1], f - i); }
         // yankT quái giật đứt tay khỉ, hurtT khỉ đau quằn quại vì mất tay, reachT quái vồ hai tay, snatchT khỉ bị tóm giật nảy,
         // openT quái xoè tay buông khỉ, pickT khỉ cúi nhặt chìa khoá
-        public float yankT, hurtT, reachT, snatchT, openT, pickT;
-        public const float YANK_D = 0.62f, HURT_D = 0.95f, REACH_D = 0.34f, SNATCH_D = 0.4f, OPEN_D = 0.45f, PICK_D = 0.75f;
+        public float yankT, hurtT, reachT, snatchT, openT, pickT, throwT; // bản 46: throwT khỉ vung tay ném sỏi
+        public const float THROW_D = 0.55f, YANK_D = 0.62f, HURT_D = 0.95f, REACH_D = 0.34f, SNATCH_D = 0.4f, OPEN_D = 0.45f, PICK_D = 0.75f;
         public int weapSide = 1; public float[] grip = new float[2], gripKnuckle = new float[2];
         public readonly List<RNode> weapons = new List<RNode>();
         // chuyển động phụ chỉ để nhìn (không ảnh hưởng luật chơi)
@@ -336,7 +336,7 @@ namespace TDM.Rig
             dt = MathF.Min(dt, 0.05f);
             ResetBones();
             yankT = MathF.Max(0, yankT - dt); hurtT = MathF.Max(0, hurtT - dt); reachT = MathF.Max(0, reachT - dt);
-            snatchT = MathF.Max(0, snatchT - dt); openT = MathF.Max(0, openT - dt); pickT = MathF.Max(0, pickT - dt);
+            snatchT = MathF.Max(0, snatchT - dt); openT = MathF.Max(0, openT - dt); pickT = MathF.Max(0, pickT - dt); throwT = MathF.Max(0, throwT - dt);
             if (c.holding == null) yankT = 0;
             bool monster = c.monster;
             float cy = MathF.Cos(yaw), sy = MathF.Sin(yaw);
@@ -425,7 +425,7 @@ namespace TDM.Rig
             // trúng ná: giật ngửa người
             if (flinch > 0) { pi -= 0.55f * flinch; hP += 0.4f * flinch; flinch = MathF.Max(0, flinch - dt * 2.5f); }
             // ---- đứng chơi lâu: gãi đầu, ngó quanh, quái đấm ngực / khỉ vỗ tay
-            bool idleOk = ground && !moving && !stun && !flail && c.holding == null && c.killK == 0 && o.slash <= 0 && o.rip <= 0 && !o.emote && o.gun == 0 && c.lungeT <= 0 && downT <= 0 && c.fearT <= 0 && c.workT <= 0 && pickT <= 0 && roarFx <= 0;
+            bool idleOk = ground && !moving && !stun && !flail && c.holding == null && c.killK == 0 && o.slash <= 0 && o.rip <= 0 && !o.emote && o.gun == 0 && c.lungeT <= 0 && downT <= 0 && c.fearT <= 0 && c.workT <= 0 && pickT <= 0 && throwT <= 0 && roarFx <= 0;
             float idleE = 0;
             if (!idleOk) { idleKind = 0; idleLeft = 0; idleT = MathF.Max(idleT, 2.5f); }
             else if (idleKind == 0) { idleT -= dt; if (idleT <= 0) { idleKind = 1 + rnd.Next(noBeat && monster ? 2 : 3); idleD = idleLeft = idleKind == 3 ? 2.6f : 2.2f; idleT = 4 + (float)rnd.NextDouble() * 6; } }
@@ -632,6 +632,14 @@ namespace TDM.Rig
                 else if (c.dashT > 0) { tx = sgn * 0.42f * L; ty = shd.y - 0.18f * L; tz = -0.55f * L; plant = 0; curl = 0.1f; poleUp = 0.6f; snap = true; } // khỉ con lướt: tay vuốt ra sau như lao người
                 else if (c.lungeT > 0) { tx = sgn * 0.58f * L; ty = shd.y + 0.12f * L; tz = 0.95f * L; plant = 0; curl = -0.2f; poleUp = 0.5f; snap = true; } // quái vồ: móng xoè rộng
                 else if (roarK > 0.05f) { float sp_ = 0.55f + 0.25f * roarE; tx = sgn * sp_ * L; ty = shd.y + (0.2f + 0.3f * roarE) * L; tz = (0.35f - 0.1f * roarE) * L; plant = 0; curl = 0.35f + 0.55f * roarE * (0.5f + 0.5f * MathF.Sin(time * 24 + i)); poleUp = 1; ty += MathF.Sin(time * 33 + i * 2) * 0.025f * L * roarE; }
+                else if (throwT > 0 && i == 1 && !monster)
+                {
+                    // bản 46: ném sỏi: tay phải vung từ sau vai ra trước rồi thu về
+                    float u = 1 - throwT / THROW_D, ks = smooth(clamp(u / 0.3f, 0, 1)), kr = smooth(clamp((u - 0.45f) / 0.55f, 0, 1));
+                    float wx = lerp(-0.34f * L, -0.08f * L, ks), wy = lerp(shd.y + 0.5f * L, shd.y + 0.18f * L, ks), wz = lerp(-0.3f * L, 1.0f * L, ks);
+                    tx = lerp(wx, bs.x, kr); ty = lerp(wy, bs.y, kr); tz = lerp(wz, bs.z, kr);
+                    plant = 0; curl = ks < 0.5f ? 0.9f : 0.1f; poleUp = 0.7f; snap = true;
+                }
                 else if (pickT > 0 && i == 1)
                 {
                     float u = 1 - pickT / PICK_D, kd = u < 0.4f ? smooth(u / 0.4f) : 0, ku2 = u >= 0.4f ? smooth((u - 0.4f) / 0.6f) : 0;

@@ -75,8 +75,12 @@ public class Room
         // đang có ván mà người này vốn có nhân vật (mất mạng rồi vào lại): trả lại quyền điều khiển
         if (G != null && byUid.ContainsKey(user.id)) TakeBack(user.id, conn);
         else if (state == "lobby" && !priv && count < 0) count = LOBBY_WAIT;
+        // bản 46: phòng quá 6 người thì bỏ các phiếu Vượt nước (lúc phiếu hoà người thứ 7 vẫn vào được) và báo cả phòng
+        bool dropV = false;
+        if (members.Count > Game.VuotCubs) foreach (var x in members.Values) if (x.vote == "vuot") { x.vote = null; dropV = true; }
         Sync();
         Sys(user.display + " đã vào phòng.");
+        if (dropV) Sys("Phòng đã hơn " + Game.VuotCubs + " người nên phiếu Vượt nước bị huỷ, hãy bầu chế độ khác.");
         return null;
     }
     public void Leave(long uid)
@@ -128,7 +132,7 @@ public class Room
         if (!priv)
         {
             // bản 44f: phòng công khai: chế độ nhiều phiếu nhất (bằng phiếu thì bốc thăm trong số đó), chưa ai bầu thì Sống sót
-            var tally = ms.Where(m => m.vote != null && Proto.MODE_IDS.Contains(m.vote)).GroupBy(m => m.vote).Select(g => (id: g.Key, n: g.Count())).ToList();
+            var tally = ms.Where(m => m.vote != null && Proto.MODE_IDS.Contains(m.vote) && !(m.vote == "vuot" && ms.Count > Game.VuotCubs)).GroupBy(m => m.vote).Select(g => (id: g.Key, n: g.Count())).ToList();
             if (tally.Count > 0) { int top = tally.Max(t => t.n); var tops = tally.Where(t => t.n == top).ToList(); mode = tops[Random.Shared.Next(tops.Count)].id; }
         }
         var humans = ms.Select(m => { var s = m.user.save; return new HumanSlot { uid = m.user.id.ToString(), name = m.user.display, fur = s.fur, hat = s.hat, scarf = s.scarf, acc = s.acc, sling = s.sling, skin = s.skin, weap = s.weap, fx = s.fx, lv = Progress.Level(m.user.coins) }; }).ToList();

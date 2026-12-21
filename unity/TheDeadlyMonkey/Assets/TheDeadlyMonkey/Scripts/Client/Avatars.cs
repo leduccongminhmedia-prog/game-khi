@@ -43,12 +43,13 @@ namespace TDM.Client
 
         // ---------------- chân dung nhân vật: khỉ con (lông, mũ, khăn) hoặc quái (da, vũ khí), chụp một lần rồi giữ lại
         public static string ShotKey(bool monster, string id, bool hat = false, bool scarf = false, string weap = null, string acc = null) => (monster ? "m:" + id + ":" + (weap ?? "") : "c:" + id + ":" + (hat ? 1 : 0) + (scarf ? 1 : 0) + ":" + (acc ?? "none"));
-        public static Texture2D Shot(bool monster, string id, bool hat = false, bool scarf = false, string weap = null, int size = 256, string acc = null)
+        public static Texture2D Shot(bool monster, string id, bool hat = false, bool scarf = false, string weap = null, int size = 256, string acc = null, int emote = -1)
         {
-            string key = ShotKey(monster, id, hat, scarf, weap, acc) + ":" + size;
+            string key = ShotKey(monster, id, hat, scarf, weap, acc) + ":" + size + (emote >= 0 ? ":e" + emote : "");
             if (shots.TryGetValue(key, out var have) && have) return have;
             var c = new Char { id = -9000, monster = monster, ground = true, r = monster ? 0.48f : 0.38f, h = monster ? 1.35f : 0.45f, isPlayer = false, name = "portrait" };
             if (monster) { c.skin = id; c.weap = weap ?? "saw"; } else { c.fur = id; c.hat = hat; c.scarf = scarf; c.acc = acc ?? "none"; }
+            if (emote >= 0) { c.emoteT = 2; c.emoteId = emote; } // bản 46: ảnh demo biểu cảm (cả người, đang làm động tác)
             var at = new V3(0, -400, 0); c.pos = c.prev = at; c.yaw = c.pyaw = 0;
             CharView v = null; RenderTexture rt = null; GameObject cg = null; Texture2D tex = null;
             var lampId = Shader.PropertyToID("_TDM_Lamp"); var lampOld = Shader.GetGlobalVector(lampId);
@@ -57,10 +58,11 @@ namespace TDM.Client
                 v = CharView.Make(c); if (v == null || !v.root) return null;
                 var ctx = new DrawCtx { dt = 0.1f, time = 1, al = 1, fogFar = 1e9f, camPos = Cv.P(at) + new Vector3(0, 1, 3), player = c, world = null, G = null, camYaw = 0, camPitch = 0 };
                 var all = new Dictionary<int, CharView>();
-                for (int i = 0; i < 6; i++) { ctx.time = 1 + i * 0.1f; v.Draw(ctx, all); }
+                for (int i = 0; i < 6; i++) { ctx.time = (emote >= 0 ? 1.25f : 1) + i * 0.1f; v.Draw(ctx, all); }
                 // khung đầu và vai: khỉ con cao khoảng 2 m, quái 3,35 m
                 float H = v.rig != null ? v.rig.H : monster ? 3.35f : 1.8f, dist = monster ? 2.9f * H / 3.35f : 1.75f * H / 2.0f; // bản 34: khung theo cỡ thật của bộ lông
                 var head = Cv.P(at) + new Vector3(0, H * (monster ? 0.74f : 0.7f), 0);
+                if (emote >= 0) { head = Cv.P(at) + new Vector3(0, H * 0.56f, 0); dist = 2.35f * H; } // cả người, chừa chỗ cho tay giơ cao
                 cg = new GameObject("portraitCam"); var cam = cg.AddComponent<Camera>();
                 cam.enabled = false; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = monster ? Cv.Hex(0x2a1414) : Cv.Hex(0x2a2414);
                 cam.fieldOfView = 30; cam.nearClipPlane = 0.05f; cam.farClipPlane = 12; cam.allowHDR = false; cam.allowMSAA = true;

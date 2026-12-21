@@ -306,18 +306,19 @@ namespace TDM.Client
         public void Flinch() { if (rig != null) rig.flinch = 1; }
         // ---- lướt / vồ: bóng mờ nối đuôi (chụp lưới đúng tư thế) + vệt gió ở ngực, quái đỏ sẫm, khỉ con trắng
         class Ghost { public GameObject go; public Mesh[] meshes; public Material mat; public float t, d; }
-        readonly List<Ghost> ghosts = new List<Ghost>(); float ghostT, dashFxT; TrailRenderer dashTrail; static Material dashTrailMat;
+        readonly List<Ghost> ghosts = new List<Ghost>(); float ghostT, dashFxT; TrailRenderer dashTrail; string trailFx; static Material dashTrailMat;
         public void DashFx() { dashFxT = 0.4f; ghostT = 0; }
         void DashTick(float dt, bool dashing)
         {
             if (dashing) dashFxT = Mathf.Max(dashFxT, 0.08f);
             dashFxT -= dt;
             bool on = dashFxT > 0 && root.activeSelf;
+            if (dashTrail && trailFx != c.fx) { Object.Destroy(dashTrail.gameObject); dashTrail = null; } // bản 46: đổi màu vệt (lướt thử trong tủ đồ)
             if (on && !dashTrail)
             {
                 if (!dashTrailMat) dashTrailMat = Mats.Transparent(Mats.Lit(Color.white, null, vcol: true, lit: false, tone: false, fog: false, doubleSided: true), additive: true, depthWrite: false, queue: 3100);
                 var go = new GameObject("dash-trail"); go.transform.SetParent(root.transform, false);
-                dashTrail = go.AddComponent<TrailRenderer>(); dashTrail.sharedMaterial = dashTrailMat; dashTrail.time = 0.22f; dashTrail.minVertexDistance = 0.05f;
+                trailFx = c.fx; dashTrail = go.AddComponent<TrailRenderer>(); dashTrail.sharedMaterial = dashTrailMat; dashTrail.time = 0.22f; dashTrail.minVertexDistance = 0.05f;
                 dashTrail.widthMultiplier = c.monster ? 1.1f : 0.6f; dashTrail.widthCurve = AnimationCurve.EaseInOut(0, 1, 1, 0); dashTrail.shadowCastingMode = ShadowCastingMode.Off; dashTrail.receiveShadows = false;
                 var col = c.fx != null && c.fx != "base" ? Cv.Hex((int)Catalog.Find(Catalog.Fx, c.fx).c) : c.monster ? new Color(0.75f, 0.08f, 0.06f) : new Color(0.85f, 0.92f, 1f); // màu vệt mua ở cửa hàng
                 var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(col, 0), new GradientColorKey(col, 1) }, new[] { new GradientAlphaKey(0.55f, 0), new GradientAlphaKey(0, 1) });

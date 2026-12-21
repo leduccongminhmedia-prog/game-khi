@@ -348,20 +348,19 @@ namespace TDM.Client
             var kn = Img(ha, Color.white, sp, "knob", true); kn.preserveAspect = true; kn.rectTransform.sizeDelta = new Vector2(size, size);
             return kn;
         }
+        // bản 46: thanh trượt chung dùng bộ hình lobby/sl_* (rãnh + phần vàng kéo dãn theo 9 mảnh), phần vàng co giãn theo giá trị nên không bị méo như ảnh Filled cũ
         public static Slider Slider(Transform parent, float min, float max, float v, Action<float> on)
         {
-            var rt = New("slider", parent); LE(rt, 380, 40);
-            var trS = UiArt.Get("btn/slider_0.png"); bool art = trS != null && trS.rect.width > 600;
-            var bg = Img(rt, Color.white, trS ?? RoundS, "bg"); Fill(bg.rectTransform); if (bg.sprite == RoundS) bg.color = Theme.Sec;
-            if (art) { bg.type = Image.Type.Sliced; bg.pixelsPerUnitMultiplier = trS.rect.height / 40f; }
-            var fa = New("fill area", rt); if (art) Fill(fa, 26, 11, 26, 11); else Fill(fa, 0, 0, 0, 0);
-            var fill = Img(fa, Color.white, UiArt.Get("btn/slider_100.png") ?? RoundS, "fill"); if (fill.sprite == RoundS) fill.color = Theme.Gold;
-            fill.type = Image.Type.Filled; fill.fillMethod = Image.FillMethod.Horizontal; fill.fillOrigin = 0;
-            Fill(fill.rectTransform);
-            var kn = Knob(rt, UiArt.Get("btn/knob.png") ?? Circle, art ? 26 : 12, art ? 46 : 30);
-            var s = rt.gameObject.AddComponent<Slider>(); s.minValue = min; s.maxValue = max; s.handleRect = kn.rectTransform; s.targetGraphic = kn; s.direction = UnityEngine.UI.Slider.Direction.LeftToRight;
-            s.value = v; fill.fillAmount = Mathf.InverseLerp(min, max, v);
-            s.onValueChanged.AddListener(x => { fill.fillAmount = Mathf.InverseLerp(min, max, x); on?.Invoke(x); });
+            var rt = New("slider", parent); LE(rt, 380, 44);
+            var tr = UiArt.Get("lobby/sl_track.png"); var fl = UiArt.Get("lobby/sl_fill.png"); var knS = UiArt.Get("lobby/sl_knob.png");
+            var bg = Img(rt, tr ? Color.white : Theme.Sec, tr ? tr : RoundS, "bg"); bg.type = Image.Type.Sliced;
+            bg.rectTransform.anchorMin = new Vector2(0, 0.5f); bg.rectTransform.anchorMax = new Vector2(1, 0.5f); bg.rectTransform.offsetMin = new Vector2(0, -11); bg.rectTransform.offsetMax = new Vector2(0, 11);
+            var fa = New("fill area", rt); fa.anchorMin = new Vector2(0, 0.5f); fa.anchorMax = new Vector2(1, 0.5f); fa.offsetMin = new Vector2(4, -9); fa.offsetMax = new Vector2(-4, 9);
+            var fill = Img(fa, fl ? Color.white : Theme.Gold, fl ? fl : RoundS, "fill"); fill.type = Image.Type.Sliced; fill.rectTransform.offsetMin = fill.rectTransform.offsetMax = Vector2.zero;
+            var kn = Knob(rt, knS ? knS : Circle, 18, 38); if (!knS) kn.color = Theme.Gold;
+            var s = rt.gameObject.AddComponent<Slider>(); s.fillRect = fill.rectTransform; s.handleRect = kn.rectTransform; s.targetGraphic = kn; s.direction = UnityEngine.UI.Slider.Direction.LeftToRight;
+            s.minValue = min; s.maxValue = max; s.SetValueWithoutNotify(v);
+            s.onValueChanged.AddListener(x => on?.Invoke(x));
             return s;
         }
         public static Toggle Check(Transform parent, bool v, Action<bool> on)

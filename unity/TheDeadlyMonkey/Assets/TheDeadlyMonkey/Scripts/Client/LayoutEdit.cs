@@ -41,7 +41,7 @@ namespace TDM.Client
             {
                 if (!tDef.TryGetValue(n, out var d)) continue;
                 string name = n;
-                var im = Img(s, Color.white, n == "stick" ? (UiArt.Get("touch2/stick_base.png") ?? Circle) : n == "age" ? (UiArt.Get("lobby/m_18.png") ?? Round) : TS(d.art), "e-" + n, true); im.preserveAspect = true;
+                var im = Img(s, Color.white, n == "stick" ? (UiArt.Get("touch2/stick_base.png") ?? Circle) : n == "age" ? (UiArt.Get("lobby/m_18.png") ?? Round) : n == "skill" ? TS("skill_sense") : TS(d.art), "e-" + n, true); // bản 46: nút Kỹ năng không có ảnh "skill" riêng, dùng ảnh Đánh hơi im.preserveAspect = true;
                 if (!im.sprite) im.sprite = Circle;
                 At(im.rectTransform, d.ax, d.ay, d.size, d.size, 0, 0, 0.5f, 0.5f);
                 var lb = Txt(im.transform, LayLabel.TryGetValue(n, out var ll) ? ll : n, 18, Theme.Ink, TextAnchor.UpperCenter, true);
@@ -86,7 +86,7 @@ namespace TDM.Client
             laySel = n;
             foreach (var kv in layPics) kv.Value.color = kv.Key == n ? new Color(1f, 0.78f, 0.45f, 1) : new Color(1, 1, 1, 0.85f);
             if (layName) layName.text = T(LayLabel.TryGetValue(n, out var l) ? l : n) + "  " + Mathf.RoundToInt(Get(n).z) + "%";
-            if (laySize) { laySize.SetValueWithoutNotify(Get(n).z); var f = laySize.transform.Find("fill area/fill"); if (f) f.GetComponent<Image>().fillAmount = Mathf.InverseLerp(50, 200, Get(n).z); }
+            if (laySize) laySize.SetValueWithoutNotify(Get(n).z);
         }
     }
 }

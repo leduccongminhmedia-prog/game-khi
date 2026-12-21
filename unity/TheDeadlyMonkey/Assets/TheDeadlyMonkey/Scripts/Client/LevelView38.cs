@@ -84,7 +84,7 @@ namespace TDM.Client
             foreach (int i in l)
             {
                 var d = src.movers[i]; const float E = 0.04f;
-                bool In(V3 p) => p.x >= d.lo.x - E && p.x <= d.hi.x + E && p.z >= d.lo.z - E && p.z <= d.hi.z + E && p.y >= d.lo.y - E && p.y <= d.hi.y + E;
+                bool In(V3 p) => p.x >= d.lo.x - E && p.x <= d.hi.x + E && p.z >= d.lo.z - E && p.z <= d.hi.z + E && p.y >= d.lo.y - E && p.y <= d.hi.y + 0.1f; // bản 46: thanh tựa lưng ghế nhô cao hơn khối va chạm ~6 cm (trước bị bỏ lại, lơ lửng khi xô ghế)
                 if (!In(a) || !In(b) || !In(c)) continue;
                 var nn = V3.Cross(b - a, c - a); float nl = nn.Length;
                 if (nl > 1e-7f && nn.y / nl > 0.7f && Mathf.Max(a.y, Mathf.Max(b.y, c.y)) < d.lo.y + 0.03f) return false; // mặt sàn / thảm dưới chân đồ: để lại

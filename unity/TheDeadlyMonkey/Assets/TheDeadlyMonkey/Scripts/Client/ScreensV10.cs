@@ -434,6 +434,40 @@ namespace TDM.Client
         string shSelK, shSelId, shMsg; bool shMsgBad; Image shDetPic; Text shDetName, shDetSub; Button shDetB1, shDetB2;
         static Sprite noneIcon;
         // bản 33: biểu tượng "không dùng gì": vòng tròn có dấu X bên trong (tay không, không đeo)
+        // bản 46: ảnh demo cho Biểu cảm (khỉ của bạn đang làm động tác) và Vệt lướt (vệt gió màu đó)
+        static readonly Dictionary<string, Sprite> demoPics = new Dictionary<string, Sprite>();
+        static Sprite EmoPic(int emo)
+        {
+            if (emo < 0) return null;
+            string key = "e" + emo + ":" + Prefs.fur + Prefs.hat + Prefs.scarf + Prefs.acc;
+            if (demoPics.TryGetValue(key, out var s) && s) return s;
+            var tex = Avatars.Shot(false, Prefs.fur, Prefs.hat, Prefs.scarf, null, 256, Prefs.acc, emo); if (!tex) return null;
+            s = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f)); demoPics[key] = s; return s;
+        }
+        static Sprite FxPic(string id, int rgb)
+        {
+            string key = "fx:" + id;
+            if (demoPics.TryGetValue(key, out var s) && s) return s;
+            const int N = 192; var tex = new Texture2D(N, N, TextureFormat.RGBA32, false) { name = "fx-" + id, wrapMode = TextureWrapMode.Clamp };
+            var col = id == "base" ? new Color(0.85f, 0.92f, 1f) : Cv.Hex(rgb); var bg = new Color(0.1f, 0.08f, 0.07f, 1);
+            var px = new Color32[N * N];
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float u = x / (float)(N - 1), v = y / (float)(N - 1), a = 0;
+                    // ba vệt gió cong từ trái sang phải, đầu phải sáng và dày, đuôi trái mờ dần
+                    for (int k = 0; k < 3; k++)
+                    {
+                        float cy = 0.5f + (k - 1) * 0.17f + Mathf.Sin(u * 3.1f + k) * 0.06f, w = (0.012f + 0.05f * u * u) * (k == 1 ? 1.3f : 0.8f);
+                        float d = Mathf.Abs(v - cy); a = Mathf.Max(a, Mathf.Clamp01(1 - d / w) * Mathf.Pow(u, 1.6f) * (k == 1 ? 1 : 0.7f));
+                    }
+                    float glow = Mathf.Exp(-((u - 0.82f) * (u - 0.82f) + (v - 0.5f) * (v - 0.5f)) * 18) * 0.55f; // quầng sáng ở đầu vệt
+                    var c = Color.Lerp(bg, col, Mathf.Clamp01(a + glow)); c = Color.Lerp(c, Color.white, Mathf.Clamp01(a - 0.75f) * 1.6f); c.a = 1;
+                    px[y * N + x] = c;
+                }
+            tex.SetPixels32(px); tex.Apply(false, false);
+            s = Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f)); demoPics[key] = s; return s;
+        }
         static Sprite NoneIcon()
         {
             if (noneIcon) return noneIcon;
@@ -460,7 +494,7 @@ namespace TDM.Client
             if (shSubRow) shSubRow.gameObject.SetActive(shTab == "tp" || shTab == "vk");
             for (int i = 0; i < shSubs.Count; i++) { shSubs[i].gameObject.SetActive(SubOf(shTab, SUBS[i * 2])); SetOn(shSubs[i], SUBS[i * 2] == shSub); }
             int subG = shTab == "tp" ? SubGroup(shSub) : -1;
-            R.SetFocus(shTab == "vk" || shTab == "quai" || shTab == "fx" ? "quai" : "khi"); R.RefreshShow();
+            R.SetFocus(shTab == "vk" || shTab == "quai" ? "quai" : "khi"); // bản 46: tab Vệt lướt xem trên khỉ con (lướt thử) R.RefreshShow();
             Clear(shList);
             int lv = Prefs.Lv;
             // bản 14: tủ đồ và cửa hàng là một: đồ đã có thì bấm để mặc, chưa có thì hiện giá. Không khoá theo cấp.
@@ -498,13 +532,14 @@ namespace TDM.Client
                 if (id == "none") { nm = kind == "weap" ? L("Tay không", "Bare hands") : kind == "glove" ? L("Không găng", "No gloves") : L("Không đeo", "Nothing"); if (!on) sub = kind == "weap" ? L("Bỏ vũ khí", "No weapon") : kind == "glove" ? L("Tháo găng", "Take off") : L("Tháo phụ kiện", "Take off"); }
                 bool sel = shSelK == kind && shSelId == id;
                 // bản 33: bấm một ô: đồ đã có thì mặc luôn; đồ chưa có thì mặc thử lên mô hình bên phải và hiện nút Mua ở thanh dưới (không bật thông báo)
-                var card = ShopCard(id == "none" ? NoneIcon() : Pic(pic), nm, sub, on, Cv.Hex((int)f.c), () =>
+                var card = ShopCard(id == "none" ? NoneIcon() : kind == "emo" ? EmoPic(Catalog.EmoteIndex(id)) : kind == "fx" ? FxPic(id, (int)f.c) : Pic(pic), nm, sub, on, Cv.Hex((int)f.c), () =>
                 {
                     shSelK = kind; shSelId = id; shMsg = null;
                     if (kind == "weap" && Catalog.WSound(id) != null) Sfx.Play("w_" + Catalog.WSound(id) + "_equip"); // bản 36: tiếng cầm vũ khí
                     if (have && kind != "emo") { SetWear(kind, id); R.PushSaveSoon(); R.TryOn(null, null); }
                     else if (!have && kind != "emo" && kind != "fx") R.TryOn(kind, id);
                     else R.TryOn(null, null);
+                    if (kind == "emo") R.PreviewEmote(Catalog.EmoteIndex(id)); else if (kind == "fx") R.PreviewFx(id); // bản 46: bấm là khỉ bên cạnh làm thử
                     RenderShop();
                 }, !have && (!lvOk || f.award != null || f.gift != null), f.price > 0 && !have ? f.price : 0, kind == "skin" ? SkinPerk(id) : null, sel);
                 if (id == "none" && card) { card.rectTransform.sizeDelta = new Vector2(120, 120); card.rectTransform.anchoredPosition = new Vector2(0, -36); }

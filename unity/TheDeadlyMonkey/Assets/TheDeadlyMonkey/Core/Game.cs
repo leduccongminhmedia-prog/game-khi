@@ -45,6 +45,7 @@ namespace TDM.Core
                 var c = e.p; c.y += 2.4f;
                 w.blockers.Add(new Blocker { box = new Box(c - half, c + half), on = true, exit = e });
             }
+            if (src.id == "blackout") w.blockers.Add(new Blocker { box = MapData.CageDoor, on = true, kind = 5 }); // bản 46: cửa lồng quái, đóng tới khi quái được thả
             // bản 14: cửa sập (tấm cửa dày 0,3 m; nav không tính cửa, bot gặp cửa đóng thì mở / phá)
             foreach (var dm in src.markers.doors)
             {
@@ -71,7 +72,7 @@ namespace TDM.Core
             var nav = w.nav; Array.Clear(nav.blocked, 0, nav.blocked.Length); nav.blockVer++;
             foreach (var g in w.blockers)
             {
-                if (!g.on || g.door != null || g.kind == 2) continue; var b = g.box.Expand(0.35f); // bản 26: thùng gỗ dời được không chặn lưới dẫn đường
+                if (!g.on || g.door != null || g.kind == 2 || g.kind == 5) continue; var b = g.box.Expand(0.35f); // bản 26: thùng gỗ dời được không chặn lưới dẫn đường
                 for (int k = 0; k < nav.N; k++)
                 {
                     float x = nav.X[k], z = nav.Z[k], y = nav.Y[k];
@@ -178,6 +179,7 @@ namespace TDM.Core
                 foreach (var p in tp) tasks.Add(new TaskStation { p = p });
                 if (w.src != null && w.src.release > 0) releaseT = w.src.release;
             }
+            foreach (var b in w.blockers) if (b.kind == 5) b.on = releaseT > 0; // bản 46: cửa lồng quái
             if (vu) { InitVuot(); Init38(); foreach (var c in chars) if (!c.monster) c.yaw = MathF.PI; }
             else { Init11(nav, monkeyReach); Init26(nav, monkeyReach); Init27(nav, monkeyReach); Init38(); }
             foreach (var c in chars) { int k = nav.Nearest(c.pos.WithY(c.pos.y + 0.5f), 6); if (k >= 0) c.pos.y = MathF.Max(c.pos.y, nav.Y[k] + 0.02f); }
@@ -235,7 +237,7 @@ namespace TDM.Core
             t += dt; left -= dt; frame++;
             thinks = 0; pathIt = 0;
             foreach (var c in chars) { c.prev = c.pos; c.pyaw = c.yaw; c.pgait = c.gait; }
-            if (releaseT > 0) { releaseT -= dt; if (releaseT <= 0) { if (world.src != null && world.src.own) Sfx("cage", chars[0].pos); Banner(-1, Catalog.MonsterName.ToUpperInvariant() + " ĐÃ ĐƯỢC THẢ!"); Sfx("roar", chars[0].pos); Push(new Ev("roar") { id = chars[0].id }); } }
+            if (releaseT > 0) { releaseT -= dt; if (releaseT <= 0) { if (world.src != null && world.src.own) Sfx("cage", chars[0].pos); foreach (var b in world.blockers) if (b.kind == 5) b.on = false; Banner(-1, Catalog.MonsterName.ToUpperInvariant() + " ĐÃ ĐƯỢC THẢ!"); Sfx("roar", chars[0].pos); Push(new Ev("roar") { id = chars[0].id }); } }
             reachT -= dt; if (reachT <= 0) { reachT = 1; UpdateReach(); }
             if (revealT > 0) revealT -= dt;
             bellT -= dt;

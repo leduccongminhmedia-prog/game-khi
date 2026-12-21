@@ -35,6 +35,7 @@ namespace TDM.Core
             var p = new V3(c.pos.x, c.pos.y + c.r + c.h + 0.1f, c.pos.z) + new V3(d.x, 0, d.z) * 0.35f;
             var v = d * VuotThrowSpeed + new V3(0, VuotThrowUp, 0);
             c.stones--; c.throwCd = VuotThrowCd;
+            c.yaw = MathF.Atan2(d.x, d.z); c.throwFaceT = 0.45f; // bản 46: quay người theo hướng ném (hướng màn hình), giữ hướng đó một lúc
             stonesFly.Add(new Stone { p = p, v = v, by = c.id });
             Sfx("throw", c.pos); Push(new Ev("stone") { id = c.id, p = p, dir = v });
         }
@@ -66,7 +67,7 @@ namespace TDM.Core
         void StepStones(float dt)
         {
             if (!Vuot) return;
-            foreach (var c in chars) if (c.throwCd > 0) c.throwCd = MathF.Max(0, c.throwCd - dt);
+            foreach (var c in chars) { if (c.throwCd > 0) c.throwCd = MathF.Max(0, c.throwCd - dt); if (c.throwFaceT > 0) c.throwFaceT = MathF.Max(0, c.throwFaceT - dt); }
             float wy = Water;
             for (int i = stonesFly.Count - 1; i >= 0; i--)
             {

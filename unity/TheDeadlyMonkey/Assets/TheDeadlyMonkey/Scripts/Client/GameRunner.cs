@@ -332,9 +332,13 @@ namespace TDM.Client
         {
             public Char cc, mc; public CharView cub, mon; public V3 p, d = new V3(0, 0, 1); public float back = 5;
             public string key = "", focus = "menu"; public Vector3 camP, camT; public bool init, on; public float roarT = 8;
-            public string tryK, tryId; public float yaw0, spin, spinV, lastX; public bool drag; // bản 33: mặc thử trong tủ đồ, kéo xoay 360 độ
+            public string tryK, tryId; public float yaw0, spin, spinV, lastX; public bool drag;
+            public string fx; public float dashT = -1; // bản 46: lướt thử vệt trong tủ đồ // bản 33: mặc thử trong tủ đồ, kéo xoay 360 độ
         }
         // bản 33: mặc thử một món chưa có (chỉ trên mô hình xem trước, không lưu)
+        // bản 46: tủ đồ: bấm biểu cảm thì khỉ xem trước làm động tác đó; bấm vệt lướt thì khỉ lướt qua lại với màu vệt đó
+        public void PreviewEmote(int id) { if (id < 0 || show.cc == null) return; show.cc.emoteId = id; show.cc.emoteT = 3f; }
+        public void PreviewFx(string id) { show.fx = id; if (show.cc != null) { show.cc.fx = id; show.cc.emoteT = -1; } show.dashT = 0; }
         public void TryOn(string kind, string id) { if (show.tryK == kind && show.tryId == id) return; show.tryK = kind; show.tryId = id; BuildShow(); }
         // bản 33: nút xoay trong tủ đồ (dir ±1 quay khoảng 60 độ); reset = về hướng nhìn thẳng
         public void SpinShow(int dir, bool reset = false) { if (reset) { show.spin = 0; show.spinV = 0; show.drag = false; return; } show.spinV = dir * 4.2f; }
@@ -378,7 +382,7 @@ namespace TDM.Client
             show.cub?.Destroy(); show.mon?.Destroy();
             float yaw = Mathf.Atan2(show.d.x, show.d.z); show.yaw0 = yaw;
             show.cc = Fake(false, 3); show.cc.fur = ShowW("fur", Prefs.fur); show.cc.hat = Prefs.hat; show.cc.scarf = Prefs.scarf; show.cc.acc = ShowW("acc", Prefs.acc); show.cc.sling = ShowW("sling", Prefs.sling);
-            show.cc.pos = show.cc.prev = show.p; show.cc.yaw = show.cc.pyaw = yaw + show.spin;
+            show.cc.pos = show.cc.prev = show.p; show.cc.yaw = show.cc.pyaw = yaw + show.spin; show.cc.fx = show.fx ?? Prefs.fx;
             show.mc = Fake(true, 7); show.mc.skin = ShowW("skin", Prefs.skin); show.mc.weap = ShowW("weap", Prefs.weap);
             show.mc.pos = show.mc.prev = show.p - show.d * show.back; show.mc.yaw = show.mc.pyaw = yaw + show.spin;
             show.cub = CharView.Make(show.cc); show.mon = CharView.Make(show.mc); if (show.mon.rig != null) show.mon.rig.noBeat = true;
@@ -394,6 +398,22 @@ namespace TDM.Client
             state = St.Menu;
         }
         readonly Dictionary<int, CharView> showAll = new Dictionary<int, CharView>();
+        // bản 46: lướt thử: khỉ lùi sang trái, lướt vụt sang phải (có vệt), đứng một nhịp rồi lướt về chỗ cũ
+        void ShowDash(float dt, bool inShop)
+        {
+            var cc = show.cc;
+            if (show.dashT < 0 || !inShop) { if (show.dashT >= 0) { show.dashT = -1; cc.pos = cc.prev = show.p; cc.dashT = 0; } if (!inShop) { show.fx = null; if (cc.fx != Prefs.fx) cc.fx = Prefs.fx; } return; }
+            show.dashT += dt; float t = show.dashT;
+            var sd = new V3(show.d.z, 0, -show.d.x); const float A = 1.1f;
+            float off; bool dash;
+            if (t < 0.3f) { off = -A * Mathf.SmoothStep(0, 1, t / 0.3f); dash = false; }
+            else if (t < 0.62f) { off = Mathf.Lerp(-A, A, (t - 0.3f) / 0.32f); dash = true; }
+            else if (t < 1.3f) { off = A; dash = false; }
+            else if (t < 1.55f) { off = Mathf.Lerp(A, 0, (t - 1.3f) / 0.25f); dash = true; }
+            else { off = 0; dash = false; show.dashT = -1; }
+            cc.pos = cc.prev = show.p + sd * off; cc.dashT = dash ? 0.1f : 0;
+            if (dash) { float dir = t < 1 ? 1 : -1; cc.yaw = cc.pyaw = Mathf.Atan2(sd.x * dir, sd.z * dir); }
+        }
         void TickShow(float dt)
         {
             if (!show.on || show.cub == null) return;
@@ -419,7 +439,8 @@ namespace TDM.Client
             // bản 37: chỉ xoay con đang xem (đang chọn đồ khỉ con thì quái đứng sau giữ nguyên hướng, và ngược lại)
             bool spinMon = show.focus == "quai";
             cc.yaw = cc.pyaw = show.yaw0 + (spinMon ? 0 : show.spin); mc.yaw = mc.pyaw = show.yaw0 + (spinMon ? show.spin : 0);
-            cc.emoteT -= dt; if (cc.emoteT < -6 - Random.value * 4) cc.emoteT = 2.4f;
+            if (show.dashT < 0) { cc.emoteT -= dt; if (cc.emoteT < -6 - Random.value * 4) cc.emoteT = 2.4f; }
+            ShowDash(dt, inShop);
             show.roarT -= dt; if (show.roarT <= 0) { show.roarT = 9 + Random.value * 6; if (show.mon.rig != null && ui.cur != "onl" && ui.cur != "room") show.mon.rig.roarFx = Rigged.ROAR_D; } // bản 42: sảnh online không gầm (đứng thẳng lên trông như lơ lửng)
             var cp = camera.transform.position; var cubP = Cv.P(cc.pos);
             float look = Mathf.Atan2(-(cp.x - cubP.x), cp.z - cubP.z); // về toạ độ three

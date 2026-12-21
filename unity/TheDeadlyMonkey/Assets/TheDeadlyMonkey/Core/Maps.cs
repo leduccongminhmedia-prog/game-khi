@@ -58,6 +58,13 @@ namespace TDM.Core
         public static string Pick(string id, Func<int, int> rnd) => Has(id) ? id : Main;
         public static string Name(string id, bool en) { var d = Get(id); return en ? d.nameEn : d.name; }
 
+        // bản 46: lồng quái map Mất Điện (theo khối Cell_Cage trong Blackout.glb: x -1,8..1,8, z -1,52..1,52, cao 3,57; cửa hai cánh ở phía +z)
+        static readonly float[][] CageWalls =
+        {
+            new[] { -1.80f, -1.52f, -1.60f, 1.52f, 0f, 3.57f }, new[] { 1.60f, -1.52f, 1.80f, 1.52f, 0f, 3.57f },
+            new[] { -1.80f, -1.52f, 1.80f, -1.34f, 0f, 3.57f }, new[] { -1.80f, -1.52f, 1.80f, 1.55f, 3.40f, 3.57f },
+        };
+        public static readonly Box CageDoor = new Box(new V3(-1.60f, 0f, 1.34f), new V3(1.60f, 3.40f, 1.55f));
         public static MapSource Build(string id)
         {
             var d = Get(id);
@@ -67,6 +74,7 @@ namespace TDM.Core
             void box(float[] a, int i) { if (a[i + 2] - a[i] > 0.01f && a[i + 3] - a[i + 1] > 0.01f && a[i + 5] - a[i + 4] > 0.01f) S.coll.Add(new Box(new V3(a[i], a[i + 4], a[i + 1]), new V3(a[i + 2], a[i + 5], a[i + 3]))); }
             for (int i = 0; i + 5 < d.boxes.Length; i += 6) box(d.boxes, i);
             for (int i = 0; i + 5 < d.ceils.Length; i += 6) box(d.ceils, i);
+            if (d.id == "blackout") foreach (var cb in CageWalls) box(cb, 0); // bản 46: lồng quái có vách (song sắt) ba mặt và nóc, chỉ vào được từ cửa (+z)
             // lưới trần 1 m cho máy quay (không chui lên trần thấp, lên được đại sảnh cao)
             S.roofX = d.cx - d.W / 2; S.roofZ = d.cz - d.D / 2; S.roofW = (int)MathF.Ceiling(d.W); S.roofD = (int)MathF.Ceiling(d.D); S.roof = new float[S.roofW * S.roofD];
             for (int k = 0; k < S.roof.Length; k++) S.roof[k] = d.ceil;

@@ -152,7 +152,7 @@ namespace TDM.Core
             c.climbing = false; c.stamina = 100; c.tired = false;
             if (I.fire && c.gun == null) ThrowStone(c, I.aim); // bản 44: chuột phải / nút Ném sỏi
             if (c.stunT > 0) { if (c.ground) { float f = MathF.Exp(-5 * dt); c.vel.x *= f; c.vel.z *= f; } return; }
-            if (mag > 0.1f && !(c.isPlayer && I.face.HasValue && I.fp)) c.yaw += AngD(c.yaw, MathF.Atan2(mx, mz)) * MathF.Min(1, 12 * dt);
+            if (mag > 0.1f && c.throwFaceT <= 0 && !(c.isPlayer && I.face.HasValue && I.fp)) c.yaw += AngD(c.yaw, MathF.Atan2(mx, mz)) * MathF.Min(1, 12 * dt);
             if (c.isPlayer && I.fp && I.face.HasValue) c.yaw += AngD(c.yaw, I.face.Value) * MathF.Min(1, 16 * dt);
             bool wet = InWater(c);
             float top = wet ? VuotWade : I.sprint ? VuotRun : VuotWalk;
