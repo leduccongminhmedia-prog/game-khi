@@ -47,7 +47,7 @@ namespace TDM.Client
             // nền phủ cả vùng tai thỏ / thanh vuốt (tràn ra ngoài vùng an toàn), hạt nhiễu rất nhẹ như mẫu
             var bg = Img(s, KBg, null, "bg", true); Fill(bg.rectTransform, -700, -700, -700, -700);
             // bản 39: nền là ảnh map đang chọn (đổi ngay khi bấm thẻ map), phủ tối cho chữ dễ đọc
-            var mh = New("mapBgHold", s); Fill(mh, -160, -160, -160, -160); // bản 39b: trước tràn 700 mỗi bên nên ảnh bị phóng ~1,8 lần (vỡ hạt); giờ chỉ tràn qua vùng tai thỏ mh.gameObject.AddComponent<RectMask2D>();
+            var mh = New("mapBgHold", s); Fill(mh, -160, -160, -160, -160); mh.gameObject.AddComponent<RectMask2D>(); // bản 39b: trước tràn 700 mỗi bên nên ảnh bị phóng ~1,8 lần (vỡ hạt); giờ chỉ tràn qua vùng tai thỏ
             offMapBg = Img(mh, Color.white, null, "mapBg"); offMapBg.color = new Color(1, 1, 1, 0); offMapBgId = null; // bản 43b: dựng lại màn thì vẽ lại nền (lần đầu mở bị nền đen)
             var mf = offMapBg.gameObject.AddComponent<AspectRatioFitter>(); mf.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; mf.aspectRatio = 16f / 9f; offMapBg.gameObject.AddComponent<SlowZoom>();
             var md = Img(s, new Color(KBg.r, KBg.g, KBg.b, 0.42f), null, "mapDim"); Fill(md.rectTransform, -700, -700, -700, -700); md.raycastTarget = false;
