@@ -221,9 +221,9 @@ namespace TDM.Client
             UseMap(PickMap(MapData.ForMode(mode, map ?? Prefs.map)));
             var opts = new GameOpts
             {
-                mode = mode, diff = Prefs.diff, role = role ?? Prefs.role, players = map != null ? Prefs.players : Prefs.PlayersEff, events = map != null,
+                mode = mode, diff = Prefs.diff, role = mode == "vuot" ? "monkey" : role ?? Prefs.role, players = map != null ? Prefs.players : Prefs.PlayersEff, events = map != null,
                 fur = Prefs.fur, skin = Prefs.skin, weap = Prefs.weap, fx = Prefs.fx, hat = Prefs.hat, scarf = Prefs.scarf, acc = Prefs.acc, sling = Prefs.sling, bots = bots,
-                traitor = map != null && offTraitor == 1 && mode != "nhiem", monsters = map != null && mode == "song" ? offMons : 1,
+                traitor = map != null && offTraitor == 1 && mode != "nhiem" && mode != "vuot", monsters = map != null && mode == "song" ? offMons : 1,
             };
             if (opts.monsters >= 2) opts.players = Mathf.Max(opts.players, 11);
             if (map != null && !string.IsNullOrEmpty(offChal)) opts.challenge = offChal; // bản 27: thử luật thử thách tuần offline

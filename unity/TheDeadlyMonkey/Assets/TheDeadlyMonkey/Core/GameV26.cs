@@ -73,7 +73,7 @@ namespace TDM.Core
             hazeNext = M.haze.Select(_ => t + Rng.F(25, 45)).ToArray();
             exitLock = new float[M.exit.Count];
             // khỉ phản bội
-            if (opts != null && opts.traitor && mode != "nhiem")
+            if (opts != null && opts.traitor && mode != "nhiem" && mode != "vuot")
             {
                 var cubs = chars.Where(c => !c.monster).ToList();
                 if (cubs.Count >= 4)

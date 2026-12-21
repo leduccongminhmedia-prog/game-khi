@@ -133,6 +133,7 @@ public class Room
             if (pick.Count == 0) pick = Enumerable.Range(0, roles.Count).Where(i => i != mi && roles[i] != "cub").ToList();
             mi2 = pick.Count > 0 ? pick[Random.Shared.Next(pick.Count)] : -1;
         }
+        if (mode == "vuot") { mi = -1; mi2 = -1; mons = 1; } // bản 42: Vượt nước: mọi người là khỉ con, quái luôn là máy
         if (duel) { mode = "song"; mons = 1; mi2 = -1; mi = roles.Count > 0 && roles[0] == "mon" ? 0 : roles.Count > 0 && roles[0] == "cub" ? -1 : Random.Shared.NextDouble() < 0.5 ? 0 : -1; }
         // bản 13: bot giỏi theo trình người chơi: cấp trung bình 1–4 = Dễ, 5–11 = Vừa, từ 12 = Khó
         double avgLv = ms.Average(m => Progress.Level(m.user.coins));
@@ -140,7 +141,7 @@ public class Room
         string mapId = duel ? MapData.Duel : MapData.Pick(MapData.ForMode(mode, priv ? rMap : ""), Random.Shared.Next);
         World world = TakeWorld(mapId);
         int players = duel ? 2 : Math.Min(12, Math.Max(PLAYERS, humans.Count + mons));
-        var g = new Game(world, new GameOpts { mode = mode, diff = diff, players = players, humans = humans, monsterIdx = mi, monsterIdx2 = mi2, monsters = mons, time = duel ? 180 : priv ? rTime : 0, lowGore = Hub.Region.lowGore, events = !duel, duel = duel, traitor = !duel && priv && rTraitor && mode != "nhiem", challenge = duel ? null : chal });
+        var g = new Game(world, new GameOpts { mode = mode, diff = diff, players = players, humans = humans, monsterIdx = mi, monsterIdx2 = mi2, monsters = mons, time = duel ? 180 : priv ? rTime : 0, lowGore = Hub.Region.lowGore, events = !duel, duel = duel, traitor = !duel && priv && rTraitor && mode != "nhiem" && mode != "vuot", challenge = duel ? null : chal });
         rec = new ReplayRec(g);
         byUid.Clear(); inputs.Clear(); role0.Clear(); afk.Clear(); seen.Clear(); last.Clear(); lastMv.Clear(); pendingEv.Clear();
         foreach (var c in g.chars) if (c.uid != null && long.TryParse(c.uid, out long id)) { byUid[id] = c; role0[id] = c.Kind; inputs[id] = new InBox(); }

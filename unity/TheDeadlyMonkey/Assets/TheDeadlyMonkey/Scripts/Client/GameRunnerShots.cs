@@ -86,6 +86,7 @@ namespace TDM.Client
             // bản 40: mô hình con đang mặc thay cho ảnh poster
             Ui.ShotOffRole("mon"); ui.OfflineModal(); yield return new WaitForSecondsRealtime(1.0f); yield return Shot("03d_offline_quai");
             Ui.ShotOffRole("cub"); ui.OfflineModal(); yield return new WaitForSecondsRealtime(1.0f); yield return Shot("03e_offline_khi_con");
+            Ui.ShotOffMode("vuot"); ui.OfflineModal(); yield return new WaitForSecondsRealtime(1.0f); yield return Shot("03f_offline_vuot_nuoc"); Ui.ShotOffMode("song"); // bản 42: Vượt nước không chọn vai / map
             Ui.ShotOffRole("mon"); ui.OfflineModal();
             ui.ShotOffMore(); yield return Shot("04_tuy_chon_them"); ui.CloseModal();
             ui.Show("shop"); yield return Shot("05_tu_do_khi");

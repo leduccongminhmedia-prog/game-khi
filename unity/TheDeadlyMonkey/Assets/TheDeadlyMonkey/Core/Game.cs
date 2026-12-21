@@ -102,6 +102,7 @@ namespace TDM.Core
             mode = opts.mode ?? "song"; diff = opts.diff ?? "vua"; D = Tuning.DiffOf(diff); ND = opts.humans != null ? D : Tuning.Vua; // online: mọi bot cùng một độ khó
             var H = opts.humans; int mi = H != null ? opts.monsterIdx : -1;
             role = H != null ? "monkey" : opts.role == "random" ? (Rng.F() < 1f / Math.Max(2, opts.players) * 2 ? "monster" : "monkey") : (opts.role ?? "monkey");
+            if (mode == "vuot") { mi = -1; role = "monkey"; } // bản 42: Vượt nước: ai cũng là khỉ con, quái luôn là máy
             left = opts.time >= 120 ? Math.Min(opts.time, 420) : Catalog.Mode(mode).time;
             reachUnion = new byte[nav.N];
             w.blockers.RemoveAll(b => b.kind == 2 || b.kind == 4); // bản 26: thùng gỗ và buồng thang máy của ván trước (thế giới dùng lại)

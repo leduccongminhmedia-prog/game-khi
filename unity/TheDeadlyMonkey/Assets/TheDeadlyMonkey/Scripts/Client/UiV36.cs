@@ -28,7 +28,7 @@ namespace TDM.Client
         string offBack = "menu";
         readonly List<(string id, Image pic, Outline ring, GameObject tick)> offCards = new List<(string, Image, Outline, GameObject)>();
         readonly List<(string v, bool role, Image bg, Image ic, Text t)> offOpts = new List<(string, bool, Image, Image, Text)>();
-        RawImage offHero3d; public static string OffRoleNow => offRole; public static void ShotOffRole(string r) => offRole = r;
+        RawImage offHero3d; public static string OffRoleNow => offMode == "vuot" ? "cub" : offRole; RectTransform offGrid, offUw, offRoleRow, offRoleInfo; public static void ShotOffRole(string r) => offRole = r; public static void ShotOffMode(string m) => offMode = m;
         public void SetOffPortrait(Texture t) { if (!offHero3d || offHero3d.texture == t) return; offHero3d.texture = t; offHero3d.color = t ? Color.white : new Color(1, 1, 1, 0); }
         Image offHero; Text offHeroName, offHeroDesc, offSum; Image offMuteIc; Image offMapBg; string offMapBgId;
 
@@ -99,9 +99,20 @@ namespace TDM.Client
             offCards.Clear(); offOpts.Clear();
             foreach (var d in MapData.All) MapCard(grid, d.id, L(d.name, d.nameEn));
             MapCard(grid, "rnd", L("Ngẫu nhiên", "Random"));
+            offGrid = grid; offUw = UwCard(col); // bản 42: Vượt nước chỉ có map Undertow: thay lưới map bằng một ảnh lớn
 
             SecHead(col, L("VAI CỦA BẠN", "YOUR ROLE"));
-            var rr = New("roles", col); HList(rr, 14, 0, TextAnchor.MiddleLeft); LE(rr, 1060, 78);
+            var rr = New("roles", col); HList(rr, 14, 0, TextAnchor.MiddleLeft); LE(rr, 1060, 78); offRoleRow = rr;
+            // bản 42: Vượt nước không chọn vai: ai cũng là khỉ con, quái do máy điều khiển
+            {
+                var ri = Img(col, new Color(0.11f, 0.1f, 0.08f, 0.92f), RoundS, "roleInfo"); ri.type = Image.Type.Sliced; LE(ri, 1060, 78); offRoleInfo = ri.rectTransform;
+                var rol = ri.gameObject.AddComponent<Outline>(); rol.effectColor = new Color(1, 0.8f, 0.26f, 0.55f); rol.effectDistance = new Vector2(2, -2);
+                var row = New("in", ri.transform); Fill(row, 22, 0, 22, 0); var hl = HList(row, 14, 0, TextAnchor.MiddleLeft); hl.childForceExpandWidth = false;
+                var mk = UiArt.Get("offline/ic_monkey.png"); if (mk) { var mi = Img(row, KGold, mk, "ic"); mi.preserveAspect = true; LE(mi, 36, 36); }
+                var t1 = Txt(row, L("Khỉ con", "Monkey cub"), 26, KGold, TextAnchor.MiddleLeft, true, "t", false); t1.font = FB; t1.horizontalOverflow = HorizontalWrapMode.Overflow; LE(t1, -1, 60);
+                var t2 = Txt(row, L("Ai cũng là khỉ con. Quái Khỉ do máy điều khiển.", "Everyone is a cub. The Monster is a bot."), 21, KInk, TextAnchor.MiddleLeft, false, "s", false); t2.horizontalOverflow = HorizontalWrapMode.Overflow; LE(t2, -1, 60, 1);
+                ri.gameObject.SetActive(false);
+            }
             OffOpt(rr, "", true, "random", L("Ngẫu nhiên", "Random"));
             OffOpt(rr, "mon", true, "hunter", L("Quái", "Monster"));
             OffOpt(rr, "cub", true, "monkey", L("Khỉ con", "Monkey cub"));
@@ -145,6 +156,21 @@ namespace TDM.Client
             var b = im.gameObject.AddComponent<Button>(); b.targetGraphic = im; im.gameObject.AddComponent<PressPop>();
             b.onClick.AddListener(() => { OnClickSfx?.Invoke(); click(); });
             return icon ?? im;
+        }
+        RectTransform UwCard(Transform col)
+        {
+            var frame = Img(col, Cv.Hex(0x1A1813), RoundS, "map:undertow", false); LE(frame, 1060, 2 * 150 + 14);
+            var ring = frame.gameObject.AddComponent<Outline>(); ring.effectDistance = new Vector2(3, -3); ring.effectColor = KGold;
+            var mask = New("mask", frame.transform); Fill(mask, 3, 3, 3, 3); mask.gameObject.AddComponent<RectMask2D>();
+            var pic = Img(mask, Color.white, UiArt.Get("maps/undertow_big.jpg") ?? UiArt.Get("maps/undertow.jpg"), "pic"); var af = pic.gameObject.AddComponent<AspectRatioFitter>(); af.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; af.aspectRatio = 16f / 9f;
+            if (!pic.sprite) pic.color = new Color(0.08f, 0.16f, 0.17f, 1);
+            var shade = Img(frame.transform, new Color(0, 0, 0, 0.75f), FadeUp, "shade"); var sr = shade.rectTransform; sr.anchorMin = new Vector2(0, 0); sr.anchorMax = new Vector2(1, 0.5f); sr.offsetMin = new Vector2(3, 3); sr.offsetMax = new Vector2(-3, 0);
+            var t = Txt(frame.transform, "Undertow", 40, KInk, TextAnchor.LowerLeft, true, "t", false); t.font = FHead; At(t.rectTransform, 0, 0, 900, 54, 22, 46, 0, 0); Outline(t, 2, 0.9f);
+            var s = Txt(frame.transform, L("Bản đồ riêng của chế độ Vượt nước: hồ ngập dài 240 m, nhảy qua đá về đích.", "The Undertow map: a 240 m flooded lake, hop the stones to the finish."), 21, Cv.Hex(0xD9D0BC), TextAnchor.LowerLeft, false, "s", false); At(s.rectTransform, 0, 0, 1000, 30, 22, 16, 0, 0);
+            var tick = Img(frame.transform, KGold, RoundS, "tick"); At(tick.rectTransform, 1, 1, 38, 38, -6, -6, 1, 1);
+            var ck = UiArt.Get("offline/ic_check.png"); if (ck) { var ci = Img(tick.transform, GoldInk, ck, "c"); ci.preserveAspect = true; Fill(ci.rectTransform, 6, 6, 6, 6); }
+            frame.gameObject.SetActive(false);
+            return frame.rectTransform;
         }
         void MapCard(Transform p, string id, string name)
         {
@@ -197,7 +223,9 @@ namespace TDM.Client
 
         void PaintOff()
         {
-            string map = MapData.Has(Prefs.map) ? Prefs.map : "rnd";
+            bool vu = offMode == "vuot"; string er = vu ? "cub" : offRole;
+            if (offGrid) { offGrid.gameObject.SetActive(!vu); offUw.gameObject.SetActive(vu); offRoleRow.gameObject.SetActive(!vu); offRoleInfo.gameObject.SetActive(vu); }
+            string map = vu ? "undertow" : MapData.Has(Prefs.map) ? Prefs.map : "rnd";
             if (offMapBg && offMapBgId != map) { offMapBgId = map; var bs = UiArt.Get("maps/" + map + "_big.jpg") ?? UiArt.Get("maps/" + map + ".jpg"); offMapBg.sprite = bs; offMapBg.color = bs ? Color.white : new Color(1, 1, 1, 0); }
             foreach (var (id, pic, ring, tick) in offCards)
             {
@@ -213,16 +241,16 @@ namespace TDM.Client
                 if (a && b) bg.sprite = on ? a : b; else bg.color = on ? new Color(0.3f, 0.24f, 0.1f, 1) : Theme.Card2;
                 t.color = on ? KGold : KInk; if (ic) ic.color = on ? KGold : KInk;
             }
-            if (offHeroName) offHeroName.text = offRole == "mon" ? L("QUÁI KHỈ", "THE MONSTER") : offRole == "cub" ? L("KHỈ CON", "MONKEY CUB") : L("NGẪU NHIÊN", "RANDOM");
+            if (offHeroName) offHeroName.text = er == "mon" ? L("QUÁI KHỈ", "THE MONSTER") : er == "cub" ? L("KHỈ CON", "MONKEY CUB") : L("NGẪU NHIÊN", "RANDOM");
             if (offHeroDesc)
             {
                 var md = Catalog.Mode(offMode);
-                offHeroDesc.text = offRole == "mon"
+                offHeroDesc.text = er == "mon"
                     ? (offMode == "nhiem" ? L("Bắt khỉ con để biến chúng thành quái, đi săn cùng bạn.", "Catch cubs to turn them into monsters that hunt with you.")
                         : offMode == "thoat" ? L("Canh trạm điện và cổng, đừng để khỉ con chạy thoát.", "Guard the stations and gates, don't let the cubs escape.")
                         : offMode == "vuot" ? L("Đuổi theo khỉ con qua hồ. Khỉ nào rơi xuống nước quá lâu, bạn lao tới giết ngay.", "Chase the cubs across the lake. Any cub that stays in the water too long, you rush in for the kill.")
                         : L("Truy tìm và bắt hết khỉ con.", "Hunt down and catch every cub."))
-                    : offRole == "cub" ? L(md.desc, md.descEn)
+                    : er == "cub" ? L(md.desc, md.descEn)
                     : L("Game chọn vai cho bạn khi vào trận.", "The game picks your role when the match starts.");
             }
             if (offSum) offSum.text = OffSum();

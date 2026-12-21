@@ -12,7 +12,7 @@ namespace TDM.Core
 {
     public partial class Game
     {
-        public const float VuotGrace = 0.75f, VuotWetGrace = 4.5f, VuotRush = 42f, VuotWalk = 4.0f, VuotRun = 4.6f, VuotWade = 2.3f, VuotMonWalk = 3.4f, VuotMonRun = 4.0f, VuotMonWade = 0.5f;
+        public const float VuotGrace = 0.75f, VuotWetGrace = 4.5f, VuotRush = 42f, VuotScare = 24f, VuotWalk = 4.0f, VuotRun = 4.6f, VuotWade = 2.3f, VuotMonWalk = 3.4f, VuotMonRun = 4.0f, VuotMonWade = 0.5f;
         public bool Vuot => mode == "vuot";
         public float Water => world.src != null && !float.IsNaN(world.src.water) ? world.src.water : -99;
         // chân dưới mặt nước (đứng trên đá thấp nhất 0,16 m vẫn khô)
@@ -34,7 +34,7 @@ namespace TDM.Core
             Regate();
             var R = world.src?.route; int nr = 0; if (R != null) for (int i = 4; i < R.Length; i += 5) nr = Math.Max(nr, (int)R[i - 1] + 1);
             int k = 0;
-            foreach (var c in chars) { c.vWetT = 0; c.vDoom = false; c.vRush = null; c.vRoute = nr > 0 ? k++ % nr : -1; c.vIdx = 0; c.stamina = 100; }
+            foreach (var c in chars) { c.vWetT = 0; c.vDoom = false; c.vRush = null; c.vScare = false; c.vRoute = nr > 0 ? k++ % nr : -1; c.vIdx = 0; c.stamina = 100; }
         }
 
         // ---------------- mỗi bước: nước, cú lao của quái, về đích
@@ -49,23 +49,35 @@ namespace TDM.Core
                     float was = c.vWetT; float lim = WetLimit(c);
                     // quái còn bị nhốt đầu ván: rơi nước chưa tính giờ (quái chưa được lao ra)
                     if (releaseT <= 0) c.vWetT += dt; else if (was == 0) c.vWetT = 1e-4f;
-                    if (was == 0) { Sfx("splash", c.pos); Push(new Ev("splash") { id = c.id, p = c.pos }); }
+                    if (was == 0) { Sfx("splash", c.pos); Push(new Ev("splash") { id = c.id, p = c.pos }); if (releaseT <= 0) Scare(c); }
                     if (!c.vDoom && c.vWetT > lim) Doom(c);
                 }
                 else if (c.ground) c.vWetT = 0;
                 // về đích: đứng trên bến cuối
                 var ex = world.markers.exit; if (!c.vDoom && ex.Count > 0 && c.ground && c.pos.z < ex[0].p.z + 0.2f && c.pos.y > Water + 0.2f) { Escape26(c, " đã về đích!"); Sfx("finish", c.pos); continue; }
             }
-            // quái rảnh nhận khỉ đang chờ chết gần nhất
+            // quái rảnh nhận khỉ đang chờ chết gần nhất (quái đang lao dọa khỉ đó thì chuyển thành lao giết)
             foreach (var c in chars)
             {
-                if (!c.vDoom || !IsPrey(c) || c.grabbedBy != null || chars.Any(m => m.vRush == c)) continue;
+                if (!c.vDoom || !IsPrey(c) || c.grabbedBy != null) continue;
+                var cur = chars.FirstOrDefault(m => m.vRush == c); if (cur != null) { cur.vScare = false; continue; }
                 Char best = null; float bd = 1e9f;
                 foreach (var m in chars) { if (!IsHunter(m) || m.vRush != null || m.holding != null) continue; float d = V3.Dist(m.pos, c.pos); if (d < bd) { bd = d; best = m; } }
                 if (best == null) continue;
                 best.vRush = c; best.stunT = 0; best.climbing = false;
                 Sfx("roar", best.pos); Push(new Ev("roar") { id = best.id });
             }
+        }
+        // bản 42: khỉ vừa chạm nước: quái rảnh gần nhất gầm lên và lao tới thật nhanh, kể cả khi khỉ kịp leo lên (cho sợ).
+        // Lên kịp thì quái chỉ dừng sát bên rồi thôi; quá giờ thì cú lao thành đòn giết.
+        void Scare(Char c)
+        {
+            if (chars.Any(m => m.vRush == c)) return;
+            Char best = null; float bd = 1e9f;
+            foreach (var m in chars) { if (!IsHunter(m) || m.vRush != null || m.holding != null || m.isPlayer) continue; float d = V3.Dist(m.pos, c.pos); if (d < bd) { bd = d; best = m; } }
+            if (best == null) return;
+            best.vRush = c; best.vScare = true; best.stunT = 0; best.climbing = false;
+            Sfx("roar", best.pos); Push(new Ev("roar") { id = best.id });
         }
         void Doom(Char c)
         {
@@ -79,13 +91,19 @@ namespace TDM.Core
             if (!IsPrey(c) || c.grabbedBy != null) { m.vRush = null; return false; }
             var tgt = new V3(c.pos.x, c.pos.y, c.pos.z); var d = tgt - m.pos; float L = d.Length;
             m.yaw = MathF.Atan2(d.x, d.z); m.vel = V3.Zero; m.climbing = false;
+            if (m.vScare && !c.vDoom && L <= m.r + c.r + 1.3f)
+            {
+                // lao dọa: dừng sát bên khỉ đã lên bờ, đứng gầm một chút, không tóm ngay
+                m.vRush = null; m.vScare = false; m.vel = V3.Zero; m.ground = false; m.grabCd = MathF.Max(m.grabCd, 1.6f); m.stunT = 0.5f;
+                return true;
+            }
             if (L <= m.r + c.r + 0.35f)
             {
                 m.vRush = null; m.ground = false; c.vDoom = false; c.vel = V3.Zero;
                 Push(new Ev("hit") { id = c.id }); Caught(c, m, Kill.Slam);
                 return true;
             }
-            float step = MathF.Min(L, VuotRush * dt); m.pos += d * (step / L); m.lungeT = 0.2f;
+            float step = MathF.Min(L, (m.vScare && !c.vDoom ? VuotScare : VuotRush) * dt); m.pos += d * (step / L); m.lungeT = 0.2f;
             return true;
         }
 
