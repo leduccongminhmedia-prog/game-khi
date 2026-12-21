@@ -51,7 +51,12 @@ namespace TDM.Rig
         }
         public static Q FromRotationMatrix(M4 m)
         {
-            var te = m.e; float m11 = te[0], m12 = te[4], m13 = te[8], m21 = te[1], m22 = te[5], m23 = te[9], m31 = te[2], m32 = te[6], m33 = te[10];
+            var te = m.e; return FromRotation(te[0], te[4], te[8], te[1], te[5], te[9], te[2], te[6], te[10]);
+        }
+        // bản 48: ba trục (cột của ma trận xoay) → Q, không tạo M4 tạm (trước đây mỗi khớp tay chân mỗi khung tạo một M4 + mảng 16 số)
+        public static Q FromBasis(V3 x, V3 y, V3 z) => FromRotation(x.x, y.x, z.x, x.y, y.y, z.y, x.z, y.z, z.z);
+        public static Q FromRotation(float m11, float m12, float m13, float m21, float m22, float m23, float m31, float m32, float m33)
+        {
             float tr = m11 + m22 + m33;
             if (tr > 0) { float s = 0.5f / MathF.Sqrt(tr + 1); return new Q((m32 - m23) * s, (m13 - m31) * s, (m21 - m12) * s, 0.25f / s); }
             if (m11 > m22 && m11 > m33) { float s = 2 * MathF.Sqrt(1 + m11 - m22 - m33); return new Q(0.25f * s, (m12 + m21) / s, (m13 + m31) / s, (m32 - m23) / s); }
@@ -102,9 +107,8 @@ namespace TDM.Rig
             float sx = new V3(e[0], e[1], e[2]).Length, sy = new V3(e[4], e[5], e[6]).Length, sz = new V3(e[8], e[9], e[10]).Length;
             if (Det() < 0) sx = -sx;
             p = new V3(e[12], e[13], e[14]);
-            var m = Clone(); float ix = 1 / sx, iy = 1 / sy, iz = 1 / sz;
-            m.e[0] *= ix; m.e[1] *= ix; m.e[2] *= ix; m.e[4] *= iy; m.e[5] *= iy; m.e[6] *= iy; m.e[8] *= iz; m.e[9] *= iz; m.e[10] *= iz;
-            q = Q.FromRotationMatrix(m); s = new V3(sx, sy, sz);
+            float ix = 1 / sx, iy = 1 / sy, iz = 1 / sz; // bản 48: không Clone() ma trận (đỡ rác mỗi khung)
+            q = Q.FromRotation(e[0] * ix, e[4] * iy, e[8] * iz, e[1] * ix, e[5] * iy, e[9] * iz, e[2] * ix, e[6] * iy, e[10] * iz); s = new V3(sx, sy, sz);
         }
         public float Det()
         {
@@ -116,7 +120,7 @@ namespace TDM.Rig
         }
         public static M4 Mul(M4 a, M4 b, M4 r = null)
         {
-            r ??= new M4(); var ae = a.e; var be = b.e; var t = new float[16];
+            r ??= new M4(); var ae = a.e; var be = b.e; var t = mulTmp ??= new float[16]; // bản 48: mảng tạm dùng lại (trước đây mỗi phép nhân tạo một mảng: hàng nghìn lần mỗi khung)
             for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++)
                 {
                     float s = 0; for (int k = 0; k < 4; k++) s += ae[k * 4 + i] * be[j * 4 + k];
@@ -124,9 +128,11 @@ namespace TDM.Rig
                 }
             Array.Copy(t, r.e, 16); return r;
         }
-        public M4 Inverse()
+        [ThreadStatic] static float[] mulTmp;
+        public M4 Inverse() => InverseTo(new M4());
+        public M4 InverseTo(M4 r)
         {
-            var te = e; var r = new M4(); var me = r.e;
+            var te = e; var me = r.e;
             float n11 = te[0], n21 = te[1], n31 = te[2], n41 = te[3], n12 = te[4], n22 = te[5], n32 = te[6], n42 = te[7], n13 = te[8], n23 = te[9], n33 = te[10], n43 = te[11], n14 = te[12], n24 = te[13], n34 = te[14], n44 = te[15];
             float t11 = n23 * n34 * n42 - n24 * n33 * n42 + n24 * n32 * n43 - n22 * n34 * n43 - n23 * n32 * n44 + n22 * n33 * n44;
             float t12 = n14 * n33 * n42 - n13 * n34 * n42 - n14 * n32 * n43 + n12 * n34 * n43 + n13 * n32 * n44 - n12 * n33 * n44;
@@ -163,7 +169,7 @@ namespace TDM.Rig
         public string name; public RNode parent; public readonly List<RNode> children = new List<RNode>();
         public V3 pos; public Q rot = Q.Identity; public V3 scale = new V3(1, 1, 1);
         public readonly M4 world = new M4(); readonly M4 local = new M4();
-        public bool visible = true, isBone; public int index = -1; public object tag;
+        public bool visible = true, isBone, scaled; public int index = -1; public object tag;
         public RNode(string n) { name = n; }
         public void Add(RNode c) { if (c.parent != null) c.parent.children.Remove(c); c.parent = this; children.Add(c); }
         public M4 Local() => local.Compose(pos, rot, scale);
@@ -182,7 +188,8 @@ namespace TDM.Rig
         public V3 WorldPos() { UpdateUp(); return world.Position; }
         public Q WorldQuat() { UpdateUp(); world.Decompose(out _, out var q, out _); return q; }
         public V3 WorldScale() { UpdateUp(); world.Decompose(out _, out _, out var s); return s; }
-        public V3 WorldToLocal(V3 p) { UpdateUp(); return world.Inverse().Point(p); }
+        [ThreadStatic] static M4 invTmp;
+        public V3 WorldToLocal(V3 p) { UpdateUp(); return world.InverseTo(invTmp ??= new M4()).Point(p); } // bản 48: không tạo ma trận mới mỗi lần
         public V3 LocalToWorld(V3 p) { UpdateUp(); return world.Point(p); }
         public void Traverse(Action<RNode> f) { f(this); foreach (var c in children) c.Traverse(f); }
         public RNode Find(string n) { if (name == n) return this; foreach (var c in children) { var r = c.Find(n); if (r != null) return r; } return null; }

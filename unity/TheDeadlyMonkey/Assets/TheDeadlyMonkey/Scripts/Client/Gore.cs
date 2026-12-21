@@ -100,8 +100,10 @@ namespace TDM.Client
 
         // ---- chụp các đỉnh của nhân vật đúng tư thế hiện tại (toạ độ thế giới), mỗi lưới con một khối
         class Baked { public Vector3[] wp, wn; public Vector2[] uv; public Color[] col; public int[][] subs; public Material[] mats; public SkinnedMeshRenderer smr; public bool[] opaque; }
+        public int heavyFrame = -1; // bản 48: khung hình vừa chụp / cắt thân khỉ (việc nặng): xác nằm lại để khung sau mới dựng
         List<Baked> Bake(CharView cub, Regex skip, out Bounds box)
         {
+            heavyFrame = Time.frameCount;
             box = new Bounds(); var list = new List<Baked>(); bool first = true;
             if (cub?.view == null) return list;
             bool was = cub.root.activeSelf; if (!was) cub.root.SetActive(true);
@@ -130,11 +132,12 @@ namespace TDM.Client
         {
             var m = s < b.mats.Length ? b.mats[s] : null; if (!m) return;
             if (!P.by.TryGetValue(m, out var e)) { e = (new List<Vector3>(), new List<Vector3>(), new List<Vector2>(), new List<Color>(), b.opaque[s]); P.by[m] = e; }
-            foreach (int v in new[] { ia, ib, ic })
-            {
-                e.p.Add(b.wp[v]); e.n.Add(b.wn[v]); e.u.Add(b.uv != null ? b.uv[v] : Vector2.zero); e.c.Add(b.col != null ? b.col[v] : Color.white);
-            }
+            AddV(e, b, ia); AddV(e, b, ib); AddV(e, b, ic); // bản 48: không tạo mảng 3 số cho mỗi tam giác (hàng chục nghìn lần mỗi lần xé xác)
             P.count += 3;
+        }
+        static void AddV((List<Vector3> p, List<Vector3> n, List<Vector2> u, List<Color> c, bool op) e, Baked b, int v)
+        {
+            e.p.Add(b.wp[v]); e.n.Add(b.wn[v]); e.u.Add(b.uv != null ? b.uv[v] : Vector2.zero); e.c.Add(b.col != null ? b.col[v] : Color.white);
         }
         Piece[] Split(List<Baked> baked, int K, System.Func<Vector3, int> own)
         {

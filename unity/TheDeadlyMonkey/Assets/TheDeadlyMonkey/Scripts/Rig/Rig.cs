@@ -285,14 +285,14 @@ namespace TDM.Rig
             float l1 = V3.Dist(a, b), l2 = V3.Dist(b, c);
             var u = (b - a).Normalized; var n = V3.Cross(u, c - b);
             if (n.x * n.x + n.y * n.y + n.z * n.z < 1e-10f) return; n = n.Normalized;
-            var w = V3.Cross(u, n); var q1 = Q.FromRotationMatrix(M4.Basis(u, n, w));
+            var w = V3.Cross(u, n); var q1 = Q.FromBasis(u, n, w);
             var d = tw - a; float dist = d.Length; if (dist < 1e-5f) return; d = d / dist;
             dist = clamp(dist, MathF.Abs(l1 - l2) + 1e-3f, (l1 + l2) * 0.999f);
             float along = (l1 * l1 - l2 * l2 + dist * dist) / (2 * dist), h = MathF.Sqrt(MathF.Max(0, l1 * l1 - along * along));
             var p = poleW - d * V3.Dot(poleW, d); if (p.x * p.x + p.y * p.y + p.z * p.z < 1e-8f) p = new V3(0, -1, 0) + d * d.y; p = p.Normalized;
             var e = a + d * along + p * h;
             u = (e - a).Normalized; n = V3.Cross(p, d).Normalized;
-            w = V3.Cross(u, n); var q2 = Q.FromRotationMatrix(M4.Basis(u, n, w));
+            w = V3.Cross(u, n); var q2 = Q.FromBasis(u, n, w);
             var q3 = q2 * q1.Inverse;
             SetWorldQuat(A, q3 * A.WorldQuat());
             A.UpdateWorld();

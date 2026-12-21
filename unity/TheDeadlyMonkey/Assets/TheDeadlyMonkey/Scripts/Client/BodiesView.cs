@@ -24,7 +24,12 @@ namespace TDM.Client
             foreach (var b in G.bodies)
             {
                 seen.Add(b.id);
-                if (!vis.TryGetValue(b.id, out var v)) { v = Make(b, gore, view); vis[b.id] = v; if (b.kind == 0) corpseOf[b.cub] = b.id; }
+                if (!vis.TryGetValue(b.id, out var v))
+                {
+                    // bản 48: dựng xác / tay rời là việc nặng (chụp lưới, cắt mảnh): mỗi khung tối đa một cái, và không cùng khung với cảnh xé xác
+                    if (gore != null && gore.heavyFrame == Time.frameCount) continue;
+                    v = Make(b, gore, view); vis[b.id] = v; if (b.kind == 0) corpseOf[b.cub] = b.id;
+                }
                 if (v.g == null) continue;
                 Place(G, b, v, view, gore, dt);
             }

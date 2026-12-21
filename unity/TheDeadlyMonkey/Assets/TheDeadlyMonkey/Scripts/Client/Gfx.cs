@@ -26,7 +26,10 @@ namespace TDM.Client
         public static Color Hex(int h, float a = 1) => new Color(((h >> 16) & 255) / 255f, ((h >> 8) & 255) / 255f, (h & 255) / 255f, a);
         public static void Apply(Transform t, RNode n)
         {
-            t.localPosition = P(n.pos); t.localRotation = R(n.rot); t.localScale = new Vector3(n.scale.x, n.scale.y, n.scale.z);
+            // bản 48: một lời gọi cho vị trí + hướng; tỉ lệ chỉ đặt khi khác 1 (hoặc vừa trở về 1): đỡ ~1/3 số lời gọi vào Unity mỗi khung
+            t.SetLocalPositionAndRotation(P(n.pos), R(n.rot));
+            bool one = n.scale.x == 1 && n.scale.y == 1 && n.scale.z == 1;
+            if (!one || n.scaled) { t.localScale = new Vector3(n.scale.x, n.scale.y, n.scale.z); n.scaled = !one; }
         }
     }
 

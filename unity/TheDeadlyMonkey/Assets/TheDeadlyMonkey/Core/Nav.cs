@@ -190,7 +190,7 @@ namespace TDM.Core
         }
 
         // hàng đợi ưu tiên bằng mảng số
-        class FHeap
+        internal class FHeap
         {
             double[] k = new double[4096]; int[] v = new int[4096]; public int size;
             public void Clear() { size = 0; }
@@ -220,6 +220,53 @@ namespace TDM.Core
         }
 
         float[] _g; int[] _f; uint[] _s, _c; uint _stamp; FHeap _heap = new FHeap();
+        // bản 48: tìm đường chia ra nhiều nhịp (mảng riêng, không đụng lần tìm đường thường). Dùng cho đường đi tuần rất xa trên map lớn:
+        // trước đây một lần tìm như vậy duyệt tới 36 000 ô trong một nhịp (giật 30–50 ms); giờ mỗi nhịp tối đa vài nghìn ô.
+        public class PathJob
+        {
+            internal float[] g; internal int[] f; internal uint[] s, c; internal uint st; internal readonly FHeap open = new FHeap();
+            internal float gx, gy, gz, w; internal int needC; internal float needH;
+            public int start = -1, goal = -1, it, maxIter; public Agent ag; public bool running; public List<int> result; public object owner;
+        }
+        public PathJob NewJob() => new PathJob { g = new float[N], f = new int[N], s = new uint[N], c = new uint[N] };
+        public void StartJob(PathJob j, int s, int g, Agent ag, int maxIter, float w)
+        {
+            j.result = null; j.start = s; j.goal = g; j.it = 0; j.maxIter = maxIter; j.ag = ag; j.running = s >= 0 && g >= 0;
+            if (!j.running) return;
+            if (s == g) { j.result = new List<int> { g }; j.running = false; return; }
+            j.st++; j.gx = X[g]; j.gy = Y[g]; j.gz = Z[g];
+            float d0 = MathX.Hyp2(X[s] - j.gx, Z[s] - j.gz);
+            if (d0 > 18) w = MathF.Max(w, d0 > 45 ? 1.9f : 1.5f);
+            j.w = w; j.needC = ag.clear; j.needH = ag.head;
+            j.open.Clear(); j.s[s] = j.st; j.g[s] = 0; j.f[s] = -1; j.open.Push(JobH(j, s), s);
+        }
+        float JobH(PathJob j, int k) { float dx = X[k] - j.gx, dz = Z[k] - j.gz, dy = Y[k] - j.gy; return (MathF.Sqrt(dx * dx + dz * dz) + MathF.Abs(dy) * 0.5f) * j.w; }
+        // chạy tiếp tối đa budget ô; trả về true khi xong (j.result = đường đi, hoặc null nếu không tới được)
+        public bool StepJob(PathJob j, int budget)
+        {
+            if (!j.running) return true;
+            var open = j.open; uint st = j.st; int g = j.goal, n = 0; bool found = false;
+            while (open.size > 0 && j.it < j.maxIter && n < budget)
+            {
+                int a = open.Pop();
+                if (j.c[a] == st) continue;
+                j.c[a] = st; j.it++; n++;
+                if (a == g) { found = true; break; }
+                var e = adj[a]; float ga = j.g[a];
+                for (int q = 0; q < e.Length; q += 2)
+                {
+                    int b = e[q], t = e[q + 1];
+                    if (j.c[b] == st || blocked[b] != 0 || HEAD[b] < j.needH || clear[b] < j.needC) continue;
+                    if (!CanEdge(t, Y[b] - Y[a], j.ag)) continue;
+                    float c = ga + EdgeCost(a, b, t);
+                    if (j.s[b] != st || c < j.g[b]) { j.s[b] = st; j.g[b] = c; j.f[b] = a; open.Push(c + JobH(j, b), b); }
+                }
+            }
+            if (!found && open.size > 0 && j.it < j.maxIter) return false; // còn việc: nhịp sau làm tiếp
+            j.running = false;
+            if (found) { var path = new List<int>(); for (int k = g; k >= 0; k = j.f[k]) path.Add(k); path.Reverse(); j.result = path; }
+            return true;
+        }
         // A*: đích xa thì tăng trọng số heuristic (gần tối ưu mà xét ít nút hơn)
         public List<int> FindPath(int s, int g, Agent ag, int maxIter = 24000, float w = 1)
         {
@@ -261,6 +308,12 @@ namespace TDM.Core
 
         float[] _fd; int[] _ff; uint[] _fs, _fc; uint _fstamp; FHeap _fheap = new FHeap();
         // Dijkstra giới hạn. Kết quả dùng mảng chung, phải dùng ngay trước lần flood sau.
+        // bản 48: cấp mảng tìm đường và chạy thử một lần lúc dựng ván (trước đây lần loang đầu tiên trong ván giật ~12 ms)
+        public void Warm()
+        {
+            if (N <= 1) return;
+            Flood(0, Agent.Monkey, 2, 20); FindPath(0, 1, Agent.Monkey, 20);
+        }
         public FloodResult Flood(int s, Agent ag, float maxCost = 40, int maxNodes = 4000)
         {
             _fd ??= new float[N]; _ff ??= new int[N]; _fs ??= new uint[N]; _fc ??= new uint[N];

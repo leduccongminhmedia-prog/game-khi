@@ -58,6 +58,16 @@ namespace TDM.Client
                 var bq = new Biquad(); bq.Set(FT.Low, 240, 0.7f); for (int i = 0; i < o.Length; i++) o[i] = bq.Run(tmp[i]);
             })), 0);
             wind = Loop(Clip("wind", Render(4, o => { var bq = new Biquad(); bq.Set(FT.Low, 380, 0.7f); for (int i = 0; i < o.Length; i++) o[i] = bq.Run(Random.value * 2 - 1) * 0.035f; })), 0);
+            // bản 48: tiếng rùng rợn nền và tiếng gừ của quái tổng hợp sẵn vài bản lúc mở game; trước đây tổng hợp ngay trong ván (giật 22–37 ms mỗi lần)
+            for (int i = 0; i < 6; i++) { var d = Ambient(1f); if (d.Length > 0) ambCache.Add(Clip("ambc", d)); }
+            for (int i = 0; i < 4; i++) { var d = Render(2, o => Growl(o, 0, GROWL_A)); if (d.Length > 0) growlCache.Add(Clip("ambc", d)); }
+        }
+        const float GROWL_A = 0.24f; readonly List<AudioClip> ambCache = new List<AudioClip>(), growlCache = new List<AudioClip>();
+        void PlayCached(List<AudioClip> l, float g)
+        {
+            if (l.Count == 0) return; var c = l[Random.Range(0, l.Count)];
+            var s = Src(); s.clip = c; s.volume = g; s.pitch = 1; s.time = 0; s.Play();
+            voices.Add(new Voice { src = s, start = AudioSettings.dspTime, end = AudioSettings.dspTime + c.samples / (double)SR + 0.02, v = g, fo = 0, muff = nextMuff });
         }
         AudioSource Loop(AudioClip c, float v) { var s = gameObject.AddComponent<AudioSource>(); s.clip = c; s.loop = true; s.volume = v; s.playOnAwake = false; s.spatialBlend = 0; s.Play(); return s; }
         // bản 27: tiếng tự tổng hợp được giữ lại theo (tên, độ to làm tròn 1/8, 2 biến thể) thay vì tổng hợp lại mỗi bước chân
@@ -104,12 +114,12 @@ namespace TDM.Client
             if (!inMenu)
             {
                 if (nextAmb == 0) nextAmb = t + 4 + Random.value * 5;
-                if (t > nextAmb) { nextAmb = t + 7 + Random.value * 11; PlayData(Ambient(0.5f + Random.value * 0.5f), 1); }
+                if (t > nextAmb) { nextAmb = t + 7 + Random.value * 11; nextMuff = false; nextPan = 0; PlayCached(ambCache, 0.5f + Random.value * 0.5f); }
                 if (level > 0.55f && t > nextGrowl && !holdQuiet) // đang có khỉ bị cầm gần tai: không gầm, chỉ nghe tiếng hét
                 {
                     nextGrowl = t + 3.5f + Random.value * 4;
                     if (snd.ContainsKey("roar") && Random.value < 0.6f) Sample("roar", 0.18f + level * 0.25f, at: Random.value * 3, dur: 1.6f + Random.value, rate: 0.9f + Random.value * 0.15f);
-                    else PlayData(Render(2, o => Growl(o, 0, 0.12f + level * 0.12f)), 0.8f);
+                    else { nextMuff = false; nextPan = 0; PlayCached(growlCache, 0.8f * (0.12f + level * 0.12f) / GROWL_A); }
                 }
             }
             else nextAmb = 0;

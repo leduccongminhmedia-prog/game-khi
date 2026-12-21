@@ -19,12 +19,41 @@ namespace TDM.Core
             // bản 47: quái tìm đường tới chỗ nó không đi tới được (khỉ trên gờ cao...) thì A* duyệt hết 36 000 ô (~25 ms, giật hình): xem vùng đi tới trước
             var rch = c.ai.reach; if (!far && c.monster && rch != null && rch.Length == nav.N && rch[node] == 0 && rch[s] != 0) { c.ai.bad[node] = t + 4; c.ai.path = null; return false; }
             if (far) { if (farStep == t) { c.ai.path = null; return false; } farStep = t; }
+            // bản 48: đi tuần trên map lớn (Noel): tìm đường chia ra nhiều nhịp, quái đứng chờ một chút (≤ 0,2 giây) thay vì cả game khựng lại
+            if (md == "patrol" && nav.N > 30000)
+            {
+                pjob ??= nav.NewJob();
+                if (pjob.running && pjob.owner == c && pjob.goal == node) return true; // vẫn đang tìm tới đúng chỗ này
+                if (pjob.running && pjob.owner != c)
+                {
+                    // quái thứ hai: tìm luôn trong nhịp này nhưng giới hạn ít ô hơn
+                    var p2 = nav.FindPath(s, node, AgentOf(c), 9000, 1.6f); pathIt += nav.lastIters;
+                    if (p2 == null) c.ai.bad[node] = t + 4;
+                    var a2 = c.ai; a2.path = p2; a2.pi = 0; a2.mode = md; a2.goal = node; a2.stuckT = 0; a2.lastP = c.pos; a2.chkT = 0; a2.pk = -1;
+                    return p2 != null;
+                }
+                nav.StartJob(pjob, s, node, AgentOf(c), 36000, 1.6f); pjob.owner = c;
+                var aj = c.ai; aj.path = null; aj.mode = md; aj.goal = node; aj.stuckT = 0; aj.lastP = c.pos; aj.chkT = 0; aj.pk = -1;
+                return true;
+            }
             var p = nav.FindPath(s, node, AgentOf(c), far ? 60000 : nav.N > 80000 ? 36000 : 14000, far ? 1.9f : md == "chase" ? 1 : 1.6f); // bản 47: ngoài lúc đuổi khỉ, tìm đường kiểu "tham" (A* nặng 1,6): ít ô hơn nhiều, đường gần như nhau // bản 31: map Kho Chứa hành lang dài, đường vòng xa cần tìm sâu hơn
             pathIt += nav.lastIters;
             if (p == null && !far) c.ai.bad[node] = t + 4;
             var ai = c.ai;
             ai.path = p; ai.pi = 0; ai.mode = md; ai.goal = node; ai.stuckT = 0; ai.lastP = c.pos; ai.chkT = 0; ai.pk = -1;
             return p != null;
+        }
+        Nav.PathJob pjob;
+        void StepPatrolJob()
+        {
+            if (pjob == null || !pjob.running) return;
+            if (!world.nav.StepJob(pjob, 2000)) return;
+            pathIt += pjob.it;
+            var c = pjob.owner as Char; pjob.owner = null; if (c == null || c.ai == null) return;
+            var ai = c.ai;
+            if (!c.alive || ai.mode != "patrol" || ai.goal != pjob.goal || ai.path != null) return; // đã đổi ý (đang đuổi khỉ...): bỏ kết quả
+            if (pjob.result == null) { ai.bad[pjob.goal] = t + 4; return; }
+            ai.path = pjob.result; ai.pi = 0; ai.stuckT = 0; ai.lastP = c.pos; ai.chkT = 0; ai.pk = -1;
         }
         bool Follow(Char c, float dt, bool sprint)
         {

@@ -100,6 +100,7 @@ namespace TDM.Core
         public Game(World w, GameOpts opts)
         {
             this.opts = opts; world = w; var nav = w.nav; var M = w.markers;
+            nav?.Warm(); if (nav != null && nav.N > 30000) { pjob = nav.NewJob(); nav.StartJob(pjob, 0, 1, Agent.Monkey, 20, 1); nav.StepJob(pjob, 20); pjob.running = false; } // bản 48: cấp sẵn bộ tìm đường chia nhịp
             mode = opts.mode ?? "song"; diff = opts.diff ?? "vua"; D = Tuning.DiffOf(diff); ND = opts.humans != null ? D : Tuning.Vua; // online: mọi bot cùng một độ khó
             var H = opts.humans; int mi = H != null ? opts.monsterIdx : -1;
             role = H != null ? "monkey" : opts.role == "random" ? (Rng.F() < 1f / Math.Max(2, opts.players) * 2 ? "monster" : "monkey") : (opts.role ?? "monkey");
@@ -235,7 +236,7 @@ namespace TDM.Core
         {
             if (over) { t += dt; return; }
             t += dt; left -= dt; frame++;
-            thinks = 0; pathIt = 0;
+            thinks = 0; pathIt = 0; StepPatrolJob(); // bản 48: tìm đường đi tuần dở dang của nhịp trước
             foreach (var c in chars) { c.prev = c.pos; c.pyaw = c.yaw; c.pgait = c.gait; }
             if (releaseT > 0) { releaseT -= dt; if (releaseT <= 0) { if (world.src != null && world.src.own) Sfx("cage", chars[0].pos); foreach (var b in world.blockers) if (b.kind == 5) b.on = false; Banner(-1, Catalog.MonsterName.ToUpperInvariant() + " ĐÃ ĐƯỢC THẢ!"); Sfx("roar", chars[0].pos); Push(new Ev("roar") { id = chars[0].id }); } }
             reachT -= dt; if (reachT <= 0) { reachT = 1; if (!Vuot) UpdateReach(); } // bản 47: Vượt nước không dùng vùng quái đi tới (trước tính lại mỗi giây, giật ~10 ms)
