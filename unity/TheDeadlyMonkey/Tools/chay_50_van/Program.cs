@@ -19,7 +19,8 @@ static class P
         var worlds = new Dictionary<string, World>();
         World W(string key, Func<MapSource> mk) { if (!worlds.TryGetValue(key, out var w)) worlds[key] = w = Game.SetupWorld(mk()); return w; }
         bool onlyVuot = a.Contains("vuot"); // bản 42: "dotnet run -c Release -- 10 vuot" chạy riêng chế độ Vượt nước (map Undertow)
-        string[] modes = onlyVuot ? new[] { "vuot" } : new[] { "song", "song", "thoat", "nhiem", "song", "vuot" }; string[] diffs = { "de", "vua", "kho" };
+        bool onlyThoat = a.Contains("thoat"); // bản 43: "-- 6 thoat" chạy riêng Trốn thoát (map Mất Điện)
+        string[] modes = onlyVuot ? new[] { "vuot" } : onlyThoat ? new[] { "thoat" } : new[] { "song", "thoat", "song", "vuot" }; string[] diffs = { "de", "vua", "kho" };
         long mem0 = 0; var memAt = new List<long>(); double simMax = 0; int unstuck = 0, inWallAll = 0, esc = 0, monWins = 0, cubWins = 0;
         Console.WriteLine($"Chạy {n} ván toàn bot…");
         for (int i = 0; i < n; i++)
@@ -28,7 +29,7 @@ static class P
             string mapKey; World w;
             // bản 36: lần lượt 5 map mới
             string mode = modes[i % modes.Length], diff = diffs[i % 3];
-            var md = mode == "vuot" ? MapData.Find(MapData.ForMode(mode, "")) : MapData.All[i % MapData.All.Length]; mapKey = md.name; w = W(md.id, () => MapData.Build(md.id)); bool small = false; bool lowGore = i % 7 == 3;
+            var md = MapData.Find(MapData.ForMode(mode, "")); mapKey = md.name; w = W(md.id, () => MapData.Build(md.id)); bool small = false; bool lowGore = i % 7 == 3; // bản 43: mỗi chế độ một map
             int mons = !small && mode == "song" && i % 3 == 0 ? 2 : 1; bool traitor = mode != "nhiem" && i % 4 == 1;
             int players = small ? 5 : mons == 2 ? 11 : 10;
             string tag = $"#{i + 1,2} {mapKey} · {mode}/{diff} · {mons} quái{(traitor ? " · phản bội" : "")}{(lowGore ? " · ít máu" : "")}";

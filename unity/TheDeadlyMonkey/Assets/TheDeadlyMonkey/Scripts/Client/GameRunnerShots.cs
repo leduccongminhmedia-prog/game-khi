@@ -82,7 +82,7 @@ namespace TDM.Client
             yield return Shot("01_dang_nhap");
             ui.CloseModal(); show.focus = "menu"; ui.Show("menu"); yield return Shot("02_menu");
             ui.OfflineModal(); yield return Shot("03_choi_offline");
-            { var pm = Prefs.map; Prefs.map = "noel"; ui.OfflineModal(); yield return Shot("03b_choi_offline_noel"); Prefs.map = "loop"; ui.OfflineModal(); yield return Shot("03c_choi_offline_loop"); Prefs.map = pm; ui.OfflineModal(); }
+            Ui.ShotOffMode("thoat"); ui.OfflineModal(); yield return new WaitForSecondsRealtime(0.6f); yield return Shot("03b_offline_tron_thoat"); Ui.ShotOffMode("song"); ui.OfflineModal(); // bản 43: mỗi chế độ một map
             // bản 40: mô hình con đang mặc thay cho ảnh poster
             Ui.ShotOffRole("mon"); ui.OfflineModal(); yield return new WaitForSecondsRealtime(1.0f); yield return Shot("03d_offline_quai");
             Ui.ShotOffRole("cub"); ui.OfflineModal(); yield return new WaitForSecondsRealtime(1.0f); yield return Shot("03e_offline_khi_con");
@@ -104,12 +104,15 @@ namespace TDM.Client
             ui.ShotRoomRules(); yield return Shot("09d_luat_phong"); ui.CloseModal();
             ui.ShotRoomLeave(); yield return Shot("09e_roi_phong"); ui.CloseModal();
             ui.ShotRoomEnd();
+            // bản 43: ảnh chờ lúc mở game (dựng lại để chụp)
+            BootSplash.Show(); BootSplash.Set(0.62f, L2("Đang nạp mô hình…", "Loading models…")); yield return new WaitForSecondsRealtime(0.3f); yield return Shot("00_anh_cho_mo_game"); yield return BootSplash.Hide();
             int n = 0;
-            foreach (var d in MapData.All)
+            foreach (var (md, dmap, drole) in new[] { ("song", "xmas", "monkey"), ("thoat", "blackout", "monkey"), ("thoat", "blackout", "monster") })
             {
+                var d = MapData.Find(dmap);
                 n++; string tag = (10 + n * 4) + "_" + d.id;
                 ui.Show("menu"); yield return null;
-                StartTest(n % 2 == 0 ? "song" : n % 3 == 0 ? "thoat" : "song", d.id, n % 2 == 0 ? "monster" : "monkey");
+                StartTest(md, d.id, drole);
                 yield return Grab(tag + "a_man_cho");
                 float t = 0; while (state != St.Reveal && state != St.Play && t < 30) { t += Time.unscaledDeltaTime; yield return null; }
                 yield return new WaitForSecondsRealtime(1.7f); // bản 42: chờ các phần màn Nhận vai hiện hết
@@ -142,6 +145,13 @@ namespace TDM.Client
                     yield return new WaitForSecondsRealtime(0.3f); yield return Grab(tag + "d_duoi_nuoc"); // Shot chờ 0,6 giây: quá 0,75 giây mất rồi
                     float w0 = Time.realtimeSinceStartup; while (p.vWetT < Game.VuotGrace + 0.08f && p.alive && Time.realtimeSinceStartup - w0 < 3) yield return null;
                     yield return Grab(tag + "e_quai_lao_toi");
+                    // bản 43: cận cảnh hai quái dưới hồ (Underhollow, Cá Mập Khỉ)
+                    yield return new WaitForSecondsRealtime(1.5f);
+                    for (int qi = 0; qi < 2 && qi < G.chars.Count; qi++)
+                    {
+                        var q = G.chars[qi]; if (!q.monster) continue; var qp = Cv.P(q.pos); var qf = Cv.P(new V3(Mathf.Sin(q.yaw), 0, Mathf.Cos(q.yaw)));
+                        yield return GrabFrom(tag + "f_quai_" + q.skin, qp + qf * 5.5f + Vector3.up * 2.6f, qp + Vector3.up * 1.6f, 55);
+                    }
                 }
                 ToMenu(); yield return new WaitForSecondsRealtime(0.5f);
             }
@@ -208,6 +218,18 @@ namespace TDM.Client
                     yield return new WaitForSecondsRealtime(0.8f); yield return Grab(tag + "i_do_vat_sau");
                     System.IO.File.AppendAllText(Path.Combine(shotDir, "do_vat.txt"), $"{d.id}: kind {best.kind} fallen {best.fallen} st {best.st} moved {V3.Dist(best.p, best.home):0.00}\n");
                 }
+            }
+            // bản 43: map Mất Điện: lồng quái đã mở, trạm điện, tủ, cổng nâng lên khi đủ điện
+            if (d.own && !p.monster)
+            {
+                yield return new WaitForSecondsRealtime(1.2f);
+                yield return GrabFrom(tag + "k_long_quai", Cv.P(new V3(0, 4.5f, 9.5f)), Cv.P(new V3(0, 1.2f, 0)), 60);
+                Put(-36, 6.05f, 19.5f, 0, 1); yield return new WaitForSecondsRealtime(1.0f); yield return Grab(tag + "l_tram_dien");
+                Put(-21.5f, 6.05f, -10, -1, 0); yield return new WaitForSecondsRealtime(1.0f); yield return Grab(tag + "m_tu");
+                Put(-43, 6.05f, 0, -1, 0); yield return new WaitForSecondsRealtime(0.8f); yield return Grab(tag + "n_cong_dong");
+                G.ForceOpenExits(); yield return new WaitForSecondsRealtime(2.6f); yield return Grab(tag + "o_cong_mo");
+                Put(-11, 0.05f, -3, 0, 1); Controls.stick = new Vector2(0, 0.8f); yield return new WaitForSecondsRealtime(2.5f); Controls.stick = Vector2.zero;
+                yield return Grab(tag + "p_len_doc"); System.IO.File.AppendAllText(Path.Combine(shotDir, "doc.txt"), $"len doc: y {p.pos.y:0.00} z {p.pos.z:0.00}\n");
             }
             // bản 39b: cận cảnh tay cầm vũ khí của quái (nhìn chéo phía trước bên phải)
             if (p.monster)

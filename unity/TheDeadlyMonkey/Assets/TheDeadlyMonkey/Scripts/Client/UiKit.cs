@@ -43,6 +43,7 @@ namespace TDM.Client
                 "btn_bigred", "tile", "ic_back", "ic_book", "ic_box", "ic_calendar", "ic_camera", "ic_code", "ic_cross", "ic_cup", "ic_duel", "ic_event", "ic_gift", "ic_go", "ic_heart", "ic_lock", "ic_medal", "ic_pen", "ic_play", "ic_rank", "ic_refresh", "ic_star", "ic_task" }) yield return "room/" + e + ".png"; // bản 41: màn Chơi online + Hồ sơ
             foreach (var e in new[] { "bg", "mode_song", "mode_nhiem", "mode_thoat", "mode_vuot" }) yield return "room/" + e + ".jpg";
             foreach (var d in TDM.Core.MapData.Extra) { yield return "maps/" + d.id + ".jpg"; yield return "maps/" + d.id + "_big.jpg"; }
+            yield return "maps/blackout.jpg"; yield return "maps/blackout_big.jpg"; // bản 43: map Mất Điện
             // bản 42: màn Nhận vai + bảng Người chơi (Tools/giao_dien_moi/tao_nhan_vai.js)
             foreach (var e in new[] { "band_cub", "band_mon", "frame_cub", "frame_mon", "fade", "ic_tram", "ic_key", "ic_gate", "ic_hunt", "ic_guard", "ic_pounce",
                 "list_chip", "list_panel", "ic_pulse", "ic_chev", "oct", "oct_ring", "row_me", "row", "ic_users", "ic_claw", "ic_lock", "ic_door" }) yield return "r42/" + e + ".png";
@@ -55,11 +56,16 @@ namespace TDM.Client
         }
         // bộ nút HUD kim loại (zip hud_vai_quai): ảnh chỉ có biểu tượng, chữ dưới nút do mã vẽ theo ngôn ngữ
         public static readonly string[] TOUCH2 = { "attack", "punch", "jump", "roar", "grab", "lunge", "run", "wave", "view", "pause", "stick_base", "stick_knob", "fire", "use", "release", "rip", "hand1", "hand2", "spec", "dash", "chat", "voice", "light", "smoke", "bandage", "hide", "ping", "skill_sense", "skill_invis", "skill_trap" }; // bản 18: 3 nút kỹ năng quái (vẽ cùng kiểu)
-        public static IEnumerator LoadAll()
+        // bản 43: đọc mọi ảnh song song, giải mã trên luồng chính theo ngân sách ~18 ms mỗi khung (trước: mỗi ảnh chờ một khung, ~6 giây)
+        public static IEnumerator LoadAll(Action<float> prog = null)
         {
-            foreach (var rel in All())
+            var rels = new List<string>(All()); var paths = new List<string>(); string dir = Dir; foreach (var r in rels) paths.Add(Path.Combine(dir, r));
+            var bulk = new BulkRead(paths); var sw = System.Diagnostics.Stopwatch.StartNew();
+            for (int i = 0; i < rels.Count; i++)
             {
-                byte[] b = null; yield return ModelLib.Read(Path.Combine(Dir, rel), x => b = x);
+                while (!bulk.Ready(i)) { bulk.Pump(); prog?.Invoke(i / (float)rels.Count); yield return null; sw.Restart(); }
+                if (sw.ElapsedMilliseconds > 18) { prog?.Invoke(i / (float)rels.Count); yield return null; sw.Restart(); }
+                var rel = rels[i]; var b = bulk.data[i]; bulk.data[i] = null;
                 if (b == null) continue;
                 var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
                 if (!t.LoadImage(b)) continue;

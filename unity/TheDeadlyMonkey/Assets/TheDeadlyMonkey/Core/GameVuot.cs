@@ -14,6 +14,16 @@ namespace TDM.Core
     {
         public const float VuotGrace = 0.75f, VuotWetGrace = 4.5f, VuotRush = 42f, VuotScare = 24f, VuotWalk = 4.0f, VuotRun = 4.6f, VuotWade = 2.3f, VuotMonWalk = 3.4f, VuotMonRun = 4.0f, VuotMonWade = 0.5f;
         public bool Vuot => mode == "vuot";
+        // bản 43: mỗi ván 6 khỉ con và 2 quái máy: Quỷ Hang Sâu (Underhollow) canh đầu hồ, Cá Mập Khỉ (Mako) canh giữa hồ.
+        // Khỉ đứng trên đá / bờ thì quái không tóm được; chỉ khi khỉ chạm nước.
+        public const int VuotCubs = 6; public const string VuotSkin1 = "underhollow", VuotSkin2 = "mako";
+        V3 VuotSpawn2(V3 first)
+        {
+            // giữa hồ, khoảng 43 % quãng từ bến xuất phát tới đích (giữa hai bến đá lớn, dưới nước)
+            var ex = world.markers.exit; float z1 = ex.Count > 0 ? ex[0].p.z : first.z - 240;
+            var m0 = world.markers.monster.Count > 0 ? world.markers.monster[0] : first;
+            return new V3(m0.x, m0.y, m0.z + (z1 - m0.z) * 0.43f);
+        }
         public float Water => world.src != null && !float.IsNaN(world.src.water) ? world.src.water : -99;
         // chân dưới mặt nước (đứng trên đá thấp nhất 0,16 m vẫn khô)
         public bool InWater(Char c) => Vuot && c.pos.y < Water - 0.12f;
@@ -100,6 +110,12 @@ namespace TDM.Core
             {
                 // lao dọa: dừng sát bên khỉ đã lên bờ, đứng gầm một chút, không tóm ngay
                 m.vRush = null; m.vScare = false; m.vel = V3.Zero; m.ground = false; m.grabCd = MathF.Max(m.grabCd, 1.6f); m.stunT = 0.5f;
+                return true;
+            }
+            if (L <= m.r + c.r + 0.35f && !InWater(c) && !c.vDoom)
+            {
+                // khỉ đã lên đá: không tóm được, quái thôi lao
+                m.vRush = null; m.vScare = false; m.vel = V3.Zero; m.grabCd = MathF.Max(m.grabCd, 1.6f); m.stunT = 0.5f;
                 return true;
             }
             if (L <= m.r + c.r + 0.35f)
@@ -260,11 +276,14 @@ namespace TDM.Core
             if (c.holding != null) { c.ai.atkT -= dt; if (c.ai.atkT <= 0) { c.ai.atkT = 0.4f; I.slash = true; } return; }
             c.ai.atkT = Rng.F(0.4f, 0.9f);
             Char best = null; float bd = 1e9f;
-            foreach (var m in chars) { if (!IsPrey(m) || m.grabbedBy != null) continue; float d = Hyp2(m.pos.x - c.pos.x, m.pos.z - c.pos.z); if (d < bd) { bd = d; best = m; } }
+            // bản 43: mỗi quái canh khỉ gần mình nhất, nhưng không rời xa khúc hồ của mình quá 60 m (hai quái không dồn một chỗ)
+            float home = c.id == 0 ? world.markers.monster.Count > 0 ? world.markers.monster[0].z : c.pos.z : VuotSpawn2(c.pos).z;
+            foreach (var m in chars) { if (!IsPrey(m) || m.grabbedBy != null) continue; float d = Hyp2(m.pos.x - c.pos.x, m.pos.z - c.pos.z) + (MathF.Abs(m.pos.z - home) > 60 ? 80 : 0); if (d < bd) { bd = d; best = m; } }
             if (best == null) return;
             float dx = best.pos.x - c.pos.x, dz = best.pos.z - c.pos.z, l = Hyp2(dx, dz); if (l < 1e-4f) return;
             I.x = dx / l; I.z = dz / l;
-            if (l < c.r + best.r + 0.9f && MathF.Abs(best.pos.y - c.pos.y) < 1.6f && c.grabCd <= 0) I.grab = true;
+            if (l < c.r + best.r + 2.2f && !InWater(best)) { I.x = I.z = 0; return; } // khỉ trên đá: đứng chờ dưới nước, không tóm
+            if (l < c.r + best.r + 0.9f && MathF.Abs(best.pos.y - c.pos.y) < 1.6f && c.grabCd <= 0 && InWater(best)) I.grab = true;
         }
     }
 }

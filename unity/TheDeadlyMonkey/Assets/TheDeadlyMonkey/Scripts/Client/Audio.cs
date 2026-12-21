@@ -33,6 +33,7 @@ namespace TDM.Client
 
         // bản 36: tiếng nền của map (vòng lặp 20 giây từ gói vũ khí): thay tiếng ù đèn tự tạo; null = tiếng ù tự tạo
         AudioClip humSynth; string ambNow; float humGain = 1;
+        public static bool Bo; // bản 43: đang ở map Mất Điện
         public void SetAmbient(string name)
         {
             if (name == ambNow || hum == null) return; ambNow = name;
@@ -194,6 +195,17 @@ namespace TDM.Client
                 string f = n == "finish" ? "finish" : n + Random.Range(1, 4), key = "uw_" + f;
                 if (!snd.ContainsKey(key)) { var uc = Resources.Load<AudioClip>("snd/uw/" + f); if (!uc) return false; snd[key] = uc; }
                 return Sample(key, Mathf.Max(v, n == "wade" ? 0.2f : 0.35f));
+            }
+            // bản 43: tiếng của gói map Mất Điện (Resources/snd/bo): lối tắt của quái, lồng, cổng, trạm điện, tủ, thoát
+            if (Bo || n == "lift" || n == "liftgo" || n == "cage" || n == "alarm")
+            {
+                string f = n == "lift" ? "lift" : n == "cage" ? "cage" : n == "alarm" ? "alarm" : n == "gate" ? "gate" : n == "escape" ? "escape" : n == "task" ? "power" : n == "locker" ? (Random.value < 0.5f ? "open" : "close") : n == "liftgo" ? "check" : null;
+                if (f != null)
+                {
+                    string key = "bo_" + f;
+                    if (!snd.ContainsKey(key)) { var bc = Resources.Load<AudioClip>("snd/bo/" + f); if (!bc) return false; snd[key] = bc; }
+                    return Sample(key, Mathf.Max(v, 0.35f));
+                }
             }
             switch (n)
             {

@@ -23,6 +23,9 @@ namespace TDM.Core
             public float floor;
             // bản 42: map lệch tâm (Undertow: z từ +6 tới −246), mặt nước, đáy hồ, vùng lội bắt buộc (x0, z0, x1, z1), tuyến đá (x, đỉnh, z, nhánh, sau đó là nước)
             public float cx, cz, water = float.NaN, lakeFloor; public float[] wet = new float[0], route = new float[0];
+            // bản 43: map có sẵn trạm, tủ, cổng, lồng quái trong mô hình (Blackout): không vẽ thêm đồ của game, tủ đặt theo map
+            // lockers: x, y, z, hướng mặt tủ; lifts: ô đỏ lối tắt của quái (x, y, z vào) -> (x, y, z ra); release: giây nhốt quái; time: giây một ván; repair: giây sửa một trạm
+            public bool own; public float release, time, repair; public float[] lockers = new float[0], lifts = new float[0];
             public float Lift(float y)
             {
                 if (liftD <= 0 || y <= liftA) return y;
@@ -42,21 +45,25 @@ namespace TDM.Core
         public const int ROOM = 11, MOVER = 8;
         public const int STAIR = 6;
         public const float DOOR_W = 3.4f, DOOR_H = 4.2f; // bản 39: cửa ở đầu cầu thang to (trước 1,8 x 2,6); phải khớp tao_map.py
-        public static string Default => All[0].id;
+        // bản 43: chỉ còn 3 map, mỗi chế độ một map: Noel (Sống sót), Mất Điện (Trốn thoát), Undertow (Vượt nước); các map cũ ẩn đi
+        public const string Main = "xmas";
+        public static string Default => Main;
         public const string Duel = "vault"; // đấu tay đôi: map nhỏ
-        public static Def Find(string id) { foreach (var d in All) if (d.id == id) return d; foreach (var d in Extra) if (d.id == id) return d; return null; }
-        // bản 42: chế độ có map riêng (Vượt nước luôn ở Undertow); chế độ thường không bao giờ vào map riêng
-        public static string ForMode(string mode, string id) => mode == "vuot" ? "undertow" : Array.Exists(Extra, d => d.id == id) ? "" : id;
+        public static Def Find(string id) { foreach (var d in All) if (d.id == id) return d; foreach (var d in Extra) if (d.id == id) return d; return BlackoutDef.id == id ? BlackoutDef : null; }
+        public static string ForMode(string mode, string id = "") => mode == "vuot" ? "undertow" : mode == "thoat" ? "blackout" : Main;
+        public static string[] Shown => new[] { Main, "blackout", "undertow" };
         public static bool Has(string id) => Find(id) != null;
-        public static Def Get(string id) => Find(id) ?? All[0];
-        // id không có (ngẫu nhiên, "", map cũ) thì chọn ngẫu nhiên một map
-        public static string Pick(string id, Func<int, int> rnd) => Has(id) ? id : All[rnd(All.Length)].id;
+        public static Def Get(string id) => Find(id) ?? Find(Main);
+        // id không có (ngẫu nhiên, "", map cũ) thì vào map chính
+        public static string Pick(string id, Func<int, int> rnd) => Has(id) ? id : Main;
         public static string Name(string id, bool en) { var d = Get(id); return en ? d.nameEn : d.name; }
 
         public static MapSource Build(string id)
         {
             var d = Get(id);
-            var S = new MapSource { name = d.name, id = d.id, ceil = d.ceil, climbMax = d.top, wallH = d.ceil, water = d.water, wet = d.wet, route = d.route };
+            var S = new MapSource { name = d.name, id = d.id, ceil = d.ceil, climbMax = d.top, wallH = d.ceil, water = d.water, wet = d.wet, route = d.route, own = d.own, release = d.release, repair = d.repair };
+            for (int i = 0; i + 3 < d.lockers.Length; i += 4) S.markers.lockers.Add(new float[] { d.lockers[i], d.lockers[i + 1], d.lockers[i + 2], d.lockers[i + 3] });
+            for (int i = 0; i + 5 < d.lifts.Length; i += 6) S.markers.lifts.Add(new float[] { d.lifts[i], d.lifts[i + 1], d.lifts[i + 2], d.lifts[i + 3], d.lifts[i + 4], d.lifts[i + 5] });
             void box(float[] a, int i) { if (a[i + 2] - a[i] > 0.01f && a[i + 3] - a[i + 1] > 0.01f && a[i + 5] - a[i + 4] > 0.01f) S.coll.Add(new Box(new V3(a[i], a[i + 4], a[i + 1]), new V3(a[i + 2], a[i + 5], a[i + 3]))); }
             for (int i = 0; i + 5 < d.boxes.Length; i += 6) box(d.boxes, i);
             for (int i = 0; i + 5 < d.ceils.Length; i += 6) box(d.ceils, i);

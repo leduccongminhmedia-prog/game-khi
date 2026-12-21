@@ -9,7 +9,7 @@ import json, os, re, shutil, sys, numpy as np
 SRC, PROJ = sys.argv[1], sys.argv[2]
 MAPS = [
     dict(id='loop', name='Vòng Lặp', en='Loop', dir='Loop-Hall', file='Loop-Hall', theme='l0'),
-    dict(id='xmas', name='Vòng Lặp Giáng Sinh', en='Xmas Loop', dir='Hall', file='Xmas-Hall', theme='xmas'),
+    dict(id='xmas', name='Noel', en='Noel', dir='Hall', file='Xmas-Hall', theme='xmas'),
     dict(id='noel', name='Noël', en='Noel', dir='Noel-Hall', file='Noel-Hall', theme='xmas'),
     dict(id='vault', name='Sau Giờ Đóng Cửa', en='After Closing', dir='After-Closing-Hall', file='After-Closing-Hall', mk='Markers.json', theme='l0'),
 ]

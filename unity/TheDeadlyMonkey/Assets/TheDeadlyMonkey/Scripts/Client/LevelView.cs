@@ -16,7 +16,7 @@ namespace TDM.Client
         // vị trí các đèn trần, f = -1 đèn thường, -2 đèn hỏng chập chờn
         public readonly List<(Vector3 p, int f)> lights = new List<(Vector3, int)>();
         readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
-        static readonly HashSet<string> LIGHT_MATS = new HashSet<string> { "light", "Fluorescent", "Ice" }; // bản 42: "Ice" = đèn tuýp xanh của Undertow
+        static readonly HashSet<string> LIGHT_MATS = new HashSet<string> { "light", "Fluorescent", "Ice", "B_Tube", "B_Amber" }; // bản 42: "Ice" = đèn tuýp xanh của Undertow
 
         Material Mat(string k)
         {
@@ -55,19 +55,64 @@ namespace TDM.Client
             foreach (var d in src.deco) if (d.type == "exitLight") { if (d.q.z > 0.5f) ex.Box(d.p.x, d.p.y - 0.03f, d.p.z, 1.2f, 0.06f, 3.2f, Color.white, true, true); else ex.Box(d.p.x, d.p.y - 0.03f, d.p.z, 3.2f, 0.06f, 1.2f, Color.white, true, true); }
             if (ex.Count > 0) L.Add("exit-lights", ex.Build("exitLights"), L.Mat("exitLight"));
             try { StaticBatchingUtility.Combine(L.root); } catch (System.Exception e) { Debug.LogWarning("Static batching: " + e.Message); }
+            if (L.dynRoot) L.dynRoot.transform.SetParent(L.root.transform, false); // gắn sau khi gộp tĩnh để còn di chuyển được
             return L;
         }
 
         // ---- mô hình map: gộp mọi primitive cùng vật liệu thành một lưới (chia nhiều lưới nếu quá 1 triệu đỉnh)
         // bản 38: kéo cao theo trần mới (Def.Lift, ảnh lặp trên tường không bị giãn), khoét cửa vào phòng mới,
         // tách các tam giác của đồ dời được (ghế, thùng...) ra lưới riêng để di chuyển được.
+        // bản 43: phần chuyển động của map Mất Điện (cổng nâng lên, cánh lồng quái mở ra): tên node -> vật thể riêng, tâm tại gốc node
+        public static readonly Dictionary<string, Transform> Dyn = new Dictionary<string, Transform>();
+        static readonly HashSet<string> DYN_NODES = new HashSet<string> { "Gate0", "Gate1", "Cell_CageL", "Cell_CageR", "Cell_LockBar" };
+        GameObject dynRoot;
+        void BuildDyn(GltfModel glb, ModelGfx gfx, RNode n)
+        {
+            if (!dynRoot) dynRoot = new GameObject("dyn");
+            var piv = n.world.Point(V3.Zero);
+            var go = new GameObject(n.name); go.transform.SetParent(dynRoot.transform, false); go.transform.localPosition = Cv.P(piv);
+            var per = new Dictionary<int, (List<Vector3> p, List<Vector3> nr, List<Vector2> uv, List<Color> c, List<int> t)>();
+            void Grab(RNode o)
+            {
+                if (o.index >= 0 && glb.nodes[o.index].mesh >= 0)
+                    foreach (var p in glb.meshes[glb.nodes[o.index].mesh].prims)
+                    {
+                        if (!per.TryGetValue(p.mat, out var b)) per[p.mat] = b = (new List<Vector3>(), new List<Vector3>(), new List<Vector2>(), new List<Color>(), new List<int>());
+                        int b0 = b.p.Count, n2 = p.VCount, k = p.colComps; var W = o.world;
+                        for (int v = 0; v < n2; v++)
+                        {
+                            var g = W.Point(new V3(p.pos[v * 3], p.pos[v * 3 + 1], p.pos[v * 3 + 2]));
+                            b.p.Add(Cv.P(g) - Cv.P(piv));
+                            b.nr.Add(p.nrm != null ? Cv.P(W.Dir(new V3(p.nrm[v * 3], p.nrm[v * 3 + 1], p.nrm[v * 3 + 2]))).normalized : Vector3.up);
+                            b.uv.Add(p.uv != null ? new Vector2(p.uv[v * 2], 1 - p.uv[v * 2 + 1]) : Vector2.zero);
+                            b.c.Add(p.col != null ? new Color(p.col[v * k], p.col[v * k + 1], p.col[v * k + 2], 1) : Color.white);
+                        }
+                        var idx = p.idx; int nt = idx != null ? idx.Length / 3 : n2 / 3;
+                        for (int t = 0; t < nt; t++) { int a = idx != null ? idx[t * 3] : t * 3, bb = idx != null ? idx[t * 3 + 1] : t * 3 + 1, c = idx != null ? idx[t * 3 + 2] : t * 3 + 2; b.t.Add(b0 + a); b.t.Add(b0 + c); b.t.Add(b0 + bb); }
+                    }
+                foreach (var c in o.children) Grab(c);
+            }
+            Grab(n);
+            foreach (var kv in per)
+            {
+                var me = new Mesh { name = "dyn-" + n.name + "-" + kv.Key }; if (kv.Value.p.Count > 65000) me.indexFormat = IndexFormat.UInt32;
+                me.SetVertices(kv.Value.p); me.SetNormals(kv.Value.nr); me.SetUVs(0, kv.Value.uv); me.SetColors(kv.Value.c); me.SetTriangles(kv.Value.t, 0); me.RecalculateBounds();
+                var part = new GameObject("m" + kv.Key); part.transform.SetParent(go.transform, false);
+                part.AddComponent<MeshFilter>().sharedMesh = me; var r = part.AddComponent<MeshRenderer>();
+                var mat = gfx.Mat(kv.Key, true); mat.SetFloat("_Lit", 1); r.sharedMaterial = mat; r.shadowCastingMode = ShadowCastingMode.Off;
+            }
+            Dyn[n.name] = go.transform;
+        }
         void AddGlb(GltfModel glb, ModelGfx gfx)
         {
-            glbRef = glb;
+            glbRef = glb; Dyn.Clear();
             var sceneRoot = glb.Instantiate(out var _); sceneRoot.UpdateWorld();
             var buckets = new Dictionary<int, List<(GPrim, M4)>>(); var order = new List<int>();
+            bool own = src != null && src.own;
             void Walk(RNode o)
             {
+                // bản 43: map tự có tủ / cổng / lồng: tủ để game vẽ (có cửa mở, rung khi bị đập), cổng và cánh lồng tách riêng để chuyển động
+                if (own && o.name != null && (o.name.StartsWith("Hide") || DYN_NODES.Contains(o.name))) { if (DYN_NODES.Contains(o.name)) BuildDyn(glb, gfx, o); return; }
                 // node đánh dấu / hộp va chạm (COL_, MonkeySpawn, Hide_…) không có lưới nên tự bỏ qua
                 if (o.index >= 0 && glb.nodes[o.index].mesh >= 0)
                     foreach (var p in glb.meshes[glb.nodes[o.index].mesh].prims)
@@ -79,7 +124,7 @@ namespace TDM.Client
             }
             Walk(sceneRoot);
             PrepMovers(); PrepDoors();
-            const int MAXV = 1000000; bool uw = src != null && src.id == "undertow";
+            const int MAXV = 1000000; bool uw = src != null && (src.id == "undertow" || src.own); // bản 43: Mất Điện cũng chưa nướng sáng
             foreach (var mi in order)
             {
                 string mname = mi >= 0 && mi < glb.mats.Count ? glb.mats[mi].name : "";

@@ -101,25 +101,20 @@ namespace TDM.Client
             switch (m)
             {
                 case "song":
-                    hint = L("Càng ít khỉ còn lại, cửa thoát càng mở sớm.", "The fewer cubs left, the sooner the exit opens.");
+                    hint = L("Không có lối thoát: chỉ cần còn sống khi hết giờ.", "There is no way out: just be alive when the clock runs out.");
                     return new[] { SD("room:box", "01", L("Trốn thật kỹ", "Stay hidden"), L("Chui tủ khi bị đuổi", "Hide in a locker")),
-                                   SD("r42:tram", "02", L("Bật cầu dao", "Flip breakers"), useK),
-                                   SD("r42:gate", "03", L("Chạy ra cửa", "Run for the exit"), L("Khi cửa thoát mở", "Once the exit opens")) };
-                case "nhiem":
-                    hint = L("Khỉ bị bắt sẽ hoá quái và đi săn cùng.", "Caught monkeys turn and hunt with the monster.");
-                    return new[] { SD("room:box", "01", L("Chạy và trốn", "Run and hide"), L("Đừng để bị bắt", "Don't get caught")),
-                                   SD("room:claw", "02", L("Coi chừng bạn cũ", "Watch your friends"), L("Khỉ bị bắt hoá quái", "The caught turn")),
-                                   SD("room:clock", "03", L("Sống tới cuối", "Survive"), L("Còn một con là thắng", "One left alive wins")) };
+                                   SD("room:up", "02", L("Chạy và leo", "Run and climb"), L("Cắt đuôi Quái Khỉ", "Shake off the monster")),
+                                   SD("room:clock", "03", L("Sống tới cuối", "Survive"), L("Hết giờ là thắng", "Last until time is up")) };
                 case "vuot":
-                    hint = L("Riêng đoạn có biển WATER được lội 4,5 giây: lội thật nhanh qua.", "Only at WATER signs you get 4.5 s to wade across, so be quick.");
+                    hint = L("Hai quái rình dưới hồ. Đứng trên đá là an toàn.", "Two monsters lurk in the lake. On the stones you are safe.");
                     return new[] { SD("room:up", "01", L("Nhảy qua đá", "Hop the stones"), jumpK),
-                                   SD("off:water", "02", L("Đừng chạm nước", "Stay out of the water"), L("Chỉ có 0,75 giây lên bờ", "0.75 s to climb out")),
+                                   SD("off:water", "02", L("Đừng chạm nước", "Stay out of the water"), L("Rơi xuống là bị vồ", "Fall in and they strike")),
                                    SD("r42:gate", "03", L("Về đích", "Reach the finish"), L("Bờ cuối hồ", "The far shore")) };
                 default:
-                    hint = L("Càng ít khỉ còn lại, càng ít trạm cần sửa.", "The fewer cubs left, the fewer stations to fix.");
+                    hint = L("Càng ít khỉ còn lại, càng ít trạm cần sửa. Sửa dở vẫn được giữ.", "The fewer cubs left, the fewer stations to fix. Progress is kept.");
                     return new[] { SD("r42:tram", "01", L("Sửa trạm điện", "Fix power stations"), useK),
-                                   SD("r42:key", "02", L("Nhặt chìa khóa", "Grab the key"), L("Khi có điện", "Once the power is on")),
-                                   SD("r42:gate", "03", L("Mở cổng", "Open the gate"), L("Mang chìa tới cổng", "Bring the key to the gate")) };
+                                   SD("room:box", "02", L("Trốn vào tủ", "Hide in lockers"), L("Ở trong tối đa 15 giây", "15 seconds at most")),
+                                   SD("r42:gate", "03", L("Chạy ra cổng", "Run for a gate"), L("Đủ điện là cổng mở", "Power opens both gates")) };
             }
         }
         static VStepDef[] MonSteps(Char p, string m, bool touch)
@@ -128,18 +123,15 @@ namespace TDM.Client
             VStepDef a, b;
             switch (m)
             {
-                case "nhiem":
-                    a = SD("r42:hunt", goal, L("Lây hết khỉ", "Infect them all"), L("Khỉ bị bắt hoá quái", "The caught join you"), VRed, VPeach);
-                    b = SD("r42:guard", L("ĐỒNG ĐỘI", "PACK"), L("Săn cùng quái nhiễm", "Hunt with the infected"), L("Dồn khỉ vào góc", "Corner the monkeys")); break;
                 case "thoat":
                     a = SD("r42:hunt", goal, L("Bắt hết khỉ", "Catch every monkey"), L("Trước khi chúng thoát", "Before they escape"), VRed, VPeach);
-                    b = SD("r42:guard", guard, L("Trạm điện và chìa khóa", "Stations and the key"), L("Đừng để khỉ tới cổng", "Keep them from the gate")); break;
+                    b = SD("r42:guard", guard, L("Trạm điện", "Power stations"), L("Ô đỏ đưa bạn lên sàn trên", "Red tiles lift you upstairs")); break;
                 case "vuot":
                     a = SD("off:water", goal, L("Bắt khỉ rơi nước", "Catch them in the water"), L("Chạm nước là lao tới", "Water means you strike"), VRed, VPeach);
-                    b = SD("r42:guard", guard, L("Bám theo bờ", "Shadow the shore"), L("Chặn khỉ trước đích", "Cut them off")); break;
+                    b = SD("r42:guard", guard, L("Rình dưới hồ", "Lurk in the lake"), L("Trên đá thì không tóm được", "Cubs on stones are safe")); break;
                 default:
                     a = SD("r42:hunt", goal, L("Bắt hết khỉ", "Catch every monkey"), L("Trước khi chúng thoát", "Before they escape"), VRed, VPeach);
-                    b = SD("r42:guard", guard, L("Cầu dao và cửa thoát", "Breakers and exits"), L("Ngăn khỉ mở cửa", "Keep the exits shut")); break;
+                    b = SD("r42:guard", guard, L("Lùng khắp map", "Sweep the map"), L("Mở tủ, lật chỗ trốn", "Check lockers and hideouts")); break;
             }
             string pk = p.infected ? "" : Catalog.Perk(p.skin, I18n.En), t3, s3;
             if (pk == "") { t3 = L("Lao vồ", "Lunge"); s3 = touch ? L("Bấm nút Lao", "Tap Lunge") : L("Phím C", "C key"); }
@@ -310,26 +302,9 @@ namespace TDM.Client
         {
             // bản 42: máy tính đang khoá chuột khi chơi nên không bấm được vào bảng: phím Tab mở / thu gọn bảng Người chơi
             if (!Platform.Touch && l42 && Input.GetKeyDown(KeyCode.Tab) && tutTabFrame != Time.frameCount && !(EventSystem.current && EventSystem.current.currentSelectedGameObject && EventSystem.current.currentSelectedGameObject.GetComponent<InputField>())) ListOpen(!listOpen);
+            // bản 43: bỏ hẳn thông báo đếm giây khi chạm nước (bạn thấy không cần): chỉ giữ ẩn
             if (!w42T) return;
-            bool on = false; float lim = Game.VuotGrace;
-            if (G.mode == "vuot" && alive && p != null && !p.monster && !p.escaped && p.grabbedBy == null)
-            {
-                // tự đếm phía máy khách (chơi online chỉ nhận vị trí): giống luật trong Core.Game.StepVuot
-                if (G.InWater(p)) { if (G.releaseT <= 0) w42Wet += dt; else w42Wet = Mathf.Max(w42Wet, 1e-4f); } else if (p.ground) w42Wet = 0;
-                if (p.vWetT > 0) w42Wet = p.vWetT; // chơi offline: lấy số thật
-                lim = G.WetLimit(p); on = w42Wet > 0;
-            }
-            else w42Wet = 0;
-            w42A = Mathf.MoveTowards(w42A, on ? 1 : 0, dt * 12);
-            SetA(w42T, w42A); w42Bar.gameObject.SetActive(w42A > 0.01f);
-            if (!on) return;
-            // nằm trên mọi khung khác của HUD (khung Hướng dẫn giữa màn trên máy tính từng che mất)
-            if (w42Bar.transform.GetSiblingIndex() < w42Bar.transform.parent.childCount - 2) { w42T.transform.SetAsLastSibling(); w42Bar.transform.SetAsLastSibling(); }
-            float left = Mathf.Max(0, lim - w42Wet);
-            string txt = left <= 0 ? L("QUÁI ĐANG LAO TỚI!", "THE MONSTER IS COMING!") : lim > Game.VuotGrace + 0.01f ? L("LỘI QUA NHANH! ", "WADE ACROSS! ") + left.ToString("0.0") + " s" : L("LEO LÊN ĐÁ! ", "CLIMB OUT! ") + left.ToString("0.0") + " s";
-            if (w42T.text != txt) w42T.text = txt;
-            var fr = w42Fill.rectTransform; fr.anchorMax = new Vector2(Mathf.Clamp01(left / lim), 1);
-            float pulse = 1 + 0.06f * Mathf.Sin(now * 18); w42T.rectTransform.localScale = new Vector3(pulse, pulse, 1);
+            if (w42Bar.gameObject.activeSelf) { SetA(w42T, 0); w42Bar.gameObject.SetActive(false); }
         }
     }
 }

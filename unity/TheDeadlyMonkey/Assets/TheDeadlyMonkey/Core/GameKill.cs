@@ -113,7 +113,7 @@ namespace TDM.Core
             Char best = null; float bd = 1e9f;
             foreach (var m in chars)
             {
-                if (!IsPrey(m) || m.traitor || m.grabbedBy != null || m.hideIn >= 0 || m.invulnT > 0) continue;
+                if (!IsPrey(m) || m.traitor || m.grabbedBy != null || m.hideIn >= 0 || m.invulnT > 0 || (Vuot && !InWater(m))) continue; // bản 43: Vượt nước chỉ tóm được khỉ dưới nước
                 if (m.flipT > 0 && m.pos.y > c.pos.y + 1.1f) continue;
                 V3 mc = Center(m); float dx = mc.x - a.x, dz = mc.z - a.z, dy = mc.y - a.y, d = Hyp2(dx, dz);
                 float reach = (auto ? c.r + m.r + 0.5f : 2.05f + c.r) + ReachK(c);

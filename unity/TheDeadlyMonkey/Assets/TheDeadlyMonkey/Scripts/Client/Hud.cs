@@ -208,28 +208,18 @@ namespace TDM.Client
             {
                 int done = 0; foreach (var t in G.tasks) if (t.done) done++;
                 if (G.exitsOpen) obj = meMon ? "Cổng đã mở! Chặn khỉ ở lối ra." : "Cổng đã mở! Chạy ra lối ra có đèn xanh.";
-                else if (!G.powered) obj = meMon ? "Canh trạm điện, bắt khỉ trước khi cổng mở. Đã sửa " + done + "/" + G.NeedStations() + "." : "Sửa trạm điện: " + done + "/" + G.NeedStations() + " xong. Còn " + live + " khỉ.";
-                else if (meMon) obj = G.keyBy != null ? L(G.keyBy.name + " đang cầm chìa khoá! Bắt nó trước khi tới cổng.", G.keyBy.name + " has the key! Catch them before they reach a gate.") : L("Cổng đã có điện. Canh chìa khoá, đừng để khỉ mang tới cổng.", "The gates have power. Guard the key, don’t let the cubs bring it to a gate.");
-                else if (G.keyBy == p) obj = L("Bạn đang cầm chìa khoá! Mang tới cổng theo mũi tên vàng.", "You have the key! Bring it to a gate, follow the yellow arrow.");
-                else if (G.keyBy != null) obj = L(G.keyBy.name + " đang cầm chìa khoá. Che chở bạn ấy tới cổng.", G.keyBy.name + " has the key. Cover them on the way to a gate.");
-                else obj = L("Cổng đã có điện! Tìm chìa khoá (chấm vàng trên bản đồ) rồi mang tới cổng.", "The gates have power! Find the key (yellow dot on the map) and bring it to a gate.");
+                else obj = meMon ? L("Canh trạm điện, bắt khỉ trước khi cổng có điện. Khỉ đã sửa " + done + "/" + G.NeedStations() + ".", "Guard the power stations and catch cubs before the gates get power. Repaired " + done + "/" + G.NeedStations() + ".")
+                    : L("Sửa trạm điện: " + done + "/" + G.NeedStations() + " xong là hai cổng mở. Còn " + live + " khỉ.", "Repair power stations: " + done + "/" + G.NeedStations() + " done and both gates open. " + live + " cubs left.");
             }
             else if (G.mode == "vuot")
             {
                 var ex = G.world.markers.exit; int left = ex.Count > 0 ? Mathf.Max(0, Mathf.CeilToInt(p.pos.z - ex[0].p.z)) : 0;
-                obj = meMon ? L("Đuổi theo đàn khỉ. Khỉ nào rơi nước quá lâu, bạn lao tới giết. Còn " + live + " khỉ.", "Chase the troop. Any cub that stays in the water too long, you rush in for the kill. " + live + " cubs left.")
-                    : L("Nhảy qua đá về đích. Còn " + left + " m. Đừng ở dưới nước.", "Jump across the stones to the finish. " + left + " m to go. Stay out of the water.");
+                obj = meMon ? L("Đuổi theo đàn khỉ. Khỉ nào rơi xuống nước là của bạn. Còn " + live + " khỉ.", "Chase the troop. Any cub that falls in the water is yours. " + live + " cubs left.")
+                    : L("Nhảy qua đá về đích. Còn " + left + " m. Đừng rơi xuống nước.", "Jump across the stones to the finish. " + left + " m to go. Don't fall in the water.");
             }
-            else if (G.mode == "nhiem") obj = meMon ? "Bắt khỉ để lây nhiễm. Còn " + live + " khỉ." : "Đừng để bị bắt. " + live + " khỉ, " + hunters + " quái.";
-            else if (meMon) obj = G.exitsOpen ? "Cửa thoát đã mở! Chặn khỉ ở cửa. Còn " + live + " khỉ." : L("Bắt khỉ trước khi cửa thoát mở. Canh cầu dao. Còn " + live + " khỉ.", "Catch cubs before the exit opens. Guard the breakers. " + live + " cubs left.");
-            else if (G.exitsOpen) obj = "Cửa thoát đã mở! Chạy theo mũi tên xanh.";
-            else
-            {
-                int bd = 0, bn = G.tasks.Count; foreach (var t in G.tasks) if (t.done) bd++;
-                string tm = Mmss(Mathf.Max(0, G.left - G.DoorAt()));
-                obj = bn > 0 && bd < bn ? L("Trốn đi. Cửa thoát mở sau " + tm + ". Bật cầu dao để mở sớm: " + bd + "/" + bn + ".", "Hide. The exit opens in " + tm + ". Flip breakers to open it sooner: " + bd + "/" + bn + ".")
-                    : "Trốn đi. Cửa thoát mở sau " + tm + ". Còn " + live + " khỉ.";
-            }
+            // bản 43: Sống sót: không còn cầu dao / cửa thoát, sống tới hết giờ là thắng
+            else if (meMon) obj = L("Bắt hết khỉ trước khi hết giờ. Còn " + live + " khỉ.", "Catch every cub before time runs out. " + live + " cubs left.");
+            else obj = L("Trốn Quái Khỉ, sống tới hết giờ là thắng. Còn " + Mmss(Mathf.Max(0, G.left)) + ", " + live + " khỉ.", "Hide from the monster and survive until time runs out. " + Mmss(Mathf.Max(0, G.left)) + " left, " + live + " cubs.");
             string objT = T(obj); if (hObj.text != objT) { hObj.text = objT; hObjBg.rectTransform.sizeDelta = new Vector2(Mathf.Min(1000, hObj.preferredWidth + 70), 52); Show(hObjBg, obj.Length > 0); }
             Set(cArms.main, p.arms == 2 ? "II" : p.arms == 1 ? "I" : "X");
             Set(cStam.main, T(meMon ? "Quái" : p.tired ? "Mệt" : "Sức"));

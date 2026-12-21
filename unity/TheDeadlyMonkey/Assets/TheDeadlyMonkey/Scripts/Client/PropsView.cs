@@ -10,7 +10,8 @@ namespace TDM.Client
     public class PropsView
     {
         public GameObject root;
-        class Gate { public Transform gate; public Renderer lamp; public float open, w; public bool opening; }
+        class Gate { public Transform gate; public Renderer lamp; public float open, w; public bool opening, lift; public Vector3 p0; } // bản 43: lift = cổng của map nâng thẳng lên 3,25 m
+        float cageK; // bản 43: cánh lồng quái của map Mất Điện mở ra khi quái được thả
         class Station { public Transform bar; public Renderer light; public GameObject icon; }
         class Pick { public GameObject go; public Transform s; public Material ring; public int kind; }
         class LockV { public Transform door, g; public float ang, hitT; public bool model; public int hp = Tuning.LockerHp; public Quaternion r0; public Vector3 p0; }
@@ -116,6 +117,13 @@ namespace TDM.Client
             {
                 if (b.exit == null) continue; // bản 14: cửa sập vẽ riêng
                 var e = b.exit; var tan = new V3(-e.outDir.z, 0, e.outDir.x);
+                if (LevelView.Dyn.TryGetValue("Gate" + gates.Count, out var dg) && dg)
+                {
+                    // bản 43: cổng có sẵn trong map: dùng tấm cửa của map, chỉ thêm đèn đỏ / xanh phía trên
+                    var lamp2 = Part("lamp", root.transform, sphere, red, Cv.P(e.p.x, e.p.y + 3.4f, e.p.z)); lamp2.transform.localScale = Vector3.one * 0.22f;
+                    gates.Add(new Gate { gate = dg, lamp = lamp2.GetComponent<Renderer>(), w = e.w, lift = true, p0 = dg.localPosition });
+                    continue;
+                }
                 var holder = new GameObject("gate"); holder.transform.SetParent(root.transform, false); holder.transform.localPosition = Cv.P(e.p);
                 holder.transform.localRotation = Cv.Yaw(Mathf.Atan2(-tan.z, tan.x));
                 var gate = new GameObject("bars"); gate.transform.SetParent(holder.transform, false);
@@ -176,8 +184,10 @@ namespace TDM.Client
                 var g = new GameObject("station"); g.transform.SetParent(root.transform, false); g.transform.localPosition = Cv.P(s.p);
                 g.transform.localRotation = Cv.Yaw(Mathf.Atan2(ctr.x - s.p.x, ctr.z - s.p.z));
                 // bản 14: tủ điện từ mô hình Sketchfab (Distribution_Box), thiếu tệp thì vẽ hộp như cũ
-                var dbox = GlbProp.Make("prop-breaker", g.transform, new Vector3(0, 2.1f, 0), 19, 90);
-                if (!dbox) { Part("box", g.transform, boxM, gray, new Vector3(0, 0.8f, 0)); Part("stripe", g.transform, strM, stripe, new Vector3(0, 1.45f, 0)); }
+                bool own = w.src != null && w.src.own; // bản 43: trạm điện có sẵn trong map: không đặt thêm tủ điện
+                var dbox = own ? null : GlbProp.Make("prop-breaker", g.transform, new Vector3(0, 2.1f, 0), 19, 90);
+                if (own) { g.transform.localPosition = Cv.P(s.p.x, s.p.y + 1.4f, s.p.z); }
+                else if (!dbox) { Part("box", g.transform, boxM, gray, new Vector3(0, 0.8f, 0)); Part("stripe", g.transform, strM, stripe, new Vector3(0, 1.45f, 0)); }
                 var li = Part("light", g.transform, sphere, Object.Instantiate(red), Cv.P(0, 1.25f, 0.32f)); li.transform.localScale = Vector3.one * 0.1f;
                 var bar = Part("bar", g.transform, barM2, barMat, Cv.P(0, 1.0f, 0.31f)); bar.transform.localScale = new Vector3(0.001f, 1, 1);
                 bool brk = G.mode == "song"; // chế độ Sống sót: cầu dao (bật để cửa thoát mở sớm hơn)
@@ -444,7 +454,15 @@ namespace TDM.Client
                 bool show = v.st != 2;
                 if (v.hinge.gameObject.activeSelf != show) { v.hinge.gameObject.SetActive(show); if (v.hinge2) v.hinge2.gameObject.SetActive(show); }
             }
-            foreach (var g in gates) if (g.opening && g.open < 1) { g.open = Mathf.Min(1, g.open + dt * 0.6f); g.gate.localPosition = new Vector3(-g.open * g.w, 0, 0); }
+            foreach (var g in gates) if (g.opening && g.open < 1) { g.open = Mathf.Min(1, g.open + dt * 0.6f); g.gate.localPosition = g.lift ? g.p0 + Vector3.up * (Mathf.SmoothStep(0, 1, g.open) * 3.25f) : new Vector3(-g.open * g.w, 0, 0); }
+            if (LevelView.Dyn.Count > 0)
+            {
+                float want = G.releaseT <= 0 ? 1 : 0; if (cageK != want) cageK = Mathf.MoveTowards(cageK, want, dt);
+                if (LevelView.Dyn.TryGetValue("Cell_LockBar", out var lb) && lb && lb.gameObject.activeSelf != (cageK <= 0)) lb.gameObject.SetActive(cageK <= 0);
+                // hai cánh lồng quay ra hai bên quanh bản lề (Unity lật trục x nên chiều quay đảo dấu)
+                if (LevelView.Dyn.TryGetValue("Cell_CageL", out var cl) && cl) cl.localRotation = Quaternion.Euler(0, 98 * cageK, 0);
+                if (LevelView.Dyn.TryGetValue("Cell_CageR", out var cr) && cr) cr.localRotation = Quaternion.Euler(0, -98 * cageK, 0);
+            }
             for (int i = fx.Count - 1; i >= 0; i--)
             {
                 var f = fx[i]; f.t += dt; float k = f.t / f.d;

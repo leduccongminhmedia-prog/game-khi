@@ -194,7 +194,7 @@ namespace TDM.Client
                 lbBots.Add(b);
             }
         }
-        static string BotVote() { float r = Random.value; return r < 0.45f ? "song" : r < 0.75f ? "nhiem" : "thoat"; }
+        static string BotVote() { float r = Random.value; return r < 0.45f ? "song" : r < 0.75f ? "thoat" : "vuot"; }
         public void OpenLobby()
         {
             Show("lobby"); R.SetFocus("menu");

@@ -91,18 +91,25 @@ namespace TDM.Client
             var list = new List<string>();
             foreach (var f in Catalog.Fur) list.Add("cub-" + f.id);
             foreach (var k in Catalog.Skin) list.Add("monster-" + k.id);
+            list.Add("monster-" + Game.VuotSkin1); // bản 43: quái riêng của Vượt nước (không bán trong cửa hàng)
             var wl = new HashSet<string> { "talons" }; foreach (var w in Catalog.Weap) if (w.parts != null) foreach (var pt in w.parts) wl.Add(pt); // bản 36: mọi vũ khí trong danh mục
             foreach (var w in wl) list.Add("weap-" + w);
             list.AddRange(GlbProp.Names);
             foreach (var a in Catalog.Acc) if (a.id != "none") list.Add("acc-" + a.id); // bản 31: phụ kiện và ná
             foreach (var a in Catalog.Sling) if (a.id != "base") list.Add("sling-" + a.id); // bản 14: đồ vật từ Sketchfab (đèn pin, bom khói, tủ, cầu dao, thùng, cửa, đèn trần, chìa khoá, ná)
+            // bản 43: đọc + phân tích GLB song song trên luồng nền (GltfModel không dùng UnityEngine), luồng chính chỉ chờ và báo tiến độ
             int total = list.Count + 2, done = 0;
-            foreach (var n in list)
+            var parsed = new GltfModel[list.Count]; var paths = new List<string>(); string dir = BuiltIn; foreach (var n in list) paths.Add(Path.Combine(dir, n + ".glb"));
+            var names = list.ToArray();
+            var bulk = new BulkRead(paths, (i, b) => { parsed[i] = Parse(b, names[i]); });
+            for (int i = 0; i < names.Length; i++)
             {
-                byte[] b = null; yield return Read(Path.Combine(BuiltIn, n + ".glb"), x => b = x);
-                var m = Parse(b, n); if (m != null && (n.StartsWith("weap-") || n.StartsWith("prop-") || n.StartsWith("acc-") || n.StartsWith("sling-") || Rigged.IsRig(m))) M[n] = m;
-                prog?.Invoke(++done / (float)total); yield return null;
+                while (!bulk.Ready(i)) { bulk.Pump(); prog?.Invoke(bulk.Count * 0.999f / total); yield return null; }
+                bulk.data[i] = null; var n = names[i]; var m = parsed[i]; parsed[i] = null;
+                if (m != null && (n.StartsWith("weap-") || n.StartsWith("prop-") || n.StartsWith("acc-") || n.StartsWith("sling-") || Rigged.IsRig(m))) M[n] = m;
+                ++done;
             }
+            prog?.Invoke(done / (float)total);
             // model của bạn: chỉ dùng khi có đủ xương (ArmL, ForearmL, PalmL, ArmR, Spine, Head)
             foreach (var (file, isMonster) in new[] { ("monkey.glb", false), ("monster.glb", true) })
             {

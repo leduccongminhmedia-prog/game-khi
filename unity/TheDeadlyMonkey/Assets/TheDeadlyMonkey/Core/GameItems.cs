@@ -196,7 +196,7 @@ namespace TDM.Core
                     {
                         if (!IsPrey(c) || c.grabbedBy != null || c.hideIn >= 0 || !c.inp.use) continue;
                         if (c.traitor) { if (Hyp2(c.pos.x - s.p.x, c.pos.z - s.p.z) < 1.9f && MathF.Abs(c.pos.y - s.p.y) < 1.5f) { s.who++; c.workT = 0.2f; } continue; } // bản 26: kẻ phản bội làm bộ sửa
-                        if (Hyp2(c.pos.x - s.p.x, c.pos.z - s.p.z) < 1.9f && MathF.Abs(c.pos.y - s.p.y) < 1.5f) { s.prog += dt / (brk ? Tuning.BreakerHold : 9); s.who++; c.st.tasks += dt; c.workT = 0.2f; }
+                        if (Hyp2(c.pos.x - s.p.x, c.pos.z - s.p.z) < 1.9f && MathF.Abs(c.pos.y - s.p.y) < 1.5f) { s.prog += dt / (brk ? Tuning.BreakerHold : world.src != null && world.src.repair > 0 ? world.src.repair : 9); s.who++; c.st.tasks += dt; c.workT = 0.2f; }
                     }
                     if (s.who > 0 && Rng.F() < dt * 3) Sfx("work", s.p);
                     if (s.prog >= 1)
@@ -248,9 +248,9 @@ namespace TDM.Core
         // ---------------- chìa khoá cổng (Chạy trốn)
         void PowerOn()
         {
-            powered = true; Sfx("gate", null);
+            powered = true; Sfx("alarm", null);
             if (keyOn || keyBy != null) { Banner(-1, "CỔNG CÓ ĐIỆN! MANG CHÌA KHOÁ TỚI CỔNG"); Feed("Đủ 4 trạm điện. Tìm chìa khoá rồi mang tới một cổng để mở.", "good"); }
-            else OpenExits(null);
+            else { Feed("Đủ trạm điện! Hai cổng có điện và đang mở.", "good"); OpenExits(null); }
         }
         void DropKey(V3 at)
         {

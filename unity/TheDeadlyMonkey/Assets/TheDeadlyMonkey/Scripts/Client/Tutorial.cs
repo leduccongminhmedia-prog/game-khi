@@ -38,16 +38,12 @@ namespace TDM.Client
             tutOn = false; tutBox.gameObject.SetActive(false);
             if (Prefs.tut || G.player == null) return;
             var p = G.player; bool m = p.monster;
-            string obj = G.mode == "vuot" ? "Nhảy qua đá về đích. Rơi xuống nước thì leo lên ngay, chậm 0,75 giây là quái lao tới."
-                : G.mode == "thoat" ? "Sửa 4 trạm điện (giữ E), rồi mang chìa khoá tới cổng để thoát."
-                : G.mode == "song" ? "Sống tới hết giờ. Giữ E ở cầu dao để cổng mở sớm hơn."
-                : G.mode == "nhiem" ? "Đừng để bị bắt: khỉ bị bắt sẽ thành quái."
-                : "Nhặt chuối, mang tới thùng xanh lá để giữ.";
-            string objEn = G.mode == "vuot" ? "Jump across the stones to the finish. Fall in and climb out fast: after 0.75 s the monster rushes in."
-                : G.mode == "thoat" ? "Fix 4 power stations (hold E), then bring the key to a gate to escape."
-                : G.mode == "song" ? "Survive until time runs out. Hold E at breakers to open the gates sooner."
-                : G.mode == "nhiem" ? "Don’t get caught: caught monkeys turn into monsters."
-                : "Grab bananas and bring them to the green bin to keep them.";
+            string obj = G.mode == "vuot" ? "Nhảy qua đá về đích. Đứng trên đá là an toàn, rơi xuống nước là quái dưới hồ vồ."
+                : G.mode == "thoat" ? "Sửa đủ trạm điện (giữ E) để hai cổng có điện và mở, rồi chạy ra."
+                : "Trốn Quái Khỉ, sống tới hết giờ là thắng.";
+            string objEn = G.mode == "vuot" ? "Jump across the stones to the finish. On the stones you are safe; fall in and the lake monsters strike."
+                : G.mode == "thoat" ? "Repair enough power stations (hold E) to power both gates open, then run out."
+                : "Hide from the monster and survive until time runs out.";
             string objT = obj.Replace("(giữ E)", "(giữ nút Sửa)").Replace("Giữ E", "Giữ nút Sửa"), objEnT = objEn.Replace("(hold E)", "(hold Repair)").Replace("Hold E", "Hold Repair");
             tutSteps = m ? new[]
             {

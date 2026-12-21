@@ -46,16 +46,21 @@ namespace TDM.Client
         }
         IEnumerator Start()
         {
-            ui.SetLoad("Đang nạp hình ảnh…");
-            yield return UiArt.LoadAll();
+            // bản 43: ảnh chờ riêng ngay khung đầu (ảnh ghép 3 map + logo + thanh tiến độ thật); ảnh và mô hình đọc song song
+            BootSplash.Show(); yield return null;
+            float t0 = Time.realtimeSinceStartup;
+            yield return UiArt.LoadAll(k => BootSplash.Set(k * 0.3f, L2("Đang nạp hình ảnh…", "Loading images…")));
             ui.Build(); ui.Show("load");
-            yield return ModelLib.LoadAll(k => ui.SetLoad((I18n.En ? "Loading models… " : "Đang nạp mô hình… ") + Mathf.RoundToInt(k * 100) + "%"));
-            ui.SetLoad("Đang dựng bản đồ…"); yield return null;
+            BootSplash.Set(0.3f, L2("Đang nạp mô hình…", "Loading models…")); yield return null;
+            yield return ModelLib.LoadAll(k => BootSplash.Set(0.3f + k * 0.6f, L2("Đang nạp mô hình…", "Loading models…")));
+            BootSplash.Set(0.92f, L2("Đang dựng bản đồ…", "Building the map…")); yield return null; yield return null;
             gore = new Gore { onSfx = (n, p) => Sfx.Play(n, p) };
-            UseMap(MapData.Default); // màn chính đứng ở map nhỏ nhất (nạp nhanh)
+            UseMap(MapData.Default); // bản 43: màn chính đứng ở map Noel (chế độ chính), vào ván Sống sót không phải dựng lại
             EnterMenu();
+            Debug.Log("Mở game xong sau " + (Time.realtimeSinceStartup - t0).ToString("0.0") + " s");
             // bản 15: mở game xong là tới màn đăng nhập / đăng ký / khách, rồi đồng ý điều khoản, rồi vào menu
             CrashReport.Init(); ui.gateToHub = false; OpenOnline();
+            StartCoroutine(BootSplash.Hide());
             if (shotDir != null) StartCoroutine(ShotTour());
         }
 
@@ -188,9 +193,10 @@ namespace TDM.Client
             var (m, g) = ModelLib.Map(id);
             level = LevelView.Build(src, m, g, null); ModelLib.DropMapModel(); mapNow = id;
             if (gore != null) gore.world = world;
-            AudioMgr.I?.SetAmbient(id == "relay" ? "relay_hum" : id == "undertow" ? "tide" : "level0_loop"); // bản 36: tiếng nền của gói map
-            if (id == "undertow") Mats.Undertow(); else Mats.Backrooms();
-            if (camera) camera.backgroundColor = id == "undertow" ? Cv.Hex(0x1a3438) : Cv.Hex(0xd6c98e);
+            AudioMgr.Bo = id == "blackout";
+            AudioMgr.I?.SetAmbient(id == "relay" ? "relay_hum" : id == "undertow" ? "tide" : id == "blackout" ? "hum" : "level0_loop"); // bản 36: tiếng nền của gói map
+            if (id == "undertow") Mats.Undertow(); else if (id == "blackout") Mats.Blackout(); else Mats.Backrooms();
+            if (camera) camera.backgroundColor = id == "undertow" ? Cv.Hex(0x1a3438) : id == "blackout" ? Cv.Hex(0x5a4a2c) : Cv.Hex(0xd6c98e);
             ShowSpot(); show.init = false;
         }
 

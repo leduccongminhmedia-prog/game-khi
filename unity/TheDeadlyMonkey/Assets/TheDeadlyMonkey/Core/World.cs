@@ -17,6 +17,7 @@ namespace TDM.Core
         public List<V3> crates = new List<V3>(), hatch = new List<V3>(), haze = new List<V3>();
         public List<ThinMarker> thin = new List<ThinMarker>(); public List<ElevMarker> elev = new List<ElevMarker>();
         public List<float[]> puddles = new List<float[]>();
+        public List<float[]> lockers = new List<float[]>(), lifts = new List<float[]>(); // bản 43: tủ và lối tắt của quái đặt sẵn trong map
     }
     public class ThinMarker { public V3 p, tan; public float w, h; }
     public class ElevMarker { public V3 p; public float yaw; } // p: tâm sàn buồng thang, yaw: hướng cửa buồng quay ra
@@ -48,6 +49,7 @@ namespace TDM.Core
         public float wallH;
         public string id = "";
         public float water = float.NaN; public float[] wet = new float[0], route = new float[0]; // bản 42: Vượt nước
+        public bool own; public float release, repair; // bản 43: map tự có trạm, tủ, cổng (Blackout); giây nhốt quái, giây sửa một trạm
         // bản 36: độ cao trần theo ô 1 m (đại sảnh cao hơn trần thường); ô ngoài lưới dùng ceil
         public float[] roof; public float roofX, roofZ; public int roofW, roofD;
         // bản 38: phòng mới ở đầu cầu thang (nằm trên trần phòng dưới) và đồ dời được của map

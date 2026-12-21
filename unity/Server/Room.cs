@@ -13,7 +13,7 @@ public class Room
     static readonly Dictionary<string, Stack<World>> pools = new();
     static World TakeWorld(string id) { lock (pools) { if (pools.TryGetValue(id, out var p) && p.Count > 0) return p.Pop(); } return Game.SetupWorld(MapData.Build(id)); }
     static void GiveWorld(World w) { lock (pools) { if (!pools.TryGetValue(w.src.id, out var p)) pools[w.src.id] = p = new Stack<World>(); if (p.Count < 2) p.Push(w); } }
-    public static void WarmWorlds() { foreach (var d in MapData.All) GiveWorld(TakeWorld(d.id)); }
+    public static void WarmWorlds() { foreach (var id in MapData.Shown) GiveWorld(TakeWorld(id)); }
 
     const int PLAYERS = 10; const string DIFF = "vua"; const float LOBBY_WAIT = 15, LOBBY_FAST = 5, END_WAIT = 9;
     const float SEE_NEAR = 18, SEE_FAR = 95, SEE_KEEP = 0.75f; // quái chỉ nhận vị trí khỉ nó có thể nhìn thấy
@@ -114,6 +114,9 @@ public class Room
         string mode = "song";
         if (priv && host != null && members.TryGetValue(host.Value, out var hm) && hm.vote != null) mode = hm.vote;
         var humans = ms.Select(m => { var s = m.user.save; return new HumanSlot { uid = m.user.id.ToString(), name = m.user.display, fur = s.fur, hat = s.hat, scarf = s.scarf, acc = s.acc, sling = s.sling, skin = s.skin, weap = s.weap, fx = s.fx, lv = Progress.Level(m.user.coins) }; }).ToList();
+        // bản 43: còn 3 chế độ; Vượt nước tối đa 6 người (6 khỉ con + 2 quái máy): phòng đông hơn thì chơi Sống sót
+        if (!Proto.MODE_IDS.Contains(mode)) mode = "song";
+        if (mode == "vuot" && humans.Count > Game.VuotCubs) mode = "song";
         // chọn quái: nhiều người thật thì một người ngẫu nhiên; một mình thì như "ngẫu nhiên" ở bản offline
         int mi = humans.Count >= 2 ? Random.Shared.Next(humans.Count) : (Random.Shared.NextDouble() < 0.25 ? 0 : -1);
         // bản 16: người chơi chọn vai trước ván (để chơi thử). Có người chọn quái thì bốc thăm trong số đó;

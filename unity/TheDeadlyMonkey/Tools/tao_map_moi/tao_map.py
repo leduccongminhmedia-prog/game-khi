@@ -11,7 +11,7 @@ MAPS = [
     # id, tên, tên tiếng Anh, glb, layout json, giao diện ánh sáng
     dict(id='relay', name='Trạm Relay', en='Relay', glb='Relay-Pack/Relay.glb', lay='Relay-Pack/Relay.json', theme='l0'),
     dict(id='loop', name='Vòng Lặp', en='Loop', glb='V2-Pack/Loop-V2.glb', lay='V2-Pack/Loop-V2.json', theme='l0'),
-    dict(id='xmas', name='Vòng Lặp Giáng Sinh', en='Xmas Loop', glb='V2-Pack/Xmas-V2.glb', lay='V2-Pack/Xmas-V2.json', theme='xmas'),
+    dict(id='xmas', name='Noel', en='Noel', glb='V2-Pack/Xmas-V2.glb', lay='V2-Pack/Xmas-V2.json', theme='xmas'),
     dict(id='noel', name='Noël', en='Noel', glb='Pack/Noel.glb', lay='Pack/Layout.json', theme='xmas'),
     dict(id='vault', name='Sau Giờ Đóng Cửa', en='After Closing', glb='Closing/Vault.glb', lay='Closing/Layout.json', mk='Closing/Markers.json', theme='l0'),
 ]

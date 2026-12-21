@@ -153,19 +153,17 @@ namespace TDM.Client
                 RBtn(br, L("Rời phòng", "Leave room"), "leave", () => { CloseModal(); LeaveRoomNow(); OpenHub(); }, "btn_red", 20, -1, 56);
             }, 600);
         }
-        static readonly (string id, string vi, string en)[] ModeSub = { ("song", "Bật cầu dao", "Flip the breakers"), ("nhiem", "Tránh bị bắt", "Don't get caught"), ("thoat", "Tìm chìa khóa", "Find the key"), ("vuot", "Đừng chạm nước", "Stay out of the water") };
+        static readonly (string id, string vi, string en)[] ModeSub = { ("song", "Sống tới hết giờ", "Last till the end"), ("thoat", "Sửa trạm, mở cổng", "Power the gates"), ("vuot", "Đừng chạm nước", "Stay out of the water") };
         // bản 42: máy chủ gửi danh hiệu bằng tên tiếng Việt: đổi sang tên tiếng Anh khi đang chọn tiếng Anh
         static string TitleL(string t) { if (!I18n.En || t == null) return t; foreach (var d in Meta.Titles) if (d.name == t) return d.nameEn; return t; }
         static string GoalText(string mode, bool mon)
         {
-            if (mon) return mode == "nhiem" ? L("Bắt khỉ để chúng biến thành đồng đội. Lây nhiễm cả đàn trước khi hết giờ.", "Catch cubs to turn them into teammates. Infect the whole troop before time runs out.")
-                : mode == "thoat" ? L("Canh các trạm điện và hai cổng. Tóm khỉ cầm chìa khóa để chúng đánh rơi chìa.", "Guard the power stations and both gates. Grab the cub carrying the key to make it drop the key.")
-                : mode == "vuot" ? L("Đuổi theo đàn khỉ qua hồ. Khỉ nào rơi nước quá 0,75 giây, bạn lao tới giết ngay.", "Chase the troop across the lake. Any cub in the water for over 0.75 s, you rush in for the kill.")
-                : L("Canh cửa và cầu dao. Bắt hết khỉ trước khi chúng trốn thoát.", "Guard the doors and breakers. Catch every cub before they escape.");
-            return mode == "nhiem" ? L("Bị bắt sẽ biến bạn thành quái. Chỉ cần một khỉ sống sót đến hết giờ để đội khỉ thắng.", "If you get caught, you turn into a monster. The cubs win if just one of them survives until time runs out.")
-                : mode == "thoat" ? L("Sửa trạm điện, nhặt chìa khóa rồi mang tới một trong hai cổng để mở lối thoát.", "Fix the power stations, pick up the key and bring it to one of the two gates to open the way out.")
-                : mode == "vuot" ? L("Nhảy qua đá tới đích. Rơi xuống nước chỉ có 0,75 giây để leo lên, chậm là quái lao tới giết.", "Jump across the stones to the finish. Fall in and you have 0.75 s to climb out, or the monster rushes in for the kill.")
-                : L("Bật 3 cầu dao để mở cửa sớm. Thoát ra hoặc sống sót đến hết giờ.", "Flip 3 breakers to open the exit early. Get out, or survive until time runs out.");
+            if (mon) return mode == "thoat" ? L("Canh các trạm điện ở map Mất Điện. Bắt khỉ trước khi đủ điện mở hai cổng. Ô đỏ dưới sảnh đưa bạn lên sàn trên.", "Guard the power stations on Blackout. Catch the cubs before the gates get power. Red tiles in the hall lift you upstairs.")
+                : mode == "vuot" ? L("Quái do máy điều khiển, rình dưới hồ.", "The monsters are bots lurking in the lake.")
+                : L("Bắt hết khỉ trước khi hết giờ.", "Catch every cub before time runs out.");
+            return mode == "thoat" ? L("Sửa đủ trạm điện để hai cổng có điện và mở ra, rồi chạy ra ngoài. Quái bị nhốt trong lồng 18 giây đầu.", "Repair enough power stations to power both gates open, then run out. The monster is caged for the first 18 seconds.")
+                : mode == "vuot" ? L("Nhảy qua đá tới đích. Đứng trên đá là an toàn, rơi xuống nước là hai quái dưới hồ lao tới vồ.", "Jump across the stones to the finish. On the stones you are safe; fall in and the two lake monsters rush in.")
+                : L("Không có lối thoát. Trốn Quái Khỉ, còn sống khi hết giờ là thắng.", "There is no way out. Hide from the monster; be alive when time runs out and you win.");
         }
         void BuildRoomModes(Transform mid)
         {
@@ -257,8 +255,7 @@ namespace TDM.Client
             if (Json.B(room.GetValueOrDefault("locked"))) info.Add(L("CÓ KHOÁ", "LOCKED"));
             if (Json.S(room.GetValueOrDefault("chal")) is string chal && chal != "") info.Add(Game.ChallengeName(chal, I18n.En).ToUpperInvariant());
             var ru = room.GetValueOrDefault("rules") as JObj;
-            string mapId = ru != null ? Json.S(ru.GetValueOrDefault("map")) : null; var md = string.IsNullOrEmpty(mapId) ? null : Array.Find(MapData.All, d => d.id == mapId);
-            info.Add((md != null ? (I18n.En ? md.nameEn : md.name) : L("Bản đồ ngẫu nhiên", "Random map")).ToUpperInvariant());
+            // bản 43: mỗi chế độ một map (Noel, Mất Điện, Undertow) nên không còn chọn bản đồ
             rInfo.text = string.Join("   /   ", info);
             Show(rRulesB, priv); PaintRules();
             if (roomPass) roomPass.transform.parent.gameObject.SetActive(priv && isHost);
@@ -352,7 +349,6 @@ namespace TDM.Client
                     }
                 }
                 RuleRow("Thời gian", "Time", "time", new (string, string, object)[] { ("Mặc định", "Default", 0), ("3 phút", "3 min", 180), ("5 phút", "5 min", 300), ("7 phút", "7 min", 420) });
-                { var mo = new List<(string, string, object)> { ("Ngẫu nhiên", "Random", "") }; foreach (var d in MapData.All) mo.Add((d.name, d.nameEn, d.id)); RuleRow("Bản đồ", "Map", "map", mo.ToArray()); }
                 RuleRow("Số quái", "Monsters", "monsters", new (string, string, object)[] { ("1 quái", "1 monster", 1), ("2 quái", "2 monsters", 2) });
                 RuleRow("Khỉ phản bội", "Traitor cub", "traitor", new (string, string, object)[] { ("Không", "Off", 0), ("Có 1 khỉ", "1 cub", 1) });
                 bool isHost = room != null && (long)Json.Num(room.GetValueOrDefault("host")) == Net.MyId;
@@ -413,7 +409,7 @@ namespace TDM.Client
         {
             var pl = new List<object>();
             string[] nm = { "Admin", "Mít", "Ổi", "Sấu", "Bưởi" };
-            for (int i = 0; i < nm.Length; i++) pl.Add(new JObj { ["id"] = (double)(i == 0 ? Net.MyId : 9000 + i), ["name"] = nm[i], ["vote"] = i < 3 ? (i == 2 ? "nhiem" : "song") : null, ["title"] = i == 1 ? "Kẻ đào tẩu" : null });
+            for (int i = 0; i < nm.Length; i++) pl.Add(new JObj { ["id"] = (double)(i == 0 ? Net.MyId : 9000 + i), ["name"] = nm[i], ["vote"] = i < 3 ? (i == 2 ? "thoat" : "song") : null, ["title"] = i == 1 ? "Kẻ đào tẩu" : null });
             room = new JObj { ["code"] = "8TJTA", ["priv"] = true, ["host"] = (double)Net.MyId, ["state"] = "lobby", ["count"] = 6.0, ["players"] = pl, ["rules"] = new JObj { ["time"] = 0.0, ["map"] = "", ["monsters"] = 1.0, ["traitor"] = false } };
             chatLog.Clear();
             chatLog.Add(new JObj { ["sys"] = true, ["text"] = "Admin đã vào phòng." });

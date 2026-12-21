@@ -10,10 +10,9 @@ namespace TDM.Core
         public const string MonsterName = "Quái Khỉ";
         public static ModeDef[] Modes =
         {
-            new ModeDef { id = "song", name = "Sống sót", nameEn = "Survival", time = 300, door = 100, desc = "Bật đủ 3 cầu dao là cửa thoát mở ngay, rồi chạy ra. Không kịp thì cửa tự mở khi còn 100 giây.", descEn = "Flip all 3 breakers and the exit opens at once, then run out. Otherwise it opens by itself with 100 seconds left." },
-            new ModeDef { id = "nhiem", name = "Lây nhiễm", nameEn = "Infection", time = 240, desc = "Khỉ bị bắt hoá thành quái và đi săn cùng. Còn một con sống đến hết giờ là thắng.", descEn = "Caught cubs turn into monsters and hunt too. One cub alive at the end wins." },
-            new ModeDef { id = "thoat", name = "Chạy trốn", nameEn = "Escape", time = 360, desc = "Sửa 4 trạm điện, tìm chìa khoá mang tới cổng, rồi chạy ra ngoài.", descEn = "Fix 4 power stations, bring the key to a gate, then run out." },
-            new ModeDef { id = "vuot", name = "Vượt nước", nameEn = "Undertow", time = 240, desc = "Nhảy qua đá về đích. Chạm nước là Quái Khỉ lao tới ngay: có 0,75 giây leo lên đá, chậm là bị giết.", descEn = "Hop the stones to the finish. Touch the water and the monster charges at once: you have 0.75 s to climb out, or it kills you." },
+            new ModeDef { id = "song", name = "Sống sót", nameEn = "Survival", time = 300, door = 100, desc = "Trốn Quái Khỉ đến hết giờ. Khỉ con nào còn sống khi hết giờ là thắng.", descEn = "Hide from the monster until time runs out. Every cub still alive at the end wins." },
+            new ModeDef { id = "thoat", name = "Trốn thoát", nameEn = "Escape", time = 330, desc = "Sửa đủ trạm điện để cổng có điện và mở ra, rồi chạy ra ngoài. Quái bị nhốt trong lồng 18 giây đầu.", descEn = "Repair enough power stations to power the gates open, then run out. The monster is caged for the first 18 seconds." },
+            new ModeDef { id = "vuot", name = "Vượt nước", nameEn = "Undertow", time = 240, desc = "Nhảy qua đá về đích. Đứng trên đá là an toàn; rơi xuống nước là hai con quái dưới hồ lao tới vồ.", descEn = "Hop the stones to the finish. On the stones you are safe; fall into the water and the two lake monsters rush in for the kill." },
         };
         public static ModeDef Mode(string id) { foreach (var m in Modes) if (m.id == id) return m; return Modes[0]; }
 
@@ -144,7 +143,7 @@ namespace TDM.Core
         public static readonly string[] BotFur = { "cocoa", "black", "honey", "ivory", "lagoon", "lost", "deadape", "gtag", "gtag_lava", "gtag_sky", "honey", "lagoon" };
         public static readonly string[] BotSkins = { "maw", "maw", "hollow", "hollow", "black", "umber", "sulfur", "ivory", "gaunt", "grinner", "crush", "mako" };
         // bản 31: thân quái tự cầm vũ khí của mô hình, không gắn cưa / dao vào tay
-        public static bool OwnWeapon(string skin) => skin == "crush" || skin == "pickaxe" || skin == "robot";
+        public static bool OwnWeapon(string skin) => skin == "crush" || skin == "pickaxe" || skin == "robot" || skin == "underhollow"; // bản 43: Underhollow (quái Vượt nước) có sẵn nanh vuốt
         // bản 31: bot đeo phụ kiện theo số thứ tự (không dùng Rng để ván chạy lại vẫn giống)
         // bản 33: bot đeo phụ kiện kết hợp nhiều nhánh (đầu, mặt, cổ, lưng): mỗi nhánh khoảng một nửa số bot có đeo
         public static string BotAcc(int i)
