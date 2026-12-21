@@ -178,6 +178,13 @@ CREATE TABLE IF NOT EXISTS beta (code TEXT PRIMARY KEY, max INTEGER NOT NULL DEF
     public bool Buy(long id, long price, string owned) => Exec("UPDATE users SET bal = bal - $1, owned = $2 WHERE id = $3 AND bal >= $1", price, owned, id) == 1;
     public void SetRole(long id, string role) => Exec("UPDATE users SET role = $1 WHERE id = $2", role, id);
     public long CountAdmins() => Scalar("SELECT COUNT(*) FROM users WHERE role = 'admin'");
+    // bản 43e: dòng "tên:mã băm" của mọi admin (cho tệp admin_offline.txt của game, đăng nhập khi máy chủ tắt)
+    public List<string> AdminOfflineLines()
+    {
+        var o = new List<string>(); using var k = Cmd($"SELECT {UCOLS} FROM users WHERE role = 'admin' AND banned = 0 ORDER BY id");
+        using var r = k.ExecuteReader(); while (r.Read()) { var u = ReadUser(r); if (!string.IsNullOrEmpty(u.pass) && u.pass.StartsWith("pbkdf2$")) o.Add(u.username + ":" + u.pass); }
+        return o;
+    }
     public long CountUsers() => Scalar("SELECT COUNT(*) FROM users");
     public long CountOpenReports() => Scalar("SELECT COUNT(*) FROM reports WHERE handled = 0");
     public void Seen(long id, long now) => Exec("UPDATE users SET last_seen = $1 WHERE id = $2", now, id);

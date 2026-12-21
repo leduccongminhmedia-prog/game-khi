@@ -145,6 +145,7 @@ namespace TDM.Client
                     yield return new WaitForSecondsRealtime(0.3f); yield return Grab(tag + "d_duoi_nuoc"); // Shot chờ 0,6 giây: quá 0,75 giây mất rồi
                     float w0 = Time.realtimeSinceStartup; while (p.vWetT < Game.VuotGrace + 0.08f && p.alive && Time.realtimeSinceStartup - w0 < 3) yield return null;
                     yield return Grab(tag + "e_quai_lao_toi");
+                    { float w1 = Time.realtimeSinceStartup; while (cam.faceT <= 0 && p.alive && Time.realtimeSinceStartup - w1 < 3) yield return null; yield return new WaitForSecondsRealtime(0.45f); yield return Grab(tag + "e2_can_mat_quai"); } // bản 43d
                     // bản 43: cận cảnh hai quái dưới hồ (Underhollow, Cá Mập Khỉ)
                     yield return new WaitForSecondsRealtime(1.5f);
                     for (int qi = 0; qi < 2 && qi < G.chars.Count; qi++)

@@ -82,9 +82,23 @@ namespace TDM.Client
         }
 
         // ctx: deathCenter = tâm xác vừa xé (Unity), views = phần nhìn nhân vật
+        // bản 43d: cận mặt quái trước khi chết (Vượt nước): máy quay dí sát mặt quái, rung mạnh
+        public float faceT; public int faceBy = -1;
+        public void Face(int by, float d) { faceBy = by; faceT = d; }
         public void Place(Game G, float dt, float time, bool demo, bool fpWanted, World w, System.Func<float, float, float> ceilAt, System.Func<int, CharView> view, Vector3? deathCenter)
         {
             fpNow = false;
+            if (faceT > 0 && faceBy >= 0 && faceBy < G.chars.Count)
+            {
+                faceT -= dt; var m = G.chars[faceBy];
+                var f = new V3(Mathf.Sin(m.yaw), 0, Mathf.Cos(m.yaw)); float k = Mathf.Clamp01(1 - faceT / 0.95f);
+                var face = new V3(m.pos.x, m.pos.y + m.r * 2 + m.h * 0.9f + 0.1f, m.pos.z) + f * 0.25f;
+                var at = face + f * (2.1f - 0.8f * k); // máy quay lao sát vào mặt
+                float s = 0.06f + 0.1f * k; at = new V3(at.x + Rnd() * s, at.y + Rnd() * s, at.z + Rnd() * s);
+                SetNear(0.03f); LookAt(at, face); Fov(48, dt * 3); init = false;
+                if (faceT <= 0) faceBy = -1;
+                return;
+            }
             if (demo)
             {
                 demoT -= dt;

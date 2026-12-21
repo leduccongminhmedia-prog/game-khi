@@ -53,7 +53,37 @@ namespace TDM.Client
         {
             var c = PlayerPrefs.GetString(KEY, ""); if (c.Length > 0) yield return c;
             var ta = Resources.Load<TextAsset>("admin_offline");
-            if (ta) foreach (var l in ta.text.Split('\n')) { var t = l.Trim(); if (t.Length > 0 && !t.StartsWith("#")) yield return t; }
+            if (ta) foreach (var t in Clean(ta.text)) yield return t;
+            // bản 43e: thêm tệp admin_offline.txt đặt cạnh game (thư mục project hoặc cạnh .exe), trong dữ liệu máy, hoặc trong data của máy chủ cạnh project
+            foreach (var f in Files())
+            {
+                string txt = null; try { if (System.IO.File.Exists(f)) txt = System.IO.File.ReadAllText(f); } catch { }
+                if (txt != null) foreach (var t in Clean(txt)) yield return t;
+            }
+        }
+        static System.Collections.Generic.IEnumerable<string> Clean(string txt)
+        {
+            foreach (var l in txt.Split('\n')) { var t = l.Trim(); if (t.Length > 0 && !t.StartsWith("#")) yield return t; }
+        }
+        static System.Collections.Generic.IEnumerable<string> Files()
+        {
+            const string N = "admin_offline.txt"; string root = null;
+            try { root = System.IO.Path.GetDirectoryName(Application.dataPath); } catch { }
+            if (!string.IsNullOrEmpty(root))
+            {
+                yield return System.IO.Path.Combine(root, N);
+                yield return System.IO.Path.Combine(root, "data", N);
+                var up = System.IO.Path.GetDirectoryName(root);
+                if (!string.IsNullOrEmpty(up)) { yield return System.IO.Path.Combine(up, "Server", "data", N); yield return System.IO.Path.Combine(up, "MayChu_Windows", "data", N); }
+            }
+            string pd = null; try { pd = Application.persistentDataPath; } catch { }
+            if (!string.IsNullOrEmpty(pd)) yield return System.IO.Path.Combine(pd, N);
+        }
+        // bản 43e: máy này đã có mã admin nào chưa (để báo rõ khi đăng nhập offline thất bại)
+        public static bool HasAny()
+        {
+            foreach (var _ in Lines()) return true;
+            return false;
         }
     }
 }

@@ -61,7 +61,7 @@ namespace TDM.Client
             {
                 // bản 35: máy chủ tắt: admin vẫn vào được để thử offline (mở mọi món, không có tính năng online)
                 if (OfflineAdmin.Try(u, pw)) { lPass.Clear(); OfflineAdmin.Active = true; Prefs.admin = true; Prefs.owned = Shop.All(); Build(); R.ToMenu(); Toast(L("Đăng nhập admin offline: máy chủ đang tắt, chỉ chơi thử offline được.", "Offline admin sign-in: the server is down, offline test only.")); return; }
-                Msg(aMsg, "Chưa kết nối được máy chủ.", true); return;
+                Msg(aMsg, OfflineAdmin.HasAny() ? L("Máy chủ đang tắt. Admin: sai tên hoặc mật khẩu.", "Server is down. Admin: wrong name or password.") : L("Máy chủ đang tắt. Máy này chưa có mã admin offline (cần đăng nhập admin 1 lần khi máy chủ bật, hoặc chép admin_offline.txt).", "Server is down. No offline admin key on this device yet (sign in as admin once while the server is up, or copy admin_offline.txt)."), true); return;
             }
             Msg(aMsg, null);
             Net.Login(u, pw, _ => { if (Prefs.admin) OfflineAdmin.Remember(u, pw); lPass.Clear(); AfterAuth(); }, e => Msg(aMsg, e, true));

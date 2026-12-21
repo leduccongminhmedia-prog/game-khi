@@ -675,6 +675,7 @@ namespace TDM.Client
                         if (P != null && c == P) { cam.shake = 0.3f; Sfx.Play(c.infected ? "infect" : "lose"); }
                         ui.ForceList(G); break;
                     }
+                case "face": if (P != null && e.id == P.id && e.by >= 0) { cam.Face(e.by, Game.VuotFace); cam.shake = Mathf.Max(cam.shake, 0.5f); ui.flash = 0.35f; Sfx.Play("scream"); } break; // bản 43d: cận mặt quái
                 case "roar":
                     {
                         var c = Ch(e.id); var v = View(e.id); if (c == null) break;

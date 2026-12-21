@@ -71,6 +71,8 @@ if (db.CountAdmins() == 0)
         if (!ad.IsAdmin) db.SetRole(ad.id, "admin");
     }
     else if (ap.Length > 0 && ap.Length < 8) Log("ADMIN_PASS quá ngắn (ít nhất 8 ký tự): bỏ qua.");
+    // bản 43e: mỗi lần chạy ghi lại DATA_DIR/admin_offline.txt (mã băm admin) để game cho admin đăng nhập được khi máy chủ tắt
+    try { var al = db.AdminOfflineLines(); if (al.Count > 0) File.WriteAllText(Path.Combine(dataDir, "admin_offline.txt"), "# admin đăng nhập khi máy chủ tắt (chỉ mã băm, không có mật khẩu)\n" + string.Join("\n", al) + "\n"); } catch (Exception e) { Log("Không ghi được admin_offline.txt:", e.Message); }
     var lf = Path.Combine(dataDir, "admin_lan_dau.txt");
     Log("Trang quản trị: http://127.0.0.1:" + port + "/admin  (tài khoản " + au + (ad != null && ap.Length >= 8 ? ", mật khẩu = ADMIN_PASS" : File.Exists(lf) ? ", mật khẩu trong " + lf : "") + "). Quên mật khẩu: tắt máy chủ, chạy Doi_mat_khau_admin.bat");
 }

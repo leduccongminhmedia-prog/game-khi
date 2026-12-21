@@ -16,6 +16,7 @@ namespace TDM.Core
         public bool Vuot => mode == "vuot";
         // bản 43: mỗi ván 6 khỉ con và 2 quái máy: Quỷ Hang Sâu (Underhollow) canh đầu hồ, Cá Mập Khỉ (Mako) canh giữa hồ.
         // Khỉ đứng trên đá / bờ thì quái không tóm được; chỉ khi khỉ chạm nước.
+        public const float VuotFace = 0.95f; // bản 43d: trước cú giết, quái dí sát mặt khỉ gầm vào mặt (người chơi thấy cận mặt quái)
         public const int VuotCubs = 6; public const string VuotSkin1 = "underhollow", VuotSkin2 = "mako";
         V3 VuotSpawn2(V3 first)
         {
@@ -44,7 +45,7 @@ namespace TDM.Core
             Regate();
             var R = world.src?.route; int nr = 0; if (R != null) for (int i = 4; i < R.Length; i += 5) nr = Math.Max(nr, (int)R[i - 1] + 1);
             int k = 0;
-            foreach (var c in chars) { c.vWetT = 0; c.vDoom = false; c.vRush = null; c.vScare = false; c.vRoute = nr > 0 ? k++ % nr : -1; c.vIdx = 0; c.stamina = 100; }
+            foreach (var c in chars) { c.vWetT = 0; c.vDoom = false; c.vFaced = false; c.vFaceT = 0; c.vRush = null; c.vScare = false; c.vRoute = nr > 0 ? k++ % nr : -1; c.vIdx = 0; c.stamina = 100; }
         }
 
         // ---------------- mỗi bước: nước, cú lao của quái, về đích
@@ -89,6 +90,13 @@ namespace TDM.Core
             best.vRush = c; best.vScare = true; best.stunT = 0; best.climbing = false;
             Sfx("roar", best.pos); Push(new Ev("roar") { id = best.id });
         }
+        // cận mặt: quái quay mặt vào khỉ, khỉ đứng sững, gầm thẳng vào mặt rồi mới ra đòn
+        void Face(Char m, Char c)
+        {
+            c.vFaced = true; m.vFaceT = VuotFace; m.vel = V3.Zero; c.vel = V3.Zero; c.stunT = MathF.Max(c.stunT, VuotFace + 0.2f);
+            var d = c.pos - m.pos; m.yaw = MathF.Atan2(d.x, d.z); c.yaw = MathF.Atan2(-d.x, -d.z);
+            Sfx("roar", m.pos); Push(new Ev("roar") { id = m.id }); Push(new Ev("face") { id = c.id, by = m.id });
+        }
         void Doom(Char c)
         {
             c.vDoom = true; // bản 43b: không báo chữ khi chạm nước (bạn muốn bỏ mọi thông báo kiểu này)
@@ -117,9 +125,11 @@ namespace TDM.Core
                 m.vRush = null; m.vScare = false; m.vel = V3.Zero; m.grabCd = MathF.Max(m.grabCd, 1.6f); m.stunT = 0.5f;
                 return true;
             }
+            if (L <= m.r + c.r + 0.35f && !c.vFaced) { Face(m, c); return true; }
+            if (m.vFaceT > 0) { m.vFaceT -= dt; m.vel = V3.Zero; c.vel = V3.Zero; c.stunT = MathF.Max(c.stunT, 0.2f); if (m.vFaceT > 0) return true; }
             if (L <= m.r + c.r + 0.35f)
             {
-                m.vRush = null; m.ground = false; c.vDoom = false; c.vel = V3.Zero;
+                m.vRush = null; m.ground = false; c.vDoom = false; c.vel = V3.Zero; c.vFaced = false;
                 Push(new Ev("hit") { id = c.id }); Caught(c, m, Kill.Slam);
                 return true;
             }
@@ -272,7 +282,11 @@ namespace TDM.Core
         {
             var I = c.inp; I.x = I.z = 0; I.sprint = true; I.grab = false; I.slash = false;
             if (!c.infected && releaseT > 0) return;
-            if (c.holding != null) { c.ai.atkT -= dt; if (c.ai.atkT <= 0) { c.ai.atkT = 0.4f; I.slash = true; } return; }
+            if (c.holding != null)
+            {
+                if (!c.holding.vFaced) { c.holding.vFaced = true; c.ai.atkT = VuotFace; Sfx("roar", c.pos); Push(new Ev("roar") { id = c.id }); Push(new Ev("face") { id = c.holding.id, by = c.id }); }
+                c.ai.atkT -= dt; if (c.ai.atkT <= 0) { c.ai.atkT = 0.4f; I.slash = true; } return;
+            }
             c.ai.atkT = Rng.F(0.4f, 0.9f);
             Char best = null; float bd = 1e9f;
             // bản 43: mỗi quái canh khỉ gần mình nhất, nhưng không rời xa khúc hồ của mình quá 60 m (hai quái không dồn một chỗ)

@@ -20,6 +20,14 @@ public static class Admin
                     Console.WriteLine(arg.ToLowerInvariant() + ":" + Auth.HashPassword(a[2]));
                     break;
                 }
+            // bản 43e: xuất mã băm của mọi admin ra tệp (mặc định DATA_DIR/admin_offline.txt), chép vào Assets/TheDeadlyMonkey/Resources/ của game
+            case "offline-export":
+                {
+                    var lines = db.AdminOfflineLines(); if (lines.Count == 0) { Console.Error.WriteLine("Chưa có tài khoản admin nào."); Environment.Exit(1); }
+                    var f = a.Length > 1 ? a[1] : Path.Combine(db.Dir, "admin_offline.txt");
+                    File.WriteAllText(f, "# admin đăng nhập khi máy chủ tắt (chỉ mã băm, không có mật khẩu)\n" + string.Join("\n", lines) + "\n");
+                    Console.WriteLine("Đã ghi " + lines.Count + " admin vào " + f); break;
+                }
             case "reports": { var rows = db.ReportsOpen(); if (rows.Count == 0) Console.WriteLine("Không có báo cáo mới."); foreach (var r in rows) Console.WriteLine(r); break; }
             case "done": db.HandleReport(long.Parse(arg)); Console.WriteLine("Đã đánh dấu #" + arg); break;
             case "user":

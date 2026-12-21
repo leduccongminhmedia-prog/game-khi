@@ -14,3 +14,7 @@
 .vs/
 .idea/
 /models/
+
+# bản 43e: mã băm admin cho đăng nhập offline, chỉ để trên máy, không đưa lên git
+admin_offline.txt
+admin_offline.txt.meta
