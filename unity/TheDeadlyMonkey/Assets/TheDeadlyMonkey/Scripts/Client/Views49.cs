@@ -71,9 +71,11 @@ namespace TDM.Client
                 m.Box(-hx, y, 0, 0.14f, h, hz * 2 + 0.16f, fc, true, true); m.Box(hx, y, 0, 0.14f, h, hz * 2 + 0.16f, fc, true, true);
             }
             for (int sx = -1; sx <= 1; sx += 2) for (int sz = -1; sz <= 1; sz += 2) m.Box(sx * hx, 0, sz * hz, 0.18f, H + 0.08f, 0.18f, fc);
-            m.Box(0, 1.15f, hz + 0.12f, 0.42f, 0.5f, 0.16f, new Color(0.95f, 0.75f, 0.2f), true, true); // ổ khoá vàng
             var go = new GameObject("bars"); go.transform.SetParent(g.transform, false); go.AddComponent<MeshFilter>().sharedMesh = m.Build("cage49");
             var r = go.AddComponent<MeshRenderer>(); r.sharedMaterial = metal; r.shadowCastingMode = ShadowCastingMode.Off;
+            // ổ khoá vàng nhỏ, treo hẳn phía ngoài song trước; vật liệu riêng (không phải kim loại) nên không bị tối thành màu đỏ sẫm
+            var gold = Mats.Lit(Cv.Hex(0xf2c033)); gold.SetColor("_EmissionColor", Cv.Hex(0xf2c033) * 0.25f);
+            Part("lock", g.transform, cube, gold, Cv.P(0, 1.28f, hz + 0.16f), new Vector3(0.24f, 0.26f, 0.1f)); Part("keyhole", g.transform, cube, dark, Cv.P(0, 1.27f, hz + 0.215f), new Vector3(0.05f, 0.1f, 0.01f));
         }
         GiftV MakeGift(int id)
         {

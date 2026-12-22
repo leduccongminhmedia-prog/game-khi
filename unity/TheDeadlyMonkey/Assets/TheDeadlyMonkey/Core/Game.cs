@@ -81,9 +81,9 @@ namespace TDM.Core
             }
         }
         // chọn các nút rải rác trong tập đến được
-        static List<V3> Spread(Nav nav, byte[] set, int n, float minD, Func<int, bool> filt = null)
+        List<V3> Spread(Nav nav, byte[] set, int n, float minD, Func<int, bool> filt = null)
         {
-            var ids = new List<int>(); for (int k = 0; k < nav.N; k++) if (set[k] != 0 && (filt == null || filt(k))) ids.Add(k);
+            var ids = new List<int>(); for (int k = 0; k < nav.N; k++) if (set[k] != 0 && !InCageZone(nav.X[k], nav.Z[k]) && (filt == null || filt(k))) ids.Add(k);
             Rng.Shuffle(ids);
             var o = new List<V3>();
             foreach (int k in ids)
@@ -132,6 +132,7 @@ namespace TDM.Core
                 if (mode == "vuot") { monster2.skin = VuotSkin2; monster2.weap = "none"; monster2.name = "Cá Mập Khỉ"; p2 = VuotSpawn2(mSpawn); }
                 monster2.pos = p2; monster2.yaw = monster.yaw;
             }
+            Place49(); // bản 49: biết chỗ lồng trước, để đồ rải ngẫu nhiên không rơi vào trong lồng
             int startNode = nav.Nearest((M.monkey.Count > 0 ? M.monkey[0].WithY(M.monkey[0].y + 0.5f) : new V3(0, 0.5f, 0)), 8);
             var monkeyReach = nav.ReachSet(startNode, Agent.Monkey);
             var spawns = M.monkey.Count >= n - 1 ? M.monkey : M.monkey.Concat(Spread(nav, monkeyReach, n, 2, k => OnFloor(w, nav.Y[k]))).ToList();
@@ -161,7 +162,7 @@ namespace TDM.Core
             bool vu = mode == "vuot"; // bản 42: Vượt nước không có ná, thùng chuối, chuối, đồ nhặt, tủ, thùng gỗ, thang máy
             // súng
             if (!vu) {
-            var guns = (M.gun.Count > 0 ? M.gun : Spread(nav, monkeyReach, Tuning.Sling.max, 22)).Take(Tuning.Sling.max);
+            var guns = (M.gun.Count > 0 ? M.gun.Where(p => !InCageZone(p.x, p.z)).ToList() : Spread(nav, monkeyReach, Tuning.Sling.max, 22)).Take(Tuning.Sling.max);
             foreach (var p in guns) pickups.Add(new Pickup { p = p, on = true, ammo = Tuning.Sling.ammo });
             // thùng gom chuối: dưới sàn, cách xa nhau
             foreach (var p in Spread(nav, monkeyReach, Tuning.BinN, 26, k => OnFloor(w, nav.Y[k]) && nav.HEAD[k] > 2.4f)) bins.Add(new Bin { p = p });
@@ -169,7 +170,7 @@ namespace TDM.Core
             float area = (w.play.max.x - w.play.min.x) * (w.play.max.z - w.play.min.z);
             int nCoin = Clamp((int)MathF.Round(area / 95), 46, 120);
             var coinPs = M.coin.Count >= 15 ? M.coin : M.coin.Concat(Spread(nav, monkeyReach, nCoin - M.coin.Count, 3.2f)).ToList();
-            foreach (var p in coinPs) coins.Add(new Coin { p = p.WithY(p.y + 0.6f), on = true });
+            foreach (var p in coinPs) if (!InCageZone(p.x, p.z)) coins.Add(new Coin { p = p.WithY(p.y + 0.6f), on = true });
             }
             if (mode == "thoat")
             {
