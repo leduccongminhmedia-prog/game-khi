@@ -4,7 +4,7 @@
 # Chạy: python3 nuong_sang.py <Blackout.glb gốc> <Layout.json> <map-blackout.glb ra> [raiseA,raiseB,raiseD]
 #   raise: cùng ba số Def.raiseA / raiseB / raiseD trong Core (tường kéo cao lúc chạy); vị trí ghi ra vẫn là vị trí gốc.
 import json, os, struct, sys, time
-from multiprocessing import Pool
+from multiprocessing import get_context
 import numpy as np
 from scipy.spatial import cKDTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -12,7 +12,7 @@ from trang_tri_blackout import build_decor, make_atlas
 
 SCALE = 2.0                       # COLOR_0 lưu ánh sáng / SCALE (LevelView nhân lại): đủ chỗ cho vùng sáng hơn 1
 EDGE = {'B_Paper': 0.9, 'B_Rug': 0.9, 'B_Concrete': 0.8, 'B_Ceil': 1.3, 'B_decal': 1.0}; EDGE_DEF = 2.2
-LIGHT = {'B_Tube': ((1.0, 0.92, 0.74), 30.0), 'B_Amber': ((1.0, 0.42, 0.08), 60.0), 'B_Red': ((1.0, 0.06, 0.03), 70.0), 'B_Mint': ((0.10, 1.0, 0.55), 45.0)}
+LIGHT = {'B_Tube': ((1.0, 0.92, 0.74), 30.0, True), 'B_Amber': ((1.0, 0.42, 0.08), 60.0), 'B_Red': ((1.0, 0.06, 0.03), 70.0), 'B_Mint': ((0.10, 1.0, 0.55), 45.0)}
 AMB = np.array([0.150, 0.158, 0.165], np.float32)  # nền tối thiểu (nhân với độ thoáng) để không góc nào đen kịt
 MID = 0.40; TINT = {'B_green': np.array([1.25, 1.5, 1.3])}  # MID: độ sáng của đỉnh trung vị; TINT: đồ trang trí sơn sáng hơn ảnh gốc
 NRAY = 64; NEAR = 18; RANGE = 26.0
@@ -161,20 +161,32 @@ def main():
             im = np.asarray(Image.open(io.BytesIO(bn[o:o + v['byteLength']])).convert('RGB').resize((64, 64), Image.BOX), np.float32) / 255
             c = c * (im ** 2.2).mean((0, 1))
         alb[k] = 0 if mats[k] in LIGHT else np.minimum(c, 0.8)
+    X, inv = light(P, N, T, TM, solid, mats, alb[TM[solid]], LIGHT, t0)
+    X = X * MID / np.median(X.max(1)); C = squash(X)[inv]
+    write(out, j, bn, prims, mats, C, LIGHT, TINT, t0)
+
+
+def squash(X): return np.clip(X / (1 + np.maximum(X.max(1, keepdims=True) - 0.8, 0) * 0.5) / SCALE, 0, 1)  # nén vùng gần đèn
+
+
+# P, N, T: đỉnh + tam giác toàn map (toạ độ thật); TM: vật liệu từng tam giác; ta: màu phản xạ từng tam giác đặc
+# trả về ánh sáng từng đỉnh đã gộp và bảng đỉnh gốc -> đỉnh gộp
+def light(P, N, T, TM, solid, mats, ta, LIGHT, t0, zone=(16, 12), amb=AMB):
     # đèn: gom mặt phát sáng thành cụm theo ô 2,6 m + hướng, mỗi cụm 6 điểm mẫu theo diện tích
     rs = np.random.default_rng(3); lp, ln, le = [], [], []
-    for name, (col, k) in LIGHT.items():
+    for name, (col, k, *ceil_lamp) in LIGHT.items():
+        if name not in mats: continue
         t = T[TM == mats.index(name)]; a, b, c = P[t[:, 0]], P[t[:, 1]], P[t[:, 2]]; cr = np.cross(b - a, c - a); ar = np.linalg.norm(cr, axis=1) / 2; fn = cr / (2 * ar[:, None] + 1e-12)
-        cen = (a + b + c) / 3; ax = np.abs(fn).argmax(1); key = np.concatenate([np.round(cen / 2.6), ax[:, None], np.sign(fn[np.arange(len(fn)), ax])[:, None]], 1)
+        cen = (a + b + c) / 3; ax = np.abs(fn).argmax(1); key = np.concatenate([np.round(cen / (2.6 if k > 25 else 5.0)), ax[:, None], np.sign(fn[np.arange(len(fn)), ax])[:, None]], 1)
         _, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel()
         for g in range(inv.max() + 1):
             ii = np.flatnonzero(inv == g); A = ar[ii].sum()
             if A < 0.02: continue
             s = rs.choice(ii, 6, p=ar[ii] / A); u = np.sqrt(rs.random((6, 1))); v = rs.random((6, 1))
             lp.append(a[s] * (1 - u) + b[s] * u * (1 - v) + c[s] * u * v + fn[s] * 0.01); ln.append(fn[s]); q = 1.0; tone = np.ones(3)
-            if name == 'B_Tube' and A > 0.5:  # đèn trần: từng khu sáng / tối khác nhau, bóng cũ vàng hơn, bóng mới trắng lạnh hơn (mặt nào cũng sáng đều thì trông phẳng)
+            if ceil_lamp and A > 0.3:  # đèn trần: từng khu sáng / tối khác nhau, bóng cũ vàng hơn, bóng mới trắng lạnh hơn (mặt nào cũng sáng đều thì trông phẳng)
                 h = lambda x, z, m: (np.sin(x * 12.9898 + z * 78.233 + m) * 43758.5453) % 1; c0 = cen[ii].mean(0); zx, zz = np.floor(c0[0] / 13), np.floor(c0[2] / 13)
-                q = (0.30 + 1.35 * h(zx, zz, 1)) * (0.7 + 0.6 * h(round(c0[0]), round(c0[2]), 2)); q = max(q, 0.8) if abs(c0[0]) < 16 and abs(c0[2]) < 12 else q
+                q = (0.30 + 1.35 * h(zx, zz, 1)) * (0.7 + 0.6 * h(round(c0[0]), round(c0[2]), 2)); q = max(q, 0.8) if abs(c0[0]) < zone[0] and abs(c0[2]) < zone[1] else q
                 tone = np.array([1.0, 0.86, 0.62]) if h(zx, zz, 3) < 0.45 else np.array([0.93, 1.0, 1.06])
             le.append(np.array(col) * tone * k * A * q)
     st = T[solid]; G['tri'] = P[st].astype(np.float32); f = np.cross(P[st[:, 1]] - P[st[:, 0]], P[st[:, 2]] - P[st[:, 0]]); G['fn'] = (f / (np.linalg.norm(f, axis=1, keepdims=True) + 1e-12)).astype(np.float32)
@@ -182,7 +194,7 @@ def main():
     _, first, inv = np.unique(np.round(np.concatenate([P * 200, N * 20], 1)).astype(np.int32), axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
     G.update(P=P[first].astype(np.float32), N=N[first].astype(np.float32), lp=np.array(lp, np.float32), ln=np.array(ln, np.float32), le=np.array(le, np.float32)); n = len(first)
     print('cụm đèn', len(lp), 'đỉnh cần tính', n, flush=True)
-    with Pool(4) as po: R = po.map(job, [(a, min(a + 3000, n)) for a in range(0, n, 3000)], chunksize=1)
+    with get_context('fork').Pool(4) as po: R = po.map(job, [(a, min(a + 3000, n)) for a in range(0, n, 3000)], chunksize=1)
     E = np.concatenate([r[0] for r in R]); hit = np.concatenate([r[1] for r in R]); ao = np.concatenate([r[2] for r in R]); bad = np.concatenate([r[3] for r in R])
     print('bắn tia xong %.0fs' % (time.time() - t0), 'đỉnh nằm trong vật khác', int(bad.sum()), flush=True)
     ed = inv[np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])]; ed = ed[ed[:, 0] != ed[:, 1]]; ed = np.unique(np.sort(ed, 1), axis=0)
@@ -202,14 +214,16 @@ def main():
         for _ in range(it): s, c = nb(X, np.ones(n, bool)); X = (X + s) / (1 + c)[:, None]
         return X
     E = smooth(fix(E), 1); ao = smooth(fix(ao[:, None]), 1)
-    tri_v = inv[st]; ta = alb[TM[solid]]; ind = np.zeros_like(E)
+    tri_v = inv[st]; ind = np.zeros_like(E)
     for _ in range(3):  # ba lần dội
-        rad = ta * (E + ind + AMB * ao)[tri_v].mean(1); rad = rad * 0.45 + rad.mean(1, keepdims=True) * 0.55; rad = np.concatenate([rad, np.zeros((1, 3))]).astype(np.float32)
+        rad = ta * (E + ind + amb * ao)[tri_v].mean(1); rad = rad * 0.45 + rad.mean(1, keepdims=True) * 0.55; rad = np.concatenate([rad, np.zeros((1, 3))]).astype(np.float32)
         ind = smooth(fix(np.concatenate([rad[hit[a:a + 50000]].mean(1) for a in range(0, n, 50000)])), 2)
-    X = (E + ind * 1.25 + AMB * ao) * (0.3 + 0.7 * ao); X = X * MID / np.median(X.max(1))
+    X = (E + ind * 1.25 + amb * ao) * (0.3 + 0.7 * ao)
     print('phân vị ánh sáng', np.percentile(X.max(1), [5, 25, 50, 75, 95]).round(2))
-    X = X / (1 + np.maximum(X.max(1, keepdims=True) - 0.8, 0) * 0.5)  # nén vùng gần đèn
-    C = np.clip(X / SCALE, 0, 1)[inv]
+    return X, inv
+
+
+def write(out, j, bn, prims, mats, C, LIGHT, TINT, t0):
     # ---------------- ghi GLB: giữ cây node, mỗi node một lưới riêng có màu
     blob = bytearray(); views, accs, meshes = [], [], []
     def put(raw):
@@ -217,10 +231,11 @@ def main():
         views.append({'buffer': 0, 'byteOffset': len(blob), 'byteLength': len(raw)}); blob.extend(raw); return len(views) - 1
     def A(arr, ct, ty, **k): accs.append({'bufferView': put(arr.tobytes()), 'componentType': ct, 'count': len(arr), 'type': ty, **k}); return len(accs) - 1
     per = {}; o = 0
-    for i, mi, p, nr, uv, t, W in prims:
+    for i, mi, p, nr, uv, t, W, *ex in prims:
+        raw = ex[0] if ex else None
         c = C[o:o + len(p)]; o += len(p); c = np.clip(c * TINT.get(mats[mi], 1), 0, 1) if j['nodes'][i].get('name', '').startswith('Decor_') else c; p = p.astype(np.float32); emi = mats[mi] in LIGHT
         n4 = np.zeros((len(p), 4), np.int8); n4[:, :3] = np.round(np.clip(nr, -1, 1) * 127)
-        c4 = np.full((len(p), 4), 65535, np.uint16); c4[:, :3] = 65535 if emi else np.round(c * 65535)
+        c4 = np.full((len(p), 4), 65535, np.uint16); c4[:, :3] = (65535 if raw is None else np.round(raw * 65535)) if emi else np.round(c * 65535)
         at = {'POSITION': A(p, 5126, 'VEC3', min=p.min(0).tolist(), max=p.max(0).tolist()), 'TEXCOORD_0': A(uv.astype(np.float32), 5126, 'VEC2'), 'COLOR_0': A(c4, 5123, 'VEC4', normalized=True)}
         accs.append({'bufferView': put(n4.tobytes()), 'componentType': 5120, 'count': len(p), 'type': 'VEC3', 'normalized': True}); views[-1]['byteStride'] = 4; at['NORMAL'] = len(accs) - 1
         ix = t.astype(np.uint16 if len(p) < 65535 else np.uint32).ravel()
