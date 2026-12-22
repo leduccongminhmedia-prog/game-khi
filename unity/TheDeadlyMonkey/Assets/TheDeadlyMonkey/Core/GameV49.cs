@@ -39,7 +39,7 @@ namespace TDM.Core
             if (world.src != null && world.src.id == "blackout") { cageP = V3.Zero; cageHx = 1.6f; cageHz = 1.34f; cageBuilt = false; }
             else
             {
-                cageBuilt = true; cageHx = 2.3f; cageHz = 1.8f; cageP = new V3(2, 0, 1); treeP = new V3(-6, 0, -8);
+                cageBuilt = true; cageHx = 2.3f; cageHz = 1.8f; cageP = new V3(0, 0, 9); treeP = new V3(-6, 0, -8);
                 if (world.src == null || world.src.id != "xmas")
                 {
                     // map khác: lồng ở giữa map, cây cách lồng một đoạn
