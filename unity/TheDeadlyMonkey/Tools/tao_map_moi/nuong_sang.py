@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from trang_tri_blackout import build_decor, make_atlas
 
 SCALE = 2.0                       # COLOR_0 lưu ánh sáng / SCALE (LevelView nhân lại): đủ chỗ cho vùng sáng hơn 1
-EDGE = {'B_Paper': 0.9, 'B_Rug': 0.9, 'B_Concrete': 0.8, 'B_Ceil': 1.3, 'B_decal': 1.0}; EDGE_DEF = 2.2
+EDGE = {'B_Paper': 1.9, 'B_Rug': 1.9, 'B_Concrete': 1.6, 'B_Ceil': 2.6, 'B_decal': 2.2, 'B_green': 2.4}; EDGE_DEF = 5.0  # chẻ thưa: nhiều tam giác nhỏ làm card màn hình chậm hẳn (bản đầu 0,9 m: FPS còn một nửa)
 LIGHT = {'B_Tube': ((1.0, 0.92, 0.74), 30.0, True), 'B_Amber': ((1.0, 0.42, 0.08), 60.0), 'B_Red': ((1.0, 0.06, 0.03), 70.0), 'B_Mint': ((0.10, 1.0, 0.55), 45.0)}
 AMB = np.array([0.150, 0.158, 0.165], np.float32)  # nền tối thiểu (nhân với độ thoáng) để không góc nào đen kịt
 MID = 0.40; TINT = {'B_green': np.array([1.25, 1.5, 1.3])}  # MID: độ sáng của đỉnh trung vị; TINT: đồ trang trí sơn sáng hơn ảnh gốc
@@ -109,13 +109,23 @@ def job(rng):
     return E, hit, ao.astype(np.float32), (back & (tf < 1.5)).mean(1) > 0.25
 
 
+def sign_boxes(j, bn):  # khung bao + pháp tuyến các chữ số phòng, EXIT, SECTOR (node Sign...)
+    par = {c: i for i, n in enumerate(j['nodes']) for c in n.get('children', [])}; r = []
+    world = lambda i: world(par[i]) @ local(j['nodes'][i]) if i in par else local(j['nodes'][i])
+    for i, n in enumerate(j['nodes']):
+        if 'mesh' in n and n.get('name', '').startswith('Sign'):
+            A = j['meshes'][n['mesh']]['primitives'][0]['attributes']; W = world(i); P = acc(j, bn, A['POSITION']) @ W[:3, :3].T + W[:3, 3]
+            r.append((P.min(0), P.max(0), np.round((acc(j, bn, A['NORMAL']) @ W[:3, :3].T).mean(0))))
+    return r
+
+
 def main():
     src, lay, out = sys.argv[1:4]; ra, rb, rd = [float(x) for x in sys.argv[4].split(',')] if len(sys.argv) > 4 else (1e9, 2e9, 0)
     t0 = time.time(); j, bn = load(src); L = json.load(open(lay, encoding='utf-8'))
     lift = lambda y: np.where(y <= ra, y, np.where(y >= rb, y + rd, ra + (y - ra) * (rb + rd - ra) / (rb - ra)))
     mats = [m['name'] for m in j['materials']]
     # đồ trang trí: thêm node + vật liệu decal
-    atlas = make_atlas(); dec = build_decor(L)
+    atlas = make_atlas(); dec = build_decor(L, sign_boxes(j, bn))
     j['images'].append({'name': 'Decal', 'mimeType': 'image/png', '_raw': atlas}); j['textures'].append({'source': len(j['images']) - 1, 'sampler': 0} if j.get('samplers') else {'source': len(j['images']) - 1})
     j['materials'].append({'name': 'B_decal', 'alphaMode': 'BLEND', 'pbrMetallicRoughness': {'baseColorTexture': {'index': len(j['textures']) - 1}, 'metallicFactor': 0, 'roughnessFactor': 1}}); mats.append('B_decal')
     def seen(name, P, N, T, W):  # bỏ các mặt không bao giờ nhìn thấy (mặt dưới sàn, mặt trên trần, mặt ngoài tường bao)
@@ -143,12 +153,17 @@ def main():
     # chia nhỏ + đưa về toạ độ thật (đã nâng trần)
     WPs, WNs, tris, tmat, off, solid = [], [], [], [], 0, []
     for q in prims: q[5] = seen(mats[q[1]], q[2], q[3], q[5], q[6])
-    prims = [q for q in prims if len(q[5])]
+    prims = [q for q in prims if len(q[5])]; cnt = {}
+    for q in prims: cnt[mats[q[1]]] = cnt.get(mats[q[1]], 0) + len(q[5])
+    print('gốc', cnt)
     for q in prims:
         q[2], q[3], q[4], q[5] = tess(q[2], q[3], q[4], q[5], q[6], EDGE.get(mats[q[1]], EDGE_DEF))
         W = q[6]; wp = q[2] @ W[:3, :3].T + W[:3, 3]; wp[:, 1] = lift(wp[:, 1]); wn = q[3] @ np.linalg.inv(W[:3, :3]); wn /= np.linalg.norm(wn, axis=1, keepdims=True) + 1e-9
         T = q[5]; T = T[:, ::-1] if np.linalg.det(W[:3, :3]) < 0 else T
         WPs.append(wp); WNs.append(wn); tris.append(T + off); tmat.append(np.full(len(T), q[1])); off += len(wp); solid.append(np.full(len(T), mats[q[1]] != 'B_decal'))
+    cnt = {}
+    for q in prims: cnt[mats[q[1]]] = cnt.get(mats[q[1]], 0) + len(q[5])
+    print('sau', cnt)
     P = np.concatenate(WPs); N = np.concatenate(WNs); T = np.concatenate(tris); TM = np.concatenate(tmat); solid = np.concatenate(solid)
     print('đỉnh', len(P), 'tam giác', len(T), '%.0fs' % (time.time() - t0), flush=True)
     # màu phản xạ trung bình từng vật liệu
@@ -166,7 +181,7 @@ def main():
     write(out, j, bn, prims, mats, C, LIGHT, TINT, t0)
 
 
-def squash(X): return np.clip(X / (1 + np.maximum(X.max(1, keepdims=True) - 0.8, 0) * 0.5) / SCALE, 0, 1)  # nén vùng gần đèn
+def squash(X): m = np.maximum(X.max(1, keepdims=True), 1e-4); return np.clip(np.where(m > .55, .55 + .6 * (1 - np.exp(-(m - .55) / .6)), m) / m * X / SCALE, 0, 1)  # nén mềm, trần 1,15: vật liệu map không nén màu lúc vẽ (_ToneMap 0) nên sáng quá là cháy
 
 
 # P, N, T: đỉnh + tam giác toàn map (toạ độ thật); TM: vật liệu từng tam giác; ta: màu phản xạ từng tam giác đặc
@@ -178,6 +193,7 @@ def light(P, N, T, TM, solid, mats, ta, LIGHT, t0, zone=(16, 12), amb=AMB):
         if name not in mats: continue
         t = T[TM == mats.index(name)]; a, b, c = P[t[:, 0]], P[t[:, 1]], P[t[:, 2]]; cr = np.cross(b - a, c - a); ar = np.linalg.norm(cr, axis=1) / 2; fn = cr / (2 * ar[:, None] + 1e-12)
         cen = (a + b + c) / 3; ax = np.abs(fn).argmax(1); key = np.concatenate([np.round(cen / (2.6 if k > 25 else 5.0)), ax[:, None], np.sign(fn[np.arange(len(fn)), ax])[:, None]], 1)
+        if k <= 25: key = key[:, :3]  # bóng đèn dây nhỏ: gộp cả cụm, không tách theo hướng
         _, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel()
         for g in range(inv.max() + 1):
             ii = np.flatnonzero(inv == g); A = ar[ii].sum()
@@ -240,6 +256,10 @@ def write(out, j, bn, prims, mats, C, LIGHT, TINT, t0):
         accs.append({'bufferView': put(n4.tobytes()), 'componentType': 5120, 'count': len(p), 'type': 'VEC3', 'normalized': True}); views[-1]['byteStride'] = 4; at['NORMAL'] = len(accs) - 1
         ix = t.astype(np.uint16 if len(p) < 65535 else np.uint32).ravel()
         per.setdefault(i, []).append({'attributes': at, 'indices': A(ix, 5123 if len(p) < 65535 else 5125, 'SCALAR'), 'material': mi})
+    for i, n in enumerate(j['nodes']):  # tủ Hide...: game tự vẽ tủ riêng, chỉ giữ node (vẫn đổ bóng khi nướng)
+        if str(n.get('name', '')).startswith('Hide'):
+            st = [i]
+            while st: k = st.pop(); st += j['nodes'][k].get('children', []); per.pop(k, None); j['nodes'][k].pop('mesh', None)
     for i, pr in per.items(): meshes.append({'primitives': pr}); j['nodes'][i]['mesh'] = len(meshes) - 1
     for im in j['images']:
         if '_raw' in im: raw = im.pop('_raw')

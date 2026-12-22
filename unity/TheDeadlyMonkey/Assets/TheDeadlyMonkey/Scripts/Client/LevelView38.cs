@@ -148,7 +148,7 @@ namespace TDM.Client
                 var mb = movB[i]; if (mb == null || mb.pos.Count == 0) continue;
                 var me = new Mesh { name = "mover-" + i }; me.SetVertices(mb.pos); me.SetNormals(mb.nrm); me.SetUVs(0, mb.uv); me.SetColors(mb.col);
                 me.subMeshCount = mb.order.Count; var ms = new Material[mb.order.Count];
-                for (int k = 0; k < mb.order.Count; k++) { me.SetTriangles(mb.subs[mb.order[k]], k, false); ms[k] = gfx.Mat(mb.order[k], true); }
+                for (int k = 0; k < mb.order.Count; k++) { me.SetTriangles(mb.subs[mb.order[k]], k, false); ms[k] = gfx.Mat(mb.order[k], true); if (baked) Bake(ms[k]); }
                 me.RecalculateBounds(); meshes[i] = me; matsOf[i] = ms;
             }
             for (int i = 0; i < n; i++)
@@ -260,7 +260,8 @@ namespace TDM.Client
             if (def == null || def.rooms.Length < MapData.ROOM) return;
             int mFloor = Best(s => s.floorN), mCeil = Best(s => s.ceilN), mWall = Best(s => s.wallN);
             if (mWall < 0) return; if (mFloor < 0) mFloor = mWall; if (mCeil < 0) mCeil = mWall;
-            Color Avg(Color c, float n) => n > 0 ? new Color(c.r / n, c.g / n, c.b / n, 1) : Color.white;
+            float bs = baked ? BAKE_SCALE : 1; // map nướng sáng lưu màu chia đôi
+            Color Avg(Color c, float n) => n > 0 ? new Color(c.r / n * bs, c.g / n * bs, c.b / n * bs, 1) : Color.white;
             var sF = St(mFloor); var sC = St(mCeil); var sW = St(mWall);
             Color cF = Lum(Avg(sF.floorC, sF.floorN), 0.4f), cC = Lum(Avg(sC.ceilC, sC.ceilN), 0.5f), cW = Lum(Avg(sW.wallC, sW.wallN), 0.55f);
             float Dn(MatStat s) => s.densN > 10 ? s.dens / s.densN : 0.5f;
@@ -323,8 +324,8 @@ namespace TDM.Client
             void Emit(RoomB b, int mi, string name)
             {
                 if (b.tris.Count == 0 || mi < 0) return;
-                var me = new Mesh { name = name }; if (b.pos.Count > 65000) me.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32; me.SetVertices(b.pos); me.SetNormals(b.nrm); me.SetUVs(0, b.uv); me.SetColors(b.col); me.SetTriangles(b.tris, 0); me.RecalculateBounds();
-                var mat = gfx.Mat(mi, true); mat.SetFloat("_Lit", 0); Add(name, me, mat);
+                var me = new Mesh { name = name }; if (b.pos.Count > 65000) me.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32; me.SetVertices(b.pos); me.SetNormals(b.nrm); me.SetUVs(0, b.uv); if (baked) for (int i = 0; i < b.col.Count; i++) b.col[i] = new Color(b.col[i].r / BAKE_SCALE, b.col[i].g / BAKE_SCALE, b.col[i].b / BAKE_SCALE, 1); me.SetColors(b.col); me.SetTriangles(b.tris, 0); me.RecalculateBounds();
+                var mat = gfx.Mat(mi, true); mat.SetFloat("_Lit", 0); if (baked) Bake(mat); Add(name, me, mat);
             }
             Emit(bF, mFloor, "room-floor"); Emit(bC, mCeil, "room-ceil"); Emit(bW, mWall, "room-wall"); Emit(bL, lightMat >= 0 ? lightMat : mCeil, "room-light");
         }
@@ -334,7 +335,8 @@ namespace TDM.Client
         {
             if (src == null || src.coll.Count == 0 || src.own) return; // bản 44b: map tự có nẹp viền riêng (Mất Điện): không thêm rãnh, tránh chồng mặt nhấp nháy
             int mCeil = Best(s => s.ceilN), mWall = Best(s => s.wallN); if (mWall < 0) return; if (mCeil < 0) mCeil = mWall;
-            Color Avg(Color c, float n) => n > 0 ? new Color(c.r / n, c.g / n, c.b / n, 1) : Color.white;
+            float bs = baked ? BAKE_SCALE : 1; // map nướng sáng lưu màu chia đôi
+            Color Avg(Color c, float n) => n > 0 ? new Color(c.r / n * bs, c.g / n * bs, c.b / n * bs, 1) : Color.white;
             var sC = St(mCeil); var sW = St(mWall);
             Color cC = Lum(Avg(sC.ceilC, sC.ceilN), 0.45f), cW = Lum(Avg(sW.wallC, sW.wallN), 0.45f);
             Color dark = new Color(cW.r * 0.16f, cW.g * 0.15f, cW.b * 0.13f, 1), trim = Color.Lerp(cC, Color.white, 0.45f), shade = new Color(cC.r * 0.42f, cC.g * 0.42f, cC.b * 0.4f, 1);
@@ -394,8 +396,8 @@ namespace TDM.Client
             {
                 if (rb.tris.Count == 0 || mi < 0) return;
                 var me = new Mesh { name = name }; if (rb.pos.Count > 65000) me.indexFormat = IndexFormat.UInt32;
-                me.SetVertices(rb.pos); me.SetNormals(rb.nrm); me.SetUVs(0, rb.uv); me.SetColors(rb.col); me.SetTriangles(rb.tris, 0); me.RecalculateBounds();
-                var mat = gfx.Mat(mi, true); mat.SetFloat("_Lit", 0); Add(name, me, mat);
+                me.SetVertices(rb.pos); me.SetNormals(rb.nrm); me.SetUVs(0, rb.uv); if (baked) for (int i = 0; i < rb.col.Count; i++) rb.col[i] = new Color(rb.col[i].r / BAKE_SCALE, rb.col[i].g / BAKE_SCALE, rb.col[i].b / BAKE_SCALE, 1); me.SetColors(rb.col); me.SetTriangles(rb.tris, 0); me.RecalculateBounds();
+                var mat = gfx.Mat(mi, true); mat.SetFloat("_Lit", 0); if (baked) Bake(mat); Add(name, me, mat);
             }
             Emit(bG, mWall, "groove"); Emit(bT, mCeil, "groove-trim"); Emit(bS, mCeil, "groove-shade");
         }

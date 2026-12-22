@@ -86,8 +86,9 @@ Shader "TDM/Lit"
                     float3 irr = lerp(_TDM_Ground.rgb, _TDM_Sky.rgb, 0.5 * n.y + 0.5);
                     c = c * (1 - _Metallic) * irr + c * _Metallic * irr * 0.3;
                 }
-                if (_Baked > 0.5) c *= 1 - _TDM_BakeDim;
-                if (_TDM_LightN > 0.5 && _Pools > 0.5)
+                // bản 49: mặt map đã nướng sáng không cần cộng vũng sáng từng điểm ảnh (phần nặng nhất của GPU vì phủ kín màn hình)
+                if (_Baked > 0.5) c *= 0.88 * (1 - _TDM_BakeDim);
+                else if (_TDM_LightN > 0.5 && _Pools > 0.5)
                 {
                     float3 pn = normalize(i.wn) * (facing > 0 ? 1 : -1); float acc = 0;
                     for (int k = 0; k < 16; k++)

@@ -165,12 +165,12 @@ namespace TDM.Client
             if (want != lookNow)
             {
                 lookNow = want; string ev = want.Substring(want.IndexOf(':') + 1);
-                bool bo = mapNow == "blackout"; if (bo) Mats.Blackout(); else Mats.Backrooms(); // bản 49: hết sự kiện thì Mất Điện về đúng màu của nó
-                Shader.SetGlobalFloat("_TDM_BakeDim", bo && ev == "blackout" ? 0.82f : bo && ev == "fog" ? 0.4f : 0);
+                bool bk = level != null && level.baked, bo = mapNow == "blackout"; if (bo) Mats.Blackout(); else if (bk) Mats.Noel(); else Mats.Backrooms(); // bản 49: hết sự kiện thì Mất Điện về đúng màu của nó
+                Shader.SetGlobalFloat("_TDM_BakeDim", bk && ev == "blackout" ? 0.82f : bk && ev == "fog" ? 0.4f : 0);
                 if (ev == "blackout") Mats.SetLook(new Vector4(0.14f, 0.14f, 0.18f, 1), new Vector4(0.06f, 0.055f, 0.05f, 1), Cv.Hex(0x0b0c10), 7, 38); // bản 16: tối nhưng vẫn nhìn được
                 else if (ev == "fog") Mats.SetLook(new Vector4(0.35f, 0.35f, 0.33f, 1), new Vector4(0.15f, 0.15f, 0.14f, 1), Cv.Hex(0x8f8f88), 2, 16);
                 LookFx.lamp = ev == "blackout" ? 1.1f : 0.32f; // bản 19: thường 0,18 → 0,32 // bản 16: mất điện vẫn nhìn rõ nhân vật gần mình
-                if (camera) camera.backgroundColor = ev == "blackout" ? Cv.Hex(0x0b0c10) : ev == "fog" ? Cv.Hex(0x8f8f88) : bo ? Cv.Hex(0x4a4230) : Cv.Hex(0xd6c98e);
+                if (camera) camera.backgroundColor = ev == "blackout" ? Cv.Hex(0x0b0c10) : ev == "fog" ? Cv.Hex(0x8f8f88) : bo ? Cv.Hex(0x4a4230) : bk ? Cv.Hex(0x8a7c5e) : Cv.Hex(0xd6c98e);
             }
             int n = G != null && (state == St.Play || state == St.Pause) ? G.traps.Count : 0;
             while (trapViews.Count < n)
@@ -196,8 +196,8 @@ namespace TDM.Client
             if (gore != null) gore.world = world;
             AudioMgr.Bo = id == "blackout";
             AudioMgr.I?.SetAmbient(id == "relay" ? "relay_hum" : id == "undertow" ? "tide" : id == "blackout" ? "hum" : "level0_loop"); // bản 36: tiếng nền của gói map
-            if (id == "undertow") Mats.Undertow(); else if (id == "blackout") Mats.Blackout(); else Mats.Backrooms();
-            if (camera) camera.backgroundColor = id == "undertow" ? Cv.Hex(0x1a3438) : id == "blackout" ? Cv.Hex(0x4a4230) : Cv.Hex(0xd6c98e);
+            if (id == "undertow") Mats.Undertow(); else if (id == "blackout") Mats.Blackout(); else if (level.baked) Mats.Noel(); else Mats.Backrooms();
+            if (camera) camera.backgroundColor = id == "undertow" ? Cv.Hex(0x1a3438) : id == "blackout" ? Cv.Hex(0x4a4230) : level.baked ? Cv.Hex(0x8a7c5e) : Cv.Hex(0xd6c98e);
             ShowSpot(); show.init = false;
         }
 

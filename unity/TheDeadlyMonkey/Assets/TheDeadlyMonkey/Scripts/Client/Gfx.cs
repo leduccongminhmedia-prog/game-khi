@@ -128,6 +128,8 @@ namespace TDM.Client
             float k = 3.1f / Mathf.PI, ka = 1.05f / Mathf.PI;
             SetLook(new Vector4(s.r * k + a.r * ka, s.g * k + a.g * ka, s.b * k + a.b * ka, 1), new Vector4(g.r * k + a.r * ka, g.g * k + a.g * ka, g.b * k + a.b * ka, 1), Cv.Hex(0x4a4230), 30, 130);
         }
+        // bản 49: Noel nướng sáng: giữ ánh sáng nhân vật như Backrooms, sương nâu ấm dịu hơn để hành lang xa có chiều sâu
+        public static void Noel() { Backrooms(); Shader.SetGlobalVector("_TDM_FogColor", Cv.Hex(0x8a7c5e).linear); Shader.SetGlobalVector("_TDM_FogParams", new Vector4(30, 135, 1, 0)); }
         public static void Undertow()
         {
             Color s = Cv.Hex(0xdff4ff).linear, g = Cv.Hex(0x3a5a5e).linear, a = Cv.Hex(0xcfe8ea).linear;

@@ -16,7 +16,7 @@ RA, RB, RD = 11.0, 12.85, 2.0          # Def.raiseA / raiseB / raiseD của map 
 FL, CEIL = 7.2, 13.0
 C9 = {'C9_0': (1, .04, .05), 'C9_1': (.06, 1, .12), 'C9_2': (.10, .22, 1), 'C9_3': (1, .55, .04), 'C9_4': (.75, .06, 1), 'C9_5': (1, .22, .03)}
 LIGHT = {'light': ((1.0, .90, .70), 26.0, True), 'L2_Lamp': ((1.0, .72, .38), 40.0), **{k: (v, 24.0) for k, v in C9.items()}}
-AMB = np.array([.135, .145, .170], np.float32); MID = 0.58
+AMB = np.array([.135, .145, .170], np.float32); MID = 0.56
 TINT = {'wood': np.array([1.15, .62, .55]), 'iron': np.array([.55, .42, .25])}
 PAPER_TINT = np.array([1.08, .93, .84], np.float32)
 
@@ -59,7 +59,11 @@ def atlas():
 
 def decor(L, taken):
     rs = np.random.default_rng(9); B = Bag(); U = np.array([0, 1., 0]); ox, oz = L['W'] / 2, L['D'] / 2; dec = B.decal
-    bank = lambda p, r, n, w, d: dec(BANK, p, r if np.cross(r, n)[1] > 0 else -r, n, w, d)  # cạnh dưới ảnh (tuyết dày) nằm sát tường
+    snowed = []                                                                          # các mảng tuyết đã đặt: không cho chồng nhau (hai lớp trong suốt chồng khít bị loang tam giác)
+    def free(p, q):
+        if any(abs(p[1] - a[1]) < 1 and math.hypot(p[0] - a[0], p[2] - a[2]) < q + b for a, b in snowed): return False
+        snowed.append((p, q)); return True
+    bank = lambda p, r, n, w, d: free(p, w * .42) and dec(BANK, p, r if np.cross(r, n)[1] > 0 else -r, n, w, d)  # cạnh dưới ảnh (tuyết dày) nằm sát tường
     walls = [(b[0] - ox, b[1] - oz, b[2] - ox, b[3] - oz, b[4], b[5]) for b in L['blocks'] if b[6] == 'wall']
     tree = cKDTree(taken); clear = lambda c, d: tree.query(c)[0] > d
     solid = lambda x, z: any(a - .02 < x < c + .02 and b - .02 < z < d + .02 for a, b, c, d, y0, y1 in walls if y0 > 7 and y1 > 12.9)
@@ -78,10 +82,11 @@ def decor(L, taken):
                 e = n * .03; q = lambda y, s: o + e + U * y + r * s * ln / 2
                 B.quad('wood', [q(FL + .1, -1), q(FL + .1, 1), q(FL + 1.16, 1), q(FL + 1.16, -1)], n, [(FL * .5, 0), (FL * .5, ln * .5), (FL * .5 + .55, ln * .5), (FL * .5 + .55, 0)])
                 lo = np.minimum(o - r * ln / 2, o + r * ln / 2); hi = np.maximum(o - r * ln / 2, o + r * ln / 2)
-                def bar(y, t, ex): p, g = lo.copy(), hi.copy(); p, g = np.minimum(p, p + n * ex), np.maximum(g, g + n * ex); B.box('iron', p[0], y, p[2], g[0], y + t, g[2])
+                def bar(y, t, ex): p, g = lo.copy(), hi.copy(); f = n * ex; v = lambda w, yy, s: o + f * w + U * yy + r * s * ln / 2; [B.quad('iron', [v(w0, y0_, -1), v(w0, y0_, 1), v(w1, y1_, 1), v(w1, y1_, -1)], nn, [(0, 0), (ln * .5, 0), (ln * .5, .05), (0, .05)]) for w0, y0_, w1, y1_, nn in ((1, y, 1, y + t, n), (1, y + t, 0, y + t, U))]  # chỉ mặt trước và mặt trên
                 bar(FL + 1.16, .08, .065)
+                for s in (-1, 1): z = lambda w, y: o + r * s * ln / 2 + n * w + U * y; B.quad('iron', [z(0, FL + .1), z(.065, FL + .1), z(.065, FL + 1.24), z(0, FL + 1.24)], r * s, [(0, 0), (.03, 0), (.03, .5), (0, .5)])  # bịt hai đầu, nhìn ngang không thấy hở
                 k = max(1, round(ln / 1.8))
-                for i in range(k + 1): p = o + r * (-ln / 2 + ln * i / k); g = np.abs(r) * .03; w = n * .045; B.box('wood', *(np.minimum(p - g, p - g + w) + U * (FL + .1)), *(np.maximum(p + g, p + g + w) + U * (FL + 1.16)))
+                for i in range(k + 1): p = o + r * (-ln / 2 + ln * i / k); f = p + n * .045; z = lambda s, y: f + r * s * .03 + U * y; B.quad('iron', [z(-1, FL + .1), z(1, FL + .1), z(1, FL + 1.16), z(-1, FL + 1.16)], n, [(0, 0), (.03, 0), (.03, .5), (0, .5)])
             for _ in range(int(rs.poisson(ln / (7 if full else 9)))):                                          # tuyết dồn chân tường
                 w = rs.uniform(2.2, 4.6); t = rs.uniform(-ln / 2, ln / 2); dp = rs.uniform(1.0, 1.9); p = o + r * t + n * (dp / 2 + .03) + U * (FL + .014 + rs.uniform(0, .003))
                 bank(p, r, n, min(w, ln), dp)
@@ -115,13 +120,17 @@ def decor(L, taken):
             w = rs.uniform(w0, w1); x, z = rs.uniform(-105, 105), rs.uniform(-78, 78)
             if void(x, z, w * .7) or inwall(x, z, w * k): continue
             n -= 1; yield x, z, w
-    for i, (x, z, w) in enumerate(spots(230, 2.5, 6.5)): flat(int(rs.integers(0, 3)), x, FL + .010 + i * 1.5e-5, z, w)
+    for i, (x, z, w) in enumerate(spots(250, 2.5, 6.5)):
+        if free((x, FL, z), w * .45): flat(int(rs.integers(0, 3)), x, FL + .010 + i * 1.5e-5, z, w)
     for x, z, w in spots(120, 3, 6, .0): flat(GRIME, x, FL + .007, z, w)
     for x, z, w in spots(70, .7, 1.1): flat(PAPER, x, FL + .019, z, w)
     for x, z, w in spots(110, 2, 4.2, .0): flat(RING, x, CEIL - .012, z, w, -1)
-    for i in range(22): flat(int(rs.integers(0, 3)), rs.uniform(-14, 14), .010 + i * 1.5e-5, rs.uniform(-14, 14), rs.uniform(2.5, 5.5))
+    for i in range(26):
+        x, z, w = rs.uniform(-14, 14), rs.uniform(-14, 14), rs.uniform(2.5, 5.5)
+        if free((x, 0, z), w * .45): flat(int(rs.integers(0, 3)), x, .010 + i * 1.5e-5, z, w)
     for i in range(26):                                                                                      # tuyết trên ban công quanh sảnh
-        a, b = rs.uniform(-15.5, 15.5), rs.choice([-1, 1]) * rs.uniform(14.9, 16.6); flat(int(rs.integers(0, 3)), *((a, FL + .012 + i * 2e-5, b) if i % 2 else (b, FL + .012 + i * 2e-5, a)), rs.uniform(1.6, 2.6))
+        a, b = rs.uniform(-15.5, 15.5), rs.choice([-1, 1]) * rs.uniform(14.9, 16.6); c = (a, FL + .012 + i * 2e-5, b) if i % 2 else (b, FL + .012 + i * 2e-5, a); w = rs.uniform(1.6, 2.6)
+        if free(c, w * .45): flat(int(rs.integers(0, 3)), *c, w)
     for sx, sz in ((0, -1), (0, 1), (-1, 0), (1, 0)):
         n = np.array([-sx, 0, -sz]); r = np.cross(U, n).astype(float)
         for _ in range(7): p = np.array([sx, 0, sz]) * 17.95 + r * rs.uniform(-15, 15) + n * .85 + U * .015; bank(p, r, n, rs.uniform(3, 5), 1.7)
@@ -162,7 +171,7 @@ def main():
             raw = im['_raw'] if v is None else bn[v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']]; c = ((np.asarray(Image.open(io.BytesIO(raw)).convert('RGB').resize((32, 32), Image.BOX), np.float32) / 255) ** 2.2).mean((0, 1))
         tex[k] = c
     for q in prims:
-        i, mi, P, N, uv, T, W, col = q; nm = mats[mi]; emi = nm in LIGHT; big = 1.8 if nm == 'N_floor' else 1.6 if nm == 'N_decal' else 1.9 if col is None or nm in ('paper', 'wood') else 1e9
+        i, mi, P, N, uv, T, W, col = q; nm = mats[mi]; emi = nm in LIGHT; big = 2.2 if nm == 'N_floor' else 2.4 if nm == 'N_decal' else 2.4 if col is None or nm in ('paper', 'wood') else 1e9
         if col is None: a = np.ones((len(P), 3)) * TINT.get(nm, 1)
         elif emi: a = col / ns.SCALE  # đèn không bị LevelView nhân sáng lên: giữ màu bóng đậm
         elif nm == 'N_floor': a = np.ones_like(col) * (1.55, 1.42, 1.15)

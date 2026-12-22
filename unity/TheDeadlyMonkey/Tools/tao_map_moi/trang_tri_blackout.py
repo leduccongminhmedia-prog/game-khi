@@ -117,10 +117,13 @@ class Bag:
         s.quad('B_decal', p, np.cross(r, u), [(x0, y0 + e), (x0 + e, y0 + e), (x0 + e, y0), (x0, y0)])
 
 
-def build_decor(L):
+def build_decor(L, signs=()):
     rs = np.random.default_rng(5); B = Bag(); pt = L['points']; walls = L['boxes']['Walls_Paper']
     keep = [(p[0], p[2], -p[1]) for k, p in pt.items() if k.startswith(('Station', 'Tools', 'Hide', 'Watch', 'Soda', 'Time', 'Machine', 'Mannequin', 'Gate'))]
     free = lambda x, y, z, d=2.0: all((x - a) ** 2 + (z - c) ** 2 > d * d or abs(y - b) > 4 for a, b, c in keep)
+    keep += [((a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2) for a, b, n in signs] + [(x + .15, FL + 1, s * 37.6) for x in (-41, -23, -7, 9, 25, 41) for s in (-1, 1)]
+    for a, b, n in signs:  # bảng tôn sơn sau chữ cho dễ đọc (trước chữ vàng chìm vào tường vàng)
+        e = 1 - np.abs(n); p, q = a - e * (.24, .16, .24), b + e * (.24, .16, .24); p, q = np.minimum(p - n * .03, p - n * .012), np.maximum(q - n * .03, q - n * .012); B.box('B_green', *p, *q, .5)
     faces = []  # mặt tường: gốc, hướng ngang, pháp tuyến, chiều dài, đáy, đỉnh
     for bx, by, bz, sx, sy, sz, _ in walls:
         x, z = bx, -by; up = bz > FL; lowhall = not up and max(sx, sy) > 20
@@ -169,20 +172,19 @@ def build_decor(L):
     for x, z, w in spots(60, 2, 4.2): flat(RING, x, CEIL - .012, z, w, -1)
     for i in range(16): flat(GRIME, rs.uniform(-13, 13), .013 + i * 5e-5, rs.uniform(-9, 9), rs.uniform(3, 5))
     for i in range(9): flat(CRACK, rs.uniform(-13, 13), .016, rs.uniform(-9.5, 9.5), rs.uniform(2, 3.6))
-    for i in range(8): flat(PAPER, rs.uniform(-13, 13), .019, rs.uniform(-9.5, 9.5), rs.uniform(.7, 1.1))
     for x in (-28.5, -38.5, 28.5, 38.5): flat(ARROW, x, FL + .017, 1.6 if x < 0 else -1.6, 1.5, 1, math.copysign(math.pi / 2, x))  # mũi tên sơn sàn chỉ về hai cổng
     # ống nước dưới trần (nằm trên 11,3 m nên dời nguyên khối khi nâng trần) và ống gió
     for sg in (-1, 1):
         z = sg * 16.4
-        for dz, y, r, m in ((0, 11.52, .15, 'B_iron'), (.36, 11.56, .085, 'B_red'), (.60, 11.56, .06, 'B_brass')): B.tube(m, [(x, y, z + sg * dz) for x in np.linspace(-47.8, 47.8, 13)], r, 8)
+        for dz, y, r, m in ((0, 11.52, .15, 'B_iron'), (.36, 11.56, .085, 'B_red'), (.60, 11.56, .06, 'B_brass')): B.tube(m, [(x, y, z + sg * dz) for x in (-47.8, 0, 47.8)], r, 6)
         x = sg * 23.4
-        for dx, y, r, m in ((0, 11.42, .13, 'B_green'), (.32, 11.44, .07, 'B_red')): B.tube(m, [(x + sg * dx, y, q) for q in np.linspace(-37.8, 37.8, 11)], r, 8)
-        for q in np.arange(-46, 47, 4.0): B.box('B_black', q - .04, 11.33, z - .22, q + .04, 11.37, z + .72) if sg > 0 else B.box('B_black', q - .04, 11.33, z - .72, q + .04, 11.37, z + .22)
+        for dx, y, r, m in ((0, 11.42, .13, 'B_green'), (.32, 11.44, .07, 'B_red')): B.tube(m, [(x + sg * dx, y, q) for q in (-37.8, 0, 37.8)], r, 6)
+        for q in np.arange(-46, 47, 6.0): B.box('B_black', q - .04, 11.33, z - .22, q + .04, 11.37, z + .72) if sg > 0 else B.box('B_black', q - .04, 11.33, z - .72, q + .04, 11.37, z + .22)
         z = sg * 24.6; B.box('B_edge', -47.8, 11.36, z - .55, 47.8, 11.86, z + .55, .4)
         for q in np.arange(-45, 46, 3.0): B.box('B_iron', q - .05, 11.32, z - .60, q + .05, 11.90, z + .60)
         for x in (-41, -23, -7, 9, 25, 41):  # ống đứng sát tường ngoài
-            for dx, r, m in ((0, .10, 'B_iron'), (.3, .065, 'B_red')): B.tube(m, [(x + dx, y, sg * 37.62) for y in (6.05, 9, 11.99)], r, 8)
+            for dx, r, m in ((0, .10, 'B_iron'), (.3, .065, 'B_red')): B.tube(m, [(x + dx, y, sg * 37.62) for y in (6.05, 11.99)], r, 6)
             for y in (7.9, 10.0): B.box('B_black', x - .2, y, sg * 37.62 - .13, x + .45, y + .07, sg * 37.62 + .2)
     for z0, z1, x, sag in ((-10, -4, -6, .9), (-4, 4, -2.5, 1.0), (-4, 4, 3.2, .8), (4, 10, 7, .9), (4, 10, -9, .7), (-10, -4, 10, .8)):  # dây điện chùng giữa các xà trên sảnh
-        B.tube('B_black', [(x + .5 * t, 11.05 - sag * 4 * t * (1 - t), z0 + (z1 - z0) * t) for t in np.linspace(0, 1, 13)], .035, 5)
+        B.tube('B_black', [(x + .5 * t, 11.05 - sag * 4 * t * (1 - t), z0 + (z1 - z0) * t) for t in np.linspace(0, 1, 11)], .035, 4)
     return {m: tuple(np.array(a, np.int64 if i == 3 else np.float64) for i, a in enumerate(v)) for m, v in B.d.items()}

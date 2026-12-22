@@ -109,13 +109,13 @@ namespace TDM.Client
         static readonly Dictionary<string, int> LAYER = new Dictionary<string, int> {
             ["B_iron"] = 1, ["B_Rug"] = 1, ["B_green"] = 1, ["B_Mint"] = 1, ["B_Amber"] = 1, ["B_cloth"] = 1, ["B_brass"] = 1, ["B_Tube"] = 1,
             ["B_paint"] = 2, ["B_red"] = 2, ["B_Red"] = 2, ["B_edge"] = 2, ["B_blood"] = 2,
-            ["B_black"] = 3, ["B_decal"] = 4 };
+            ["B_black"] = 3, ["B_decal"] = 4, ["N_decal"] = 4 };
         static void Layer(Material mat, string mname)
         {
             if (!mat || mname == null || !LAYER.TryGetValue(mname, out int k)) return;
             mat.SetFloat("_OffsetF", -1f * k); mat.SetFloat("_OffsetU", -2f * k);
         }
-        // bản 49: map Mất Điện đã nướng sáng (Tools/tao_map_moi/nuong_sang.py): ánh sáng, bóng nằm trong màu đỉnh, lưu chia đôi để chỗ gần đèn sáng được hơn 1
+        // bản 49: map Mất Điện và Noel đã nướng sáng (Tools/tao_map_moi/nuong_sang.py, nuong_sang_noel.py): ánh sáng, bóng nằm trong màu đỉnh, lưu chia đôi để chỗ gần đèn sáng được hơn 1
         public bool baked; const float BAKE_SCALE = 2f;
         void Bake(Material mat)
         {
@@ -126,6 +126,7 @@ namespace TDM.Client
         {
             glbRef = glb; Dyn.Clear();
             baked = false; if (src != null && src.own) foreach (var gm in glb.meshes) foreach (var pr in gm.prims) baked |= pr.col != null;
+            foreach (var gm in glb.mats) baked |= gm.name == "N_decal"; // Noel bản nướng lại (nuong_sang_noel.py); các map khác giữ cách cũ
             var sceneRoot = glb.Instantiate(out var _); sceneRoot.UpdateWorld();
             var buckets = new Dictionary<int, List<(GPrim, M4)>>(); var order = new List<int>();
             bool own = src != null && src.own;
@@ -155,7 +156,7 @@ namespace TDM.Client
                 {
                     if (tris.Count == 0) return;
                     if (isLight) GatherLights(pos, tris);
-                    var mat = gfx.Mat(mi, true); if (baked) Bake(mat); else mat.SetFloat("_Lit", uw ? 1 : 0); if (src != null && src.own) Layer(mat, mname); // ánh sáng đã nằm sẵn trong màu đỉnh / ảnh (Undertow chưa nướng sáng: dùng ánh sáng bán cầu)
+                    var mat = gfx.Mat(mi, true); if (baked) Bake(mat); else mat.SetFloat("_Lit", uw ? 1 : 0); if (own || baked) Layer(mat, mname); // ánh sáng đã nằm sẵn trong màu đỉnh / ảnh (Undertow chưa nướng sáng: dùng ánh sáng bán cầu)
                     if (uw && mname == "Water") mat = Mats.Water() ?? mat; // bản 42: mặt nước gợn + phản chiếu thay cho màu gần đen
                     if (uw && mname == "buoy") mat.SetColor("_EmissionColor", Color.black); // phao không tự phát sáng trắng
                     foreach (var me in Chunks("map-" + mi + "-" + part, pos, nrm, uv, col, tris)) Add(me.name, me, mat);
