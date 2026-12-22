@@ -39,7 +39,7 @@ namespace TDM.Core
             if (world.src != null && world.src.id == "blackout") { cageP = V3.Zero; cageHx = 1.6f; cageHz = 1.34f; cageBuilt = false; }
             else
             {
-                cageBuilt = true; cageHx = 2.3f; cageHz = 1.8f; cageP = new V3(0, 0, 9); treeP = new V3(-6, 0, -8);
+                cageBuilt = true; cageHx = 2.6f; cageHz = 2.3f; cageP = new V3(0, 0, 9); treeP = new V3(-6, 0, -8);
                 if (world.src == null || world.src.id != "xmas")
                 {
                     // map khác: lồng ở giữa map, cây cách lồng một đoạn
@@ -50,7 +50,7 @@ namespace TDM.Core
         }
         void Init49(Nav nav, byte[] monkeyReach)
         {
-            Place49(); if (!rules49) return;
+            if (!rules49) return; // Place49 đã chạy ở đầu lúc tạo trận
             if (mode == "song")
             {
                 // quái xuất phát cách đàn khỉ 55–75 m (trước đứng tận góc map, cả ván gần như không gặp ai)
@@ -77,6 +77,8 @@ namespace TDM.Core
             for (int k = 0; k < nav.N; k++)
                 if (MathF.Abs(nav.X[k] - cageP.x) < cageHx + 0.75f && MathF.Abs(nav.Z[k] - cageP.z) < cageHz + 0.75f && nav.Y[k] > cageP.y - 0.5f && nav.Y[k] < cageP.y + CAGE_H) nav.blocked[k] = 1;
         }
+        // trong lồng dựng thêm hoặc sát song: không rải đồ, thùng, tủ vào đây
+        bool InCageZone(float x, float z) => hasCage && cageBuilt && MathF.Abs(x - cageP.x) < cageHx + 1.2f && MathF.Abs(z - cageP.z) < cageHz + 1.2f;
         // khoảng cách từ điểm tới mép ngoài của lồng (0 = sát lồng)
         public float CageDist(V3 p) { if (!hasCage || p.y > cageP.y + 2.5f || p.y < cageP.y - 1.5f) return 1e9f; return Hyp2(MathF.Max(0, MathF.Abs(p.x - cageP.x) - cageHx - 0.2f), MathF.Max(0, MathF.Abs(p.z - cageP.z) - cageHz - 0.2f)); }
         public bool CanFree(Char c) => hasCage && IsPrey(c) && !c.traitor && c.grabbedBy == null && c.hideIn < 0 && c.piggyBy == null && CageDist(c.pos) < FREE_R && InCage() > 0;
@@ -245,7 +247,9 @@ namespace TDM.Core
                 if (!c.alive || c.escaped) continue;
                 if (c.jail)
                 {
-                    float hx = cageHx - c.r - 0.05f, hz = cageHz - c.r - 0.05f; c.climbing = false; c.climbCd = 0.3f;
+                    // đang hoá quái thì lùi dần vào giữa lồng, vì khỉ quái to, tay dang ra lúc gầm sẽ thò qua song
+                    float pad = c.r + 0.05f; if (c.turnT > 0) pad = MathF.Max(pad, pad + (1.3f - pad) * Clamp((TURN_D - c.turnT) / (TURN_D - TURN_SWAP), 0f, 1f));
+                    float hx = MathF.Max(0.2f, cageHx - pad), hz = MathF.Max(0.2f, cageHz - pad); c.climbing = false; c.climbCd = 0.3f;
                     c.pos.x = Clamp(c.pos.x, cageP.x - hx, cageP.x + hx); c.pos.z = Clamp(c.pos.z, cageP.z - hz, cageP.z + hz); c.pos.y = Clamp(c.pos.y, cageP.y, cageP.y + 1.2f);
                     continue;
                 }
