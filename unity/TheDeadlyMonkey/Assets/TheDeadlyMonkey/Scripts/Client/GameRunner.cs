@@ -547,7 +547,7 @@ namespace TDM.Client
                 props?.Tick(G, dt, time); PerfProbe.Mark("do_vat"); TickViews26(dt); PerfProbe.Mark("views26"); level?.TickMovers(G, dt); PerfProbe.Mark("movers");
                 if (state != St.Pause) gore.Tick(dt);
                 PerfProbe.Mark("gore"); bodiesV.Tick(G, gore, View, dt); PerfProbe.Mark("xac");
-                bool fpWanted = Prefs.fp && !demo && !replaying && (state == St.Play || state == St.Pause) && G.player != null && G.player.alive && !G.player.escaped && !(cam.deathT > 0);
+                bool fpWanted = Prefs.fp && !demo && !replaying && (state == St.Play || state == St.Pause) && G.player != null && G.player.alive && !G.player.escaped && !(cam.deathT > 0) && G.player.turnT <= 0; // bản 49: đang hoá quái thì lùi ra ngoài để xem mình biến hình
                 cam.Place(G, dt, time, demo, fpWanted, world, CeilFor, View, bodiesV.CorpseOf(G.player != null ? G.player.id : -1) ?? gore.LastCenter());
                 PerfProbe.Mark("camera");
             }

@@ -135,7 +135,7 @@ namespace TDM.Client
         {
             int h = G.chars.Count;
             foreach (var c in G.chars)
-                h = h * 31 + ((c.monster ? 1 : 0) | (c.infected ? 2 : 0) | (c.alive ? 4 : 0) | (c.escaped ? 8 : 0) | (c.grabbedBy != null ? 16 : 0) | (c.isPlayer ? 32 : 0) | (c.arms << 6)) + c.id * 7;
+                h = h * 31 + ((c.monster ? 1 : 0) | (c.infected ? 2 : 0) | (c.alive ? 4 : 0) | (c.escaped ? 8 : 0) | (c.grabbedBy != null ? 16 : 0) | (c.isPlayer ? 32 : 0) | (c.arms << 6) | (c.jail ? 1024 : 0) | (c.turnT > 0 ? 2048 : 0)) + c.id * 7;
             return h;
         }
         readonly List<Char> order = new List<Char>();
@@ -204,7 +204,9 @@ namespace TDM.Client
             Set(hMode, T(Catalog.Mode(G.mode).name + " · " + Tuning.DiffOf(G.diff).name));
             Set(hTime, G.releaseT > 0 ? T(Catalog.MonsterName + " ra sau " + Mathf.CeilToInt(G.releaseT)) : Mmss(G.left));
             string obj;
-            if (!p.alive) obj = "Bạn đã bị bắt. Đang xem người khác chơi.";
+            if (G.rules49 && alive && Obj49(G, p, meMon, live, out obj)) { }
+            else if (G.rules49 && !p.alive && p.riseT > 0) obj = L("Bạn bị bắt lần thứ hai: sắp hoá thành khỉ quái...", "Caught twice: you are about to turn...");
+            else if (!p.alive) obj = "Bạn đã bị bắt. Đang xem người khác chơi.";
             else if (p.escaped) obj = "Bạn đã thoát! Đang xem người khác chơi.";
             else if (G.mode == "thoat")
             {
@@ -267,7 +269,8 @@ namespace TDM.Client
             if (p.alive && !p.escaped)
             {
                 var ex = G.world.markers.exit;
-                if (p.monster && !p.infected && G.mode == "song" && G.door >= 0 && G.door < ex.Count) { tgt = ex[G.door]; col = Cv.Hex(0xff5a3c); }
+                if (G.rules49 && !G.exitsOpen) Arrow49(G, p, ref key, ref what, ref col);
+                else if (p.monster && !p.infected && G.mode == "song" && G.door >= 0 && G.door < ex.Count) { tgt = ex[G.door]; col = Cv.Hex(0xff5a3c); }
                 else if (!p.monster && G.exitsOpen) { float bd = 1e9f; foreach (var e in G.OpenExitList()) { float d = MathX.Hyp2(e.p.x - p.pos.x, e.p.z - p.pos.z); if (d < bd) { bd = d; tgt = e; } } }
                 else if (!p.monster && G.mode == "thoat" && G.powered)
                 {

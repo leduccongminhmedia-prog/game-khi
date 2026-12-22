@@ -65,7 +65,22 @@ namespace TDM.Client
             var hc = Json.A(init.GetValueOrDefault("hc0")); if (hc != null) foreach (var o in hc) { var a = Json.A(o); if (a != null && a.Count >= 2) G.hatches.Add(new Hatch { p = new V3(Json.F(a[0]), 0, Json.F(a[1])) }); }
             var pd = Json.A(init.GetValueOrDefault("pd")); if (pd != null) foreach (var o in pd) { var a = Json.A(o); if (a != null && a.Count >= 3) G.puddles.Add(new[] { Json.F(a[0]), Json.F(a[1]), Json.F(a[2]) }); }
             G.exitLock = new float[G.world.markers.exit.Count];
+            // bản 49: lồng, cây thông, quà
+            G.gifts.Clear(); G.needGifts = G.gaveGifts = 0; G.cageProg = 0; foreach (var c in G.chars) { c.jail = false; c.gift = -1; c.caught = 0; c.turnT = 0; }
+            G.rules49 = Json.B(init.GetValueOrDefault("r49")); if (!G.rules49) G.hasCage = false;
+            ApplyGifts(Json.A(init.GetValueOrDefault("gf0")));
             ApplyCrates(Json.A(init.GetValueOrDefault("cr0")));
+        }
+        void ApplyGifts(List<object> gf)
+        {
+            if (gf == null || gf.Count < 2) return;
+            G.needGifts = Json.I(gf[0]); G.gaveGifts = Json.I(gf[1]);
+            for (int i = 2; i < gf.Count; i++)
+            {
+                var a = Json.A(gf[i]); if (a == null || a.Count < 3) continue; int id = Json.I(a[0]); if (id < 0 || id > 99) continue;
+                while (G.gifts.Count <= id) G.gifts.Add(new Gift { id = G.gifts.Count, st = 2 });
+                var g = G.gifts[id]; g.st = Json.I(a[1]); g.by = Json.I(a[2], -1); if (g.by >= G.chars.Count) g.by = -1; if (a.Count >= 6) g.p = new V3(Json.F(a[3]), Json.F(a[4]), Json.F(a[5]));
+            }
         }
         void ApplyCrates(List<object> cr)
         {
@@ -100,6 +115,7 @@ namespace TDM.Client
         {
             ApplyCrates(Json.A(g.GetValueOrDefault("cr")));
             ApplyMovers(Json.A(g.GetValueOrDefault("mv")));
+            ApplyGifts(Json.A(g.GetValueOrDefault("gf"))); G.cageProg = Json.F(g.GetValueOrDefault("cg"));
             if (g.GetValueOrDefault("tw") is string tw) for (int i = 0; i < G.world.thin.Count && i < tw.Length; i++) G.world.thin[i].on = tw[i] == '1';
             var el = Json.A(g.GetValueOrDefault("el")); if (el != null) for (int i = 0; i < el.Count && i < G.elevs.Count; i++) { var a = Json.A(el[i]); if (a == null || a.Count < 3) continue; var e = G.elevs[i]; e.st = Json.I(a[0]); e.t = Json.F(a[1]); e.lockT = Json.F(a[2]); e.door.on = e.st != 1; }
             var hh = Json.A(g.GetValueOrDefault("hh")); if (hh != null) for (int i = 0; i < hh.Count && i < G.hatches.Count; i++) { var a = Json.A(hh[i]); if (a == null || a.Count < 3) continue; G.hatches[i].prog = Json.F(a[0]); G.hatches[i].open = Json.I(a[1]) == 1; G.hatches[i].lockT = Json.F(a[2]); }
@@ -210,6 +226,7 @@ namespace TDM.Client
             c.monster = (f & Proto.F_MONSTER) != 0;
             if (c.infected && !wasInf) { c.r = 0.56f; c.h = 1.03f; }
             c.netHide = (f & Proto.F_HIDE) != 0;
+            if (!c.alive || c.escaped || c.netHide) { c.jail = false; c.turnT = 0; c.gift = -1; }
             if (a.Count <= 2) return;
             c.climbing = (f & Proto.F_CLIMBING) != 0; c.ground = (f & Proto.F_GROUND) != 0; c.bot = (f & Proto.F_BOT) != 0;
             if ((f & Proto.F_GUN) != 0) { c.gun = c.gun ?? new Gun(); if (c == G.player) c.gun.ammo = myAmmo; } else c.gun = null;
@@ -225,6 +242,7 @@ namespace TDM.Client
             c.killK = (int)At(a, 28); float ku = At(a, 29); c.killD = 1; c.killT = c.killK != 0 ? 1 - ku : 0; c.limb = (int)At(a, 30);
             c.fearT = At(a, 31); c.spotT = At(a, 32); c.dashT = At(a, 33); c.roarT = At(a, 34); c.workT = At(a, 35);
             c.hideIn = (int)At(a, 36) - 1; c.blindT = At(a, 37); c.invisT = At(a, 38); if (c != G.player) c.item = (int)At(a, 39); c.emoteId = (int)At(a, 40); c.senseT = At(a, 41);
+            c.jailT = At(a, 42); c.jail = c.jailT > 0; c.turnT = At(a, 43); c.gift = (int)At(a, 44) - 1; c.caught = (int)At(a, 45); // bản 49
             c.vel = new V3(At(a, 5), At(a, 6), At(a, 7));
             c.card = (f & Proto26.F_CARD) != 0;
             c.radio = (f & Proto26.F_RADIO) != 0; c.carried = (f & Proto26.F_CARRIED) != 0; c.carrying = (f & Proto26.F_CARRYING) != 0; c.ceilT = (f & Proto26.F_CEIL) != 0 ? 1 : 0; // bản 27

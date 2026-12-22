@@ -144,7 +144,7 @@ namespace TDM.Core
                     return;
                 }
             }
-            float top = (spr ? MV.sprint : MV.walk) * armsF * (c.fearT > 0 ? Tuning.RoarSlow : 1) * (c.tired ? Tuning.TiredSlow : 1) * (c.piggy != null ? PIGGY_SLOW : 1);
+            float top = (spr ? MV.sprint : MV.walk) * armsF * (c.fearT > 0 ? Tuning.RoarSlow : 1) * (c.tired ? Tuning.TiredSlow : 1) * (c.piggy != null ? PIGGY_SLOW : 1) * (c.gift >= 0 ? GIFT_SLOW : 1) * (c.jail ? 0.6f : 1);
             float sp0 = Hyp2(c.vel.x, c.vel.z);
             if (c.ground)
             {
@@ -234,7 +234,7 @@ namespace TDM.Core
             var P = DiffFor(c); var HU = Tuning.Hunt; c.groundT = c.ground ? c.groundT + dt : 0;
             float mx = I.x, mz = I.z; float ml = Hyp2(mx, mz); float mag = MathF.Min(1, ml); if (ml > 1e-3f) { mx /= ml; mz /= ml; }
             float run = c.isPlayer ? HU.run : P.run, walk = c.isPlayer ? HU.walk : P.walk;
-            float spd = (I.sprint ? run : walk) * HunterTenseK * FrenzyK(c) * (c.infected ? 0.94f : 1) * (c.holding != null ? (c.killK != 0 ? 0.15f : c.hand2 ? 0.55f : 0.7f) : c.limb != 0 ? 0.85f : 1) * (c.roarT > 0 ? 0.45f : 1) * (c.blindT > 0 ? Tuning.BlindSlow : 1) * mag;
+            float spd = (I.sprint ? run : walk) * HunterTenseK * FrenzyK(c) * (c.infected ? (rules49 ? (c.bot ? INF_SPEED_AI : INF_SPEED) : 0.94f) : 1) * (c.holding != null ? (c.killK != 0 ? 0.15f : c.hand2 ? 0.55f : 0.7f) : c.limb != 0 ? 0.85f : 1) * (c.roarT > 0 ? 0.45f : 1) * (c.blindT > 0 ? Tuning.BlindSlow : 1) * mag;
             bool hasN = c.hasWall; V3 n = c.wallN;
             float into = hasN ? -(mx * n.x + mz * n.z) : 0;
             float kf = I.kf ?? 0, ks = I.ks ?? 0;
@@ -272,7 +272,7 @@ namespace TDM.Core
                     c.vel.x += (-n.x * 1.2f - n.z * along * lat - c.vel.x) * k; c.vel.z += (-n.z * 1.2f + n.x * along * lat - c.vel.z) * k; c.vel.y += (sp - c.vel.y) * k;
                     if (I.jump && !LookLeap(c, n, I)) { c.vel = new V3(n.x * 5.5f + mx * 1.5f, 6.4f, n.z * 5.5f + mz * 1.5f); c.climbing = false; c.climbCd = 0.5f; Sfx("leap", c.pos); }
                     c.yaw += AngD(c.yaw, MathF.Atan2(-n.x, -n.z)) * MathF.Min(1, 10 * dt);
-                    if (I.roar && c.roarCd <= 0 && c.holding == null) Roar(c);
+                    if (I.roar && c.roarCd <= 0 && c.holding == null && !(rules49 && c.infected)) Roar(c);
                     return;
                 }
             }
@@ -322,7 +322,7 @@ namespace TDM.Core
                 if (I.grab && c.grabCd <= 0 && c.limb == 0) { if (!TryGrab(c, false, true) && BodyInReach(c) != null) TryPickBody(c); else TryGrab(c, false); }
                 else if (c.lungeT > 0) TryGrab(c, true);
             }
-            if (I.roar && c.roarCd <= 0 && c.holding == null) Roar(c); // đang cầm khỉ thì không gầm (chỉ nghe khỉ con hét)
+            if (I.roar && c.roarCd <= 0 && c.holding == null && !(rules49 && c.infected)) Roar(c); // đang cầm khỉ thì không gầm (chỉ nghe khỉ con hét)
         }
 
         // bám tường mà bấm nhảy: nhìn vào tường = leo vọt lên; nhìn chỗ khác = phóng theo hướng màn hình

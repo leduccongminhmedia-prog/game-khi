@@ -482,7 +482,7 @@ namespace TDM.Client
             foreach (var g in gates) if (g.opening && g.open < 1) { g.open = Mathf.Min(1, g.open + dt * 0.6f); g.gate.localPosition = g.lift ? g.p0 + Vector3.up * (Mathf.SmoothStep(0, 1, g.open) * 3.25f) : new Vector3(-g.open * g.w, 0, 0); }
             if (LevelView.Dyn.Count > 0)
             {
-                float want = G.releaseT <= 0 ? 1 : 0; if (cageK != want) cageK = Mathf.MoveTowards(cageK, want, dt);
+                float want = G.releaseT <= 0 && !G.CageShut ? 1 : 0; if (cageK != want) cageK = Mathf.MoveTowards(cageK, want, dt);
                 if (LevelView.Dyn.TryGetValue("Cell_LockBar", out var lb) && lb && lb.gameObject.activeSelf != (cageK <= 0)) lb.gameObject.SetActive(cageK <= 0);
                 // hai cánh lồng quay ra hai bên quanh bản lề (Unity lật trục x nên chiều quay đảo dấu)
                 if (LevelView.Dyn.TryGetValue("Cell_CageL", out var cl) && cl) cl.localRotation = Quaternion.Euler(0, 98 * cageK, 0);

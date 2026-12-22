@@ -92,6 +92,14 @@ namespace TDM.Core
                 }
                 return true;
             }
+            // bản 49: vách mỏng hơn một ô (0,3 m) nằm lọt giữa hai tâm ô: trước đây lưới coi như đi xuyên được, bot trên map Noel cứ húc vào vách rồi đứng đó.
+            // Bắn tia ngang ngực giữa hai ô kề nhau, có vách là không đi được. Vượt nước giữ nguyên lưới cũ.
+            bool thinWalls = world.src == null || float.IsNaN(world.src.water);
+            bool wallBetween(int a, int b)
+            {
+                float dx = nav.X[b] - nav.X[a], dz = nav.Z[b] - nav.Z[a], l = MathX.Hyp2(dx, dz);
+                return world.RayHit(new V3(nav.X[a], MathF.Max(nav.Y[a], nav.Y[b]) + 0.7f, nav.Z[a]), new V3(dx / l, 0, dz / l), l) < l - 0.01f;
+            }
             var e = new List<int>();
             for (int a = 0; a < N; a++)
             {
@@ -116,6 +124,9 @@ namespace TDM.Core
                                 if (t != 0) continue;
                                 if (nav.Near(j * W + ii, y, STEP) < 0 || nav.Near(jj * W + i, y, STEP) < 0) continue;
                             }
+                            // rơi xuống / leo lên thì phải thoáng: không rơi xuyên qua bậc cầu thang, không leo xuyên qua sàn trên
+                            if (thinWalls && (t == 2 && nav.HEAD[b] < 0.9f - dh || t == 1 && nav.HEAD[a] < 0.9f + dh)) continue;
+                            if (thinWalls && t != 1 && wallBetween(a, b)) continue;
                             e.Add(b); e.Add(t);
                         }
                     }

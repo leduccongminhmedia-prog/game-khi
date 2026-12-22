@@ -19,13 +19,13 @@ namespace TDM.Core
             startCubs = Math.Max(1, chars.Count(c => !c.monster));
             var avoid = pickups.Select(p => p.p).ToList();
             int[] kinds = { ItemK.Light, ItemK.Smoke, ItemK.Band };
-            var spots = Spread(nav, monkeyReach, Tuning.ItemEach * kinds.Length, 14, k => nav.Y[k] < 0.5f && avoid.All(q => Hyp2(nav.X[k] - q.x, nav.Z[k] - q.z) > 8));
+            var spots = Spread(nav, monkeyReach, Tuning.ItemEach * kinds.Length, 14, k => OnFloor(world, nav.Y[k]) && avoid.All(q => Hyp2(nav.X[k] - q.x, nav.Z[k] - q.z) > 8));
             for (int i = 0; i < spots.Count; i++) pickups.Add(new Pickup { p = spots[i], on = true, kind = kinds[i % kinds.Length] });
             // tủ: đứng sát tường, lưng áp tường, cửa quay ra lối đi
             var dirs = new[] { new V3(1, 0, 0), new V3(-1, 0, 0), new V3(0, 0, 1), new V3(0, 0, -1) };
             // bản 43: map có tủ đặt sẵn (Mất Điện: 12 tủ) thì dùng đúng chỗ đó
             foreach (var a in world.markers.lockers) lockers.Add(new Locker { p = new V3(a[0], a[1], a[2]), yaw = a[3] });
-            var cand = lockers.Count > 0 ? new List<V3>() : Spread(nav, monkeyReach, Tuning.Lockers * 8, 9, k => nav.Y[k] < 0.5f && nav.HEAD[k] > 2.3f);
+            var cand = lockers.Count > 0 ? new List<V3>() : Spread(nav, monkeyReach, Tuning.Lockers * 8, 9, k => OnFloor(world, nav.Y[k]) && nav.HEAD[k] > 2.3f);
             foreach (var p in cand)
             {
                 if (lockers.Count >= Tuning.Lockers) break;
@@ -84,7 +84,7 @@ namespace TDM.Core
             float lost = 1 - Clamp(CubsLeft() / (float)Math.Max(1, startCubs), 0, 1);
             return b * (1 + Tuning.DoorLost * lost);
         }
-        public int NeedStations() { int n = CubsLeft(); return Math.Min(tasks.Count, n <= 2 ? 2 : n == 3 ? 3 : 4); }
+        public int NeedStations() { int n = CubsLeft(); return Math.Min(tasks.Count, n <= 2 ? 2 : n == 3 || rules49 && startCubs <= 5 ? 3 : 4); }
 
         // ---------------- mỗi bước mô phỏng, trước bot và điều khiển
         void Step11(float dt)
@@ -106,14 +106,14 @@ namespace TDM.Core
                     continue;
                 }
                 if (c.grabbedBy != null && !c.monster && c.inp.ping && c.pingCd <= 0) HelpPing(c, c.pos); // bản 27: bị tóm vẫn kêu cứu được
-                if (c.grabbedBy != null || c.thrown) continue;
+                if (c.grabbedBy != null || c.thrown || c.jail || c.turnT > 0) continue;
                 if (!c.monster)
                 {
                     if (c.bot) BotCub11(c);
                     if (c.inp.item && c.item != 0) UseItem(c);
                     if (c.inp.ping && c.pingCd <= 0) Ping(c);
                     // bản 14: cạnh tủ thì trốn tủ, không thì đóng / mở cửa sập
-                    if (edge && c.holding == null && !c.climbing && (c.crate >= 0 || c.mover >= 0 || !NearPickup(c)) && !Use27(c) && !Use26(c)) { if (NearLocker(c, Tuning.LockerReach, true) >= 0 || !UseDoor(c)) TryHide(c); } // bản 26: Use26 = thùng gỗ, thẻ thang máy
+                    if (edge && c.holding == null && !c.climbing && (c.crate >= 0 || c.mover >= 0 || !NearPickup(c)) && !CanFree(c) && !Use27(c) && !Use26(c)) { if (NearLocker(c, Tuning.LockerReach, true) >= 0 || !UseDoor(c)) TryHide(c); } // bản 26: Use26 = thùng gỗ, thẻ thang máy
                 }
                 else
                 {

@@ -11,7 +11,7 @@ namespace TDM.Core
 {
     public static class Proto
     {
-        public const int PROTO = 18, TERMS_VER = 1, TICK = 60, SNAP_HZ = 20, INPUT_HZ = 30, ROOM_MAX = 12, MAX_CHAT = 200, MIN_AGE = 13, ADULT_AGE = 18;
+        public const int PROTO = 19, TERMS_VER = 1, TICK = 60, SNAP_HZ = 20, INPUT_HZ = 30, ROOM_MAX = 12, MAX_CHAT = 200, MIN_AGE = 13, ADULT_AGE = 18;
         public const float VOICE_RANGE = 35;
         public static readonly string[] FUR_IDS = { "cocoa", "black", "honey", "ivory", "lagoon", "lost", "deadape", "gtag", "gtag_lava", "gtag_sky" };
         public static readonly string[] SKIN_IDS = { "maw", "hollow", "black", "umber", "sulfur", "ivory", "gaunt", "ogdus", "olddus", "crush", "grinner", "robot", "pickaxe", "mako" }; // bản 23: thêm Ma Đói (bản 22 quên, mặc vào bị trả về Mõm Quỷ)
@@ -181,7 +181,7 @@ namespace TDM.Core
             if (c.radio) f |= Proto26.F_RADIO; if (c.piggyBy != null || c.carried) f |= Proto26.F_CARRIED; if (c.piggy != null || c.carrying) f |= Proto26.F_CARRYING; if (c.ceilT > 0) f |= Proto26.F_CEIL; // bản 27
             return f;
         }
-        static readonly float[] tmp = new float[42];
+        static readonly float[] tmp = new float[46];
         public static void WriteChar(StringBuilder sb, Char c, bool hide)
         {
             int f = Flags(c);
@@ -195,6 +195,7 @@ namespace TDM.Core
             a[25] = R2(c.invulnT); a[26] = R2(c.mantleT); a[27] = R2(c.attackCd); a[28] = c.killK; a[29] = c.killK != 0 && c.killD > 0 ? R2(1 - c.killT / c.killD) : 0; a[30] = c.limb;
             a[31] = R2(c.fearT); a[32] = R2(c.spotT); a[33] = R2(c.dashT); a[34] = R2(c.roarT); a[35] = R2(c.workT);
             a[36] = c.hideIn + 1; a[37] = R2(c.blindT); a[38] = R2(c.invisT); a[39] = c.item; a[40] = c.emoteId; a[41] = R2(c.senseT);
+            a[42] = c.jail ? MathF.Max(0.01f, R2(c.jailT)) : 0; a[43] = c.turnT > 0 ? MathF.Max(0.01f, R2(c.turnT)) : 0; a[44] = c.gift + 1; a[45] = c.caught; // bản 49: trong lồng, đang hoá quái, đang mang quà, số lần bị bắt
             int n = a.Length; while (n > 2 && a[n - 1] == 0) n--;
             sb.Append('[');
             for (int i = 0; i < n; i++) { if (i > 0) sb.Append(','); Json.Num(sb, a[i]); }

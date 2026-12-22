@@ -29,6 +29,7 @@ namespace TDM.Client
             bool tch = Platform.Touch;
             string Tap(string vi, string en) => tch ? L("Bấm Dùng: " + vi, "Tap Use: " + en) : L("E: " + vi, "E: " + en);
             string Hold(string vi, string en) => tch ? L("Giữ Dùng " + vi, "Hold Use " + en) : L("Giữ E " + vi, "Hold E " + en);
+            if (Prompt49(G, p, ref pr, ref use)) return; // bản 49
             if (!meMon)
             {
                 if (p.crate >= 0)

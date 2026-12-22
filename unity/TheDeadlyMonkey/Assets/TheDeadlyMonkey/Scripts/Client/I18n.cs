@@ -533,9 +533,9 @@ namespace TDM.Client
         public static readonly int[] HelpCounts = { 3, 8, 4, 6, 2, 3, 6 };
         // dòng bắt đầu bằng PC| chỉ hiện trên máy tính, TOUCH| chỉ hiện trên điện thoại
         public static readonly string[] HelpVi = {
-            "Sống sót (chế độ chính, phòng công khai luôn chơi chế độ này): có 3 cầu dao (chấm xanh dương trên bản đồ), giữ [E] để bật. Bật đủ 3 cái là cửa thoát mở ngay; chưa đủ thì mỗi cái làm cửa mở sớm 15 giây, và cửa tự mở khi còn 100 giây. Chạy ra cửa hoặc sống tới hết giờ là thắng.",
-            "Lây nhiễm: khỉ bị bắt hoá thành quái và đi săn cùng. Còn một con sống tới hết giờ là phe khỉ thắng.",
-            "Chạy trốn: đứng cạnh trạm điện, giữ [E] để sửa. Cần 4 trạm; còn 3 khỉ thì chỉ cần 3, còn 1–2 khỉ thì chỉ cần 2. Có điện rồi thì tìm chìa khoá (chấm vàng, đi qua là nhặt) mang tới một cổng để mở cả 2 cổng. Người cầm chìa bị tóm thì chìa rơi xuống đất.",
+            "Sống sót (map Noel): nhặt hộp quà (chấm hồng), mang về cây thông ở sảnh giữa (chấm xanh lá). Đủ quà thì cửa thoát mở, chạy ra ngoài. Phe khỉ thắng khi khoảng một phần ba số khỉ thoát được.",
+            "Bị bắt lần đầu (Noel và Mất Điện): bị nhốt vào lồng. Đồng đội đứng sát lồng giữ nút Dùng 3 giây là cứu được cả lồng. Ngồi quá 45 giây, hoặc bị bắt lần hai, là hoá thành khỉ quái và đi săn cùng quái.",
+            "Trốn thoát (map Mất Điện): đứng cạnh trạm điện, giữ [E] để sửa. Đủ trạm là hai cổng có điện và mở, chạy ra ngoài. Phe khỉ thắng khi khoảng một phần ba số khỉ thoát được.",
             "Khỉ không có chân, đi bằng hai tay: [W A S D] chống tay đẩy người, [Shift] phi nhanh. Quái Khỉ luôn chạy nhanh hơn bạn, nên phải leo trèo, cắt góc và trốn để cắt đuôi.",
             "Đẩy vào tường là tự leo, tới mép thì trèo qua. Đang bám: [W] lên, [S] xuống, [A]/[D] bò ngang. Nhìn vào tường bấm [Space] là leo vọt lên; xoay ra hướng khác bấm [Space] là phóng sang tường khác và tự bám.",
             "Chạy thẳng vào thùng gỗ hay bậc thấp (tới khoảng 1,7 m) là phốc lên nóc luôn. [Space] nhảy xa; chạm tường giữa không trung thì bấm lần nữa để đạp tường bật đi. Chạy vào Quái Khỉ rồi nhảy là lộn qua đầu nó.",
@@ -566,9 +566,9 @@ namespace TDM.Client
             "Xếp hạng: phòng công khai tính điểm hạng (thắng +20, thua −12, cứu bạn / bắt khỉ thêm tới +8), ghép trận với người cùng trình. Hạng Đồng, Bạc, Vàng, Bạch kim, Kim cương; hết mùa nhận lông thưởng. Phòng riêng: chủ phòng đặt mật khẩu, thời gian, bản đồ, số quái, không tính điểm hạng. Bảng xếp hạng tuần ở sảnh online.",
         };
         public static readonly string[] HelpEn = {
-            "Survival (the main mode, public rooms always play it): there are 3 breakers (blue dots on the map), hold [E] to flip them. Flip all 3 and the exit opens at once; otherwise each one opens it 15 seconds sooner, and it opens by itself with 100 seconds left. Run out the exit or survive to the end to win.",
-            "Infection: caught monkeys turn into monsters and join the hunt. If one monkey lives until time runs out, the monkeys win.",
-            "Escape: stand next to a power station and hold [E] to fix it. 4 are needed; with 3 monkeys left only 3, with 1–2 left only 2. Once there is power, find the key (yellow dot, walk over it) and bring it to a gate to open both gates. If the key carrier is grabbed, the key drops.",
+            "Survival (Christmas map): pick up gifts (pink dots) and bring them to the tree in the hall (green dot). Enough gifts open the exit; run out. The cubs win when about a third of them escape.",
+            "First catch (Christmas and Blackout): you are locked in the cage. A friend next to it holding Use for 3 seconds frees everyone inside. Stay in over 45 seconds, or get caught again, and you turn into a monster and join the hunt.",
+            "Escape (Blackout map): stand next to a power station and hold [E] to fix it. Enough stations power both gates open; run out. The cubs win when about a third of them escape.",
             "Monkeys have no legs and walk on their hands: [W A S D] pushes you along, [Shift] sprints. The Deadly Monkey is always faster, so climb, cut corners and hide to shake it off.",
             "Push into a wall to climb it and vault over the top. On a wall: [W] up, [S] down, [A]/[D] sideways. Look at the wall and press [Space] to scramble up; turn away and press [Space] to rocket to another wall and grab it.",
             "Run into a crate or low ledge (up to about 1.7 m) to hop right on top. [Space] jumps far; touch a wall mid-air and press again to kick off it. Run at the Deadly Monkey and jump to flip over its head.",
@@ -685,7 +685,7 @@ namespace TDM.Client
         };
         static I18n()
         {
-            foreach (var kv in D2) D[kv.Key] = kv.Value;
+            Add49(); foreach (var kv in D2) D[kv.Key] = kv.Value;
             Add26();
             R.Add((new Regex("^ĐANG TRỐN TRONG TỦ \\(TỐI ĐA (\\d+) GIÂY\\)$"), "HIDING IN A LOCKER (UP TO {1} SECONDS)"));
             R.Add((new Regex("^(.+) mở tủ và lôi (.+) ra!$"), "{1} opened a locker and dragged {2} out!"));

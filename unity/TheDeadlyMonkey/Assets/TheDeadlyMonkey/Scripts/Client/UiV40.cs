@@ -153,17 +153,17 @@ namespace TDM.Client
                 RBtn(br, L("Rời phòng", "Leave room"), "leave", () => { CloseModal(); LeaveRoomNow(); OpenHub(); }, "btn_red", 20, -1, 56);
             }, 600);
         }
-        static readonly (string id, string vi, string en)[] ModeSub = { ("song", "Sống tới hết giờ", "Last till the end"), ("thoat", "Sửa trạm, mở cổng", "Power the gates"), ("vuot", "Đừng chạm nước", "Stay out of the water") };
+        static readonly (string id, string vi, string en)[] ModeSub = { ("song", "Gom quà, mở cửa", "Gather gifts, get out"), ("thoat", "Sửa trạm, mở cổng", "Power the gates"), ("vuot", "Đừng chạm nước", "Stay out of the water") };
         // bản 42: máy chủ gửi danh hiệu bằng tên tiếng Việt: đổi sang tên tiếng Anh khi đang chọn tiếng Anh
         static string TitleL(string t) { if (!I18n.En || t == null) return t; foreach (var d in Meta.Titles) if (d.name == t) return d.nameEn; return t; }
         static string GoalText(string mode, bool mon)
         {
             if (mon) return mode == "thoat" ? L("Canh các trạm điện ở map Mất Điện. Bắt khỉ trước khi đủ điện mở hai cổng. Ô đỏ dưới sảnh đưa bạn lên sàn trên.", "Guard the power stations on Blackout. Catch the cubs before the gates get power. Red tiles in the hall lift you upstairs.")
                 : mode == "vuot" ? L("Quái do máy điều khiển, rình dưới hồ.", "The monsters are bots lurking in the lake.")
-                : L("Bắt hết khỉ trước khi hết giờ.", "Catch every cub before time runs out.");
-            return mode == "thoat" ? L("Sửa đủ trạm điện để hai cổng có điện và mở ra, rồi chạy ra ngoài. Quái bị nhốt trong lồng 18 giây đầu.", "Repair enough power stations to power both gates open, then run out. The monster is caged for the first 18 seconds.")
+                : L("Bắt khỉ nhốt vào lồng, đừng cho chúng gom đủ quà mở cửa. Con nào bị bắt lần hai sẽ hoá quái đi săn cùng bạn.", "Cage the cubs and stop them gathering enough gifts to open the exit. Cubs caught twice turn and hunt with you.");
+            return mode == "thoat" ? L("Sửa đủ trạm điện để hai cổng có điện và mở ra, rồi chạy ra ngoài. Bạn bị nhốt thì tới lồng giữa sảnh để cứu.", "Repair enough power stations to power both gates open, then run out. Free caged friends in the hall.")
                 : mode == "vuot" ? L("Nhảy qua đá tới đích. Hai quái dưới hồ chỉ nghe tiếng nước: rơi xuống là bị vồ, ném sỏi xuống nước để dụ chúng đi.", "Jump across the stones to the finish. The lake monsters only hear the water: fall in and they strike, throw stones in to lure them away.")
-                : L("Không có lối thoát. Trốn Quái Khỉ, còn sống khi hết giờ là thắng.", "There is no way out. Hide from the monster; be alive when time runs out and you win.");
+                : L("Nhặt quà mang về cây thông. Đủ quà thì cửa thoát mở, chạy ra ngoài. Bạn bị nhốt thì tới lồng giữ nút Dùng để cứu.", "Bring gifts to the Christmas tree. Enough gifts open the exit, then run out. Hold Use at the cage to free friends.");
         }
         void BuildRoomModes(Transform mid)
         {

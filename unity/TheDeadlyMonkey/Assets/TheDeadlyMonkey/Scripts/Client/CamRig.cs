@@ -169,13 +169,14 @@ namespace TDM.Client
             var Dc = new V3(Mathf.Sin(yaw) * Mathf.Cos(pitch), Mathf.Sin(pitch), Mathf.Cos(yaw) * Mathf.Cos(pitch));
             bool aiming = c == G.player && (c.gun != null || mon);
             if (aiming) T = T + new V3(-Mathf.Cos(yaw), 0, Mathf.Sin(yaw)) * (mon ? 0.7f : 0.55f);
-            T = ClampFrom(w, new V3(P.x, by + h * 0.6f, P.z), T, 0.3f); T = PushOut(w, T, 0.25f);
+            bool caged = c.jail; // bản 49: ngồi trong lồng thì máy quay đứng ngoài song sắt, không bị ép sát người
+            if (!caged) { T = ClampFrom(w, new V3(P.x, by + h * 0.6f, P.z), T, 0.3f); T = PushOut(w, T, 0.25f); }
             float want = dist * (mon ? 1.12f : 1) * (aiming && !mon ? 0.85f : 1) * (Platform.Touch ? 1.18f : 1); // bản 38: điện thoại máy quay lùi xa hơn một chút // bản 16: máy quay gần hơn, nhân vật to hơn trên màn hình
             var back = -Dc;
-            float hit = CamCast(w, T, back, want + 0.5f, 0.34f); // bản 20: dò rộng hơn, dừng cách tường xa hơn (đi sát góc tường không chui ra sau tường)
+            float hit = caged ? want + 0.5f : CamCast(w, T, back, want + 0.5f, 0.34f); // bản 20: dò rộng hơn, dừng cách tường xa hơn (đi sát góc tường không chui ra sau tường)
             float lim = Mathf.Max(0.12f, Mathf.Min(want, hit - 0.45f));
             if (lim < cd) cd = lim; else cd += (lim - cd) * (1 - Mathf.Exp(-dt * 5));
-            var cpos = PushOut(w, T + back * cd, 0.34f);
+            var cpos = caged ? T + back * cd : PushOut(w, T + back * cd, 0.34f); if (caged) cpos.y = Mathf.Max(cpos.y, G.cageP.y + 0.35f);
             if (cd < 1.2f) SetNear(0.04f);
             if (ceilAt != null) cpos.y = Mathf.Min(cpos.y, ceilAt(cpos.x, cpos.z) - 0.35f);
             if (shake > 0) { shake = Mathf.Max(0, shake - dt); float s = shake * 0.4f; cpos.x += Rnd() * s; cpos.y += Rnd() * s; cpos.z += Rnd() * s; }

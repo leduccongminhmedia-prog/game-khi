@@ -24,7 +24,7 @@ namespace TDM.Core
         public Char target; public byte[] reach;
         public TaskStation task; public Pickup gunP;
         public bool hasPlan, planRip, planTwo, slashPick;
-        public float rescueT, noRescueT; // khỉ bot đang lao vào đấm quái để cứu bạn
+        public int giftI = -1; public float rescueT, noRescueT; // khỉ bot đang lao vào đấm quái để cứu bạn
     }
     public class Stats { public float alive, tasks; public int coins, freed, catches, hits, rescues, rescued, items, hides, doors, swings, fixes; }
     public class Gun { public int ammo; }
@@ -34,6 +34,7 @@ namespace TDM.Core
         public int id; public bool monster, infected, isPlayer, bot; public string name, uid;
         public string fur = "cocoa", skin = "maw", weap = "saw", fx = "base"; public bool hat, scarf;
         public string acc = "none", sling = "base"; // bản 31: phụ kiện đeo trên khỉ con, kiểu ná
+        public bool jail; public int caught, gift = -1; public float jailT, turnT, riseT; // bản 49: đang bị nhốt trong lồng, số lần bị bắt, quà đang mang (-1 không), giây còn lại trước khi hoá quái, đang hoá quái, đã chết và sắp trỗi dậy
         public string Kind => monster ? "monster" : "monkey";
         public V3 pos, vel, wallN, lastN, prev; public float yaw, pyaw, pgait; public float r, h;
         public bool ground, hasWall, climbing, alive = true, escaped; public bool airDashed; // bản 20: đã lao / lướt một lần trong lần nhảy này

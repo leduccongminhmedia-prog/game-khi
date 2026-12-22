@@ -45,6 +45,18 @@ namespace TDM.Core
             }
             return sb.Append(']').ToString();
         }
+        // bản 49: quà Noel [cần, đã đặt, [id, trạng thái, người mang, x, y, z]...]; quà đang mang không gửi chỗ (không lộ người mang ở sau tường)
+        public static string Gifts(Game G)
+        {
+            var sb = new StringBuilder(256); sb.Append('[').Append(G.needGifts).Append(',').Append(G.gaveGifts);
+            foreach (var g in G.gifts)
+            {
+                sb.Append(",[").Append(g.id).Append(',').Append(g.st).Append(',').Append(g.by);
+                if (g.st != 1) { sb.Append(','); N(sb, g.p.x); sb.Append(','); N(sb, g.p.y); sb.Append(','); N(sb, g.p.z); }
+                sb.Append(']');
+            }
+            return sb.Append(']').ToString();
+        }
         // phần trạng thái gửi mọi lượt (nhỏ): tường mỏng, thang máy, nắp cống, thẻ, khoá cửa, khói, kẻ phản bội
         public static void WriteG(StringBuilder sb, Game G, Char v, bool god)
         {
@@ -55,6 +67,7 @@ namespace TDM.Core
             if (G.elevs.Count > 0) { sb.Append(",\"cd\":[").Append(G.cardOn ? 1 : 0).Append(','); N(sb, G.cardP.x); sb.Append(','); N(sb, G.cardP.y); sb.Append(','); N(sb, G.cardP.z); sb.Append(',').Append(G.cardBy != null ? G.cardBy.id : -1).Append(']'); }
             if (G.exitLock.Any(x => x > 0)) { sb.Append(",\"xl\":["); for (int i = 0; i < G.exitLock.Length; i++) { if (i > 0) sb.Append(','); N(sb, MathF.Max(0, G.exitLock[i])); } sb.Append(']'); }
             if (G.hazes.Count > 0) { sb.Append(",\"hz\":["); for (int i = 0; i < G.hazes.Count; i++) { var h = G.hazes[i]; if (i > 0) sb.Append(','); sb.Append('['); N(sb, h.p.x); sb.Append(','); N(sb, h.p.z); sb.Append(','); N(sb, h.r); sb.Append(','); N(sb, h.t); sb.Append(','); N(sb, h.max); sb.Append(']'); } sb.Append(']'); }
+            if (G.rules49) { sb.Append(",\"cg\":"); N(sb, G.cageProg); } // bản 49: tiến độ mở lồng
             if (G.traitorC != null && (god || (v != null && (v.monster || v == G.traitorC || G.over)))) sb.Append(",\"tt\":").Append(G.traitorC.id);
         }
         // thêm vào tin "init": mã map, vị trí thang máy, nắp cống, vũng nước
@@ -65,6 +78,7 @@ namespace TDM.Core
             if (G.elevs.Count > 0) o["el0"] = G.elevs.Select(e => (object)new List<object> { (double)Proto.R2(e.p.x), (double)Proto.R2(e.p.y), (double)Proto.R2(e.p.z), (double)Proto.R3(e.yaw) }).ToList();
             if (G.hatches.Count > 0) o["hc0"] = G.hatches.Select(h => (object)new List<object> { (double)Proto.R2(h.p.x), (double)Proto.R2(h.p.z) }).ToList();
             if (G.puddles.Count > 0) o["pd"] = G.puddles.Select(p => (object)new List<object> { (double)Proto.R2(p[0]), (double)Proto.R2(p[1]), (double)Proto.R2(p[2]) }).ToList();
+            o["r49"] = G.rules49; if (G.gifts.Count > 0) o["gf0"] = Json.Parse(Gifts(G));
             o["cr0"] = Json.Parse(Crates(G));
         }
         // id map gửi trong init
@@ -88,6 +102,7 @@ namespace TDM.Core
             sb.Append("],\"bd\":["); for (int i = 0; i < G.bodies.Count; i++) { var b = G.bodies[i]; if (i > 0) sb.Append(','); sb.Append('[').Append(b.id).Append(',').Append(b.kind).Append(',').Append(b.cub).Append(',').Append(b.side).Append(',').Append(b.off).Append(',').Append(b.by).Append(','); N(sb, b.p.x); sb.Append(','); N(sb, b.p.y); sb.Append(','); N(sb, b.p.z); sb.Append(','); N(sb, b.yaw); sb.Append(']'); }
             sb.Append("],\"cr\":").Append(Crates(G));
             if (G.scents.Count > 0) sb.Append(",\"sn\":").Append(Scents(G, V3.Zero, true));
+            if (G.gifts.Count > 0) sb.Append(",\"gf\":").Append(Gifts(G));
             WriteG(sb, G, null, true);
             sb.Append('}');
             bool any = false;

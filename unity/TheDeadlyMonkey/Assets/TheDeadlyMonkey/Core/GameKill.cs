@@ -97,9 +97,10 @@ namespace TDM.Core
             if (best == null) return;
             var mm = best; c.st.catches++;
             if (mm.grabbedBy != null) { Detach(mm); if (mode == "nhiem") { c.holding = mm; mm.grabbedBy = c; Caught(mm, c); return; } }
+            if (Jail(mm, c)) { c.ripT = 0.35f; Sfx("hitcub", c.pos); return; } // bản 49: lần đầu bị bắt thì vào lồng
             if (mm.gun != null) DropGun(mm);
             if (mode == "nhiem") { c.holding = mm; mm.grabbedBy = c; Caught(mm, c); return; }
-            mm.alive = false; mm.carry = 0; c.ripT = 0.35f;
+            mm.alive = false; mm.riseT = rules49 ? RISE_T : 0; mm.carry = 0; c.ripT = 0.35f;
             var hs = Catalog.WSound(c.weap); Sfx(hs != null ? "w_" + hs + "_hit" : "hitcub", mm.pos); Sfx("split", mm.pos);
             Push(new Ev("shred") { id = mm.id, by = c.id, p = mm.pos, dir = fw });
             LeaveBody(mm, c, -1, mm.pos, fw);
@@ -321,7 +322,9 @@ namespace TDM.Core
         }
         void SplatKill(Char m, Char by, V3 p, V3 dir)
         {
-            m.alive = false; m.vel = V3.Zero; m.health = 0; if (by != m) by.st.catches++;
+            if (by != m) by.st.catches++;
+            if (Jail(m, by)) { Sfx("wallsplat", p); return; }
+            m.alive = false; m.riseT = rules49 ? RISE_T : 0; m.vel = V3.Zero; m.health = 0;
             Push(new Ev("hit") { id = m.id });
             Sfx("wallsplat", p);
             Push(new Ev("splat") { id = m.id, by = by.id, p = p, dir = dir });
@@ -385,6 +388,7 @@ namespace TDM.Core
         void Caught(Char m, Char by, int how = Kill.Tear)
         {
             by.holding = null; m.grabbedBy = null; by.st.catches++; by.hand2 = false;
+            if (Jail(m, by)) { by.ripT = 0.6f; Sfx("grab", by.pos); return; }
             LoseCarry(m);
             if (m.gun != null) DropGun(m);
             if (mode == "nhiem")
@@ -398,7 +402,7 @@ namespace TDM.Core
             }
             else
             {
-                m.alive = false; V3 fw = Fwd(by);
+                m.alive = false; m.riseT = rules49 ? RISE_T : 0; V3 fw = Fwd(by);
                 if (how == Kill.Crush)
                 {
                     by.ripT = 0.6f; Sfx("crush", m.pos);

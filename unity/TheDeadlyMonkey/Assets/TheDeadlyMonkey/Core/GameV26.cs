@@ -39,14 +39,14 @@ namespace TDM.Core
             // bản 43: Sống sót không còn lối thoát phụ (thang máy, thẻ, nắp cống); Trốn thoát chỉ thoát qua cổng; map tự có đồ (Mất Điện) không rải thêm thùng / vũng nước
             bool side = mode != "song" && mode != "thoat", own = world.src != null && world.src.own;
             // thùng gỗ
-            var cp = own ? new List<V3>() : M.crates.Count > 0 ? M.crates.ToList() : Spread(nav, monkeyReach, 9, 12, k => nav.Y[k] < 0.5f && nav.HEAD[k] > 3 && nav.ok[k] == 1 && nav.pen[k] < 0.5f && Clear(k, 5));
+            var cp = own ? new List<V3>() : M.crates.Count > 0 ? M.crates.ToList() : Spread(nav, monkeyReach, 9, 12, k => OnFloor(world, nav.Y[k]) && nav.HEAD[k] > 3 && nav.ok[k] == 1 && nav.pen[k] < 0.5f && Clear(k, 5));
             foreach (var p in cp) AddCrate(p);
             // thang máy: map có chỗ đặt sẵn, Tầng 0 thì tìm chỗ trống 6 x 6 m
             if (!side) { }
             else if (M.elev.Count > 0) foreach (var e in M.elev) AddElev(e.p, e.yaw);
             else
             {
-                var cand = Spread(nav, monkeyReach, 40, 6, k => nav.Y[k] < 0.3f && nav.HEAD[k] > 5 && nav.ok[k] == 1 && Clear(k, 12) && Hyp2(nav.X[k] - start.x, nav.Z[k] - start.z) > 30);
+                var cand = Spread(nav, monkeyReach, 40, 6, k => OnFloor(world, nav.Y[k], 0.3f) && nav.HEAD[k] > 5 && nav.ok[k] == 1 && Clear(k, 12) && Hyp2(nav.X[k] - start.x, nav.Z[k] - start.z) > 30);
                 foreach (var p in cand)
                 {
                     var o = new V3(p.x, p.y + 1.2f, p.z); float bestF = -1, yaw = 0; bool ok = true;
@@ -63,17 +63,17 @@ namespace TDM.Core
             if (elevs.Count > 0)
             {
                 var e0 = elevs[0];
-                var kp = Spread(nav, monkeyReach, 1, 1, k => nav.Y[k] < 0.5f && Hyp2(nav.X[k] - e0.p.x, nav.Z[k] - e0.p.z) > 30 && Hyp2(nav.X[k] - start.x, nav.Z[k] - start.z) > 14 && Clear(k, 4));
-                if (kp.Count == 0) kp = Spread(nav, monkeyReach, 1, 1, k => nav.Y[k] < 0.5f && Hyp2(nav.X[k] - e0.p.x, nav.Z[k] - e0.p.z) > 16);
+                var kp = Spread(nav, monkeyReach, 1, 1, k => OnFloor(world, nav.Y[k]) && Hyp2(nav.X[k] - e0.p.x, nav.Z[k] - e0.p.z) > 30 && Hyp2(nav.X[k] - start.x, nav.Z[k] - start.z) > 14 && Clear(k, 4));
+                if (kp.Count == 0) kp = Spread(nav, monkeyReach, 1, 1, k => OnFloor(world, nav.Y[k]) && Hyp2(nav.X[k] - e0.p.x, nav.Z[k] - e0.p.z) > 16);
                 if (kp.Count > 0) { cardP = kp[0]; cardOn = true; }
             }
             // nắp cống
-            var hp = !side ? new List<V3>() : M.hatch.Count > 0 ? M.hatch.ToList() : Spread(nav, monkeyReach, 2, 30, k => nav.Y[k] < 0.3f && nav.HEAD[k] > 3 && nav.ok[k] == 1 && Clear(k, 10) && Hyp2(nav.X[k] - start.x, nav.Z[k] - start.z) > 26);
+            var hp = !side ? new List<V3>() : M.hatch.Count > 0 ? M.hatch.ToList() : Spread(nav, monkeyReach, 2, 30, k => OnFloor(world, nav.Y[k], 0.3f) && nav.HEAD[k] > 3 && nav.ok[k] == 1 && Clear(k, 10) && Hyp2(nav.X[k] - start.x, nav.Z[k] - start.z) > 26);
             foreach (var p in hp) hatches.Add(new Hatch { p = new V3(p.x, 0, p.z) });
             // vũng nước dột
             if (own) { }
             else if (M.puddles.Count > 0) puddles.AddRange(M.puddles.Select(a => (float[])a.Clone()));
-            else foreach (var p in Spread(nav, monkeyReach, 4, 18, k => nav.Y[k] < 0.3f && nav.HEAD[k] > 3 && Clear(k, 6))) puddles.Add(new[] { p.x, p.z, 1.4f + Rng.F(0.6f) });
+            else foreach (var p in Spread(nav, monkeyReach, 4, 18, k => OnFloor(world, nav.Y[k], 0.3f) && nav.HEAD[k] > 3 && Clear(k, 6))) puddles.Add(new[] { p.x, p.z, 1.4f + Rng.F(0.6f) });
             hazeNext = M.haze.Select(_ => t + Rng.F(25, 45)).ToArray();
             exitLock = new float[M.exit.Count];
             // khỉ phản bội
@@ -89,7 +89,7 @@ namespace TDM.Core
             }
             Regate();
         }
-        void Regate() { MarkGates(world); NavCrates(); }
+        void Regate() { MarkGates(world); NavCrates(); NavCage(); }
         public Crate AddCrate(V3 p, int id = -1)
         {
             var cr = new Crate { id = id >= 0 ? id : crateNext++, p = p, home = p, yaw = Rng.F(TAU) }; if (id >= crateNext) crateNext = id + 1;
@@ -266,7 +266,7 @@ namespace TDM.Core
                 if (wet) { c.wetT = 3; if (Hyp2(c.vel.x, c.vel.z) > 2.5f && c.splashT <= 0) { c.splashT = 0.35f; Push(new Ev("splash") { p = c.pos }); } }
                 else Tick(ref c.wetT, dt);
                 if (!c.monster && wet) scents.RemoveAll(s => Hyp2(s.p.x - c.pos.x, s.p.z - c.pos.z) < 3.5f);
-                if (!c.monster && !c.traitor && c.wetT <= 0 && c.hideIn < 0 && c.grabbedBy == null && !c.thrown && c.ground)
+                if (!c.monster && !c.traitor && !c.jail && c.wetT <= 0 && c.hideIn < 0 && c.grabbedBy == null && !c.thrown && c.ground)
                 {
                     c.scentT -= dt;
                     if (c.scentT <= 0) { c.scentT = 0.6f; var last = LastScent(c); if (last == null || Hyp2(last.p.x - c.pos.x, last.p.z - c.pos.z) > 1.4f) { scents.Add(new Scent { p = c.pos }); scents[scents.Count - 1].t = t; if (scents.Count > 260) scents.RemoveAt(0); } }
@@ -284,7 +284,7 @@ namespace TDM.Core
                 }
             foreach (var c in chars)
             {
-                if (!c.alive || c.escaped || c.grabbedBy != null || c.thrown || c.hideIn >= 0) continue;
+                if (!c.alive || c.escaped || c.grabbedBy != null || c.thrown || c.hideIn >= 0 || c.jail || c.turnT > 0) continue;
                 if (c.bot) Bot26(c, dt);
                 if (!c.monster)
                 {
@@ -313,7 +313,7 @@ namespace TDM.Core
         }
         void HazeEvent()
         {
-            foreach (var p in Spread(world.nav, reachUnion, 5, 20, k => world.nav.Y[k] < 0.5f && world.nav.HEAD[k] > 3)) { hazes.Add(new Haze { p = p.WithY(0), r = 6, t = 24, max = 24 }); Push(new Ev("haze") { p = p, s = 24 }); }
+            foreach (var p in Spread(world.nav, reachUnion, 5, 20, k => OnFloor(world, world.nav.Y[k]) && world.nav.HEAD[k] > 3)) { hazes.Add(new Haze { p = p.WithY(0), r = 6, t = 24, max = 24 }); Push(new Ev("haze") { p = p, s = 24 }); }
         }
         Scent LastScent(Char c) { for (int i = scents.Count - 1; i >= 0 && i > scents.Count - 30; i--) if (Hyp2(scents[i].p.x - c.pos.x, scents[i].p.z - c.pos.z) < 3) return scents[i]; return null; }
         void BreakThin(Blocker b, Char by)
@@ -465,7 +465,7 @@ namespace TDM.Core
             var nav = world.nav;
             foreach (var c in chars)
             {
-                if (!c.alive || c.escaped || c.grabbedBy != null || c.thrown || c.hideIn >= 0 || c.climbing || c.swing >= 0 || c.holding != null) { c.stuckT = 0; c.stuckP = c.pos; continue; }
+                if (!c.alive || c.escaped || c.grabbedBy != null || c.thrown || c.hideIn >= 0 || c.climbing || c.swing >= 0 || c.holding != null || c.jail || c.turnT > 0) { c.stuckT = 0; c.stuckP = c.pos; continue; }
                 if (((frame + c.id) % 6) != 0) continue;
                 float sdt = dt * 6;
                 bool inBlock = world.InsideSolid(Center(c)) || InsideBlocker(c);
