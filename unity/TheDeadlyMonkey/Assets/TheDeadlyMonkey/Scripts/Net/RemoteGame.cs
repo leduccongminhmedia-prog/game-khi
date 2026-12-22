@@ -226,7 +226,7 @@ namespace TDM.Client
             c.monster = (f & Proto.F_MONSTER) != 0;
             if (c.infected && !wasInf) { c.r = 0.56f; c.h = 1.03f; }
             c.netHide = (f & Proto.F_HIDE) != 0;
-            if (!c.alive || c.escaped) { c.jail = false; c.turnT = 0; c.gift = -1; }
+            if (!c.alive || c.escaped || c.netHide) { c.jail = false; c.turnT = 0; c.gift = -1; }
             if (a.Count <= 2) return;
             c.climbing = (f & Proto.F_CLIMBING) != 0; c.ground = (f & Proto.F_GROUND) != 0; c.bot = (f & Proto.F_BOT) != 0;
             if ((f & Proto.F_GUN) != 0) { c.gun = c.gun ?? new Gun(); if (c == G.player) c.gun.ammo = myAmmo; } else c.gun = null;

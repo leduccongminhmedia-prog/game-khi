@@ -17,7 +17,7 @@ namespace TDM.Core
             {
                 resc += c.st.rescues;
                 if (c.monster && !c.infected) { kills += c.st.catches; continue; }
-                if (c.escaped) esc++; else if (c.alive && !c.monster) live++; else dead++;
+                if (c.escaped) esc++; else if (c.alive && !c.monster && !c.jail) live++; else dead++;
             }
             return new[] { esc, live, dead, kills, resc };
         }
@@ -28,14 +28,14 @@ namespace TDM.Core
         {
             var r = new Reward { won = SideWon(g, p) }; var st = p.st; var L = r.lines;
             string mon = en ? "the Monster" : Catalog.MonsterName;
-            int kept = p.alive && !p.monster && p.carry > 0 ? p.carry : 0;
+            int kept = p.alive && !p.monster && !p.jail && p.carry > 0 ? p.carry : 0;
             st.coins += kept; p.carry = 0;
             int earn = st.coins;
             if (role0 == "monkey")
             {
                 L.Add((en ? "Survived: " : "Sống được: ") + MathX.MMSS(st.alive));
                 if (p.escaped) { earn += 15; L.Add(en ? "Escaped outside: +15 🍌" : "Chạy thoát ra ngoài: +15 🍌"); }
-                else if (p.alive && !p.monster) { earn += 10; L.Add(en ? "Alive at the end: +10 🍌" : "Sống sót đến cuối: +10 🍌"); }
+                else if (p.alive && !p.monster && !p.jail) { earn += 10; L.Add(en ? "Alive at the end: +10 🍌" : "Sống sót đến cuối: +10 🍌"); }
                 if (st.freed > 0) { earn += st.freed * 2; L.Add(en ? $"Wriggled free from {mon}: {st.freed}x, +{st.freed * 2} 🍌" : $"Giãy thoát khỏi {mon}: {st.freed} lần, +{st.freed * 2} 🍌"); }
                 if (st.rescues > 0) { earn += st.rescues * 4; L.Add(en ? $"Saved a teammate: {st.rescues}x, +{st.rescues * 4} 🍌" : $"Cứu bạn khỏi tay quái: {st.rescues} lần, +{st.rescues * 4} 🍌"); }
                 if (st.hits > 0) { earn += st.hits; L.Add(en ? $"Hit {mon}: {st.hits}x, +{st.hits} 🍌" : $"Bắn trúng {mon}: {st.hits} lần, +{st.hits} 🍌"); }

@@ -429,11 +429,11 @@ public class Room
     void Finish()
     {
         rewarded = true; endT = 0;
-        static int Rank(Char c) => c.escaped ? 0 : (!c.monster && c.alive) ? 1 : (c.monster && !c.infected) ? 3 : 2;
+        static int Rank(Char c) => c.escaped ? 0 : (!c.monster && c.alive && !c.jail) ? 1 : (c.monster && !c.infected) ? 3 : 2;
         var table = G.chars.OrderBy(Rank).ThenByDescending(c => c.st.alive).Select(c =>
         {
             bool big = c.monster && !c.infected;
-            var res = c.escaped ? ("Đã thoát", "g") : big ? ("Bắt " + c.st.catches + " con", "y") : c.infected ? (G.rules49 ? "Hoá quái" : "Bị nhiễm", "b") : !c.alive ? ("Bị bắt", "b") : ("Còn sống", "g");
+            var res = c.escaped ? ("Đã thoát", "g") : big ? ("Bắt " + c.st.catches + " con", "y") : c.infected ? (G.rules49 ? "Hoá quái" : "Bị nhiễm", "b") : !c.alive || c.jail ? ("Bị bắt", "b") : ("Còn sống", "g");
             return (object)new JObj { ["id"] = c.id, ["uid"] = c.uid != null ? long.Parse(c.uid) : 0, ["name"] = c.name, ["role"] = big ? Catalog.MonsterName : c.traitor ? "Khỉ phản bội" : c.infected ? (G.rules49 ? "Khỉ quái" : "Khỉ nhiễm") : "Khỉ", ["res"] = res.Item1, ["cls"] = res.Item2, ["alive"] = big ? "" : MathX.MMSS(c.st.alive) };
         }).ToList();
         // bản 14: sự kiện của quản trị nhân chuối; điểm hạng và bảng tuần chỉ tính ở phòng công khai (phòng riêng tự đặt luật nên không tính)
