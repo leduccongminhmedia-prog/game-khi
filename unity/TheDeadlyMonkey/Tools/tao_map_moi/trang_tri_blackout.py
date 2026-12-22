@@ -131,17 +131,17 @@ def build_decor(L, signs=()):
         if sz < 5: continue
         y0 = FL if up else 0.0; h = 1.22 if up else 1.45
         # ốp chân tường sơn xanh + nẹp ngang + nẹp đứng, nhô ra 3-7 cm
-        def shell(mat, e, a, b): B.box(mat, x - sx / 2 - e, y0 + a, z - sy / 2 - e, x + sx / 2 + e, y0 + b, z + sy / 2 + e)
-        shell('B_green', .030, .16, h); shell('B_iron', .065, h, h + .09); shell('B_iron', .045, h - .20, h - .16)
-        ln = max(sx, sy); n = max(1, round(ln / 1.7))
-        for i in range(n + 1):
-            t = -ln / 2 + ln * i / n
-            if sx > sy: B.box('B_iron', x + t - .035, y0 + .16, z - sy / 2 - .05, x + t + .035, y0 + h, z + sy / 2 + .05)
-            else: B.box('B_iron', x - sx / 2 - .05, y0 + .16, z + t - .035, x + sx / 2 + .05, y0 + h, z + t + .035)
+        ln = max(sx, sy); m = max(1, round(ln / 1.7))
         for sg in (-1, 1):
             nrm = np.array([0, 0, sg]) if sx > sy else np.array([sg, 0, 0]); d = (sy if sx > sy else sx) / 2; o = np.array([x, 0, z]) + nrm * (d + .012)
             if up and max(abs(o[0]) - 47.5, abs(o[2]) - 37.5) > .4: continue            # mặt ngoài map
             if not up and (abs(o[0]) > HX - .1 or abs(o[2]) > HZ - .1): continue
+            r = np.cross([0, 1., 0], nrm); up1 = np.array([0, 1., 0]); at = lambda s, w, y: o - nrm * .012 + r * s + nrm * w + up1 * (y0 + y)  # chỉ dựng mặt nhìn thấy (hộp 6 mặt làm card màn hình nặng thêm)
+            def face(mat, a, b, w, y, yy, k=.5): B.quad(mat, [at(a, w, y), at(b, w, y), at(b, w, yy), at(a, w, yy)], nrm, [(a * k, y * k), (b * k, y * k), (b * k, yy * k), (a * k, yy * k)])
+            hl = ln / 2 + .03; face('B_green', -hl, hl, .03, .16, h); face('B_iron', -hl, hl, .065, h, h + .09); face('B_iron', -hl, hl, .045, h - .20, h - .16)
+            B.quad('B_iron', [at(-hl, .065, h + .09), at(hl, .065, h + .09), at(hl, 0, h + .09), at(-hl, 0, h + .09)], up1, [(-hl * .5, 0), (hl * .5, 0), (hl * .5, .03), (-hl * .5, .03)])
+            for i in range(m + 1): t = -ln / 2 + ln * i / m; face('B_iron', t - .035, t + .035, .05, .16, h)
+            for s in (-1, 1): B.quad('B_iron', [at(s * hl, 0, .16), at(s * hl, .065, .16), at(s * hl, .065, h + .09), at(s * hl, 0, h + .09)], r * s, [(0, 0), (.03, 0), (.03, .6), (0, .6)])
             faces.append((o, np.cross([0, 1., 0], nrm), nrm, ln, y0, CEIL if up else 5.45, h))
     U = np.array([0, 1., 0]); posters = [P_VOLT, P_LOST, P_RULES, P_POWER, STENCIL, VENT]; pi = 0
     for o, r, n, ln, y0, y1, h in faces:

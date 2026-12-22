@@ -120,7 +120,7 @@ namespace TDM.Client
         void Bake(Material mat)
         {
             if (!mat || mat.GetFloat("_Baked") > 0.5f) return; // vật liệu dùng chung giữa phần tĩnh và cổng / cánh lồng: chỉ nhân một lần
-            mat.SetFloat("_Lit", 0); mat.SetFloat("_Baked", 1); var c = mat.GetVector("_Color"); mat.SetVector("_Color", new Vector4(c.x * BAKE_SCALE, c.y * BAKE_SCALE, c.z * BAKE_SCALE, c.w));
+            mat.SetFloat("_Lit", 0); mat.SetFloat("_Baked", 1); // nhân đôi trong shader: _Color là thuộc tính màu, Unity đổi sRGB sang tuyến tính nên đặt 2 ở đây sẽ thành 4,6 (tường cháy sáng)
         }
         void AddGlb(GltfModel glb, ModelGfx gfx)
         {

@@ -192,7 +192,7 @@ namespace TDM.Client
             level?.Destroy(); level = null;
             src = MapData.Build(id); world = Game.SetupWorld(src);
             var (m, g) = ModelLib.Map(id);
-            level = LevelView.Build(src, m, g, null); ModelLib.DropMapModel(); mapNow = id;
+            level = LevelView.Build(src, m, g, null); ModelLib.DropMapModel(); mapNow = id; LookFx.level = level;
             if (gore != null) gore.world = world;
             AudioMgr.Bo = id == "blackout";
             AudioMgr.I?.SetAmbient(id == "relay" ? "relay_hum" : id == "undertow" ? "tide" : id == "blackout" ? "hum" : "level0_loop"); // bản 36: tiếng nền của gói map

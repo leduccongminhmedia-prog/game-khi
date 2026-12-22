@@ -65,7 +65,7 @@ def decor(L, taken):
         snowed.append((p, q)); return True
     bank = lambda p, r, n, w, d: free(p, w * .42) and dec(BANK, p, r if np.cross(r, n)[1] > 0 else -r, n, w, d)  # cạnh dưới ảnh (tuyết dày) nằm sát tường
     walls = [(b[0] - ox, b[1] - oz, b[2] - ox, b[3] - oz, b[4], b[5]) for b in L['blocks'] if b[6] == 'wall']
-    tree = cKDTree(taken); clear = lambda c, d: tree.query(c)[0] > d
+    tree = cKDTree(taken); mine = []; clear = lambda c, d: tree.query(c)[0] > d and all(np.linalg.norm(c - m) > d + .75 for m in mine)
     solid = lambda x, z: any(a - .02 < x < c + .02 and b - .02 < z < d + .02 for a, b, c, d, y0, y1 in walls if y0 > 7 and y1 > 12.9)
     posters = [P_LOST, P_XMAS, P_RULES, VENT]; pi = 0; ng = 0
     for a, b, c, d, y0, y1 in walls:
@@ -95,16 +95,16 @@ def decor(L, taken):
             for _ in range(int(rs.poisson(ln / 9))):
                 w, hh = rs.uniform(1.2, 2.6), rs.uniform(1.2, 2.4)
                 if ln > w: t = rs.uniform(-ln / 2 + w / 2, ln / 2 - w / 2); dec(int(rs.choice([DRIP1, DRIP2])), o + r * t + U * (CEIL - .15 - hh / 2), r, U, w, hh)
-            for _ in range(int(rs.poisson(ln / 11))):
-                t = rs.uniform(-ln / 2 + .8, ln / 2 - .8) if ln > 1.7 else 0; k = posters[pi % 4]; p = o + r * t + U * (FL + (2.2 if k != VENT else 3.1))
-                if clear(p, 1.15): dec(k, p + n * .004, r, U, 1.15, 1.15); pi += 1
-            if ln >= 5 and rs.random() < .55 and ng < 90:                                                     # dây lá võng, vòng lá ở giữa
+            if ln >= 5 and rs.random() < .85 and ng < 90:                                                     # dây lá võng, vòng lá ở giữa
                 k = int(ln // 2.6); y = FL + 3.25
-                ok = all(clear(o + r * (-ln / 2 + ln * (i + .5) / k) + U * y, .55) for i in range(k))
-                if ok: ng += 1; [dec(SWAG, o + r * (-ln / 2 + ln * (i + .5) / k) + U * y + n * .006, r, U, ln / k, 1.15) for i in range(k)]
+                ok = all(clear(o + r * (-ln / 2 + ln * (i + .5) / k) + U * y, 1.45) for i in range(k))
+                if ok: ng += 1; mine += [o + r * (-ln / 2 + ln * (i + .5) / k) + U * y for i in range(k)]; [dec(SWAG, o + r * (-ln / 2 + ln * (i + .5) / k) + U * y + n * .006, r, U, ln / k, 1.15) for i in range(k)]
             elif ln >= 2.4 and rs.random() < .45:
                 p = o + U * (FL + 2.75)
-                if clear(p, .9): dec(WREATH, p + n * .006, r, U, 1.35, 1.35)
+                if clear(p, .9): dec(WREATH, p + n * .006, r, U, 1.35, 1.35); mine.append(p)
+            for _ in range(int(rs.poisson(ln / 11))):
+                t = rs.uniform(-ln / 2 + .8, ln / 2 - .8) if ln > 1.7 else 0; k = posters[pi % 4]; p = o + r * t + U * (FL + (2.2 if k != VENT else 3.1))
+                if clear(p, 1.15): dec(k, p + n * .004, r, U, 1.15, 1.15); pi += 1; mine.append(p)
     for sx, sz in ((0, -1), (0, 1), (-1, 0), (1, 0)):                                                        # sảnh dưới: dây lá quanh bốn tường
         n = np.array([-sx, 0, -sz]); r = np.cross(U, n).astype(float); o = np.array([sx, 0, sz]) * 17.98
         for i in range(13): dec(SWAG, o + r * (-16.8 + i * 2.8) + U * 5.6 + n * .01, r, U, 2.8, 1.25)
@@ -152,6 +152,8 @@ def main():
             A = p['attributes']; P = ns.acc(j, bn, A['POSITION']).astype(np.float64); mi = p['material']; nm = mats[mi]; col = ns.acc(j, bn, A['COLOR_0'])[:, :3].astype(np.float64); wp = P @ W[:3, :3].T + W[:3, 3]
             uv = ns.acc(j, bn, A['TEXCOORD_0']).astype(np.float64) if 'TEXCOORD_0' in A else np.zeros((len(P), 2)); N = ns.acc(j, bn, A['NORMAL']).astype(np.float64)
             T = ns.acc(j, bn, p['indices']).reshape(-1, 3).astype(np.int64) if 'indices' in p else np.arange(len(P)).reshape(-1, 3)
+            if nm == 'L2_Lamp':  # hai đèn ống sảnh dưới đè ngang biển B2: bỏ
+                m = wp[T].mean(1); T = T[~((np.abs(m[:, 2]) > 17.5) & (np.abs(np.abs(m[:, 0] - np.sign(m[:, 2]) * .55) - 6.45) < 1.6) & (m[:, 0] * m[:, 2] > 0) & (m[:, 1] < 4.2))]
             if nm.startswith('Carpet_') or nm == 'frost': mi = fl; uv = wp[:, [0, 2]] / 3.2; col[:] = 1
             elif nm in ('paper', 'tile'): oldP.append(wp); oldL.append(col.mean(1))
             elif mi != fl: near.append(wp[np.abs(wp[:, 1] - CEIL) > .3])

@@ -340,6 +340,7 @@ namespace TDM.Client
             var sC = St(mCeil); var sW = St(mWall);
             Color cC = Lum(Avg(sC.ceilC, sC.ceilN), 0.45f), cW = Lum(Avg(sW.wallC, sW.wallN), 0.45f);
             Color dark = new Color(cW.r * 0.16f, cW.g * 0.15f, cW.b * 0.13f, 1), trim = Color.Lerp(cC, Color.white, 0.45f), shade = new Color(cC.r * 0.42f, cC.g * 0.42f, cC.b * 0.4f, 1);
+            if (baked) trim = new Color(cC.r * 0.62f, cC.g * 0.58f, cC.b * 0.5f, 1); // nẹp gỗ nhạt thay cho vạch trắng gắt
             var boxes = src.coll; const float G = 4;
             // lưới 4 m để tìm nhanh khối che
             var grid = new Dictionary<long, List<int>>();

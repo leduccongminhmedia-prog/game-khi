@@ -72,9 +72,10 @@ namespace TDM.Client
             if (dust && dust.gameObject.activeSelf != wantDust) dust.gameObject.SetActive(wantDust);
         }
 
+        // bản 49: map nướng sáng đã có đèn trong mô hình; đèn treo thêm (21 nghìn tam giác mỗi cái) vừa nặng vừa lòi thành tấm trắng trên tường
         void Fixtures(int q)
         {
-            int want = inGame && level != null && q >= 2 && ModelLib.Get("prop-light") != null ? (q >= 3 ? 28 : 16) : 0;
+            int want = inGame && level != null && !level.baked && q >= 2 && ModelLib.Get("prop-light") != null ? (q >= 3 ? 28 : 16) : 0;
             if (fixFor != level) { foreach (var f in fix) if (f) Destroy(f); fix.Clear(); fixFor = level; }
             if (want == 0) { foreach (var f in fix) if (f && f.activeSelf) f.SetActive(false); return; }
             if (!fixRoot) { fixRoot = new GameObject("fixtures").transform; }

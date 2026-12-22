@@ -237,7 +237,7 @@ namespace TDM.Client
                 g.transform.localPosition = Cv.P(l.p); g.transform.localRotation = Cv.Yaw(l.yaw);
                 // bản 14: tủ sắt từ mô hình Sketchfab (Game Locker), mặt tủ quay ra trước; mở tủ thì cả tủ rung lên
                 var lm = GlbProp.Make("prop-locker", g.transform, new Vector3(0, 2.15f, 0.75f), -1, 90);
-                if (lm) { lockV.Add(new LockV { door = lm.transform, model = true, g = g.transform, r0 = g.transform.localRotation, p0 = g.transform.localPosition }); continue; }
+                if (lm) { if (LookFx.level != null && LookFx.level.baked) BrightLocker(lm); lockV.Add(new LockV { door = lm.transform, model = true, g = g.transform, r0 = g.transform.localRotation, p0 = g.transform.localPosition }); continue; }
                 Part("body", g.transform, bodyM, lockMat, new Vector3(0, 1.05f, 0));
                 Part("inner", g.transform, innerM, lockDark, new Vector3(0, 1.05f, 0.32f));
                 var hinge = new GameObject("hinge").transform; hinge.SetParent(g.transform, false); hinge.localPosition = new Vector3(0.46f, 0, 0.34f); // x lật: +x Unity = bên trái nhìn từ trước
@@ -245,6 +245,17 @@ namespace TDM.Client
                 for (int k = 0; k < 4; k++) Part("slot", hinge, slotM, lockDark, new Vector3(-0.46f, 1.75f - k * 0.09f, 0.03f));
                 Part("handle", hinge, BoxM(0.04f, 0.18f, 0.05f, Color.white), metal, new Vector3(-0.82f, 1.05f, 0.05f));
                 lockV.Add(new LockV { door = hinge, g = g.transform, r0 = g.transform.localRotation, p0 = g.transform.localPosition });
+            }
+        }
+        // bản 49: mô hình tủ khai là kim loại hoàn toàn nên gần như đen; ở map nướng sáng dùng bản sơn thường (Vượt nước giữ nguyên)
+        static Material lockPaint;
+        static void BrightLocker(GameObject g)
+        {
+            foreach (var r in g.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!r.sharedMaterial) continue;
+                if (!lockPaint) { lockPaint = new Material(r.sharedMaterial) { name = "locker49" }; lockPaint.SetFloat("_Metallic", 0.45f); }
+                r.sharedMaterial = lockPaint;
             }
         }
         public void LockHit(int i, int hp) { if (i >= 0 && i < lockV.Count) { lockV[i].hitT = hp <= 0 ? 0.6f : 0.4f; lockV[i].hp = hp; } }
