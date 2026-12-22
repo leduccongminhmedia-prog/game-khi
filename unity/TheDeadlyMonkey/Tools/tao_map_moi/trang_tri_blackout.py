@@ -132,6 +132,9 @@ def build_decor(L, signs=()):
         y0 = FL if up else 0.0; h = 1.22 if up else 1.45
         # ốp chân tường sơn xanh + nẹp ngang + nẹp đứng, nhô ra 3-7 cm
         ln = max(sx, sy); m = max(1, round(ln / 1.7))
+        for sg in (-1, 1):  # hai đầu tường: cùng ốp xanh + nẹp (mặt nào áp vào tường khác thì bước lọc mặt khuất tự bỏ)
+            e = np.array([sg, 0, 0]) if sx > sy else np.array([0, 0, sg]); w = min(sx, sy) / 2 + .03; q = np.cross([0, 1., 0], e); c = np.array([x, y0, z]) + e * ln / 2; up1 = np.array([0, 1., 0])
+            for mat, dd, ya, yb in (('B_green', .03, .16, h), ('B_iron', .065, h, h + .09), ('B_iron', .045, h - .20, h - .16)): B.quad(mat, [c + e * dd + q * s * w + up1 * v for s, v in ((-1, ya), (1, ya), (1, yb), (-1, yb))], e, [(-w * .5, ya * .5), (w * .5, ya * .5), (w * .5, yb * .5), (-w * .5, yb * .5)])
         for sg in (-1, 1):
             nrm = np.array([0, 0, sg]) if sx > sy else np.array([sg, 0, 0]); d = (sy if sx > sy else sx) / 2; o = np.array([x, 0, z]) + nrm * (d + .012)
             if up and max(abs(o[0]) - 47.5, abs(o[2]) - 37.5) > .4: continue            # mặt ngoài map
